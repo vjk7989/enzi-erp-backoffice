@@ -1,0 +1,234 @@
+[
+  {
+    "id": "req-001",
+    "number": "REQ-000001",
+    "requestedBy": "usr-kabir",
+    "reason": "Trims for the winter shirt samples",
+    "neededBy": "2027-01-10",
+    "lines": [
+      {
+        "materialId": "mat-twl-navy",
+        "description": "Cotton twill 240 gsm · Navy",
+        "qty": 300,
+        "uom": "m"
+      },
+      {
+        "description": "Brass buttons, 15 mm",
+        "qty": 1200,
+        "uom": "pcs"
+      }
+    ],
+    "status": "draft",
+    "history": [
+      {
+        "at": "2026-12-08T09:10:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon started the requisition."
+      }
+    ]
+  },
+  {
+    "id": "req-002",
+    "number": "REQ-000002",
+    "requestedBy": "usr-kabir",
+    "reason": "Core jersey for the autumn restock",
+    "neededBy": "2027-01-05",
+    "lines": [
+      {
+        "materialId": "mat-jer-ember",
+        "description": "Single jersey 180 gsm · Ember",
+        "qty": 600,
+        "uom": "kg"
+      },
+      {
+        "materialId": "mat-rib-ember",
+        "description": "Rib 1x1 220 gsm · Ember",
+        "qty": 80,
+        "uom": "kg"
+      }
+    ],
+    "status": "submitted",
+    "history": [
+      {
+        "at": "2026-12-07T10:00:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon started the requisition."
+      },
+      {
+        "at": "2026-12-07T10:05:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon submitted the requisition for approval."
+      }
+    ]
+  },
+  {
+    "id": "req-003",
+    "number": "REQ-000003",
+    "requestedBy": "usr-kabir",
+    "reason": "Linen poplin for the spring shirts",
+    "neededBy": "2027-02-01",
+    "lines": [
+      {
+        "materialId": "mat-lin-sage",
+        "description": "Linen poplin 150 gsm · Sage",
+        "qty": 900,
+        "uom": "m"
+      }
+    ],
+    "status": "approved",
+    "history": [
+      {
+        "at": "2026-12-02T09:00:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon started the requisition."
+      },
+      {
+        "at": "2026-12-02T09:02:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon submitted the requisition for approval."
+      },
+      {
+        "at": "2026-12-03T11:30:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao approved the requisition."
+      }
+    ]
+  },
+  {
+    "id": "req-004",
+    "number": "REQ-000004",
+    "requestedBy": "usr-kabir",
+    "reason": "Merino blend for a test knit",
+    "neededBy": "2027-01-20",
+    "lines": [
+      {
+        "materialId": "mat-mrn-charcoal",
+        "description": "Merino blend knit 200 gsm · Charcoal",
+        "qty": 150,
+        "uom": "kg"
+      }
+    ],
+    "status": "rejected",
+    "rejectionReason": "Hold until the winter range is signed off.",
+    "history": [
+      {
+        "at": "2026-11-28T09:00:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon started the requisition."
+      },
+      {
+        "at": "2026-11-28T09:03:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon submitted the requisition for approval."
+      },
+      {
+        "at": "2026-11-29T16:00:00.000Z",
+        "by": "Sujith",
+        "text": "Sujith rejected the requisition: Hold until the winter range is signed off."
+      }
+    ]
+  },
+  {
+    "id": "req-005",
+    "number": "REQ-000005",
+    "requestedBy": "usr-aditi",
+    "reason": "Spare packaging for the festive boxes",
+    "neededBy": "2026-12-28",
+    "lines": [
+      {
+        "description": "Printed mailer boxes, medium",
+        "qty": 2000,
+        "uom": "pcs"
+      }
+    ],
+    "status": "withdrawn",
+    "history": [
+      {
+        "at": "2026-11-25T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao started the requisition."
+      },
+      {
+        "at": "2026-11-25T09:01:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao submitted the requisition for approval."
+      },
+      {
+        "at": "2026-11-26T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao withdrew the requisition."
+      }
+    ]
+  },
+  {
+    "id": "req-006",
+    "number": "REQ-000006",
+    "requestedBy": "usr-kabir",
+    "reason": "French terry for the hoodie run",
+    "neededBy": "2027-01-15",
+    "lines": [
+      {
+        "materialId": "mat-try-charcoal",
+        "description": "French terry 280 gsm · Charcoal",
+        "qty": 500,
+        "uom": "kg"
+      },
+      {
+        "materialId": "mat-try-navy",
+        "description": "French terry 280 gsm · Navy",
+        "qty": 400,
+        "uom": "kg"
+      }
+    ],
+    "status": "converted",
+    "history": [
+      {
+        "at": "2026-11-20T09:00:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon started the requisition."
+      },
+      {
+        "at": "2026-11-20T09:01:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon submitted the requisition for approval."
+      },
+      {
+        "at": "2026-11-21T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao approved the requisition."
+      },
+      {
+        "at": "2026-11-22T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao started a quote request from this requisition."
+      }
+    ]
+  },
+  {
+    "id": "req-007",
+    "number": "REQ-000007",
+    "requestedBy": "usr-aditi",
+    "reason": "Zips for the autumn jackets",
+    "neededBy": "2027-01-12",
+    "lines": [
+      {
+        "description": "Metal zips, 55 cm, black",
+        "qty": 800,
+        "uom": "pcs"
+      }
+    ],
+    "status": "submitted",
+    "history": [
+      {
+        "at": "2026-12-09T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao started the requisition."
+      },
+      {
+        "at": "2026-12-09T09:02:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao submitted the requisition for approval."
+      }
+    ]
+  }
+]
