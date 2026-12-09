@@ -1,0 +1,358 @@
+import type { AttentionItem } from "@enzi/domain/activity";
+import { localToday } from "@enzi/domain/dates";
+import {
+  attentionKind,
+  canRaise,
+  canReceive,
+  canTransition,
+  lineRemaining,
+  type PurchaseOrder,
+} from "@enzi/domain/procurement/purchase-order";
+import { isBuyer, type Requisition } from "@enzi/domain/procurement/requisition";
+import type { Rfq } from "@enzi/domain/procurement/quote-request";
+import { awaitingSlot, canActOnSlot, type Sample } from "@enzi/domain/procurement/sample";
+import { supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
+import { formatDate, formatMoney, formatQty } from "@enzi/ui";
+
+/** The mutations the Today card can run in place; anything else is a link to the record. */
+export type ActionId = "credit-note" | "accept-short" | "approve-requisition" | "approve-sample";
+
+export interface AttentionAction {
+  label: string;
+  variant: "primary" | "outline" | "ghost";
+  href?: string;
+  run?: ActionId;
+  /** Sentence for the record's history when the action runs. */
+  history?: string;
+  /** Sentence for the toast, and for "Done today", when the action has run. */
+  message?: string;
+}
+
+export interface Fact {
+  label: string;
+  value: string;
+  sub?: string;
+  highlight?: boolean;
+}
+
+/** An AttentionItem plus what Today needs to show it as a card and act on it. */
+export interface Attention extends AttentionItem {
+  /** Word on the pill: "Short on arrival". */
+  pill: string;
+  /** The record's number, shown mono: "PO-IN-000212". */
+  ref: string;
+  body: string;
+  facts: Fact[];
+  /** "Decide by 18:00 today", "Due Friday", "Overdue since 5 Dec". */
+  deadline: string;
+  /** One sentence of context with numbers, or empty. */
+  hint: string;
+  /** The record the item is about, to run an action on. */
+  recordId: string;
+  /** Only what the current user may do. */
+  actions: AttentionAction[];
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  role: "founder" | "sourcing" | "designer" | "qc" | "finance" | "warehouse";
+}
+
+export interface AttentionData {
+  pos: PurchaseOrder[];
+  rfqs: Rfq[];
+  samples: Sample[];
+  requisitions: Requisition[];
+  /** From `useContractAttention()`. */
+  contractItems: AttentionItem[];
+  /** Typed slot for the supplier-invoice branch; nothing fills it yet. */
+  invoiceItems?: Attention[];
+  users: Person[];
+  supplierName: (id: string) => string;
+  /** "Single jersey 180 gsm" */
+  materialName: (id: string) => string;
+}
+
+const dateOf = (iso: string) => iso.slice(0, 10);
+
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${dateOf(date)}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return localToday(d);
+}
+
+const daysBetween = (from: string, to: string) =>
+  Math.round((new Date(`${to}T00:00:00`).getTime() - new Date(`${from}T00:00:00`).getTime()) / 86_400_000);
+
+/** "Decide by 18:00 today", "Overdue since 5 Dec", "Due today", "Due Friday", "Due 24 Dec". */
+export function deadlineText(dueAt: string, today: string): string {
+  const date = dateOf(dueAt);
+  if (dueAt.length > 10 && date === today) return `Decide by ${dueAt.slice(11, 16)} today`;
+  if (date < today) return `Overdue since ${formatDate(date)}`;
+  if (date === today) return "Due today";
+  const ahead = daysBetween(today, date);
+  if (ahead <= 6) return `Due ${new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", { weekday: "long" })}`;
+  return `Due ${formatDate(date)}`;
+}
+
+const lastDate = (history: { at: string }[], fallback: string) =>
+  history.reduce((latest, h) => (dateOf(h.at) > latest ? dateOf(h.at) : latest), "") || fallback;
+
+const firstWithRole = (users: Person[], role: Person["role"]) => users.find((u) => u.role === role)?.id ?? "";
+
+/** The record's owner when they are a known user, otherwise the first user in the fallback role. */
+export const resolveOwner = (id: string, role: Person["role"], users: Person[]): string =>
+  users.some((u) => u.id === id) ? id : firstWithRole(users, role);
+
+function make(base: Omit<Attention, "deadline" | "hint" | "facts" | "actions"> & Partial<Pick<Attention, "hint" | "facts" | "actions">>, today: string): Attention {
+  return { hint: "", facts: [], actions: [], deadline: deadlineText(base.dueAt, today), ...base };
+}
+
+function poItems(d: AttentionData, user: Person, today: string): Attention[] {
+  const out: Attention[] = [];
+  for (const po of d.pos) {
+    const kind = attentionKind(po, today);
+    if (!kind) continue;
+    const supplier = d.supplierName(po.supplierId);
+    const href = `/buying/purchase-orders/${po.id}`;
+    const open: AttentionAction = { label: "Open the order", variant: "outline", href };
+    const receive: AttentionAction = { label: "Record a delivery", variant: "ghost", href: `/buying/receipts/new?po=${po.id}` };
+    const mayReceive = canReceive(po) && (canRaise(user) || user.role === "warehouse");
+
+    if (kind === "short") {
+      const shortLines = po.lines.filter((l) => l.receivedQty > 0 && lineRemaining(l) > 0);
+      const one = shortLines.length === 1 ? shortLines[0] : undefined;
+      const value = shortLines.reduce((s, l) => s + lineRemaining(l) * l.rate, 0);
+      const tax = shortLines.reduce((s, l) => s + (lineRemaining(l) * l.rate * l.taxPct) / 100, 0);
+      const money = formatMoney(Math.round(value + tax), po.currency);
+      const history = d.pos.filter((p) => p.supplierId === po.supplierId && ["partly-received", "received", "closed"].includes(p.status));
+      const perf = supplierPerformance(history.flatMap((p) => p.lines.map((l) => ({ dueDate: l.dueDate, receivedAt: null, orderedQty: l.qty, receivedQty: l.receivedQty, valueInr: 0 }))));
+      out.push(
+        make(
+          {
+            id: `po-${po.id}-short`,
+            kind: "short-delivery",
+            title: one ? `The ${d.materialName(one.materialId)} from ${supplier} arrived ${formatQty(lineRemaining(one), one.uom)} short` : `${supplier} delivered ${shortLines.length} lines short`,
+            detail: `${po.number} · ${po.purpose}`,
+            recordHref: href,
+            ownerId: resolveOwner(po.ownerId, "sourcing", d.users),
+            dueAt: `${today}T18:00:00`,
+            severity: "warning",
+            pill: "Short on arrival",
+            recordId: po.id,
+            ref: po.number,
+            body: one
+              ? `${formatQty(one.receivedQty, one.uom)} of ${formatQty(one.qty, one.uom)} has arrived. A credit note would be ${money} including tax.`
+              : `Part of ${po.number} has arrived. A credit note for what is missing would be ${money} including tax.`,
+            facts: one
+              ? [
+                  { label: "Ordered", value: formatQty(one.qty, one.uom) },
+                  { label: "Received", value: formatQty(one.receivedQty, one.uom) },
+                  { label: "Short by", value: formatQty(lineRemaining(one), one.uom), sub: formatMoney(Math.round(value), po.currency), highlight: true },
+                ]
+              : [],
+            hint: history.length >= 2 && perf.shortPct !== null ? `${supplier} has delivered ${perf.shortPct}% short across ${history.length} orders.` : "",
+            actions: [
+              ...(canRaise(user) ? [{
+                    label: `Ask ${supplier} for a credit note`,
+                    variant: "primary" as const,
+                    run: "credit-note" as const,
+                    history: `Asked ${supplier} for a credit note of ${money}`,
+                    message: `Credit note requested from ${supplier}.`,
+                  }] : []),
+              ...(canTransition(po, "closed", user) ? [{
+                    label: "Accept the short delivery",
+                    variant: "outline" as const,
+                    run: "accept-short" as const,
+                    history: "Accepted the short delivery",
+                    message: `Short delivery from ${supplier} accepted. ${po.number} is closed.`,
+                  }] : []),
+              ...(mayReceive ? [receive] : []),
+              ...(canRaise(user) ? [] : [open]),
+            ],
+          },
+          today,
+        ),
+      );
+    } else if (kind === "over") {
+      const over = po.lines.find((l) => l.receivedQty > l.qty)!;
+      out.push(
+        make(
+          {
+            id: `po-${po.id}-over`,
+            kind: "short-delivery",
+            title: `${supplier} delivered more ${d.materialName(over.materialId)} than ordered`,
+            detail: `${po.number} · ${po.purpose}`,
+            recordHref: href,
+            ownerId: resolveOwner(po.ownerId, "sourcing", d.users),
+            dueAt: `${today}T18:00:00`,
+            severity: "warning",
+            pill: "Delivered over",
+            recordId: po.id,
+            ref: po.number,
+            body: `${formatQty(over.receivedQty, over.uom)} arrived against ${formatQty(over.qty, over.uom)} ordered.`,
+            facts: [
+              { label: "Ordered", value: formatQty(over.qty, over.uom) },
+              { label: "Received", value: formatQty(over.receivedQty, over.uom) },
+              { label: "Over by", value: formatQty(over.receivedQty - over.qty, over.uom), highlight: true },
+            ],
+            actions: [{ ...open, variant: "primary" }],
+          },
+          today,
+        ),
+      );
+    } else {
+      const overdue = po.lines.filter((l) => l.dueDate < today && l.receivedQty < l.qty);
+      const first = overdue.reduce((a, b) => (a.dueDate <= b.dueDate ? a : b));
+      const days = daysBetween(first.dueDate, today);
+      out.push(
+        make(
+          {
+            id: `po-${po.id}-late`,
+            kind: "late-po",
+            title: `${po.number} from ${supplier} is ${days} ${days === 1 ? "day" : "days"} late`,
+            detail: po.purpose,
+            recordHref: href,
+            ownerId: resolveOwner(po.ownerId, "sourcing", d.users),
+            dueAt: first.dueDate,
+            severity: days >= 7 ? "critical" : "warning",
+            pill: "Late",
+            recordId: po.id,
+            ref: po.number,
+            body: `${d.materialName(first.materialId)} was due ${formatDate(first.dueDate)} and ${formatQty(first.receivedQty, first.uom)} of ${formatQty(first.qty, first.uom)} has arrived.`,
+            facts: [
+              { label: "Due", value: formatDate(first.dueDate) },
+              { label: "Received", value: formatQty(first.receivedQty, first.uom) },
+              { label: "Still to come", value: formatQty(lineRemaining(first), first.uom), highlight: true },
+            ],
+            actions: mayReceive ? [{ ...receive, variant: "primary" }, open] : [{ ...open, variant: "primary" }],
+          },
+          today,
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+function quoteItems(d: AttentionData, user: Person, today: string): Attention[] {
+  return d.rfqs
+    .filter((r) => r.status === "quotes-in")
+    .map((r) =>
+      make(
+        {
+          id: `rfq-${r.id}`,
+          kind: "quotes-to-award",
+          title: `Choose a supplier for ${r.title}`,
+          detail: `${r.number} · ${r.quotes.length} of ${r.supplierIds.length} quotes in`,
+          recordHref: `/buying/quotes/${r.id}/compare`,
+          ownerId: firstWithRole(d.users, "sourcing"),
+          dueAt: r.dueDate,
+          severity: r.dueDate < today ? "warning" : "info",
+          pill: "Quotes in",
+          recordId: r.id,
+          ref: r.number,
+          body: `${r.quotes.length} of ${r.supplierIds.length} suppliers have answered. Put the quotes side by side and award the order.`,
+          actions: isBuyer(user) ? [{ label: "Compare the quotes", variant: "primary", href: `/buying/quotes/${r.id}/compare` }] : [{ label: "Open the request", variant: "outline", href: `/buying/quotes/${r.id}` }],
+        },
+        today,
+      ),
+    );
+}
+
+function sampleItems(d: AttentionData, user: Person, today: string): Attention[] {
+  return d.samples.flatMap((s) => {
+    const slot = awaitingSlot(s);
+    if (!slot) return [];
+    const mine = canActOnSlot(user, slot);
+    const what = `${d.materialName(s.materialId)} sample from ${d.supplierName(s.supplierId)}`;
+    return [
+      make(
+        {
+          id: `sample-${s.id}-${slot}`,
+          kind: "sample-awaiting",
+          title: `Approve the ${what}`,
+          detail: `${s.number} · round ${s.round} · waiting for the ${slot}`,
+          recordHref: `/buying/samples/${s.id}`,
+          ownerId: firstWithRole(d.users, slot),
+          dueAt: addDays(lastDate(s.history, today), 3),
+          severity: "info",
+          pill: slot === "designer" ? "Awaiting designer" : "Awaiting founder",
+          recordId: s.id,
+          ref: s.number,
+          body: slot === "designer" ? "The sample has arrived and needs the designer's look first." : "The designer has approved it. The founder's approval is the last step before bulk.",
+          actions: [
+            ...(mine ? [{ label: `Approve as ${slot}`, variant: "primary" as const, run: "approve-sample" as const }] : []),
+            { label: "Open the sample", variant: mine ? ("outline" as const) : ("primary" as const), href: `/buying/samples/${s.id}` },
+          ],
+        },
+        today,
+      ),
+    ];
+  });
+}
+
+function requisitionItems(d: AttentionData, user: Person, today: string): Attention[] {
+  return d.requisitions
+    .filter((r) => r.status === "submitted")
+    .map((r) => {
+      const who = d.users.find((u) => u.id === r.requestedBy)?.name ?? "Someone";
+      return make(
+        {
+          id: `req-${r.id}`,
+          kind: "requisition-awaiting",
+          title: `Approve ${r.number}: ${r.reason}`,
+          detail: `${who} · ${r.lines.length} ${r.lines.length === 1 ? "line" : "lines"}`,
+          recordHref: `/buying/requisitions/${r.id}`,
+          ownerId: firstWithRole(d.users, "sourcing"),
+          dueAt: addDays(lastDate(r.history, today), 2),
+          severity: "info",
+          pill: "Needs approval",
+          recordId: r.id,
+          ref: r.number,
+          body: `${who} needs ${r.lines.length === 1 ? "one item" : `${r.lines.length} items`} by ${formatDate(r.neededBy)}.`,
+          actions: [
+            ...(isBuyer(user) ? [{ label: "Approve this requisition", variant: "primary" as const, run: "approve-requisition" as const }] : []),
+            { label: "Open the requisition", variant: isBuyer(user) ? ("outline" as const) : ("primary" as const), href: `/buying/requisitions/${r.id}` },
+          ],
+        },
+        today,
+      );
+    });
+}
+
+function contractItems(d: AttentionData, today: string): Attention[] {
+  return d.contractItems.map((c) =>
+    make(
+      {
+        ...c,
+        ownerId: resolveOwner(c.ownerId, "sourcing", d.users),
+        pill: "Contract",
+        body: c.detail,
+        recordId: c.id.replace(/^contract-/, ""),
+        ref: "Contract",
+        actions: [{ label: "Open the contract", variant: "primary", href: c.recordHref }],
+      },
+      today,
+    ),
+  );
+}
+
+const SEVERITY_RANK = { critical: 0, warning: 1, info: 2 } as const;
+
+/** Everything that needs someone, soonest deadline first, with actions that suit `user`. */
+export function buildAttention(d: AttentionData, user: Person, today: string = localToday()): Attention[] {
+  return [
+    ...poItems(d, user, today),
+    ...quoteItems(d, user, today),
+    ...sampleItems(d, user, today),
+    ...requisitionItems(d, user, today),
+    ...contractItems(d, today),
+    ...(d.invoiceItems ?? []),
+  ].sort((a, b) => a.dueAt.localeCompare(b.dueAt) || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.id.localeCompare(b.id));
+}
+
+/** The items that are yours; the founder sees everyone's. */
+export const itemsFor = (items: Attention[], user: Pick<Person, "id" | "role">): Attention[] =>
+  user.role === "founder" ? items : items.filter((i) => i.ownerId === user.id);
