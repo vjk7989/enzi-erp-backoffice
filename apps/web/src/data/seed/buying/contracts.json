@@ -1,0 +1,8 @@
+[
+  { "id": "ct-shree-jersey", "title": "Jersey and rib rate agreement", "supplierId": "sup-shree", "ownerId": "usr-aditi", "startDate": "2026-01-01", "endDate": "2026-12-31", "valueInr": 4500000, "terms": "Rates fixed for the year. Net 45 days." },
+  { "id": "ct-valbiella-linen", "title": "Linen annual supply", "supplierId": "sup-valbiella", "ownerId": "usr-aditi", "startDate": "2026-03-01", "endDate": "2027-02-28", "valueInr": 6200000, "terms": "30% advance, 70% on shipment." },
+  { "id": "ct-bursa-terry", "title": "Terry towelling supply", "supplierId": "sup-bursa", "ownerId": "usr-sujith", "startDate": "2026-01-15", "endDate": "2027-01-14", "valueInr": 3100000 },
+  { "id": "ct-metro-trims-old", "title": "Trims rate agreement", "supplierId": "sup-metro", "ownerId": "usr-aditi", "startDate": "2025-04-01", "endDate": "2026-03-31", "valueInr": 900000, "renewedToId": "ct-metro-trims" },
+  { "id": "ct-metro-trims", "title": "Trims rate agreement", "supplierId": "sup-metro", "ownerId": "usr-aditi", "startDate": "2026-04-01", "endDate": "2027-03-31", "valueInr": 950000, "renewedFromId": "ct-metro-trims-old" },
+  { "id": "ct-packcraft", "title": "Packaging supply", "supplierId": "sup-packcraft", "ownerId": "usr-aditi", "startDate": "2025-10-01", "endDate": "2026-09-30", "valueInr": 400000 }
+]
