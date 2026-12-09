@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./procurement/*": "./src/procurement/*.ts",
+    "./activity": "./src/activity.ts",
+    "./dates": "./src/dates.ts"
   },
   "scripts": {
     "lint": "eslint .",
