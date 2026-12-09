@@ -16,6 +16,8 @@ export interface LocalRepositoryOptions<T extends Entity> {
   seed: ReadonlyArray<Omit<T, "createdAt" | "updatedAt">>;
   /** Bump to discard data saved under an older shape. */
   version: number;
+  /** New rows get ids like "inv-<uuid>", so a link shows what it points at. */
+  idPrefix?: string;
 }
 
 const PREFIX = "enzi:";
@@ -49,6 +51,7 @@ export function createLocalRepository<T extends Entity>({
   schema,
   seed,
   version,
+  idPrefix,
 }: LocalRepositoryOptions<T>): Repository<T> {
   const key = `${PREFIX}v${version}:${name}`;
   let memory: T[] | undefined; // used when there is no window (SSR)
@@ -114,7 +117,7 @@ export function createLocalRepository<T extends Entity>({
 
     async create(input: EntityInput<T>) {
       const now = new Date().toISOString();
-      const row = validate({ ...input, id: globalThis.crypto.randomUUID(), createdAt: now, updatedAt: now });
+      const row = validate({ ...input, id: `${idPrefix ? `${idPrefix}-` : ""}${globalThis.crypto.randomUUID()}`, createdAt: now, updatedAt: now });
       save([...load(), row]);
       return row;
     },

@@ -648,7 +648,7 @@
         "tolerancePct": 5,
         "dueDate": "2026-12-08",
         "receivedQty": 3000,
-        "invoicedQty": 0
+        "invoicedQty": 3000
       },
       {
         "id": "po-in-000209-l2",
