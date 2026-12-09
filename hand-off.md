@@ -29,6 +29,6 @@ missing: graft (fallback: trail), firecrawl (fallback: `npx -y firecrawl-cli@lat
 - `@enzi/ui` is source-only; apps consume it via `transpilePackages`.
 
 ## Commands
-- `pnpm install` · `pnpm turbo run lint typecheck test build` · `pnpm --filter @enzi/ui test` · `pnpm --filter web dev`
+- gate (local, low RAM): `nice -n 19 pnpm turbo run lint typecheck test build --force --concurrency=1` (ADR-026) · dev: preview "web" from .claude/launch.json — never while a gate runs
 - worktree: `wt switch --create <branch> --base main --no-cd --no-hooks --format json`
 - merge (from the worktree): `wt merge main --yes --no-hooks --no-squash`, then `git push origin main`

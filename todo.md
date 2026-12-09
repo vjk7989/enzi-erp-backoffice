@@ -32,17 +32,17 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - Phase 1 plan: Procurement screens T1.4–T1.16 [x]
 
 ## Phase 1 — T1.1 Design system (dev A)
-- S1.1.1 Tokens + formatters (testing) [.]
-- S1.1.2 Primitives (testing) [.]
-- S1.1.3 Display composites (testing) [.]
-- S1.1.4 Navigation + overlays (testing) [.]
-- S1.1.5 DataTable (testing) [.]
+- S1.1.1 Tokens + formatters (1 fix round) 7519367 [x]
+- S1.1.2 Primitives (1 fix round) df42516 [x]
+- S1.1.3 Display composites (1 fix round) 945cb3e [x]
+- S1.1.4 Navigation + overlays (1 fix round) 632ac68 [x]
+- S1.1.5 DataTable (1 fix round) 7af038d [x]
 
 ## Phase 1 — T1.2 Domain + data (dev B)
-- S1.2.1 @enzi/domain + masters (testing) [.]
-- S1.2.2 Repository port + local adapter (testing) [.]
-- S1.2.3 Query layer + session + permissions (testing) [.]
-- S1.2.4 Master seed data (testing) [.]
+- S1.2.1 @enzi/domain + masters (1 fix round) b913e34 [x]
+- S1.2.2 Repository port + local adapter (1 fix round) 25fefdb [x]
+- S1.2.3 Query layer + session + permissions (1 fix round) e6a3107 [x]
+- S1.2.4 Master seed data (1 fix round) 2f1ec3e [x]
 
 ## Phase 1 — T1.3 App shell (dev C)
 - S1.3.1 Root layout, fonts, console shell (1 fix round) 74c53e5 [x]

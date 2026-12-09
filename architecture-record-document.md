@@ -79,3 +79,9 @@ Sidebar follows the Console designs: Buying (Procurement), Stock (Inventory), Wa
 
 ## ADR-024 TanStack Table pinned to v8 — 2026-12-10 — Accepted
 v9 (current npm latest) has a new features-based API; v8 is stable and well known. Supersedes the unpinned mention in ADR-017. Upgrade later as a separate task.
+
+## ADR-025 Test workers capped at 4 per package — 2026-12-10 — Accepted
+Vitest defaulted to ~15 jsdom workers on this 16-core / ~3.4 GB-free machine and crashed with a V8 out-of-memory error while several packages tested at once. Every vitest config sets max 4 workers. CI runners are small, so this costs nothing there.
+
+## ADR-026 Local gate runs with turbo --concurrency=1; one heavy job at a time — 2026-12-10 — Accepted
+This workstation often has under 2 GB RAM free (other apps). Parallel turbo tasks plus a dev server caused V8 out-of-memory crashes. Local gate command: `pnpm turbo run lint typecheck test build --force --concurrency=1`. Never run a dev server or Playwright while a gate runs. CI is unaffected.
