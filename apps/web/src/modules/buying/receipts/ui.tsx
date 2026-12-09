@@ -1,5 +1,5 @@
 import { StatusPill } from "@enzi/ui";
-import type { QcState } from "./domain";
+import type { QcState } from "@enzi/domain/procurement/receipt";
 
 export function ReceiptStatusPill({ status }: { status: "draft" | "posted" }) {
   return status === "posted" ? <StatusPill tone="green">Posted</StatusPill> : <StatusPill tone="neutral">Draft</StatusPill>;

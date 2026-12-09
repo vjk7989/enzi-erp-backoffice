@@ -9,8 +9,8 @@ import { useState } from "react";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { requisitionHooks } from "./data";
-import { statusLabel, type RequisitionStatus } from "./domain";
-import { userName } from "./masters";
+import { statusLabel, type RequisitionStatus } from "@enzi/domain/procurement/requisition";
+import { userName } from "../masters";
 
 const GROUPS: { value: string; label: string; statuses?: RequisitionStatus[] }[] = [
   { value: "all", label: "All" },

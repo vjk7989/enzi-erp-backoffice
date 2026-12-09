@@ -14,7 +14,6 @@ import {
   toast,
 } from "@enzi/ui";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { can as canDo } from "@/src/data/permissions";
 import { PageHeader } from "@/src/shell/page-header";
@@ -22,8 +21,8 @@ import { PageHeader } from "@/src/shell/page-header";
 import { quoteHooks } from "../quotes/data";
 import { useActor } from "./ctx";
 import { requisitionHooks } from "./data";
-import { transitionRequisition, type Requisition, type RequisitionStatus } from "./domain";
-import { userName } from "./masters";
+import { transitionRequisition, type Requisition, type RequisitionStatus } from "@enzi/domain/procurement/requisition";
+import { userName } from "../masters";
 import { ReasonDialog, StateLine, timelineEntries } from "./shared";
 
 const stepsFor = (s: RequisitionStatus): { steps: string[]; current: number } => {
@@ -39,7 +38,6 @@ const waiting: Partial<Record<RequisitionStatus, string>> = {
 };
 
 export function RequisitionDetail({ id }: { id: string }) {
-  const router = useRouter();
   const { user, ctx } = useActor();
   const q = requisitionHooks.useOne(id);
   const update = requisitionHooks.useUpdate();
@@ -63,7 +61,7 @@ export function RequisitionDetail({ id }: { id: string }) {
 
   const allowed = (to: RequisitionStatus) => transitionRequisition(req, to, ctx(), { reason: "-" }).ok;
 
-  const run = async (to: RequisitionStatus, message: string, opts: { reason?: string; via?: string } = {}, then?: () => void) => {
+  const run = async (to: RequisitionStatus, message: string, opts: { reason?: string; via?: string } = {}) => {
     const r = transitionRequisition(req, to, ctx(), opts);
     if (!r.ok) {
       toast(r.error);
@@ -71,7 +69,6 @@ export function RequisitionDetail({ id }: { id: string }) {
     }
     await update.mutateAsync({ id: req.id, patch: r.patch });
     toast(message);
-    then?.();
   };
 
   const { steps, current } = stepsFor(req.status);
@@ -116,15 +113,8 @@ export function RequisitionDetail({ id }: { id: string }) {
             {req.status === "approved" && canBuy && (
               <>
                 {canDo(user, "po.raise") && (
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      void run("converted", `${req.number} is now a purchase order to fill in.`, { via: "a purchase order" }, () =>
-                        router.push(`/buying/purchase-orders/new?fromRequisition=${req.id}`),
-                      )
-                    }
-                  >
-                    Raise a purchase order
+                  <Button variant="outline" asChild>
+                    <Link href={`/buying/purchase-orders/new?fromRequisition=${req.id}`}>Raise a purchase order</Link>
                   </Button>
                 )}
                 <Button asChild>

@@ -2,7 +2,7 @@ import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 import seed from "@/src/data/seed/buying/requisitions.json";
 
-import { RequisitionSchema, type Requisition } from "./domain";
+import { RequisitionSchema, type Requisition } from "@enzi/domain/procurement/requisition";
 
 export const requisitionRepo = createLocalRepository({
   name: "requisitions",

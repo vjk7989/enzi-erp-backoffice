@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { PageHeader } from "@/src/shell/page-header";
 
-import { materialLabel, supplierName } from "../requisitions/masters";
+import { useMasters } from "../masters";
 import { sampleHooks, sampleState } from "./data";
 
 const GROUPS = [
@@ -21,6 +21,7 @@ const GROUPS = [
 ];
 
 export function SampleList() {
+  const { materialLabel, supplierName } = useMasters();
   const router = useRouter();
   const [group, setGroup] = useState("all");
   const q = sampleHooks.useList({ pageSize: 500, sort: { field: "number", dir: "desc" } });

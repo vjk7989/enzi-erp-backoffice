@@ -1,20 +1,25 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { toast } from "@enzi/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { localToday } from "@enzi/domain/dates";
+import { requisitionRepo } from "../requisitions/data";
 import { poRepo } from "./data";
+import { addDays } from "./prefill";
 import { PurchaseOrderForm } from "./po-form";
 import { renderAs } from "./test-utils";
 
 const push = vi.fn();
+let search = "";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams("fromQuote=RFQ-0019"),
+  useSearchParams: () => new URLSearchParams(search),
 }));
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
 
 beforeEach(() => {
   localStorage.clear();
   push.mockClear();
+  search = "";
   vi.mocked(toast).mockClear();
 });
 
@@ -40,9 +45,43 @@ describe("PurchaseOrderForm", () => {
     expect(await screen.findByText(/Padma Garments Dhaka is on hold/)).toBeInTheDocument();
   });
 
-  it("notes where a quote-based order started", async () => {
+  it("fills supplier, currency, lines and rates from the awarded quote", async () => {
+    search = "fromQuote=rfq-004";
     renderAs(<PurchaseOrderForm />);
-    expect(await screen.findByLabelText("Notes for the supplier")).toHaveValue("Raised from quote RFQ-0019.");
+    expect(await screen.findByLabelText("Notes for the supplier")).toHaveValue("Raised from quote RFQ-000004.");
+    expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Kavya Apparels Tiruppur");
+    expect(screen.getByRole("combobox", { name: "Currency" })).toHaveTextContent("INR");
+    expect(screen.getByLabelText("Quantity, line 1")).toHaveValue("700");
+    expect(screen.getByLabelText("Rate, line 1")).toHaveValue("298");
+    expect(screen.getByLabelText("Due date, line 1")).toHaveValue(addDays(localToday(), 25));
+  });
+
+  it("fills the lines from a requisition and marks it converted only when the order is saved", async () => {
+    search = "fromRequisition=req-003";
+    renderAs(<PurchaseOrderForm />);
+    expect(await screen.findByLabelText("Quantity, line 1")).toHaveValue("900");
+    expect(screen.getByLabelText("Due date, line 1")).toHaveValue("2027-02-01");
+    expect((await requisitionRepo.get("req-003"))!.status).toBe("approved");
+    const pick = async (name: string, option: RegExp) => {
+      fireEvent.pointerDown(screen.getByRole("combobox", { name }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+      fireEvent.click(await screen.findByRole("option", { name: option }));
+    };
+    await pick("Supplier", /^Shree Textiles Surat/);
+    await pick("Deliver to", /^Kavya Apparels Tiruppur/);
+    fireEvent.change(screen.getByLabelText("Rate, line 1"), { target: { value: "210" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const req = (await requisitionRepo.get("req-003"))!;
+    expect(req.status).toBe("converted");
+    expect(req.history.at(-1)?.text).toMatch(/purchase order PO-IN-/);
+  });
+
+  it("leaves the requisition alone when the order is not saved", async () => {
+    search = "fromRequisition=req-003";
+    renderAs(<PurchaseOrderForm />);
+    fireEvent.click(await screen.findByRole("button", { name: "Save draft" }));
+    await screen.findAllByRole("alert");
+    expect((await requisitionRepo.get("req-003"))!.status).toBe("approved");
   });
 
   it("adds, duplicates and removes lines, and keeps one", async () => {

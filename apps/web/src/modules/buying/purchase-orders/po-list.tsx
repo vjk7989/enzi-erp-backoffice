@@ -6,9 +6,10 @@ import { Button, DataTable, EmptyState, FilterChips, Input, StatusPill, formatDa
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ALL_ROWS, poHooks, todayIso } from "./data";
-import { isLate, poTotals, receivedPct, type PurchaseOrder } from "./domain";
-import { useMasters } from "./masters";
+import { localToday } from "@enzi/domain/dates";
+import { ALL_ROWS, poHooks } from "./data";
+import { isLate, poTotals, receivedPct, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { useMasters } from "../masters";
 import { FilterSelect, PoStatusPill, type Columns } from "./ui";
 
 export const GROUPS = [
@@ -54,7 +55,7 @@ export function PurchaseOrderList() {
   const { can } = useSession();
   const m = useMasters();
   const { data, isLoading } = poHooks.useList(ALL_ROWS);
-  const today = todayIso();
+  const today = localToday();
 
   const group = params.get("group") ?? "open";
   const supplier = params.get("supplier") ?? "";

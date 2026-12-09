@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { AppProviders } from "@/src/data/providers";
 import { SESSION_KEY } from "@/src/data/session";
 
-import type { SupplierQuote } from "../requisitions/domain";
+import type { SupplierQuote } from "@enzi/domain/procurement/quote-request";
 import { QuoteCompare } from "./compare";
 import { quoteRepo } from "./data";
 import { QuoteDetail } from "./detail";
@@ -231,7 +231,7 @@ describe("QuoteCompare", () => {
     as("usr-sujith", <QuoteCompare id="rfq-004" />);
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryAllByRole("button", { name: /Award to/ })).toHaveLength(0);
-    expect(screen.getByText("Kavya Apparels Tiruppur", { selector: "strong" })).toBeInTheDocument();
+    expect(await screen.findByText("Kavya Apparels Tiruppur", { selector: "strong" })).toBeInTheDocument();
   });
 
   it("a cancelled request cannot be awarded", async () => {
@@ -271,7 +271,7 @@ describe("QuoteForm: required fields and per-field errors", () => {
     fireEvent.change(screen.getByLabelText("Answer by"), { target: { value: "2099-01-15" } });
     fireEvent.change(screen.getByLabelText("Describe item 1"), { target: { value: "Rib" } });
     fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "10" } });
-    fireEvent.click(screen.getByRole("checkbox", { name: /Shree Textiles Surat/ }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Shree Textiles Surat/ }));
     fireEvent.click(screen.getByRole("button", { name: "Send to the chosen suppliers" }));
     expect(await screen.findByText("Only sourcing or the founder can do that.")).toBeInTheDocument();
     expect((await quoteRepo.list()).total).toBe(5);

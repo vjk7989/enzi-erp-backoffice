@@ -21,8 +21,9 @@ import { PageHeader } from "@/src/shell/page-header";
 
 import { useActor } from "../requisitions/ctx";
 import { requisitionHooks } from "../requisitions/data";
-import { cancelRfq, isBuyer, quoteTotals, recordQuote, sendRfq, type Rfq, type RfqPatch, type SupplierQuote } from "../requisitions/domain";
-import { supplierName } from "../requisitions/masters";
+import { cancelRfq, quoteTotals, recordQuote, sendRfq, type Rfq, type RfqPatch, type SupplierQuote } from "@enzi/domain/procurement/quote-request";
+import { isBuyer } from "@enzi/domain/procurement/requisition";
+import { useMasters } from "../masters";
 import { StateLine, timelineEntries } from "../requisitions/shared";
 import { quoteHooks } from "./data";
 import { RecordQuoteDialog } from "./record-quote";
@@ -33,6 +34,7 @@ const stepsFor = (s: Rfq["status"]): { steps: string[]; current: number } =>
     : { steps: ["Draft", "Sent", "Quotes in", "Awarded"], current: ["draft", "sent", "quotes-in", "awarded"].indexOf(s) };
 
 export function QuoteDetail({ id }: { id: string }) {
+  const { supplierName } = useMasters();
   const { user, ctx } = useActor();
   const q = quoteHooks.useOne(id);
   const update = quoteHooks.useUpdate();

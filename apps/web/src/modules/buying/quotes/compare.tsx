@@ -21,16 +21,15 @@ import { can as canDo } from "@/src/data/permissions";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { useActor } from "../requisitions/ctx";
-import { awardRfq, compareQuotes, isBuyer, type Rfq } from "../requisitions/domain";
-import { supplierName } from "../requisitions/masters";
+import { awardRfq, compareQuotes, type Rfq } from "@enzi/domain/procurement/quote-request";
+import { isBuyer } from "@enzi/domain/procurement/requisition";
+import { useMasters } from "../masters";
 import { quoteHooks } from "./data";
 
 type Row = { id: string; kind: "line" | "total" | "lead" | "valid"; label: string; sub?: string; lineId?: string };
 
 const rate = (currency: string, value: number) =>
   `${currency === "INR" ? "₹" : `${currency} `}${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-
-const names = (ids: string[]) => ids.map(supplierName).join(" and ");
 
 export function QuoteCompare({ id }: { id: string }) {
   const q = quoteHooks.useOne(id);
@@ -51,6 +50,8 @@ export function QuoteCompare({ id }: { id: string }) {
 }
 
 function Loaded({ rfq }: { rfq: Rfq }) {
+  const { supplierName } = useMasters();
+  const names = (ids: string[]) => ids.map(supplierName).join(" and ");
   const router = useRouter();
   const { user, ctx } = useActor();
   const update = quoteHooks.useUpdate();

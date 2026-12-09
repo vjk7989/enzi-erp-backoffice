@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { resetAll } from "@/src/data/local-store";
 import { AppProviders } from "@/src/data/providers";
 import { contractRepo } from "../contracts/data";
+import { poRepo } from "../purchase-orders/data";
 import { supplierRepo } from "./data";
 import { SupplierDetail } from "./supplier-detail";
 import { SupplierForm } from "./supplier-form";
@@ -101,34 +102,34 @@ describe("Supplier hold and release", () => {
   };
 
   it("refuses a reason that is only spaces", async () => {
-    ui(<SupplierDetail id="sup-kavya" />);
+    ui(<SupplierDetail id="sup-harbour" />);
     const { box, submit } = await openHold();
     fireEvent.change(box, { target: { value: "    " } });
     expect(submit).toBeDisabled();
     fireEvent.click(submit);
     expect(toast).not.toHaveBeenCalled();
-    expect((await supplierRepo.get("sup-kavya"))?.status).toBe("active");
+    expect((await supplierRepo.get("sup-harbour"))?.status).toBe("active");
   });
 
   it("cancelling the hold dialog keeps the supplier active", async () => {
-    ui(<SupplierDetail id="sup-kavya" />);
+    ui(<SupplierDetail id="sup-harbour" />);
     await openHold();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByLabelText("Why are you holding them?")).not.toBeInTheDocument());
-    expect((await supplierRepo.get("sup-kavya"))?.status).toBe("active");
+    expect((await supplierRepo.get("sup-harbour"))?.status).toBe("active");
   });
 
   it("holds with a trimmed reason, then releases and clears the reason", async () => {
-    ui(<SupplierDetail id="sup-kavya" />);
+    ui(<SupplierDetail id="sup-harbour" />);
     const { box, submit } = await openHold();
     fireEvent.change(box, { target: { value: "  Quality dispute  " } });
     fireEvent.click(submit);
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/is on hold/)));
-    expect(await supplierRepo.get("sup-kavya")).toMatchObject({ status: "on-hold", holdReason: "Quality dispute" });
+    expect(await supplierRepo.get("sup-harbour")).toMatchObject({ status: "on-hold", holdReason: "Quality dispute" });
 
     fireEvent.click(await screen.findByRole("button", { name: "Release from hold" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/is released/)));
-    const after = await supplierRepo.get("sup-kavya");
+    const after = await supplierRepo.get("sup-harbour");
     expect(after?.status).toBe("active");
     expect(after?.holdReason).toBeFalsy();
     expect(await screen.findByRole("button", { name: "Put on hold" })).toBeInTheDocument();
@@ -141,7 +142,7 @@ describe("Supplier delete", () => {
   it("is blocked while a contract refers to the supplier, with the explanation, and the supplier stays", async () => {
     ui(<SupplierDetail id="sup-metro" />);
     fireEvent.click(await screen.findByRole("button", { name: "Delete supplier" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(/cannot be deleted because 2 contracts refer to/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/cannot be deleted because 2 contracts refer and \d+ purchase orders refer to/);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(await supplierRepo.get("sup-metro")).toBeDefined();
     expect(push).not.toHaveBeenCalled();
@@ -149,6 +150,7 @@ describe("Supplier delete", () => {
 
   it("is allowed again once the only contract is gone", async () => {
     await contractRepo.remove("ct-shree-jersey");
+    for (const p of (await poRepo.list({ pageSize: 500, filters: { supplierId: "sup-shree" } })).items) await poRepo.remove(p.id);
     ui(<SupplierDetail id="sup-shree" />);
     await screen.findByText("There is no contract with this supplier.");
     fireEvent.click(screen.getByRole("button", { name: "Delete supplier" }));
@@ -156,23 +158,23 @@ describe("Supplier delete", () => {
   });
 
   it("cancelling the confirm keeps the supplier", async () => {
-    ui(<SupplierDetail id="sup-kavya" />);
+    ui(<SupplierDetail id="sup-harbour" />);
     fireEvent.click(await screen.findByRole("button", { name: "Delete supplier" }));
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog).toHaveTextContent("Delete Kavya Apparels Tiruppur?");
+    expect(dialog).toHaveTextContent("Delete Blue Harbour Logistics?");
     fireEvent.click(within(dialog).getByRole("button", { name: "Keep it" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    expect(await supplierRepo.get("sup-kavya")).toBeDefined();
+    expect(await supplierRepo.get("sup-harbour")).toBeDefined();
     expect(push).not.toHaveBeenCalled();
     expect(toast).not.toHaveBeenCalled();
   });
 
   it("confirming removes the supplier from the store", async () => {
-    ui(<SupplierDetail id="sup-kavya" />);
+    ui(<SupplierDetail id="sup-harbour" />);
     fireEvent.click(await screen.findByRole("button", { name: "Delete supplier" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete supplier" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/suppliers"));
-    expect(await supplierRepo.get("sup-kavya")).toBeUndefined();
+    expect(await supplierRepo.get("sup-harbour")).toBeUndefined();
   });
 });
 

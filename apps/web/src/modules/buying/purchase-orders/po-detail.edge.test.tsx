@@ -2,6 +2,7 @@ import { configure, fireEvent, screen, waitFor, within } from "@testing-library/
 import { toast } from "@enzi/ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import materials from "@/src/data/seed/materials.json";
+import { sampleRepo } from "../samples/data";
 import { poRepo } from "./data";
 import { PurchaseOrderDetail } from "./po-detail";
 import { PO_212, renderAs } from "./test-utils";
@@ -294,10 +295,23 @@ describe("PO detail: sample gate", () => {
       "enzi:v1:materials",
       JSON.stringify(materials.map((m) => ({ ...m, createdAt: stamp, updatedAt: stamp, ...(m.id === "mat-jer-ember" ? { needsSample: true } : {}) }))),
     );
+    await sampleRepo.update("smp-004", { status: "rejected" }); // the only approved sample is for this material
     renderAs(<PurchaseOrderDetail id="po-in-000218" />); // sent, Single jersey in Ember
     fireEvent.click(await screen.findByRole("button", { name: "Mark confirmed" }, { timeout: 5000 }));
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(vi.mocked(toast).mock.calls[0][0]).toMatch(/needs an approved sample/);
     expect((await poRepo.get("po-in-000218"))!.status).toBe("sent");
+  });
+
+  it("confirms once the samples module has an approved sample for the material", async () => {
+    const stamp = "2026-01-01T00:00:00.000Z";
+    localStorage.setItem(
+      "enzi:v1:materials",
+      JSON.stringify(materials.map((m) => ({ ...m, createdAt: stamp, updatedAt: stamp, ...(m.id === "mat-jer-ember" ? { needsSample: true } : {}) }))),
+    );
+    renderAs(<PurchaseOrderDetail id="po-in-000218" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Mark confirmed" }, { timeout: 5000 }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/Marked as confirmed/)));
+    expect((await poRepo.get("po-in-000218"))!.status).toBe("confirmed");
   });
 });

@@ -26,12 +26,13 @@ import {
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ALL_ROWS, poHooks, todayIso } from "../purchase-orders/data";
-import { canReceive, lineMaxReceivable, withinTolerance, type PurchaseOrder } from "../purchase-orders/domain";
+import { localToday } from "@enzi/domain/dates";
+import { ALL_ROWS, poHooks } from "../purchase-orders/data";
+import { canReceive, lineMaxReceivable, withinTolerance, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { materialLabel } from "../purchase-orders/format";
-import { useMasters } from "../purchase-orders/masters";
+import { useMasters } from "../masters";
 import { receiptHooks, usePostReceipt } from "./data";
-import { canPostReceipt, receiptLinesFromPo, receiptProblems, ReceiptSchema } from "./domain";
+import { canPostReceipt, receiptLinesFromPo, receiptProblems, ReceiptSchema } from "@enzi/domain/procurement/receipt";
 
 const InputSchema = ReceiptSchema.omit({ id: true, createdAt: true, updatedAt: true });
 
@@ -113,7 +114,7 @@ function FormBody({ po }: { po: PurchaseOrder }) {
   const open = receiptLinesFromPo(po);
   const [qtys, setQtys] = useState<string[]>(() => open.map((l) => String(l.qty)));
   const [locationId, setLocationId] = useState(po.deliverToId);
-  const [receivedOn, setReceivedOn] = useState(todayIso());
+  const [receivedOn, setReceivedOn] = useState(localToday());
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [lineErrors, setLineErrors] = useState<Record<number, string>>({});

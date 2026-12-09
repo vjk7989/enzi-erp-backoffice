@@ -22,20 +22,9 @@ import { can as canDo } from "@/src/data/permissions";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { useActor } from "../requisitions/ctx";
-import {
-  approveSample,
-  awaitingSlot,
-  canActOnSlot,
-  isBuyer,
-  markSampleReceived,
-  newSampleRound,
-  rejectSample,
-  SAMPLE_SLOTS,
-  type Sample,
-  type SamplePatch,
-  type SampleSlot,
-} from "../requisitions/domain";
-import { materialLabel, roleName, supplierName } from "../requisitions/masters";
+import { approveSample, awaitingSlot, canActOnSlot, markSampleReceived, newSampleRound, rejectSample, SAMPLE_SLOTS, type Sample, type SamplePatch, type SampleSlot } from "@enzi/domain/procurement/sample";
+import { isBuyer } from "@enzi/domain/procurement/requisition";
+import { roleName, useMasters } from "../masters";
 import { ReasonDialog, StateLine, timelineEntries } from "../requisitions/shared";
 import { sampleHooks, sampleRepo, sampleState } from "./data";
 
@@ -78,6 +67,7 @@ function SlotCard({ sample, slot, children }: { sample: Sample; slot: SampleSlot
 }
 
 export function SampleDetail({ id }: { id: string }) {
+  const { materialLabel, supplierName } = useMasters();
   const router = useRouter();
   const { user, ctx } = useActor();
   const q = sampleHooks.useOne(id);

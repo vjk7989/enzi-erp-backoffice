@@ -5,8 +5,8 @@ import companies from "@/src/data/seed/companies.json";
 import locations from "@/src/data/seed/locations.json";
 import materials from "@/src/data/seed/materials.json";
 import suppliers from "@/src/data/seed/suppliers.json";
-import { PO_STATUSES, PurchaseOrderSchema } from "./domain";
-import { ReceiptSchema } from "../receipts/domain";
+import { PO_STATUSES, PurchaseOrderSchema } from "@enzi/domain/procurement/purchase-order";
+import { ReceiptSchema } from "@enzi/domain/procurement/receipt";
 
 const stamp = { createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" };
 

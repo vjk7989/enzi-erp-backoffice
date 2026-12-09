@@ -2,7 +2,6 @@
 
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
-import type { Material } from "@enzi/domain";
 import {
   Button,
   Card,
@@ -33,29 +32,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { nextNumber } from "@enzi/domain";
 import { receiptHooks } from "../receipts/data";
-import { ALL_ROWS, poHooks, poPrefix, todayIso } from "./data";
-import {
-  addHistory,
-  applyTransition,
-  attentionKind,
-  canReceive,
-  canRaise,
-  canTransition,
-  isEditable,
-  isLate,
-  lineDifference,
-  lineDifferenceValue,
-  lineRemaining,
-  PO_LIFECYCLE,
-  PO_STATUS_LABELS,
-  poTotals,
-  sampleGateBlocks,
-  type PoLine,
-  type PoStatus,
-  type PurchaseOrder,
-} from "./domain";
-import { materialLabel, moneyText, poTitle, UNIT_WORD } from "./format";
-import { useMasters, userName } from "./masters";
+import { invoiceHooks, INVOICE_LABELS } from "../invoices/data";
+import { InvoiceStatusPill } from "../invoices/ui";
+import { invoiceSubtotal } from "@enzi/domain/procurement/supplier-invoice";
+import { sampleHooks } from "../samples/data";
+import { localToday } from "@enzi/domain/dates";
+import { ALL_ROWS, poHooks, poPrefix } from "./data";
+import { applyTransition, attentionKind, canReceive, canRaise, canTransition, isEditable, isLate, lineDifference, lineDifferenceValue, lineRemaining, PO_LIFECYCLE, PO_STATUS_LABELS, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { formatRate, materialLabel, moneyText, poTitle, UNIT_WORD } from "./format";
+import { useMasters, userName } from "../masters";
 import { Money, PoStatusPill, swatchOf, type Columns } from "./ui";
 
 const NEXT_STEP: Partial<Record<PoStatus, { to: PoStatus; label: (supplier: string) => string; done: (supplier: string) => string }>> = {
@@ -72,6 +57,8 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const router = useRouter();
   const { user } = useSession();
   const m = useMasters();
+  const { data: invoiceRows } = invoiceHooks.useList({ pageSize: 100, filters: { poId: id } });
+  const { data: sampleRows } = sampleHooks.useList({ pageSize: 10_000 });
   const { data: po, isLoading } = poHooks.useOne(id);
   const { data: allPos } = poHooks.useList(ALL_ROWS);
   const { data: receipts } = receiptHooks.useList({ filters: { poId: id }, pageSize: 100 });
@@ -108,7 +95,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
 
   const supplier = m.supplier(po.supplierId);
   const supplierName = supplier?.name ?? "the supplier";
-  const today = todayIso();
+  const today = localToday();
   const totals = poTotals(po);
   const kind = attentionKind(po, today);
   const late = isLate(po, today);
@@ -135,8 +122,9 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
     if (step.to === "confirmed") {
       const blocked = sampleGateBlocks(
         po,
-        (mid) => !!(m.material(mid) as (Material & { needsSample?: boolean }) | undefined)?.needsSample,
-        () => false,
+        (mid) => !!m.material(mid)?.needsSample,
+        // An approved sample for the material, from this order's supplier or any other.
+        (mid) => (sampleRows?.items ?? []).some((x) => x.status === "approved" && x.materialId === mid),
       );
       if (blocked.length > 0) {
         const names = blocked.map((b) => materialLabel(m.material(b))).join(", ");
@@ -150,12 +138,6 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const shortLines = po.lines.filter((l) => l.receivedQty > 0 && lineRemaining(l) > 0);
   const shortValue = shortLines.reduce((s, l) => s + lineRemaining(l) * l.rate, 0);
   const shortTax = shortLines.reduce((s, l) => s + (lineRemaining(l) * l.rate * l.taxPct) / 100, 0);
-
-  const askCreditNote = () =>
-    save(
-      addHistory(po, user.name, `Asked ${supplierName} for a credit note of ${moneyText(shortValue + shortTax, po)}`, stamp()),
-      `Credit note requested from ${supplierName}.`,
-    );
 
   const duplicate = async () => {
     const copy = await create.mutateAsync({
@@ -245,7 +227,11 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
         ) : null,
         actions: (
           <>
-            {raiser ? <Button onClick={() => void askCreditNote()}>Ask for a credit note</Button> : null}
+            {raiser ? (
+              <Button asChild>
+                <Link href={`/buying/returns/new?po=${po.id}&kind=short`}>Ask for a credit note</Link>
+              </Button>
+            ) : null}
             {canCloseRemainder ? (
               <Button variant="outline" onClick={() => setConfirm("accept")}>
                 Accept the short delivery
@@ -310,7 +296,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
             <span className="flex flex-col">
               <span className="font-semibold">{mat ? `${mat.name}${mat.colour ? ` · ${mat.colour}` : ""}` : "Unknown material"}</span>
               <span className="text-xs text-muted-foreground">
-                {formatMoney(row.original.rate, po.currency)} a {UNIT_WORD[row.original.uom]}
+                {formatRate(row.original.rate, po.currency)} a {UNIT_WORD[row.original.uom]}
                 {mat?.gsm ? ` · ${mat.gsm} GSM` : ""}
               </span>
             </span>
@@ -394,6 +380,11 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
                   {po.status === "confirmed" && canTransition(po, "shipped", user) ? (
                     <DropdownMenuItem onSelect={() => void moveTo("shipped", "Marked as shipped.")}>Mark shipped</DropdownMenuItem>
                   ) : null}
+                  {received > 0 && po.status !== "cancelled" ? (
+                    <DropdownMenuItem asChild>
+                      <Link href={`/buying/invoices/new?po=${po.id}`}>Record an invoice</Link>
+                    </DropdownMenuItem>
+                  ) : null}
                   {raiser ? <DropdownMenuItem onSelect={() => void duplicate()}>Duplicate</DropdownMenuItem> : null}
                   {raiser && po.status === "draft" ? (
                     <DropdownMenuItem onSelect={() => setConfirm("delete")}>Delete draft</DropdownMenuItem>
@@ -473,10 +464,28 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
             </Card>
             <Card className="gap-1 px-5 py-4">
               <h3 className="text-[13px] text-muted-foreground">Invoice</h3>
-              <p className="flex items-center gap-2 font-display text-base font-semibold">
-                {invoiced > 0 ? formatQty(invoiced, uom) : "Not invoiced yet"}
-                {invoiced > 0 && invoiced !== received ? <StatusPill tone="amber">Difference to resolve</StatusPill> : null}
-              </p>
+              {invoiceRows && invoiceRows.items.length > 0 ? (
+                <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                  {[...invoiceRows.items]
+                    .sort((x, y) => y.number.localeCompare(x.number))
+                    .map((inv) => (
+                      <li key={inv.id} className="flex items-center gap-2 font-display text-base font-semibold">
+                        <Link href={`/buying/invoices/${inv.id}`} className="font-mono text-primary-text underline">
+                          {inv.supplierRef}
+                        </Link>
+                        <InvoiceStatusPill status={inv.status} />
+                        <span data-numeric className="ml-auto font-mono text-[13px] font-normal">
+                          {formatMoney(invoiceSubtotal(inv), po.currency)}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                <p className="flex items-center gap-2 font-display text-base font-semibold">
+                  {invoiced > 0 ? formatQty(invoiced, uom) : "Not invoiced yet"}
+                  {invoiced > 0 && invoiced !== received ? <StatusPill tone="amber">{INVOICE_LABELS.difference}</StatusPill> : null}
+                </p>
+              )}
               <p className="text-xs text-muted-foreground">
                 {invoiced > 0 ? `Received ${formatQty(received, uom)} · payment on ${po.paymentTerms || "agreed terms"}` : `Payment on ${po.paymentTerms || "agreed terms"}`}
               </p>

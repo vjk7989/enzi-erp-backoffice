@@ -82,7 +82,9 @@ export type PurchaseOrder = z.infer<typeof PurchaseOrderSchema>;
 
 export type Actor = { id: string; name: string; role: UserRole };
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+/** Rounds to the paisa, half away from zero, without binary noise (4.25 × 18% = 0.765 → 0.77). */
+export const round2 = (n: number) => (n === 0 ? 0 : Math.sign(n) * Math.round(Math.abs(n) * 100 + 1e-7) / 100);
+const r2 = round2;
 
 /* ---------- totals ---------- */
 

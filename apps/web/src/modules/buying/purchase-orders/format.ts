@@ -1,6 +1,6 @@
 import { formatINR, formatMoney } from "@enzi/ui";
 import type { Material, Supplier } from "@enzi/domain";
-import type { PurchaseOrder } from "./domain";
+import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 
 export const UNIT_WORD = { m: "metre", kg: "kilo", roll: "roll", pcs: "piece" } as const;
 
@@ -23,4 +23,10 @@ export function poTitle(
 export function moneyText(amount: number, po: Pick<PurchaseOrder, "currency" | "fxRate">): string {
   const base = formatMoney(amount, po.currency);
   return po.currency === "INR" ? base : `${base} (${formatINR(amount * po.fxRate)})`;
+}
+
+/** A unit rate keeps its paise (₹1.10, USD 3.90); whole rates stay whole (₹312). */
+export function formatRate(rate: number, currency: string): string {
+  const text = Number.isInteger(rate) ? formatMoney(rate, currency) : `${currency === "INR" ? "₹" : `${currency} `}${rate.toLocaleString(currency === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return text;
 }

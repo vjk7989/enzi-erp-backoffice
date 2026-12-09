@@ -24,8 +24,10 @@ import { PageHeader } from "@/src/shell/page-header";
 
 import { useActor } from "../requisitions/ctx";
 import { requisitionHooks } from "../requisitions/data";
-import { historyEntry, RfqSchema, sendRfq, transitionRequisition, type Requisition, type Rfq } from "../requisitions/domain";
-import { materialLabel, materials, suppliers, today } from "../requisitions/masters";
+import { historyEntry, transitionRequisition, type Requisition } from "@enzi/domain/procurement/requisition";
+import { RfqSchema, sendRfq, type Rfq } from "@enzi/domain/procurement/quote-request";
+import { localToday } from "@enzi/domain/dates";
+import { useMasters } from "../masters";
 import { quoteHooks, quoteRepo } from "./data";
 
 const FREE_TEXT = "free-text";
@@ -41,6 +43,7 @@ export function QuoteForm({ fromRequisition: reqId }: { fromRequisition?: string
 }
 
 function Inner({ requisition }: { requisition?: Requisition }) {
+  const { materialLabel, materials, suppliers } = useMasters();
   const router = useRouter();
   const { user, ctx } = useActor();
   const create = quoteHooks.useCreate();
@@ -126,7 +129,7 @@ function Inner({ requisition }: { requisition?: Requisition }) {
             <Input id="rfq-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="French terry for the hoodie run" />
           </Field>
           <Field label="Answer by" htmlFor="rfq-due" error={errors.dueDate}>
-            <Input id="rfq-due" type="date" min={today()} value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="max-w-48" />
+            <Input id="rfq-due" type="date" min={localToday()} value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="max-w-48" />
           </Field>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-[13px] font-semibold">Who should we ask?</legend>

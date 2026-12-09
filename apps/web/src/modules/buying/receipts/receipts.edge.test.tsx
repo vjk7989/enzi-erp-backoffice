@@ -1,4 +1,5 @@
 import { configure, act, fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { localToday } from "@enzi/domain/dates";
 import { toast } from "@enzi/ui";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -62,7 +63,7 @@ describe("Receipt from PO: prefilled remaining quantities", () => {
     renderAs(<ReceiptForm />);
     await screen.findByLabelText("Quantity received, line 1");
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Received at" })).toHaveTextContent("Kavya Apparels Tiruppur"));
-    expect(screen.getByLabelText("Date it arrived")).toHaveValue(new Date().toISOString().slice(0, 10));
+    expect(screen.getByLabelText("Date it arrived")).toHaveValue(localToday());
   });
 });
 

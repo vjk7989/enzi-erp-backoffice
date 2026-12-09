@@ -7,10 +7,10 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ALL_ROWS, poHooks } from "../purchase-orders/data";
-import { useMasters } from "../purchase-orders/masters";
+import { useMasters } from "../masters";
 import type { Columns } from "../purchase-orders/ui";
 import { receiptHooks } from "./data";
-import { canPostReceipt, type Receipt } from "./domain";
+import { canPostReceipt, type Receipt } from "@enzi/domain/procurement/receipt";
 import { ReceiptStatusPill } from "./ui";
 
 const GROUPS = [

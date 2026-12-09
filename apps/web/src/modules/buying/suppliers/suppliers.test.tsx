@@ -32,12 +32,13 @@ describe("Suppliers list", () => {
 });
 
 describe("Supplier detail", () => {
-  it("shows the empty performance sentence and blocks delete while a contract refers to the supplier", async () => {
+  it("shows performance from real orders and blocks delete while a contract or an order refers to the supplier", async () => {
     ui(<SupplierDetail id="sup-shree" />);
-    expect(await screen.findByText("No orders yet with this supplier.")).toBeInTheDocument();
+    expect(await screen.findByText("Delivered on time")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "PO-IN-000212" })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Jersey and rib rate agreement" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Delete supplier" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(/cannot be deleted because 1 contract refers/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/cannot be deleted because 1 contract refers and \d+ purchase orders refer/);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
@@ -63,8 +64,13 @@ describe("Supplier detail", () => {
     expect(await screen.findByText(/Put on hold: Quality dispute/)).toBeInTheDocument();
   });
 
+  it("shows the empty performance sentence for a supplier with no orders", async () => {
+    ui(<SupplierDetail id="sup-harbour" />);
+    expect(await screen.findByText("No orders yet with this supplier.")).toBeInTheDocument();
+  });
+
   it("deletes after confirming", async () => {
-    ui(<SupplierDetail id="sup-kavya" />);
+    ui(<SupplierDetail id="sup-harbour" />);
     fireEvent.click(await screen.findByRole("button", { name: "Delete supplier" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete supplier" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/suppliers"));

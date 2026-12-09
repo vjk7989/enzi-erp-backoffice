@@ -2,7 +2,8 @@ import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 import seed from "@/src/data/seed/buying/samples.json";
 
-import { awaitingSlot, SampleSchema, statusLabel, type Sample } from "../requisitions/domain";
+import { awaitingSlot, SampleSchema, type Sample } from "@enzi/domain/procurement/sample";
+import { statusLabel } from "@enzi/domain/procurement/requisition";
 
 export const sampleRepo = createLocalRepository({
   name: "samples",

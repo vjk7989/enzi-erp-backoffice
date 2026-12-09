@@ -21,8 +21,8 @@ import { z } from "zod";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { useActor } from "../requisitions/ctx";
-import { historyEntry } from "../requisitions/domain";
-import { materialLabel, materials, supplierName, suppliers } from "../requisitions/masters";
+import { historyEntry } from "@enzi/domain/procurement/requisition";
+import { useMasters } from "../masters";
 import { sampleHooks, sampleRepo } from "./data";
 
 const Ask = z.object({
@@ -31,6 +31,7 @@ const Ask = z.object({
 });
 
 export function SampleForm() {
+  const { materialLabel, materials, supplierName, suppliers } = useMasters();
   const router = useRouter();
   const { user, ctx } = useActor();
   const create = sampleHooks.useCreate();

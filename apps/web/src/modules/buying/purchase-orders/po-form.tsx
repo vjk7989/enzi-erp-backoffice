@@ -30,21 +30,16 @@ import { Copy, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ALL_ROWS, poHooks, poPrefix, todayIso } from "./data";
-import {
-  addHistory,
-  applyTransition,
-  canEditPrice,
-  canRaise,
-  convertQty,
-  isEditable,
-  latestRateToInr,
-  PurchaseOrderSchema,
-  poTotals,
-  type PurchaseOrder,
-} from "./domain";
+import { localToday } from "@enzi/domain/dates";
+import { quoteHooks } from "../quotes/data";
+import { useActor } from "../requisitions/ctx";
+import { requisitionHooks } from "../requisitions/data";
+import { transitionRequisition, type Requisition } from "@enzi/domain/procurement/requisition";
+import { prefillFromQuote, prefillFromRequisition, type PoPrefill } from "./prefill";
+import { ALL_ROWS, poHooks, poPrefix } from "./data";
+import { addHistory, applyTransition, canEditPrice, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { materialLabel } from "./format";
-import { useMasters } from "./masters";
+import { useMasters } from "../masters";
 
 type Uom = (typeof UOMS)[number];
 type LineForm = { id: string; materialId: string; qty: string; uom: Uom; rate: string; taxPct: string; tolerancePct: string; dueDate: string };
@@ -137,7 +132,12 @@ const InputSchema = PurchaseOrderSchema.omit({ id: true, createdAt: true, update
 const CURRENCIES = ["INR", "USD", "EUR", "CNY", "SGD"];
 
 export function PurchaseOrderForm({ id }: { id?: string }) {
+  const params = useSearchParams();
+  const fromQuote = params.get("fromQuote") ?? undefined;
   const { data: po, isLoading } = poHooks.useOne(id);
+  const rfq = quoteHooks.useOne(fromQuote);
+  const reqId = params.get("fromRequisition") ?? rfq.data?.requisitionId ?? undefined;
+  const requisition = requisitionHooks.useOne(reqId);
   const { user } = useSession();
   const m = useMasters();
   const back = { label: "Buying · Purchase orders", href: "/buying/purchase-orders" };
@@ -154,7 +154,7 @@ export function PurchaseOrderForm({ id }: { id?: string }) {
       />
     );
   }
-  if (isLoading || m.loading) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (isLoading || m.loading || (fromQuote && rfq.isPending) || (reqId && requisition.isPending)) return <Skeleton className="h-64 w-full" aria-busy />;
   if (id && !po) {
     return (
       <EmptyState
@@ -180,37 +180,64 @@ export function PurchaseOrderForm({ id }: { id?: string }) {
       />
     );
   }
-  return <FormBody key={po?.id ?? "new"} po={po ?? undefined} />;
+  const fromReq = requisition.data ?? undefined;
+  const prefill = po
+    ? undefined
+    : (rfq.data ? prefillFromQuote(rfq.data, localToday(), m.supplier(rfq.data.awardedSupplierId ?? "")?.paymentTerms) : undefined) ??
+      (!fromQuote && fromReq ? prefillFromRequisition(fromReq) : undefined);
+  const quote = rfq.data;
+  const quoteProblem =
+    !po && fromQuote
+      ? !quote
+        ? "This quote request could not be found."
+        : quote.status === "cancelled"
+          ? "This quote request was cancelled."
+          : prefill
+            ? undefined
+            : "This quote request has not been awarded yet."
+      : undefined;
+  return (
+    <div className="flex flex-col gap-6">
+      {quoteProblem ? (
+        <p role="status" className="rounded-md bg-highlight p-3 text-sm text-status-amber-foreground">
+          {quoteProblem} Nothing was filled in from it.
+        </p>
+      ) : null}
+      <FormBody key={po?.id ?? "new"} po={po ?? undefined} prefill={prefill} requisition={po ? undefined : fromReq} />
+    </div>
+  );
 }
 
-function FormBody({ po }: { po?: PurchaseOrder }) {
+function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: PoPrefill; requisition?: Requisition }) {
   const router = useRouter();
-  const params = useSearchParams();
+  const { ctx } = useActor();
+  const updateReq = requisitionHooks.useUpdate();
   const { user } = useSession();
   const m = useMasters();
   const { data: all } = poHooks.useList(ALL_ROWS);
   const create = poHooks.useCreate();
   const update = poHooks.useUpdate();
 
-  const source = params.get("fromQuote") ? `quote ${params.get("fromQuote")}` : params.get("fromRequisition") ? `requisition ${params.get("fromRequisition")}` : "";
   const [f, setF] = useState<FormState>(() =>
     po
       ? toForm(po)
       : {
           companyId: "co-in",
-          supplierId: "",
+          supplierId: prefill?.supplierId ?? "",
           deliverToId: "",
-          currency: "INR",
-          fxRate: "1",
-          paymentTerms: "",
-          purpose: "",
-          orderDate: todayIso(),
-          lines: [blankLine()],
+          currency: prefill?.currency ?? "INR",
+          fxRate: String(prefill?.fxRate ?? 1),
+          paymentTerms: prefill?.paymentTerms ?? "",
+          purpose: prefill?.purpose ?? "",
+          orderDate: localToday(),
+          lines: prefill && prefill.lines.length > 0
+            ? prefill.lines.map((l) => ({ ...blankLine(), materialId: l.materialId, qty: String(l.qty), uom: l.uom, rate: l.rate === undefined ? "" : String(l.rate), dueDate: l.dueDate }))
+            : [blankLine()],
           freight: "0",
           insurance: "0",
           duty: "0",
           other: "0",
-          notes: source ? `Raised from ${source}.` : "",
+          notes: prefill?.notes ?? "",
         },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -292,6 +319,10 @@ function FormBody({ po }: { po?: PurchaseOrder }) {
         ...input,
         history: [{ at: now, by: user.name, text: "Created the order" }],
       });
+      if (requisition?.status === "approved") {
+        const moved = transitionRequisition(requisition, "converted", ctx(), { via: `purchase order ${created.number}` });
+        if (moved.ok) await updateReq.mutateAsync({ id: requisition.id, patch: moved.patch });
+      }
       if (send) {
         const sent = applyTransition(created, "sent", user, now);
         await update.mutateAsync({ id: created.id, patch: { status: sent.status, history: sent.history } });
@@ -415,6 +446,11 @@ function FormBody({ po }: { po?: PurchaseOrder }) {
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {err("lines") ? <FieldError>{err("lines")}</FieldError> : null}
+              {prefill && prefill.skipped > 0 ? (
+                <FieldHint>
+                  {prefill.skipped} free-text {prefill.skipped === 1 ? "line was" : "lines were"} not copied because there is no material to order. Add {prefill.skipped === 1 ? "it" : "them"} below.
+                </FieldHint>
+              ) : null}
               {f.lines.map((l, i) => {
                 const mat = m.material(l.materialId);
                 const qty = num(l.qty);

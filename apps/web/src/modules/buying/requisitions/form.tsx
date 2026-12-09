@@ -23,14 +23,16 @@ import { nextNumber, ValidationError } from "@enzi/domain";
 
 import { useActor } from "./ctx";
 import { requisitionHooks, requisitionRepo } from "./data";
-import { historyEntry, RequisitionSchema, type RequisitionLine } from "./domain";
-import { materialLabel, materials, today } from "./masters";
+import { historyEntry, RequisitionSchema, type RequisitionLine } from "@enzi/domain/procurement/requisition";
+import { localToday } from "@enzi/domain/dates";
+import { useMasters } from "../masters";
 
 const FREE_TEXT = "free-text";
 type Row = { key: number; material: string; text: string; qty: string; uom: RequisitionLine["uom"] };
 const blank = (key: number): Row => ({ key, material: "", text: "", qty: "", uom: "m" });
 
 export function RequisitionForm() {
+  const { materialLabel, materials } = useMasters();
   const router = useRouter();
   const { user, ctx } = useActor();
   const create = requisitionHooks.useCreate();
@@ -68,7 +70,7 @@ export function RequisitionForm() {
     const check = RequisitionSchema.safeParse({ ...draft, id: "new", createdAt: when, updatedAt: when });
     const found: Record<string, string> = {};
     if (!check.success) for (const i of check.error.issues) found[i.path.join(".")] ??= i.message;
-    if (neededBy && neededBy < today()) found.neededBy = "Pick today or a later date.";
+    if (neededBy && neededBy < localToday()) found.neededBy = "Pick today or a later date.";
     if (Object.keys(found).length > 0) {
       setErrors(found);
       return;
@@ -96,7 +98,7 @@ export function RequisitionForm() {
             <Input id="req-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Core jersey for the autumn restock" />
           </Field>
           <Field label="Needed by" htmlFor="req-needed" error={errors.neededBy}>
-            <Input id="req-needed" type="date" min={today()} value={neededBy} onChange={(e) => setNeededBy(e.target.value)} className="max-w-48" />
+            <Input id="req-needed" type="date" min={localToday()} value={neededBy} onChange={(e) => setNeededBy(e.target.value)} className="max-w-48" />
           </Field>
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 text-[13px] font-semibold">What you need</legend>

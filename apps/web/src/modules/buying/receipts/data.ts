@@ -4,7 +4,7 @@ import { createLocalRepository } from "@/src/data/local-store";
 import seed from "@/src/data/seed/buying/receipts.json";
 import { useSession } from "@/src/data/session";
 import { poRepo } from "../purchase-orders/data";
-import { postReceipt, ReceiptSchema, type Receipt } from "./domain";
+import { postReceipt, ReceiptSchema, type Receipt } from "@enzi/domain/procurement/receipt";
 
 export const receiptRepo = createLocalRepository<Receipt>({
   name: "receipts",

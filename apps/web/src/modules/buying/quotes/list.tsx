@@ -8,7 +8,8 @@ import { useState } from "react";
 
 import { PageHeader } from "@/src/shell/page-header";
 
-import { RFQ_STATUSES, statusLabel } from "../requisitions/domain";
+import { RFQ_STATUSES } from "@enzi/domain/procurement/quote-request";
+import { statusLabel } from "@enzi/domain/procurement/requisition";
 import { quoteHooks } from "./data";
 
 const GROUPS = [{ value: "all", label: "All" }, ...RFQ_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))];

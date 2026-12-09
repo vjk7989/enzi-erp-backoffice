@@ -9,7 +9,7 @@ import { requisitionRepo } from "./data";
 import { RequisitionDetail } from "./detail";
 import { RequisitionForm } from "./form";
 import { RequisitionList } from "./list";
-import { today } from "./masters";
+import { localToday as today } from "@enzi/domain/dates";
 
 const push = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => vi.fn());
@@ -155,15 +155,10 @@ describe("RequisitionDetail: every transition from the screen", () => {
 });
 
 describe("convert (S1.9.2)", () => {
-  it("raising a purchase order converts, navigates with ?fromRequisition=, and cannot be done twice", async () => {
+  it("raising a purchase order links to the form with ?fromRequisition= and leaves the requisition approved until the order is saved", async () => {
     as("usr-sujith", <RequisitionDetail id="req-003" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Raise a purchase order" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/purchase-orders/new?fromRequisition=req-003"));
-    expect(await status("req-003")).toBe("converted");
-    const history = (await requisitionRepo.get("req-003"))!.history;
-    expect(history.at(-1)?.text).toMatch(/purchase order/);
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Raise a purchase order" })).toBeNull());
-    expect(screen.queryByRole("link", { name: "Ask suppliers for quotes" })).toBeNull();
+    expect(await screen.findByRole("link", { name: "Raise a purchase order" })).toHaveAttribute("href", "/buying/purchase-orders/new?fromRequisition=req-003");
+    expect(await status("req-003")).toBe("approved");
   });
 
   it("the quote link carries ?fromRequisition=<id>", async () => {

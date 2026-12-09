@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PoLine, PurchaseOrder } from "./purchase-order";
-import { postReceipt, receiptLinesFromPo, receiptProblems, ReceiptSchema, type Receipt } from "./receipt";
+import { postReceipt, receiptLinesFromPo, receiptProblems, ReceiptSchema, supplierOrderLines, type Receipt } from "./receipt";
 
 const line = (id: string, over: Partial<PoLine> = {}): PoLine => ({
   id,
@@ -101,5 +101,21 @@ describe("ReceiptSchema", () => {
   it("needs a location and a date", () => {
     expect(ReceiptSchema.safeParse(receipt([1, 1])).success).toBe(true);
     expect(ReceiptSchema.safeParse(receipt([1, 1], { locationId: "" })).success).toBe(false);
+  });
+});
+
+describe("supplierOrderLines", () => {
+  it("uses the date of the last posted receipt, ignores drafts, and values the line in rupees", () => {
+    const p = po({ fxRate: 2, lines: [line("a", { receivedQty: 1000 }), line("b", { qty: 500 })] });
+    const lines = supplierOrderLines(
+      [p],
+      [
+        receipt([600, 0], { status: "posted", receivedOn: "2026-12-02" }),
+        receipt([400, 0], { id: "r2", status: "posted", receivedOn: "2026-12-05" }),
+        receipt([1, 0], { id: "r3", status: "draft", receivedOn: "2026-12-09" }),
+      ],
+    );
+    expect(lines[0]).toEqual({ dueDate: "2026-12-20", receivedAt: "2026-12-05", orderedQty: 1000, receivedQty: 1000, valueInr: 20000 });
+    expect(lines[1].receivedAt).toBeNull();
   });
 });

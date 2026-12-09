@@ -1,9 +1,11 @@
 import { z } from "zod";
+import type { SupplierOrderLine } from "./supplier-performance";
 import {
   addHistory,
   canReceive,
   canRaise,
   lineMaxReceivable,
+  round2,
   statusAfterReceipt,
   withinTolerance,
   type Actor,
@@ -47,7 +49,7 @@ export function receiptLinesFromPo(po: Pick<PurchaseOrder, "lines">): ReceiptLin
       poLineId: l.id,
       materialId: l.materialId,
       uom: l.uom,
-      qty: Math.round((l.qty - l.receivedQty) * 100) / 100,
+      qty: round2(l.qty - l.receivedQty),
       qc: "awaiting-inspection",
     }));
 }
@@ -82,7 +84,7 @@ export function postReceipt(receipt: Receipt, po: PurchaseOrder, user: Actor, at
   if (problems.length > 0) throw new Error(problems[0]);
   const lines = po.lines.map((l) => {
     const got = receipt.lines.filter((r) => r.poLineId === l.id).reduce((s, r) => s + r.qty, 0);
-    return { ...l, receivedQty: Math.round((l.receivedQty + got) * 100) / 100 };
+    return { ...l, receivedQty: round2(l.receivedQty + got) };
   });
   const summary = receipt.lines
     .filter((l) => l.qty > 0)
@@ -103,4 +105,24 @@ export function postReceipt(receipt: Receipt, po: PurchaseOrder, user: Actor, at
       history: [{ at, by: user.name, text: `Posted against ${po.number} · ${summary}` }, ...receipt.history],
     },
   };
+}
+
+/** Performance input from orders and their posted receipts: one entry per order line. */
+export function supplierOrderLines(pos: readonly PurchaseOrder[], receipts: readonly Receipt[]): SupplierOrderLine[] {
+  const posted = receipts.filter((r) => r.status === "posted");
+  return pos.flatMap((po) =>
+    po.lines.map((l) => {
+      const dates = posted
+        .filter((r) => r.poId === po.id && r.lines.some((x) => x.poLineId === l.id && x.qty > 0))
+        .map((r) => r.receivedOn)
+        .sort();
+      return {
+        dueDate: l.dueDate,
+        receivedAt: dates.length > 0 ? dates[dates.length - 1] : null,
+        orderedQty: l.qty,
+        receivedQty: l.receivedQty,
+        valueInr: Math.round(l.qty * l.rate * po.fxRate),
+      };
+    }),
+  );
 }

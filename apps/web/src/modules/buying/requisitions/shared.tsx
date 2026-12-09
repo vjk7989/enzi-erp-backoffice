@@ -15,7 +15,7 @@ import {
 } from "@enzi/ui";
 import { useState, type ReactNode } from "react";
 
-import { statusLabel, type HistoryEntry } from "./domain";
+import { statusLabel, type HistoryEntry } from "@enzi/domain/procurement/requisition";
 
 /** The status in words, with its record number in mono beside it. */
 export function StateLine({ status, number, children }: { status: string; number: string; children?: ReactNode }) {

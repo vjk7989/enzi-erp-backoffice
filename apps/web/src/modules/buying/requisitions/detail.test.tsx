@@ -73,9 +73,7 @@ describe("RequisitionDetail", () => {
   it("an approved requisition can go to quotes, or become a purchase order", async () => {
     showAs("usr-aditi", "req-003");
     expect(await screen.findByRole("link", { name: "Ask suppliers for quotes" })).toHaveAttribute("href", "/buying/quotes/new?fromRequisition=req-003");
-    fireEvent.click(screen.getByRole("button", { name: "Raise a purchase order" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/purchase-orders/new?fromRequisition=req-003"));
-    expect(toast).toHaveBeenCalledWith("REQ-000003 is now a purchase order to fill in.");
+    expect(screen.getByRole("link", { name: "Raise a purchase order" })).toHaveAttribute("href", "/buying/purchase-orders/new?fromRequisition=req-003");
   });
 
   it("the designer cannot raise a purchase order", async () => {

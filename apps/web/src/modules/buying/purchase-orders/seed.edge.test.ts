@@ -4,16 +4,7 @@ import receipts from "@/src/data/seed/buying/receipts.json";
 import fx from "@/src/data/seed/fx.json";
 import materials from "@/src/data/seed/materials.json";
 import suppliers from "@/src/data/seed/suppliers.json";
-import {
-  canReceive,
-  latestRateToInr,
-  lineDifference,
-  lineDifferenceValue,
-  lineMaxReceivable,
-  poTotals,
-  receivedPct,
-  type PurchaseOrder,
-} from "./domain";
+import { canReceive, latestRateToInr, lineDifference, lineDifferenceValue, lineMaxReceivable, poTotals, receivedPct, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 
 const all = pos as unknown as PurchaseOrder[];
 const PRE_RECEIPT = ["draft", "sent", "confirmed", "in-production", "shipped", "cancelled"];

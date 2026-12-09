@@ -17,8 +17,9 @@ import {
 } from "@enzi/ui";
 import { useState, type ReactNode } from "react";
 
-import { SupplierQuoteSchema, type Rfq, type SupplierQuote } from "../requisitions/domain";
-import { fxToInr, supplierCurrency, supplierName, today } from "../requisitions/masters";
+import { SupplierQuoteSchema, type Rfq, type SupplierQuote } from "@enzi/domain/procurement/quote-request";
+import { localToday } from "@enzi/domain/dates";
+import { useMasters } from "../masters";
 
 /** One supplier's answer: a rate per line they priced, lead time, how long it holds, and a note. */
 export function RecordQuoteDialog({
@@ -31,6 +32,7 @@ export function RecordQuoteDialog({
   onRecord: (quote: SupplierQuote) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const { fxToInr, supplierCurrency, supplierName } = useMasters();
   const [supplierId, setSupplierId] = useState("");
   const [rates, setRates] = useState<Record<string, string>>({});
   const [lead, setLead] = useState("");
@@ -46,7 +48,7 @@ export function RecordQuoteDialog({
     );
     const check = SupplierQuoteSchema.safeParse({
       supplierId,
-      receivedAt: today(),
+      receivedAt: localToday(),
       currency,
       fxToInr: fxToInr(currency),
       leadTimeDays: lead.trim() === "" ? Number.NaN : Number(lead),

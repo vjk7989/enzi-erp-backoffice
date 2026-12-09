@@ -13,7 +13,7 @@ import {
   type StatusTone,
 } from "@enzi/ui";
 import type { ComponentProps } from "react";
-import { PO_STATUS_LABELS, type PoStatus } from "./domain";
+import { PO_STATUS_LABELS, type PoStatus } from "@enzi/domain/procurement/purchase-order";
 
 const TONES: Record<PoStatus, StatusTone> = {
   draft: "neutral",

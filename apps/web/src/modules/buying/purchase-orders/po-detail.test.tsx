@@ -30,7 +30,7 @@ describe("PurchaseOrderDetail", () => {
     expect(within(table).getAllByText("1,200 m", { selector: "td" })).toHaveLength(2); // ordered and invoiced
     expect(within(table).getAllByText("1,080 m").length).toBeGreaterThan(0);
     expect(within(table).getByText(/−120 m/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ask for a credit note" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ask for a credit note" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Shree Textiles Surat" })).toHaveAttribute("href", "/buying/suppliers/sup-shree");
   });
 
@@ -41,11 +41,16 @@ describe("PurchaseOrderDetail", () => {
     expect(screen.getByRole("link", { name: "Change this order" })).toBeInTheDocument();
   });
 
-  it("asks for a credit note with a toast and a history line", async () => {
+  it("sends the credit-note request to the returns form for this order, short quantity", async () => {
     renderAs(<PurchaseOrderDetail id={PO_212} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Ask for a credit note" }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Credit note requested from Shree Textiles Surat."));
-    expect((await poRepo.get(PO_212))!.history[0].text).toContain("Asked Shree Textiles Surat for a credit note");
+    expect(await screen.findByRole("link", { name: "Ask for a credit note" })).toHaveAttribute("href", "/buying/returns/new?po=po-in-000212&kind=short");
+  });
+
+  it("shows the supplier's invoice with its status on the Invoice card", async () => {
+    renderAs(<PurchaseOrderDetail id={PO_212} />);
+    const link = await screen.findByRole("link", { name: "ST-2291" });
+    expect(link).toHaveAttribute("href", "/buying/invoices/inv-000001");
+    expect(link.parentElement).toHaveTextContent("Difference to resolve");
   });
 
   it("closes the order after confirming 'Accept the short delivery'", async () => {

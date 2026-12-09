@@ -1,6 +1,8 @@
 "use client";
 
-import { supplierPerformance, type SupplierOrderLine } from "@enzi/domain/procurement/supplier-performance";
+import { localToday } from "@enzi/domain/dates";
+import { supplierOrderLines } from "@enzi/domain/procurement/receipt";
+import { supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
 import { contractStatus } from "@enzi/domain/procurement/contract";
 import {
   Button,
@@ -33,12 +35,12 @@ import { useLogActivity, useActivity } from "@/src/data/activity";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { contractHooks, today } from "../contracts/data";
+import { poHooks } from "../purchase-orders/data";
+import { PoStatusPill } from "../purchase-orders/ui";
+import { receiptHooks } from "../receipts/data";
 import { formatDay } from "../contracts/format";
 import { ALL, supplierHooks } from "./data";
 import { SupplierStatusPill } from "./status-pill";
-
-// Orders and receipts arrive with the purchase-order screens; until then nothing is wired in.
-const orderLines: SupplierOrderLine[] = [];
 
 const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
 
@@ -49,6 +51,8 @@ export function SupplierDetail({ id }: { id: string }) {
   const update = supplierHooks.useUpdate();
   const remove = supplierHooks.useRemove();
   const { data: contracts = { items: [] } } = contractHooks.useList({ ...ALL, filters: { supplierId: id } });
+  const { data: orders = { items: [] } } = poHooks.useList({ ...ALL, filters: { supplierId: id } });
+  const { data: receipts = { items: [] } } = receiptHooks.useList(ALL);
   const { data: history = [] } = useActivity("supplier", id);
   const log = useLogActivity();
   const [holdOpen, setHoldOpen] = useState(false);
@@ -70,7 +74,13 @@ export function SupplierDetail({ id }: { id: string }) {
   }
 
   const blockedBy = contracts.items.length;
-  const perf = supplierPerformance(orderLines);
+  const orderCount = orders.items.length;
+  const thisYear = localToday().slice(0, 4);
+  const live = orders.items.filter((p) => p.status !== "draft" && p.status !== "cancelled");
+  const finished = live.filter((p) => p.status === "received" || p.status === "closed");
+  const perf = supplierPerformance(supplierOrderLines(finished, receipts.items));
+  const spend = supplierPerformance(supplierOrderLines(live.filter((p) => p.orderDate.startsWith(thisYear)), receipts.items)).spendInr;
+  const open = live.filter((p) => !finished.includes(p));
 
   const hold = async () => {
     const why = reason.trim();
@@ -113,7 +123,7 @@ export function SupplierDetail({ id }: { id: string }) {
                 Put on hold
               </Button>
             )}
-            {blockedBy > 0 ? (
+            {blockedBy + orderCount > 0 ? (
               <Button variant="destructive" onClick={() => setShowBlocked(true)}>
                 Delete supplier
               </Button>
@@ -139,8 +149,14 @@ export function SupplierDetail({ id }: { id: string }) {
       )}
       {showBlocked && (
         <p role="status" className="rounded-md bg-highlight p-3 text-sm text-status-amber-foreground">
-          {supplier.name} cannot be deleted because {blockedBy} {blockedBy === 1 ? "contract refers" : "contracts refer"} to
-          them. Move or delete {blockedBy === 1 ? "that contract" : "those contracts"} first, or put the supplier on hold instead.
+          {supplier.name} cannot be deleted because{" "}
+          {[
+            blockedBy > 0 && `${blockedBy} ${blockedBy === 1 ? "contract refers" : "contracts refer"}`,
+            orderCount > 0 && `${orderCount} ${orderCount === 1 ? "purchase order refers" : "purchase orders refer"}`,
+          ]
+            .filter(Boolean)
+            .join(" and ")}{" "}
+          to them. Close out what refers to them first, or put the supplier on hold instead.
         </p>
       )}
 
@@ -150,7 +166,7 @@ export function SupplierDetail({ id }: { id: string }) {
             <h2 id="perf-title" className="font-display text-base font-semibold">
               How they perform
             </h2>
-            {perf.orders === 0 ? (
+            {live.length === 0 ? (
               <Card>
                 <EmptyState title="No orders yet with this supplier." description="On-time, short and spend figures appear after the first order." />
               </Card>
@@ -158,7 +174,7 @@ export function SupplierDetail({ id }: { id: string }) {
               <div className="grid gap-4 sm:grid-cols-3">
                 <KpiTile label="Delivered on time" value={pct(perf.onTimePct)} />
                 <KpiTile label="Short on quantity" value={pct(perf.shortPct)} />
-                <KpiTile label="Spend this year" value={formatINRCompact(perf.spendInr)} />
+                <KpiTile label="Spend this year" value={formatINRCompact(spend)} />
               </div>
             )}
           </section>
@@ -170,7 +186,23 @@ export function SupplierDetail({ id }: { id: string }) {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">Nothing is open with this supplier.</p>
+              {open.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nothing is open with this supplier.</p>
+              ) : (
+                <ul className="m-0 list-none p-0">
+                  {open.map((p) => (
+                    <li key={p.id} className="flex items-center justify-between gap-3 border-b border-border py-2 text-sm last:border-b-0">
+                      <Link href={`/buying/purchase-orders/${p.id}`} className="font-mono font-medium text-primary-text underline">
+                        {p.number}
+                      </Link>
+                      <span className="flex items-center gap-2 text-muted-foreground">
+                        {p.purpose}
+                        <PoStatusPill status={p.status} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
 
