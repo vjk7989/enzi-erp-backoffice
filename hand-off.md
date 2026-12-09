@@ -4,14 +4,14 @@
 
 ## State
 - Rules frozen in `CLAUDE.md` (R1–R10). Plan `docs/plan.md`. ADR-001..011.
-- `main` @ GitHub `vjk7989/enzi-erp-backoffice` (private): pnpm + turbo monorepo, `apps/web` (Next.js 16.5, React 19), `packages/ui` (`@enzi/ui`: shadcn new-york on Tailwind v4, OKLCH tokens light/dark, Button/Input/Card/Badge), `.github/workflows/ci.yml` (affected-only, frozen).
+- `main` @ GitHub `vjk7989/enzi-erp-backoffice` (public): pnpm + turbo monorepo, `apps/web` (Next.js 16.5, React 19), `packages/ui` (`@enzi/ui`: shadcn new-york on Tailwind v4, OKLCH tokens light/dark, Button/Input/Card/Badge), `.github/workflows/ci.yml` (affected-only, frozen).
 - Local gate green: 131 tests (126 ui + 5 web), `turbo run lint typecheck test build --force` 7/7. CI invariant script 67/67.
 
 ## In flight
-- S0.3.1 first GitHub run: **blocked by GitHub billing** — run 48397786327 says "job was not started because recent account payments have failed or your spending limit needs to be increased". User must fix billing/spending limit, or make the repo public (free Actions minutes). Then re-run: `gh run rerun <id>` or push.
+Nothing. Repo made public 2026-12-10 (user's choice) to unblock Actions. CI green: run 48397786327 (code) 7/7 tasks, 0 cached, 15 s; run 48397967764 (docs only) 0 tasks, proving affected-only.
 
 ## Next step
-Wait for the user's ERP brief: modules, sources of truth, design details. Then: ingest sources (Firecrawl → `sources/`), write Phase 1 in `docs/plan.md`, add sub-tasks to `todo.md`, run the pipeline (R2).
+**Hold.** The user said: do not start building the ERP until they say so. Wait for their resources, sources of truth and design system details. Then: ingest sources (Firecrawl → `sources/`), write Phase 1 in `docs/plan.md`, add sub-tasks to `todo.md`, run the pipeline (R2).
 
 ## Resources
 cpu 16 logical | ram 15.4 GB | GTX 1650 4 GB | developers 3 | heavy jobs at once 1

@@ -39,3 +39,6 @@ Supersedes the merge command in ADR-006. Keeps one commit per sub-task on `main`
 
 ## ADR-011 Line endings LF via `.gitattributes` — 2026-12-10 — Accepted
 `* text=auto eol=lf`: Windows dev machine, Linux CI; avoids CRLF diffs and shell-script breakage.
+
+## ADR-012 Repository is public — 2026-12-10 — Accepted
+User's decision, to run GitHub Actions without a billing block. Consequence: never commit secrets, real customer data or licensed source material; `sources/` content must be checked before commit (R10).
