@@ -7,6 +7,8 @@ coverage/
 !.env.example
 *.log
 /reports/
+/apps/web/test-results/
+/apps/web/playwright-report/
 graft/
 graphify-out/
 .vercel
