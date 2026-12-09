@@ -1,0 +1,439 @@
+[
+  {
+    "id": "rcp-000001",
+    "number": "GRN-000001",
+    "status": "posted",
+    "poId": "po-in-000212",
+    "locationId": "loc-kavya",
+    "receivedOn": "2026-12-03",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000212-l1",
+        "materialId": "mat-jer-ember",
+        "uom": "m",
+        "qty": 1080,
+        "qc": "passed"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-12-03T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000212"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000002",
+    "number": "GRN-000002",
+    "status": "posted",
+    "poId": "po-in-000201",
+    "locationId": "loc-kavya",
+    "receivedOn": "2026-11-25",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000201-l1",
+        "materialId": "mat-jer-bone",
+        "uom": "m",
+        "qty": 900,
+        "qc": "passed"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-25T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000201"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000003",
+    "number": "GRN-000003",
+    "status": "posted",
+    "poId": "po-in-000202",
+    "locationId": "loc-kavya",
+    "receivedOn": "2026-11-24",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000202-l1",
+        "materialId": "mat-zip-met-18",
+        "uom": "pcs",
+        "qty": 2000,
+        "qc": "passed"
+      },
+      {
+        "poLineId": "po-in-000202-l2",
+        "materialId": "mat-btn-coro-15",
+        "uom": "pcs",
+        "qty": 4000,
+        "qc": "passed"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-24T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000202"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000004",
+    "number": "GRN-000004",
+    "status": "posted",
+    "poId": "po-in-000203",
+    "locationId": "loc-bhiwandi",
+    "receivedOn": "2026-11-30",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000203-l1",
+        "materialId": "mat-pkg-polymailer",
+        "uom": "pcs",
+        "qty": 4800,
+        "qc": "passed"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-30T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000203"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000005",
+    "number": "GRN-000005",
+    "status": "posted",
+    "poId": "po-in-000204",
+    "locationId": "loc-kavya",
+    "receivedOn": "2026-11-29",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000204-l1",
+        "materialId": "mat-jer-charcoal",
+        "uom": "m",
+        "qty": 1500,
+        "qc": "passed"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-29T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000204"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000006",
+    "number": "GRN-000006",
+    "status": "posted",
+    "poId": "po-in-000205",
+    "locationId": "loc-kavya",
+    "receivedOn": "2026-11-28",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000205-l1",
+        "materialId": "mat-lbl-care",
+        "uom": "pcs",
+        "qty": 12000,
+        "qc": "passed"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-28T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000205"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000007",
+    "number": "GRN-000007",
+    "status": "posted",
+    "poId": "po-in-000206",
+    "locationId": "loc-bhiwandi",
+    "receivedOn": "2026-11-27",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000206-l1",
+        "materialId": "mat-twl-navy",
+        "uom": "m",
+        "qty": 600,
+        "qc": "passed"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-27T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000206"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000008",
+    "number": "GRN-000008",
+    "status": "posted",
+    "poId": "po-in-000207",
+    "locationId": "loc-bhiwandi",
+    "receivedOn": "2026-11-26",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000207-l1",
+        "materialId": "mat-pkg-carton",
+        "uom": "pcs",
+        "qty": 800,
+        "qc": "passed"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-26T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000207"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000009",
+    "number": "GRN-000009",
+    "status": "posted",
+    "poId": "po-in-000208",
+    "locationId": "loc-kavya",
+    "receivedOn": "2026-12-02",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000208-l1",
+        "materialId": "mat-jer-sage",
+        "uom": "m",
+        "qty": 400,
+        "qc": "awaiting-inspection"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-12-02T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000208"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000010",
+    "number": "GRN-000010",
+    "status": "posted",
+    "poId": "po-in-000209",
+    "locationId": "loc-kavya",
+    "receivedOn": "2026-12-03",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000209-l1",
+        "materialId": "mat-btn-coro-15",
+        "uom": "pcs",
+        "qty": 3000,
+        "qc": "held"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-12-03T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000209"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000011",
+    "number": "GRN-000011",
+    "status": "posted",
+    "poId": "po-in-000210",
+    "locationId": "loc-bhiwandi",
+    "receivedOn": "2026-12-01",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000210-l1",
+        "materialId": "mat-pkg-polymailer",
+        "uom": "pcs",
+        "qty": 3000,
+        "qc": "awaiting-inspection"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-12-01T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000210"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000012",
+    "number": "GRN-000012",
+    "status": "posted",
+    "poId": "po-sg-000001",
+    "locationId": "loc-kavya",
+    "receivedOn": "2026-12-02",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-sg-000001-l1",
+        "materialId": "mat-mrn-charcoal",
+        "uom": "kg",
+        "qty": 300,
+        "qc": "awaiting-inspection"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-12-02T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-SG-000001"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000013",
+    "number": "GRN-000013",
+    "status": "posted",
+    "poId": "po-sg-000002",
+    "locationId": "loc-saigon",
+    "receivedOn": "2026-11-28",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-sg-000002-l1",
+        "materialId": "mat-lin-bone",
+        "uom": "m",
+        "qty": 1200,
+        "qc": "passed"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-28T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-SG-000002"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000014",
+    "number": "GRN-000014",
+    "status": "posted",
+    "poId": "po-sg-000007",
+    "locationId": "loc-lanka",
+    "receivedOn": "2026-11-30",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-sg-000007-l1",
+        "materialId": "mat-twl-sage",
+        "uom": "m",
+        "qty": 1000,
+        "qc": "passed"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-30T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-SG-000007"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000015",
+    "number": "GRN-000015",
+    "status": "posted",
+    "poId": "po-sg-000010",
+    "locationId": "loc-lanka",
+    "receivedOn": "2026-11-27",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-sg-000010-l1",
+        "materialId": "mat-try-charcoal",
+        "uom": "kg",
+        "qty": 600,
+        "qc": "passed"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-27T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-SG-000010"
+      }
+    ]
+  },
+  {
+    "id": "rcp-000016",
+    "number": "GRN-000016",
+    "status": "draft",
+    "poId": "po-in-000211",
+    "locationId": "loc-kavya",
+    "receivedOn": "2026-12-10",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000211-l1",
+        "materialId": "mat-rib-ember",
+        "uom": "m",
+        "qty": 800,
+        "qc": "awaiting-inspection"
+      }
+    ],
+    "history": []
+  },
+  {
+    "id": "rcp-000017",
+    "number": "GRN-000017",
+    "status": "draft",
+    "poId": "po-in-000213",
+    "locationId": "loc-bhiwandi",
+    "receivedOn": "2026-12-10",
+    "receivedBy": "Rajesh Patil",
+    "notes": "",
+    "lines": [
+      {
+        "poLineId": "po-in-000213-l1",
+        "materialId": "mat-twl-sage",
+        "uom": "m",
+        "qty": 500,
+        "qc": "awaiting-inspection"
+      }
+    ],
+    "history": []
+  }
+]
