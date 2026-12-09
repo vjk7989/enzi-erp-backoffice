@@ -30,3 +30,12 @@ Unit/component tests in each package. Playwright e2e is added only when the firs
 
 ## ADR-008 Source ingestion tools — 2026-12-10 — Accepted
 Firecrawl (keyless CLI or `firecrawl-local`, no key in repo; AGPL tool used externally, not linked into app code) to turn source-of-truth pages into markdown under `sources/`; `agent-reach` for read-only GitHub/YouTube/social; `agent-desktop` for desktop GUI sources.
+
+## ADR-009 Variant props fall back to the default at runtime — 2026-12-10 — Accepted
+Button/Badge (and future cva components) map a variant or size outside the variant map to `undefined`, so defaults apply. ERP data (statuses) may reach a variant prop untyped; an unknown value must never render an unstyled element. Found by the Opus edge-case tests in S0.2.2.
+
+## ADR-010 Merge with `wt merge main --no-squash` — 2026-12-10 — Accepted
+Supersedes the merge command in ADR-006. Keeps one commit per sub-task on `main` (wt's default squash would collapse a task's sub-tasks into one commit).
+
+## ADR-011 Line endings LF via `.gitattributes` — 2026-12-10 — Accepted
+`* text=auto eol=lf`: Windows dev machine, Linux CI; avoids CRLF diffs and shell-script breakage.

@@ -33,7 +33,7 @@ New dependency = ADR. Delete code your change makes dead.
 - GitHub repo `vjk7989/enzi-erp-backoffice` (private), default branch `main`.
 - Parallel writers each get a Worktrunk worktree: `wt switch --create <id>-<slug> --no-cd --no-hooks --format json`.
   Fallback if `wt` is missing: `git worktree add ../enzi-erp-backoffice.<branch> -b <branch>`.
-- Merge only green branches, one at a time: `wt merge main --yes --no-hooks`. Stage files by name, never `git add -A`.
+- Merge only green branches, one at a time: `wt merge main --yes --no-hooks --no-squash`. Stage files by name, never `git add -A`.
 - Commit message ends with the attribution line given by the harness.
 
 ## R5 Stack (see ADRs for why)

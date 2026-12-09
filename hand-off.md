@@ -20,7 +20,10 @@ missing: graft (fallback: trail), firecrawl (fallback: `npx -y firecrawl-cli@lat
 
 ## Gotchas
 - Worktrunk latest needs rustc 1.99; local rustc 1.95 → pinned `worktrunk 0.67.0`.
+- `wt` lives in `G:/cargo/bin` (not on PATH by default): `export PATH="/g/cargo/bin:$PATH"` in Git Bash.
+- No low-priority wrapper in repo; Haiku runner uses `nice -n 19`.
+- CI invariants: `python scripts/check_ci_workflow.py` must pass after any approved CI change.
 
 ## Commands
 - `pnpm install` · `pnpm turbo run lint typecheck test build` · `pnpm turbo run test --filter=@enzi/ui`
-- worktree: `wt switch --create <branch> --no-cd --no-hooks --format json` · merge: `wt merge main --yes --no-hooks`
+- worktree: `wt switch --create <branch> --no-cd --no-hooks --format json` · merge: `wt merge main --yes --no-hooks --no-squash`
