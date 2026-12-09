@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-10 — end of Phase 0 (foundation)
+**Updated:** 2026-12-10 — Phase 1 foundation merged; Procurement wave 1 in flight
 
 ## State
 - Rules frozen in `CLAUDE.md` (R1–R10). Plan `docs/plan.md`. ADR-001..011.
@@ -8,10 +8,14 @@
 - Local gate green: 131 tests (126 ui + 5 web), `turbo run lint typecheck test build --force` 7/7. CI invariant script 67/67.
 
 ## In flight
-Nothing. Repo made public 2026-12-10 (user's choice) to unblock Actions. CI green: run 48397786327 (code) 7/7 tasks, 0 cached, 15 s; run 48397967764 (docs only) 0 tasks, proving affected-only.
+Phase 1 (Procurement). Foundation on main: @enzi/ui to ENZI spec (357 tests), @enzi/domain + local data layer (81 + web 267 tests), console shell. Wave 1 worktrees:
+- p1-po (dev A): S1.5.1–S1.5.4 POs, S1.6.1–S1.6.2 receipts
+- p1-sup (dev B): S1.4.2 subpath exports, S1.4.1 activity, S1.7 suppliers+materials, S1.8 contracts
+- p1-req (dev C): S1.3.3 demo controls + catch-all change, S1.9 requisitions, S1.11 samples, S1.10 quotes
+Merge order: B's S1.4 first (A and C import via relative paths until then), then C's S1.3.3 (providers/toaster in layout), then the rest.
 
 ## Next step
-**Hold.** The user said: do not start building the ERP until they say so. Wait for their resources, sources of truth and design system details. Then: ingest sources (Firecrawl → `sources/`), write Phase 1 in `docs/plan.md`, add sub-tasks to `todo.md`, run the pipeline (R2).
+Per sub-task: Opus edge tests → Haiku gate (--concurrency=1) → commit per sub-task → rebase → gate → wt merge --no-squash → push. Then wave 2 (invoices, returns, reports, Today/attention/overview/search), Playwright flows, Vercel preview, report to user for approval.
 
 ## Resources
 cpu 16 logical | ram 15.4 GB | GTX 1650 4 GB | developers 3 | heavy jobs at once 1
