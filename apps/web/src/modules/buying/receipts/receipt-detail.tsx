@@ -1,0 +1,209 @@
+"use client";
+
+import { useSession } from "@/src/data/session";
+import { PageHeader } from "@/src/shell/page-header";
+import {
+  Button,
+  ConfirmDialog,
+  DataTable,
+  DetailPanel,
+  EmptyState,
+  FieldError,
+  HistoryTimeline,
+  Skeleton,
+  StatusPill,
+  Stepper,
+  Swatch,
+  formatDate,
+  formatDateTime,
+  formatQty,
+  toast,
+} from "@enzi/ui";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { poHooks } from "../purchase-orders/data";
+import { lineMaxReceivable } from "../purchase-orders/domain";
+import { materialLabel } from "../purchase-orders/format";
+import { useMasters } from "../purchase-orders/masters";
+import { swatchOf, type Columns } from "../purchase-orders/ui";
+import { receiptHooks, usePostReceipt } from "./data";
+import { canPostReceipt, receiptProblems, type ReceiptLine } from "./domain";
+import { QC_LABEL, QC_TONE, ReceiptStatusPill } from "./ui";
+
+export function ReceiptDetail({ id }: { id: string }) {
+  const router = useRouter();
+  const { user } = useSession();
+  const m = useMasters();
+  const { data: receipt, isLoading } = receiptHooks.useOne(id);
+  const { data: po } = poHooks.useOne(receipt?.poId);
+  const post = usePostReceipt();
+  const remove = receiptHooks.useRemove();
+  const [confirm, setConfirm] = useState<"post" | "delete" | null>(null);
+  const back = { label: "Buying · Receipts", href: "/buying/receipts" };
+
+  if (isLoading || m.loading) {
+    return (
+      <div className="flex flex-col gap-4" aria-busy>
+        <Skeleton className="h-10 w-2/3" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
+  }
+  if (!receipt) {
+    return (
+      <EmptyState
+        title="We can't find that receipt."
+        description="It may have been deleted, or the link is out of date."
+        action={
+          <Button asChild variant="outline">
+            <Link href={back.href}>Back to receipts</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  const supplier = m.supplier(po?.supplierId ?? "");
+  const where = m.location(receipt.locationId)?.name ?? "—";
+  const problems = receipt.status === "draft" && po ? receiptProblems(receipt, po, user) : [];
+  const poLine = (l: ReceiptLine) => po?.lines.find((x) => x.id === l.poLineId);
+
+  const doPost = async () => {
+    try {
+      const out = await post.mutateAsync(receipt.id);
+      toast(`${out.receipt.number} posted. ${out.po.number} is now ${out.po.status.replace("-", " ")}.`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "That did not post. Try again.");
+    }
+  };
+  const doDelete = async () => {
+    await remove.mutateAsync(receipt.id);
+    toast("Draft receipt deleted.");
+    router.push(back.href);
+  };
+
+  const columns: Columns<ReceiptLine> = [
+    {
+      id: "line",
+      header: "Line",
+      accessorFn: (l) => materialLabel(m.material(l.materialId)),
+      cell: ({ row }) => (
+        <span className="flex items-center gap-3 py-1.5">
+          <Swatch color={swatchOf(m.material(row.original.materialId)?.colour)} size={28} />
+          <span className="font-semibold">{materialLabel(m.material(row.original.materialId))}</span>
+        </span>
+      ),
+    },
+    {
+      id: "ordered",
+      header: "Ordered",
+      accessorFn: (l) => poLine(l)?.qty ?? 0,
+      cell: ({ row }) => formatQty(poLine(row.original)?.qty ?? 0, row.original.uom),
+      meta: { numeric: true },
+    },
+    {
+      id: "allowed",
+      header: "Up to",
+      accessorFn: (l) => (poLine(l) ? lineMaxReceivable(poLine(l)!) : 0),
+      cell: ({ row }) => formatQty(poLine(row.original) ? lineMaxReceivable(poLine(row.original)!) : 0, row.original.uom),
+      meta: { numeric: true },
+    },
+    {
+      id: "qty",
+      header: "This delivery",
+      accessorFn: (l) => l.qty,
+      cell: ({ row }) => formatQty(row.original.qty, row.original.uom),
+      meta: { numeric: true },
+    },
+    {
+      id: "qc",
+      header: "Check",
+      accessorFn: (l) => l.qc,
+      cell: ({ row }) => <StatusPill tone={QC_TONE[row.original.qc]}>{QC_LABEL[row.original.qc]}</StatusPill>,
+    },
+  ];
+
+  const total = receipt.lines.reduce((s, l) => s + l.qty, 0);
+  const title = `${formatQty(total, receipt.lines[0].uom)}${receipt.lines.length > 1 ? " across " + receipt.lines.length + " lines" : ""} at ${where}`;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow={receipt.number}
+        title={title}
+        back={back}
+        actions={
+          <>
+            {receipt.status === "draft" && canPostReceipt(user) ? (
+              <>
+                <Button disabled={problems.length > 0} onClick={() => setConfirm("post")}>
+                  Post this receipt
+                </Button>
+                <Button variant="destructive" onClick={() => setConfirm("delete")}>
+                  Delete draft
+                </Button>
+              </>
+            ) : null}
+            {po ? (
+              <Button variant="outline" asChild>
+                <Link href={`/buying/purchase-orders/${po.id}`}>Open {po.number}</Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+      <div className="flex flex-col gap-3">
+        <ReceiptStatusPill status={receipt.status} />
+        <Stepper steps={["Draft", "Posted"]} current={receipt.status === "draft" ? 0 : 1} />
+      </div>
+      {problems.length > 0 ? (
+        <div className="flex flex-col gap-1">
+          {problems.map((p) => (
+            <FieldError key={p}>{p}</FieldError>
+          ))}
+        </div>
+      ) : null}
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <DataTable data={receipt.lines} columns={columns} caption="Posting adds this delivery to what the order has received." />
+        <div className="flex flex-col gap-6">
+          <DetailPanel
+            items={[
+              {
+                label: "Order",
+                value: po ? (
+                  <Link href={`/buying/purchase-orders/${po.id}`} className="font-mono font-semibold text-primary-text underline">
+                    {po.number}
+                  </Link>
+                ) : (
+                  "—"
+                ),
+              },
+              { label: "Supplier", value: supplier?.name ?? "—" },
+              { label: "Received at", value: where },
+              { label: "Arrived", value: formatDate(receipt.receivedOn) },
+              { label: "Recorded by", value: receipt.receivedBy || "—" },
+              { label: "Notes", value: receipt.notes || "—" },
+            ]}
+          />
+          <HistoryTimeline entries={receipt.history.map((h) => ({ at: formatDateTime(h.at), text: `${h.text} · ${h.by}` }))} />
+        </div>
+      </div>
+      <ConfirmDialog
+        open={confirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirm(null);
+        }}
+        title={confirm === "delete" ? "Delete this draft?" : `Post ${receipt.number}?`}
+        description={
+          confirm === "delete"
+            ? "The draft is removed. The order is not affected."
+            : `The ${formatQty(total, receipt.lines[0].uom)} is added to what ${po?.number ?? "the order"} has received, and the order's status follows.`
+        }
+        confirmLabel={confirm === "delete" ? "Delete the draft" : "Post this receipt"}
+        destructive={confirm === "delete"}
+        onConfirm={() => void (confirm === "delete" ? doDelete() : doPost())}
+      />
+    </div>
+  );
+}
