@@ -1,0 +1,265 @@
+[
+  {
+    "id": "rfq-001",
+    "number": "RFQ-000001",
+    "requisitionId": "req-006",
+    "title": "French terry for the hoodie run",
+    "dueDate": "2026-12-12",
+    "supplierIds": [
+      "sup-shree",
+      "sup-bursa",
+      "sup-kavya"
+    ],
+    "lines": [
+      {
+        "id": "l1",
+        "description": "French terry 280 gsm · Charcoal",
+        "qty": 500,
+        "uom": "kg",
+        "materialId": "mat-try-charcoal"
+      },
+      {
+        "id": "l2",
+        "description": "French terry 280 gsm · Navy",
+        "qty": 400,
+        "uom": "kg",
+        "materialId": "mat-try-navy"
+      }
+    ],
+    "quotes": [
+      {
+        "supplierId": "sup-shree",
+        "receivedAt": "2026-12-04",
+        "currency": "INR",
+        "fxToInr": 1,
+        "leadTimeDays": 21,
+        "validUntil": "2027-01-10",
+        "rates": {
+          "l1": 520,
+          "l2": 540
+        },
+        "note": "Dyeing lot minimum 300 kg per shade."
+      },
+      {
+        "supplierId": "sup-bursa",
+        "receivedAt": "2026-12-04",
+        "currency": "USD",
+        "fxToInr": 83.6,
+        "leadTimeDays": 35,
+        "validUntil": "2027-01-05",
+        "rates": {
+          "l1": 6.1,
+          "l2": 6.3
+        },
+        "note": "Prices are ex-works Bursa."
+      },
+      {
+        "supplierId": "sup-kavya",
+        "receivedAt": "2026-12-04",
+        "currency": "INR",
+        "fxToInr": 1,
+        "leadTimeDays": 18,
+        "validUntil": "2027-01-08",
+        "rates": {
+          "l1": 520
+        },
+        "note": "Navy not available this month."
+      }
+    ],
+    "status": "quotes-in",
+    "history": [
+      {
+        "at": "2026-11-22T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao started the request."
+      },
+      {
+        "at": "2026-11-23T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao sent the request to 3 suppliers."
+      },
+      {
+        "at": "2026-12-02T12:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao recorded a quote from Shree Textiles Surat (2 of 2 lines)."
+      },
+      {
+        "at": "2026-12-03T12:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao recorded a quote from Bursa Dokuma Mills (2 of 2 lines)."
+      },
+      {
+        "at": "2026-12-04T12:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao recorded a quote from Kavya Apparels Tiruppur (1 of 2 lines)."
+      }
+    ]
+  },
+  {
+    "id": "rfq-002",
+    "number": "RFQ-000002",
+    "title": "Linen poplin for the spring shirts",
+    "dueDate": "2026-12-22",
+    "supplierIds": [
+      "sup-douro",
+      "sup-shree"
+    ],
+    "lines": [
+      {
+        "id": "l1",
+        "description": "Linen poplin 150 gsm · Sage",
+        "qty": 900,
+        "uom": "m",
+        "materialId": "mat-lin-sage"
+      }
+    ],
+    "quotes": [],
+    "status": "draft",
+    "history": [
+      {
+        "at": "2026-12-09T14:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao started the request."
+      }
+    ]
+  },
+  {
+    "id": "rfq-003",
+    "number": "RFQ-000003",
+    "title": "Rib for the polo collars",
+    "dueDate": "2026-12-18",
+    "supplierIds": [
+      "sup-shree",
+      "sup-kavya",
+      "sup-meghna"
+    ],
+    "lines": [
+      {
+        "id": "l1",
+        "description": "Rib 1x1 220 gsm · Bone",
+        "qty": 120,
+        "uom": "kg",
+        "materialId": "mat-rib-bone"
+      }
+    ],
+    "quotes": [],
+    "status": "sent",
+    "history": [
+      {
+        "at": "2026-12-08T14:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao started the request."
+      },
+      {
+        "at": "2026-12-08T14:10:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao sent the request to 3 suppliers."
+      }
+    ]
+  },
+  {
+    "id": "rfq-004",
+    "number": "RFQ-000004",
+    "title": "Cotton twill for the chinos",
+    "dueDate": "2026-11-25",
+    "supplierIds": [
+      "sup-shree",
+      "sup-kavya"
+    ],
+    "lines": [
+      {
+        "id": "l1",
+        "description": "Cotton twill 240 gsm · Stone",
+        "qty": 700,
+        "uom": "m",
+        "materialId": "mat-twl-stone"
+      }
+    ],
+    "quotes": [
+      {
+        "supplierId": "sup-shree",
+        "receivedAt": "2026-11-20",
+        "currency": "INR",
+        "fxToInr": 1,
+        "leadTimeDays": 20,
+        "validUntil": "2026-12-31",
+        "rates": {
+          "l1": 310
+        }
+      },
+      {
+        "supplierId": "sup-kavya",
+        "receivedAt": "2026-11-21",
+        "currency": "INR",
+        "fxToInr": 1,
+        "leadTimeDays": 25,
+        "validUntil": "2026-12-31",
+        "rates": {
+          "l1": 298
+        }
+      }
+    ],
+    "status": "awarded",
+    "awardedSupplierId": "sup-kavya",
+    "comparisonNote": "Kavya is cheaper by 12 a metre and the delay is acceptable.",
+    "history": [
+      {
+        "at": "2026-11-15T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao started the request."
+      },
+      {
+        "at": "2026-11-16T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao sent the request to 2 suppliers."
+      },
+      {
+        "at": "2026-11-20T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao recorded a quote from Shree Textiles Surat (1 of 1 lines)."
+      },
+      {
+        "at": "2026-11-21T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao recorded a quote from Kavya Apparels Tiruppur (1 of 1 lines)."
+      },
+      {
+        "at": "2026-11-26T10:00:00.000Z",
+        "by": "Sujith",
+        "text": "Sujith awarded the request to Kavya Apparels Tiruppur: Kavya is cheaper by 12 a metre and the delay is acceptable."
+      }
+    ]
+  },
+  {
+    "id": "rfq-005",
+    "number": "RFQ-000005",
+    "title": "Trial run of merino knit",
+    "dueDate": "2026-11-18",
+    "supplierIds": [
+      "sup-lanka"
+    ],
+    "lines": [
+      {
+        "id": "l1",
+        "description": "Merino blend knit 200 gsm · Charcoal",
+        "qty": 60,
+        "uom": "kg",
+        "materialId": "mat-mrn-charcoal"
+      }
+    ],
+    "quotes": [],
+    "status": "cancelled",
+    "history": [
+      {
+        "at": "2026-11-10T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao started the request."
+      },
+      {
+        "at": "2026-11-12T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao cancelled the request."
+      }
+    ]
+  }
+]
