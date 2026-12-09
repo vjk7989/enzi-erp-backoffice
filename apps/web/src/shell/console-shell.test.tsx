@@ -5,7 +5,7 @@ import { AppProviders } from "@/src/data/providers";
 
 import { ConsoleShell } from "./console-shell";
 
-vi.mock("next/navigation", () => ({ usePathname: vi.fn() }));
+vi.mock("next/navigation", () => ({ usePathname: vi.fn(), useRouter: () => ({ push: vi.fn() }) }));
 
 const aside = (c: HTMLElement) => c.querySelector("aside")!;
 

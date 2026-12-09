@@ -1,7 +1,9 @@
 "use client";
 
-import { Menu, Search } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useEffect, useRef } from "react";
+
+import { GlobalSearch } from "@/src/modules/search/global-search";
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -27,23 +29,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       >
         <Menu className="size-4" strokeWidth={1.75} aria-hidden />
       </button>
-      <label className="relative block w-full max-w-[490px]">
-        <span className="sr-only">Search</span>
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          strokeWidth={1.75}
-          aria-hidden
-        />
-        <input
-          ref={ref}
-          type="search"
-          placeholder="Find a style, an order, a person — or ask Pavii"
-          className="h-9 w-full rounded-lg border border-border bg-card pl-9 pr-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        />
-        <kbd className="pointer-events-none absolute right-2 top-1/2 flex size-[18px] -translate-y-1/2 items-center justify-center rounded bg-muted font-mono text-[11px]">
-          /
-        </kbd>
-      </label>
+      <GlobalSearch inputRef={ref} />
       <p
         role="status"
         className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-success"
