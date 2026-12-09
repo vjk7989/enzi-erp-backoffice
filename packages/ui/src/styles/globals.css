@@ -4,8 +4,6 @@
 
 @source "../**/*.{ts,tsx}";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -43,11 +41,53 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-text: var(--primary-text);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border-strong: var(--border-strong);
+  --color-track: var(--track);
+  --color-attention: var(--attention);
+  --color-attention-foreground: var(--attention-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-row: var(--highlight-row);
+  --color-scrim: var(--scrim);
+  --color-ink: var(--ink);
+  --color-ink-raised: var(--ink-raised);
+  --color-ink-elevated: var(--ink-elevated);
+  --color-ink-accent: var(--ink-accent);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-fill: var(--ink-fill);
+  --color-ink-success: var(--ink-success);
+  --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
+  --color-sidebar-card: var(--sidebar-card);
+  --color-status-amber: var(--status-amber);
+  --color-status-amber-foreground: var(--status-amber-foreground);
+  --color-status-green: var(--status-green);
+  --color-status-green-foreground: var(--status-green-foreground);
+  --color-status-blue: var(--status-blue);
+  --color-status-blue-foreground: var(--status-blue-foreground);
+  --color-status-red: var(--status-red);
+  --color-status-red-foreground: var(--status-red-foreground);
+  --color-status-neutral: var(--status-neutral);
+  --color-status-neutral-foreground: var(--status-neutral-foreground);
+  --color-swatch-ember: var(--swatch-ember);
+  --color-swatch-bone: var(--swatch-bone);
+  --color-swatch-charcoal: var(--swatch-charcoal);
+  --color-swatch-sage: var(--swatch-sage);
+  --color-swatch-navy: var(--swatch-navy);
+  --color-swatch-stone: var(--swatch-stone);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-pill: var(--radius-pill);
+  --shadow-card: var(--shadow-card);
+  --shadow-raised: var(--shadow-raised);
+  --shadow-panel: var(--shadow-panel);
   --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
   --font-mono: var(--font-mono);
 }
 
@@ -56,6 +96,17 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground font-sans text-sm antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+  .font-mono,
+  code,
+  kbd,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums slashed-zero;
   }
 }

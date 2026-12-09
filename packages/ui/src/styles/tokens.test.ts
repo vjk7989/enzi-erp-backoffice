@@ -14,6 +14,25 @@ const REQUIRED = [
   "ring",
   "success",
   "warning",
+  "primary-hover",
+  "primary-text",
+  "info",
+  "border-strong",
+  "track",
+  "attention",
+  "highlight",
+  "highlight-row",
+  "ink",
+  "ink-foreground",
+  "status-amber",
+  "status-green",
+  "status-blue",
+  "status-red",
+  "status-neutral",
+  "swatch-ember",
+  "font-display",
+  "radius-pill",
+  "shadow-card",
 ] as const;
 
 async function readTokens(): Promise<string> {
@@ -49,14 +68,14 @@ describe("tokens.css", () => {
     expect(css.trim().length).toBeGreaterThan(0);
   });
 
-  it.each([":root", ".dark"])("%s defines every required semantic variable", (selector) => {
-    const v = vars(block(css, selector));
+  it(":root defines every required semantic variable", () => {
+    const v = vars(block(css, ":root"));
     const missing = REQUIRED.filter((name) => !v.has(name));
     expect(missing).toEqual([]);
   });
 
-  it.each([":root", ".dark"])("%s has non-empty values for required variables", (selector) => {
-    const v = vars(block(css, selector));
+  it(":root has non-empty values for required variables", () => {
+    const v = vars(block(css, ":root"));
     for (const name of REQUIRED) expect(v.get(name) ?? "").not.toBe("");
   });
 
@@ -65,17 +84,7 @@ describe("tokens.css", () => {
     expect(v.get("radius")).toMatch(/^\d*\.?\d+(rem|px|em)$/);
   });
 
-  it("--radius is available in dark mode (defined in .dark or inherited from :root)", () => {
-    const root = vars(block(css, ":root"));
-    const dark = vars(block(css, ".dark"));
-    expect(dark.has("radius") || root.has("radius")).toBe(true);
-  });
-
-  it(".dark overrides the core colors with different values", () => {
-    const root = vars(block(css, ":root"));
-    const dark = vars(block(css, ".dark"));
-    for (const name of ["background", "foreground", "primary"]) {
-      expect(dark.get(name)).not.toBe(root.get(name));
-    }
+  it("is light only: no .dark block", () => {
+    expect(css).not.toMatch(/\.dark\s*\{/);
   });
 });
