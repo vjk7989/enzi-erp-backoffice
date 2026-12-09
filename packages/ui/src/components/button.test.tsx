@@ -8,6 +8,13 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
   });
 
+  it("loading disables the button and marks it busy", () => {
+    render(<Button loading>Save</Button>);
+    const btn = screen.getByRole("button", { name: "Save" });
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute("aria-busy", "true");
+  });
+
   it("renders the child element when asChild", () => {
     render(
       <Button asChild>

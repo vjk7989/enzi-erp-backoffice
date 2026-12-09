@@ -31,7 +31,7 @@ function Badge({
 }: React.ComponentProps<"span"> &
   VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
   const Comp = asChild ? Slot : "span";
-  if (variant && !Object.hasOwn(variants.variant, variant)) variant = undefined;
+  if (!variant || !Object.hasOwn(variants.variant, variant)) variant = undefined;
 
   return (
     <Comp data-slot="badge" className={cn(badgeVariants({ variant }), className)} {...props} />

@@ -43,7 +43,7 @@ describe("@enzi/ui public index", () => {
 
   it("buttonVariants / badgeVariants from index return strings", () => {
     expect(buttonVariants()).toContain("bg-primary");
-    expect(buttonVariants({ variant: "destructive" })).toContain("bg-destructive");
+    expect(buttonVariants({ variant: "destructive" })).toContain("text-destructive");
     expect(badgeVariants()).toContain("bg-primary");
     expect(badgeVariants({ variant: "outline" })).toContain("text-foreground");
   });

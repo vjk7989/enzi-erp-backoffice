@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { Button, buttonVariants } from "./button";
 
-const VARIANTS = ["default", "destructive", "outline", "secondary", "ghost", "link"] as const;
+const VARIANTS = ["primary", "outline", "ghost", "link", "destructive", "dark"] as const;
 const SIZES = ["default", "sm", "lg", "icon"] as const;
 
 // Hard-coded palette colors, hex, rgb()/hsl() literals.
@@ -14,7 +14,7 @@ describe("Button edge cases", () => {
   it("defaults to the default variant and size when none given", () => {
     render(<Button>Save</Button>);
     const btn = screen.getByRole("button", { name: "Save" });
-    expect(btn).toHaveClass("bg-primary", "text-primary-foreground", "h-9", "px-4");
+    expect(btn).toHaveClass("bg-primary", "text-primary-foreground", "h-9", "px-3.5");
   });
 
   it("explicit undefined variant/size falls back to defaults", () => {
@@ -28,7 +28,7 @@ describe("Button edge cases", () => {
 
   it("unknown variant falls back to the default variant", () => {
     // Runtime value outside the typed union (e.g. from untyped JSON / CMS).
-    const bogus = "bogus" as unknown as "default";
+    const bogus = "bogus" as unknown as "primary";
     render(<Button variant={bogus}>Save</Button>);
     expect(screen.getByRole("button")).toHaveClass("bg-primary", "text-primary-foreground");
   });
@@ -45,9 +45,9 @@ describe("Button edge cases", () => {
   });
 
   it.each([
-    ["destructive", "bg-destructive"],
+    ["destructive", "text-destructive"],
     ["outline", "border"],
-    ["secondary", "bg-secondary"],
+    ["dark", "bg-ink"],
     ["ghost", "hover:bg-accent"],
     ["link", "underline-offset-4"],
   ] as const)("variant %s includes %s", (variant, expected) => {
@@ -175,7 +175,7 @@ describe("Button edge cases", () => {
         </Button>,
       );
       const link = screen.getByRole("link");
-      expect(link).toHaveClass("border", "bg-background", "h-10");
+      expect(link).toHaveClass("border", "bg-card", "h-10");
       expect(link).toHaveAttribute("data-slot", "button");
     });
 

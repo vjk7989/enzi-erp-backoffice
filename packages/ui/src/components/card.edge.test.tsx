@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
 
 const PARTS = [
-  ["Card", Card, "card", "rounded-xl"],
+  ["Card", Card, "card", "rounded-lg"],
   ["CardHeader", CardHeader, "card-header", "px-6"],
   ["CardTitle", CardTitle, "card-title", "font-semibold"],
   ["CardDescription", CardDescription, "card-description", "text-muted-foreground"],
@@ -54,7 +54,7 @@ describe("Card parts edge cases", () => {
     const card = screen.getByTestId("card");
     expect(card).toHaveClass("py-2", "rounded-none");
     expect(card).not.toHaveClass("py-6");
-    expect(card).not.toHaveClass("rounded-xl");
+    expect(card).not.toHaveClass("rounded-lg");
     const content = screen.getByTestId("content");
     expect(content).toHaveClass("px-0");
     expect(content).not.toHaveClass("px-6");
