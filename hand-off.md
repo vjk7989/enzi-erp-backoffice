@@ -1,21 +1,23 @@
 # Hand-off
 
-**Updated:** 2026-12-10 — Phase 0 setup
+**Updated:** 2026-12-10 — end of Phase 0 (foundation)
 
 ## State
-Rules frozen (CLAUDE.md), plan (docs/plan.md), todo, ADR-001..008 written. Repo initialised locally.
+- Rules frozen in `CLAUDE.md` (R1–R10). Plan `docs/plan.md`. ADR-001..011.
+- `main` @ GitHub `vjk7989/enzi-erp-backoffice` (private): pnpm + turbo monorepo, `apps/web` (Next.js 16.5, React 19), `packages/ui` (`@enzi/ui`: shadcn new-york on Tailwind v4, OKLCH tokens light/dark, Button/Input/Card/Badge), `.github/workflows/ci.yml` (affected-only, frozen).
+- Local gate green: 131 tests (126 ui + 5 web), `turbo run lint typecheck test build --force` 7/7. CI invariant script 67/67.
 
 ## In flight
-Phase 0 foundation sub-tasks (see todo.md).
+- S0.3.1 first GitHub run: **blocked by GitHub billing** — run 48397786327 says "job was not started because recent account payments have failed or your spending limit needs to be increased". User must fix billing/spending limit, or make the repo public (free Actions minutes). Then re-run: `gh run rerun <id>` or push.
 
 ## Next step
-Finish Phase 0, then wait for the user's ERP brief (modules, sources of truth, design details).
+Wait for the user's ERP brief: modules, sources of truth, design details. Then: ingest sources (Firecrawl → `sources/`), write Phase 1 in `docs/plan.md`, add sub-tasks to `todo.md`, run the pipeline (R2).
 
 ## Resources
-cpu 16 logical | ram 15.4 GB (3.6 free at probe) | GTX 1650 4 GB | developers 3 | heavy jobs at once 1
+cpu 16 logical | ram 15.4 GB | GTX 1650 4 GB | developers 3 | heavy jobs at once 1
 
 ## Tools
-present: git, gh (vjk7989), node 22.18, pnpm 9.15.9, trail, graphify, headroom, agent-reach, agent-desktop, cargo
+present: git, gh (vjk7989), node 22.18, pnpm 9.15.9, wt 0.67.0, trail, graphify, headroom, agent-reach, agent-desktop, cargo
 missing: graft (fallback: trail), firecrawl (fallback: `npx -y firecrawl-cli@latest`, keyless), winget unavailable
 
 ## Gotchas
@@ -23,7 +25,10 @@ missing: graft (fallback: trail), firecrawl (fallback: `npx -y firecrawl-cli@lat
 - `wt` lives in `G:/cargo/bin` (not on PATH by default): `export PATH="/g/cargo/bin:$PATH"` in Git Bash.
 - No low-priority wrapper in repo; Haiku runner uses `nice -n 19`.
 - CI invariants: `python scripts/check_ci_workflow.py` must pass after any approved CI change.
+- Merge CI-affecting branches after the lockfile exists on main (pnpm/action-setup reads `packageManager`).
+- `@enzi/ui` is source-only; apps consume it via `transpilePackages`.
 
 ## Commands
-- `pnpm install` · `pnpm turbo run lint typecheck test build` · `pnpm turbo run test --filter=@enzi/ui`
-- worktree: `wt switch --create <branch> --no-cd --no-hooks --format json` · merge: `wt merge main --yes --no-hooks --no-squash`
+- `pnpm install` · `pnpm turbo run lint typecheck test build` · `pnpm --filter @enzi/ui test` · `pnpm --filter web dev`
+- worktree: `wt switch --create <branch> --base main --no-cd --no-hooks --format json`
+- merge (from the worktree): `wt merge main --yes --no-hooks --no-squash`, then `git push origin main`
