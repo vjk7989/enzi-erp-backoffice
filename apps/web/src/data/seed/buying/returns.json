@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ret-cnr-1",
+    "number": "CNR-000001",
+    "type": "credit-note-request",
+    "supplierId": "sup-packcraft",
+    "poId": "po-in-000203",
+    "lines": [
+      {
+        "poLineId": "po-in-000203-l1",
+        "materialId": "mat-pkg-polymailer",
+        "description": "Poly mailer, medium",
+        "qty": 200,
+        "uom": "pcs",
+        "rate": 4.2,
+        "taxPct": 18
+      }
+    ],
+    "reason": "200 poly mailers were short on the delivery.",
+    "currency": "INR",
+    "fxRate": 1,
+    "status": "acknowledged",
+    "raisedOn": "2026-11-20",
+    "history": [
+      {
+        "at": "2026-11-20T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao raised credit note request CNR-000001."
+      },
+      {
+        "at": "2026-11-22T12:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao recorded that the supplier acknowledged it."
+      }
+    ],
+    "receiptId": "rcp-000004"
+  },
+  {
+    "id": "ret-cnr-2",
+    "number": "CNR-000002",
+    "type": "credit-note-request",
+    "supplierId": "sup-packcraft",
+    "poId": "po-in-000210",
+    "lines": [
+      {
+        "poLineId": "po-in-000210-l1",
+        "materialId": "mat-pkg-polymailer",
+        "description": "Poly mailer, medium",
+        "qty": 1000,
+        "uom": "pcs",
+        "rate": 4.2,
+        "taxPct": 18
+      }
+    ],
+    "reason": "1,000 poly mailers have not arrived and the supplier will not ship them.",
+    "currency": "INR",
+    "fxRate": 1,
+    "status": "settled",
+    "raisedOn": "2026-11-10",
+    "history": [
+      {
+        "at": "2026-11-10T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao raised credit note request CNR-000002."
+      },
+      {
+        "at": "2026-11-12T12:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao recorded that the supplier acknowledged it."
+      },
+      {
+        "at": "2026-11-30T12:00:00.000Z",
+        "by": "Farah Khan",
+        "text": "Farah Khan marked it as settled."
+      }
+    ],
+    "receiptId": "rcp-000011"
+  },
+  {
+    "id": "ret-dn-1",
+    "number": "DN-000001",
+    "type": "debit-note",
+    "supplierId": "sup-shree",
+    "poId": "po-in-000208",
+    "lines": [
+      {
+        "poLineId": "po-in-000208-l1",
+        "materialId": "mat-jer-sage",
+        "description": "Single jersey 180 gsm in Sage",
+        "qty": 600,
+        "uom": "m",
+        "rate": 310,
+        "taxPct": 5
+      }
+    ],
+    "reason": "600 m have not arrived and the delivery date has passed. We are billing Shree Textiles for it.",
+    "currency": "INR",
+    "fxRate": 1,
+    "status": "raised",
+    "raisedOn": "2026-12-05",
+    "history": [
+      {
+        "at": "2026-12-05T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao raised debit note DN-000001."
+      }
+    ],
+    "receiptId": "rcp-000009"
+  },
+  {
+    "id": "ret-dn-2",
+    "number": "DN-000002",
+    "type": "debit-note",
+    "supplierId": "sup-valbiella",
+    "poId": "po-sg-000001",
+    "lines": [
+      {
+        "poLineId": "po-sg-000001-l1",
+        "materialId": "mat-mrn-charcoal",
+        "description": "Merino blend knit 200 gsm in Charcoal",
+        "qty": 200,
+        "uom": "kg",
+        "rate": 31,
+        "taxPct": 5
+      }
+    ],
+    "reason": "200 kg are still missing from the shipment.",
+    "currency": "EUR",
+    "fxRate": 90.4,
+    "status": "raised",
+    "raisedOn": "2026-12-08",
+    "history": [
+      {
+        "at": "2026-12-08T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao raised debit note DN-000002."
+      }
+    ],
+    "receiptId": "rcp-000012"
+  },
+  {
+    "id": "ret-grt-1",
+    "number": "GRT-000001",
+    "type": "goods-return",
+    "supplierId": "sup-kavya",
+    "poId": "po-in-000206",
+    "lines": [
+      {
+        "poLineId": "po-in-000206-l1",
+        "materialId": "mat-twl-navy",
+        "description": "Cotton twill 240 gsm in Navy",
+        "qty": 40,
+        "uom": "m",
+        "rate": 420,
+        "taxPct": 5
+      }
+    ],
+    "reason": "40 m failed the fabric check: uneven weave.",
+    "currency": "INR",
+    "fxRate": 1,
+    "status": "acknowledged",
+    "raisedOn": "2026-11-25",
+    "history": [
+      {
+        "at": "2026-11-25T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao raised goods return GRT-000001."
+      },
+      {
+        "at": "2026-11-26T12:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao recorded that the supplier acknowledged it."
+      }
+    ],
+    "receiptId": "rcp-000007"
+  },
+  {
+    "id": "ret-grt-2",
+    "number": "GRT-000002",
+    "type": "goods-return",
+    "supplierId": "sup-packcraft",
+    "poId": "po-in-000207",
+    "lines": [
+      {
+        "poLineId": "po-in-000207-l1",
+        "materialId": "mat-pkg-carton",
+        "description": "5-ply export carton",
+        "qty": 60,
+        "uom": "pcs",
+        "rate": 38,
+        "taxPct": 18
+      }
+    ],
+    "reason": "60 cartons arrived crushed.",
+    "currency": "INR",
+    "fxRate": 1,
+    "status": "settled",
+    "raisedOn": "2026-10-28",
+    "history": [
+      {
+        "at": "2026-10-28T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao raised goods return GRT-000002."
+      },
+      {
+        "at": "2026-10-29T12:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao recorded that the supplier acknowledged it."
+      },
+      {
+        "at": "2026-11-15T12:00:00.000Z",
+        "by": "Farah Khan",
+        "text": "Farah Khan marked it as settled."
+      }
+    ],
+    "receiptId": "rcp-000008"
+  }
+]

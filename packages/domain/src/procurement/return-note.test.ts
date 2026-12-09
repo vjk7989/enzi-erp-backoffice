@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import type { PurchaseOrder } from "./purchase-order";
+import type { Actor } from "./requisition";
+import type { Receipt } from "./receipt";
+import {
+  ReturnNoteSchema,
+  acknowledgeReturn,
+  availableQty,
+  nextReturnNumber,
+  prefillLines,
+  returnProblems,
+  returnTotals,
+  settleReturn,
+  type ReturnLine,
+} from "./return-note";
+
+const po = { lines: [{ id: "l1", materialId: "m1", qty: 1200, uom: "m", rate: 312, taxPct: 5, tolerancePct: 5, dueDate: "2026-12-05", receivedQty: 1080, invoicedQty: 1200 }] } as unknown as PurchaseOrder;
+const receipt = { lines: [{ poLineId: "l1", materialId: "m1", uom: "m", qty: 1080, qc: "passed" }] } as unknown as Receipt;
+const sourcing: Actor = { id: "u", name: "Aditi", role: "sourcing" };
+const ctx = (user = sourcing) => ({ user, at: "2026-12-10T09:00:00.000Z" });
+const line = (o: Partial<ReturnLine> = {}): ReturnLine => ({ poLineId: "l1", description: "Jersey", qty: 120, uom: "m", rate: 312, taxPct: 5, ...o });
+const note = (o: object = {}) => ({ id: "n1", type: "credit-note-request" as const, lines: [line()], ...o });
+
+describe("amounts", () => {
+  it("120 m at ₹312 plus 5% is ₹39,312", () => {
+    expect(returnTotals({ lines: [line()], fxRate: 1 })).toEqual({ subtotal: 37440, tax: 1872, total: 39312, totalInr: 39312 });
+  });
+  it("converts to rupees at the note's rate and sums lines", () => {
+    const t = returnTotals({ lines: [line({ qty: 10, rate: 5, taxPct: 0 }), line({ qty: 1, rate: 0.5, taxPct: 0 })], fxRate: 80 });
+    expect(t.total).toBe(50.5);
+    expect(t.totalInr).toBe(4040);
+  });
+  it("is zero with no lines", () => expect(returnTotals({ lines: [], fxRate: 1 }).total).toBe(0));
+});
+
+describe("numbering", () => {
+  it("uses DN, CNR and GRT prefixes and continues per type", () => {
+    expect(nextReturnNumber("debit-note", [])).toBe("DN-000001");
+    expect(nextReturnNumber("credit-note-request", ["CNR-000004", "DN-000009"])).toBe("CNR-000005");
+    expect(nextReturnNumber("goods-return", ["GRT-000001"])).toBe("GRT-000002");
+  });
+});
+
+describe("availableQty and prefill", () => {
+  const l = po.lines[0];
+  it("a shortfall type covers ordered minus received", () => {
+    expect(availableQty("credit-note-request", l, undefined, [])).toBe(120);
+    expect(availableQty("debit-note", l, undefined, [])).toBe(120);
+  });
+  it("a goods return covers the receipt quantity, or what arrived without a receipt", () => {
+    expect(availableQty("goods-return", l, receipt, [])).toBe(1080);
+    expect(availableQty("goods-return", l, undefined, [])).toBe(1080);
+  });
+  it("a debit note and a credit note request share one shortfall; goods returns are separate; a note does not count against itself", () => {
+    const others = [note({ id: "a", lines: [line({ qty: 100 })] }), note({ id: "b", type: "goods-return", lines: [line({ qty: 500 })] })];
+    expect(availableQty("credit-note-request", l, undefined, others)).toBe(20);
+    expect(availableQty("debit-note", l, undefined, others)).toBe(20);
+    expect(availableQty("credit-note-request", l, undefined, others, "a")).toBe(120);
+    expect(availableQty("goods-return", l, receipt, others)).toBe(580);
+  });
+  it("prefills the shortfall at the order's rate", () => {
+    expect(prefillLines("credit-note-request", po, undefined, [], () => "Jersey")).toEqual([
+      { poLineId: "l1", materialId: "m1", description: "Jersey", qty: 120, uom: "m", rate: 312, taxPct: 5 },
+    ]);
+  });
+  it("prefills nothing when nothing is short, nothing has arrived, or it is all claimed", () => {
+    const full = { lines: [{ ...po.lines[0], receivedQty: 1200 }] };
+    const none = { lines: [{ ...po.lines[0], receivedQty: 0 }] };
+    expect(prefillLines("debit-note", full, undefined, [], () => "x")).toEqual([]);
+    expect(prefillLines("debit-note", none, undefined, [], () => "x")).toEqual([]);
+    expect(prefillLines("credit-note-request", po, undefined, [note()], () => "x")).toEqual([]);
+    expect(prefillLines("goods-return", none, undefined, [], () => "x")).toEqual([]);
+  });
+});
+
+describe("returnProblems", () => {
+  it("accepts up to the shortfall and refuses above it", () => {
+    expect(returnProblems(note({ lines: [line({ qty: 120 })] }), po, undefined, [])).toEqual([]);
+    expect(returnProblems(note({ lines: [line({ qty: 121 })] }), po, undefined, [])[0]).toMatch(/at most 120 m can be claimed, not 121/);
+  });
+  it("refuses a goods return above the received quantity", () => {
+    expect(returnProblems(note({ type: "goods-return", lines: [line({ qty: 1081 })] }), po, receipt, [])[0]).toMatch(/at most 1080 m can be returned/);
+  });
+  it("says nothing is left when it is all covered", () => {
+    expect(returnProblems(note({ id: "n2" }), po, undefined, [note()])[0]).toMatch(/Nothing is left/);
+  });
+  it("leaves free-text lines alone and flags a line that is not on the order", () => {
+    expect(returnProblems(note({ lines: [line({ poLineId: undefined, qty: 9999 })] }), po, undefined, [])).toEqual([]);
+    expect(returnProblems(note({ lines: [line({ poLineId: "zz" })] }), po, undefined, [])[0]).toMatch(/not on this purchase order/);
+  });
+});
+
+describe("acknowledge and settle", () => {
+  const raised = { status: "raised" as const, history: [] };
+  it("settles only after it is acknowledged", () => {
+    const r = settleReturn(raised, ctx());
+    expect(r).toEqual({ ok: false, error: expect.stringMatching(/acknowledge it before/) });
+    const a = acknowledgeReturn(raised, ctx());
+    expect(a.ok && a.patch.status).toBe("acknowledged");
+    const s = settleReturn({ status: "acknowledged", history: a.ok ? a.patch.history : [] }, ctx());
+    expect(s.ok && s.patch.status).toBe("settled");
+    expect(s.ok && s.patch.history).toHaveLength(2);
+  });
+  it("cannot acknowledge twice or after settling", () => {
+    expect(acknowledgeReturn({ status: "acknowledged", history: [] }, ctx()).ok).toBe(false);
+    expect(acknowledgeReturn({ status: "settled", history: [] }, ctx()).ok).toBe(false);
+    expect(settleReturn({ status: "settled", history: [] }, ctx()).ok).toBe(false);
+  });
+  it("is closed to the designer, QC and the warehouse", () => {
+    for (const role of ["designer", "qc", "warehouse"] as const) {
+      expect(acknowledgeReturn(raised, ctx({ id: "x", name: "X", role })).ok).toBe(false);
+    }
+    expect(acknowledgeReturn(raised, ctx({ id: "f", name: "Farah", role: "finance" })).ok).toBe(true);
+  });
+});
+
+describe("ReturnNoteSchema", () => {
+  const ok = { id: "r", createdAt: "", updatedAt: "", number: "DN-000001", type: "debit-note", supplierId: "s", poId: "p", lines: [line()], reason: "Short", currency: "INR", fxRate: 1, status: "raised", raisedOn: "2026-12-10", history: [] };
+  it("needs a reason, a line and an order", () => {
+    expect(ReturnNoteSchema.safeParse(ok).success).toBe(true);
+    expect(ReturnNoteSchema.safeParse({ ...ok, reason: "  " }).success).toBe(false);
+    expect(ReturnNoteSchema.safeParse({ ...ok, lines: [] }).success).toBe(false);
+    expect(ReturnNoteSchema.safeParse({ ...ok, poId: "" }).success).toBe(false);
+  });
+});
