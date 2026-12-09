@@ -1,0 +1,248 @@
+import * as React from "react";
+import {
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type ColumnFiltersState,
+  type SortingState,
+} from "@tanstack/react-table";
+import { ChevronDown, ChevronsUpDown, ChevronUp } from "lucide-react";
+
+import { cn } from "../lib/utils";
+import { Button } from "./button";
+import { EmptyState } from "./misc";
+import { Input } from "./input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./field";
+import { Skeleton } from "./skeleton";
+
+declare module "@tanstack/react-table" {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData, TValue> {
+    /** Right-aligned, mono, tabular. */
+    numeric?: boolean;
+    /** Amber fill on this cell for rows where it returns true (a difference, out of tolerance). */
+    highlight?: (row: TData) => boolean;
+  }
+}
+
+const PAGE_SIZES = [25, 50, 100];
+const SKELETON_ROWS = 5;
+
+type DataTableProps<T> = {
+  data: T[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  columns: ColumnDef<T, any>[];
+  /** Caption line below the table; also its accessible name. */
+  caption: string;
+  onRowClick?: (row: T) => void;
+  /** Shows a search box that filters every column. */
+  searchable?: boolean;
+  columnFilters?: ColumnFiltersState;
+  /** Whole-row warning tint. */
+  highlightRow?: (row: T) => boolean;
+  loading?: boolean;
+  emptyText?: string;
+  className?: string;
+};
+
+function DataTable<T>({
+  data,
+  columns,
+  caption,
+  onRowClick,
+  searchable = false,
+  columnFilters,
+  highlightRow,
+  loading = false,
+  emptyText = "Nothing to show here.",
+  className,
+}: DataTableProps<T>) {
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [globalFilter, setGlobalFilter] = React.useState("");
+  const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize: PAGE_SIZES[0] });
+
+  const table = useReactTable({
+    data,
+    columns,
+    state: { sorting, globalFilter, pagination, ...(columnFilters ? { columnFilters } : {}) },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setGlobalFilter,
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
+
+  const total = table.getFilteredRowModel().rows.length;
+  const rows = table.getRowModel().rows;
+  const colCount = table.getVisibleLeafColumns().length;
+  const from = total === 0 ? 0 : pagination.pageIndex * pagination.pageSize + 1;
+  const to = Math.min(total, (pagination.pageIndex + 1) * pagination.pageSize);
+
+  React.useEffect(() => {
+    setPagination((p) => {
+      const last = Math.max(0, Math.ceil(total / p.pageSize) - 1);
+      return p.pageIndex > last ? { ...p, pageIndex: last } : p;
+    });
+  }, [total]);
+
+  React.useEffect(() => {
+    setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
+  }, [globalFilter, columnFilters]);
+
+  const fmt = (n: number) => n.toLocaleString("en-IN");
+
+  return (
+    <div data-slot="data-table" className={cn("flex flex-col gap-3", className)}>
+      {searchable ? (
+        <Input
+          type="search"
+          aria-label="Search the table"
+          placeholder="Search"
+          value={globalFilter}
+          onChange={(e) => setGlobalFilter(e.target.value)}
+          className="max-w-xs"
+        />
+      ) : null}
+      <div className="overflow-x-auto rounded-lg bg-card text-card-foreground shadow-card">
+        <table className="w-full border-collapse text-[13.5px]" aria-busy={loading || undefined}>
+          <thead>
+            {table.getHeaderGroups().map((group) => (
+              <tr key={group.id} className="h-[var(--row-header-height)] bg-muted">
+                {group.headers.map((header) => {
+                  const numeric = header.column.columnDef.meta?.numeric;
+                  const sorted = header.column.getIsSorted();
+                  const label = flexRender(header.column.columnDef.header, header.getContext());
+                  return (
+                    <th
+                      key={header.id}
+                      scope="col"
+                      aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
+                      className={cn(
+                        "px-4 text-xs font-medium text-muted-foreground",
+                        numeric ? "text-right" : "text-left",
+                      )}
+                    >
+                      {header.isPlaceholder ? null : header.column.getCanSort() ? (
+                        <button
+                          type="button"
+                          onClick={header.column.getToggleSortingHandler()}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            numeric && "flex-row-reverse",
+                          )}
+                        >
+                          {label}
+                          {sorted === "asc" ? (
+                            <ChevronUp aria-hidden className="size-3.5" />
+                          ) : sorted === "desc" ? (
+                            <ChevronDown aria-hidden className="size-3.5" />
+                          ) : (
+                            <ChevronsUpDown aria-hidden className="size-3.5" />
+                          )}
+                        </button>
+                      ) : (
+                        label
+                      )}
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
+          </thead>
+          <tbody>
+            {loading
+              ? Array.from({ length: SKELETON_ROWS }, (_, i) => (
+                  <tr key={i} className="h-[var(--row-height)] border-b border-border">
+                    <td colSpan={colCount} className="px-4">
+                      <Skeleton className="h-4 w-full" />
+                    </td>
+                  </tr>
+                ))
+              : rows.map((row) => (
+                  <tr
+                    key={row.id}
+                    onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                    onKeyDown={
+                      onRowClick
+                        ? (e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onRowClick(row.original);
+                            }
+                          }
+                        : undefined
+                    }
+                    tabIndex={onRowClick ? 0 : undefined}
+                    className={cn(
+                      "h-[var(--row-height)] border-b border-border last:border-b-0",
+                      highlightRow?.(row.original) && "bg-highlight-row",
+                      onRowClick &&
+                        "cursor-pointer outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    )}
+                  >
+                    {row.getVisibleCells().map((cell) => {
+                      const meta = cell.column.columnDef.meta;
+                      return (
+                        <td
+                          key={cell.id}
+                          data-numeric={meta?.numeric ? "" : undefined}
+                          className={cn(
+                            "px-4",
+                            meta?.numeric && "text-right font-mono text-[13px] font-semibold",
+                            meta?.highlight?.(row.original) && "bg-highlight text-status-amber-foreground",
+                          )}
+                        >
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+          </tbody>
+          <caption className="caption-bottom px-4 py-2 text-left text-xs text-muted-foreground">
+            {caption}
+          </caption>
+        </table>
+        {!loading && total === 0 ? <EmptyState title={emptyText} /> : null}
+      </div>
+      {total > 0 && !loading ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span data-numeric>
+            {fmt(from)}–{fmt(to)} of {fmt(total)}
+          </span>
+          <div className="flex items-center gap-2">
+            <Select
+              value={String(pagination.pageSize)}
+              onValueChange={(v) => table.setPageSize(Number(v))}
+            >
+              <SelectTrigger aria-label="Rows per page" className="h-8 w-20">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_SIZES.map((n) => (
+                  <SelectItem key={n} value={String(n)}>
+                    {n}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+              Previous
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+              Next
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export { DataTable };
