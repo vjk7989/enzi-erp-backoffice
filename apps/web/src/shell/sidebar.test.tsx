@@ -102,16 +102,20 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
   });
 
-  it("renders the count badge on Today", () => {
+  it("shows what needs the current user on Today (the founder sees every open item), and nowhere else", async () => {
     at("/stock");
     const today = screen.getByRole("link", { name: /Today/ });
-    expect(within(today).getByText("4")).toBeInTheDocument();
-  });
-
-  it("only Today has a count badge", () => {
-    at("/stock");
+    await waitFor(() => expect(within(today).getByText(/^\d+$/)).toBeInTheDocument());
+    expect(Number(within(today).getByText(/^\d+$/).textContent)).toBeGreaterThan(0);
     const withBadge = screen.getAllByRole("link").filter((a) => /\d/.test(a.textContent ?? ""));
     expect(withBadge.map((a) => a.getAttribute("href"))).toEqual(["/today"]);
+  });
+
+  it("the Today badge follows the user: someone with nothing waiting has none", async () => {
+    localStorage.setItem("enzi:v1:session", "usr-rajesh");
+    at("/stock");
+    await new Promise((r) => setTimeout(r, 300));
+    expect(within(screen.getByRole("link", { name: /Today/ })).queryByText(/^\d+$/)).toBeNull();
   });
 
   it.each(["/today", "/needs-attention", "/stock", "/selling", "/settings"])(

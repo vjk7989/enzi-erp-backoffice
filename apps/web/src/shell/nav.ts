@@ -22,8 +22,6 @@ export type NavItem = {
   icon: LucideIcon;
   group: NavGroup;
   children?: NavChild[];
-  /** Count badge; static until demo data lands (S1.3.3). */
-  count?: number;
 };
 
 export const groupLabels: Record<NavGroup, string | null> = {
@@ -35,7 +33,7 @@ export const groupLabels: Record<NavGroup, string | null> = {
 };
 
 export const nav: NavItem[] = [
-  { label: "Today", href: "/today", icon: Sun, group: "top", count: 4 },
+  { label: "Today", href: "/today", icon: Sun, group: "top" },
   { label: "Needs attention", href: "/needs-attention", icon: TriangleAlert, group: "top" },
   {
     label: "Buying",

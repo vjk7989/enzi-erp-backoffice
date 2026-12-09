@@ -84,8 +84,8 @@ describe("nav config", () => {
     }
   });
 
-  it("Today carries a numeric count badge", () => {
-    expect(typeof nav.find((i) => i.label === "Today")?.count).toBe("number");
+  it("carries no static count; the sidebar computes the Today badge", () => {
+    expect(nav.some((i) => "count" in i)).toBe(false);
   });
 });
 

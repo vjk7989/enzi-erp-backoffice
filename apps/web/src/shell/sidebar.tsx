@@ -15,6 +15,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useSession } from "@/src/data/session";
+import { useTodayQueue } from "@/src/modules/attention/use-today-queue";
 
 import { groupLabels, nav, type NavGroup, type NavItem } from "./nav";
 
@@ -83,7 +84,7 @@ function itemClass(active: boolean) {
   );
 }
 
-function Item({ item, path }: { item: NavItem; path: string }) {
+function Item({ item, path, count }: { item: NavItem; path: string; count?: number }) {
   const Icon = item.icon;
   const inModule = path === item.href || path.startsWith(`${item.href}/`);
   const active = inModule && !item.children;
@@ -96,9 +97,9 @@ function Item({ item, path }: { item: NavItem; path: string }) {
       >
         <Icon className="size-4" strokeWidth={1.75} aria-hidden />
         <span>{item.label}</span>
-        {item.count !== undefined && (
+        {count !== undefined && count > 0 && (
           <span className="ml-auto rounded bg-sidebar-primary px-1.5 text-[11px] font-bold text-sidebar-primary-foreground">
-            {item.count}
+            {count}
           </span>
         )}
       </Link>
@@ -123,6 +124,7 @@ function Item({ item, path }: { item: NavItem; path: string }) {
 
 export function Sidebar() {
   const path = usePathname();
+  const { toGo } = useTodayQueue();
   return (
     <nav aria-label="Main" className="flex h-full flex-col bg-sidebar px-3 text-sidebar-foreground">
       <div className="flex h-15 items-center justify-between">
@@ -144,7 +146,7 @@ export function Sidebar() {
               {nav
                 .filter((i) => i.group === g)
                 .map((i) => (
-                  <Item key={i.href} item={i} path={path} />
+                  <Item key={i.href} item={i} path={path} count={i.href === "/today" ? toGo : undefined} />
                 ))}
             </ul>
           </div>
