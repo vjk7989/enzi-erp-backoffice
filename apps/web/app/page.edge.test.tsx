@@ -1,32 +1,29 @@
-import { buttonVariants } from "@enzi/ui";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { redirect } from "next/navigation";
 
 import Home from "./page";
 
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn(() => {
+    throw new Error("NEXT_REDIRECT");
+  }),
+}));
+
 describe("Home page edge cases", () => {
-  it("renders exactly one level-1 heading 'Enzi ERP'", () => {
-    render(<Home />);
-    const h = screen.getByRole("heading", { level: 1 });
-    expect(h).toHaveTextContent(/^Enzi ERP$/);
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  afterEach(() => vi.mocked(redirect).mockClear());
+
+  it("redirects exactly once, to /today, with no redirect type override", () => {
+    expect(() => Home()).toThrow("NEXT_REDIRECT");
+    expect(redirect).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(redirect).mock.calls[0]).toEqual(["/today"]);
   });
 
-  it("renders a Button from @enzi/ui (data-slot + variant classes)", () => {
-    render(<Home />);
-    const btn = screen.getByRole("button");
-    expect(btn).toHaveAttribute("data-slot", "button");
-    expect(btn.className).toBe(buttonVariants());
-    expect(btn).toHaveAccessibleName();
-    expect(btn).toBeEnabled();
-  });
-
-  it("button click does not throw", () => {
-    render(<Home />);
-    expect(() => fireEvent.click(screen.getByRole("button"))).not.toThrow();
-  });
-
-  it("is wrapped in a main landmark", () => {
-    render(<Home />);
-    expect(screen.getByRole("main")).toContainElement(screen.getByRole("button"));
+  it("renders nothing when redirect throws (control flow stops)", () => {
+    let out: unknown = "unset";
+    try {
+      out = Home();
+    } catch {
+      /* expected */
+    }
+    expect(out).toBe("unset");
   });
 });

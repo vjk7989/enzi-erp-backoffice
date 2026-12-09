@@ -1,11 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { redirect } from "next/navigation";
 
 import Home from "./page";
 
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+
 describe("Home page", () => {
-  it("renders heading and button", () => {
-    render(<Home />);
-    expect(screen.getByRole("heading", { name: "Enzi ERP" })).toBeInTheDocument();
-    expect(screen.getByRole("button")).toBeInTheDocument();
+  it("redirects to /today", () => {
+    Home();
+    expect(redirect).toHaveBeenCalledWith("/today");
   });
 });
