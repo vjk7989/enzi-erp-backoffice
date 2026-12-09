@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-10 — Phase 1 foundation merged; Procurement wave 1 in flight
+**Updated:** 2026-12-10 — wave 1 merged; wave 2 in flight
 
 ## State
 - Rules frozen in `CLAUDE.md` (R1–R10). Plan `docs/plan.md`. ADR-001..011.
@@ -8,11 +8,11 @@
 - Local gate green: 131 tests (126 ui + 5 web), `turbo run lint typecheck test build --force` 7/7. CI invariant script 67/67.
 
 ## In flight
-Phase 1 (Procurement). Foundation on main: @enzi/ui to ENZI spec (357 tests), @enzi/domain + local data layer (81 + web 267 tests), console shell. Wave 1 worktrees:
-- p1-po (dev A): S1.5.1–S1.5.4 POs, S1.6.1–S1.6.2 receipts
-- p1-sup (dev B): S1.4.2 subpath exports, S1.4.1 activity, S1.7 suppliers+materials, S1.8 contracts
-- p1-req (dev C): S1.3.3 demo controls + catch-all change, S1.9 requisitions, S1.11 samples, S1.10 quotes
-Merge order: B's S1.4 first (A and C import via relative paths until then), then C's S1.3.3 (providers/toaster in layout), then the rest.
+Wave 1 merged to main (1,667 tests green): POs, receipts, suppliers, materials, contracts, requisitions, quotes (compare/award), samples (2-slot approval), demo user switcher, reset demo data.
+Wave 2 worktrees (same developer agents continued via SendMessage):
+- p1-inv (dev A): S1.17.1 integration (shared master hooks, subpath imports, localToday everywhere, PO-backed supplier performance, sample gate, PO prefill from quote/requisition) → S1.12 invoices (3-way match) → S1.13 returns & notes
+- p1-rep (dev B): S1.14.1 Buying reports + CSV export
+- p1-today (dev C): S1.15 attention engine, Today, Needs attention, Buying overview, global search
 
 ## Next step
 Per sub-task: Opus edge tests → Haiku gate (--concurrency=1) → commit per sub-task → rebase → gate → wt merge --no-squash → push. Then wave 2 (invoices, returns, reports, Today/attention/overview/search), Playwright flows, Vercel preview, report to user for approval.
@@ -29,6 +29,7 @@ missing: graft (fallback: trail), firecrawl (fallback: `npx -y firecrawl-cli@lat
 - `wt` lives in `G:/cargo/bin` (not on PATH by default): `export PATH="/g/cargo/bin:$PATH"` in Git Bash.
 - No low-priority wrapper in repo; Haiku runner uses `nice -n 19`.
 - CI invariants: `python scripts/check_ci_workflow.py` must pass after any approved CI change.
+- Old merged worktree folders (p1-ui, p1-data, p1-shell, s0-foundation…) were not removed by wt on Windows; clean with `git worktree prune` after checking `git worktree list`.
 - Merge CI-affecting branches after the lockfile exists on main (pnpm/action-setup reads `packageManager`).
 - `@enzi/ui` is source-only; apps consume it via `transpilePackages`.
 
