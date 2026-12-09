@@ -17,7 +17,7 @@ import { useRouter } from "next/navigation";
 
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL_ROWS, poHooks } from "@/src/modules/buying/purchase-orders/data";
-import { useMasters } from "@/src/modules/buying/purchase-orders/masters";
+import { useMasters } from "@/src/modules/buying/masters";
 import { quoteHooks } from "@/src/modules/buying/quotes/data";
 import { requisitionHooks } from "@/src/modules/buying/requisitions/data";
 
@@ -93,10 +93,10 @@ export function BuyingOverview() {
             href="/buying/requisitions"
           />
           <KpiStripItem tone="warning" label="Quotes" value={p.quotesOut + p.quotesIn} meta={`${p.quotesIn} ready to compare · ${p.quotesOut} out`} href="/buying/quotes" />
-          <KpiStripItem tone="info" label="Sent or confirmed" value={p.sentOrConfirmed} meta={formatINRCompact(p.sentOrConfirmedInr)} href="/buying/purchase-orders?group=open" />
-          <KpiStripItem tone="info" label="In production" value={p.inProduction} meta="orders at the mill" href="/buying/purchase-orders?group=awaiting" />
-          <KpiStripItem tone="info" label="Shipped" value={p.shipped} meta="on the way" href="/buying/purchase-orders?group=awaiting" />
-          <KpiStripItem tone="success" label="Received" value={p.received + p.partlyReceived} meta={`${p.partlyReceived} partly received`} href="/buying/purchase-orders?group=closed" />
+          <KpiStripItem tone="info" label="Sent or confirmed" value={p.sentOrConfirmed} meta={formatINRCompact(p.sentOrConfirmedInr)} href="/buying/purchase-orders?status=sent,confirmed" />
+          <KpiStripItem tone="info" label="In production" value={p.inProduction} meta="orders at the mill" href="/buying/purchase-orders?status=in-production" />
+          <KpiStripItem tone="info" label="Shipped" value={p.shipped} meta="on the way" href="/buying/purchase-orders?status=shipped" />
+          <KpiStripItem tone="success" label="Received" value={p.received + p.partlyReceived} meta={`${p.partlyReceived} partly received`} href="/buying/purchase-orders?status=partly-received,received" />
         </KpiStrip>
       </section>
 

@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { localToday } from "@enzi/domain/dates";
 import { ALL_ROWS, poHooks } from "./data";
-import { isLate, poTotals, receivedPct, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { PO_STATUSES, PO_STATUS_LABELS, type PoStatus, isLate, poTotals, receivedPct, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { useMasters } from "../masters";
 import { FilterSelect, PoStatusPill, type Columns } from "./ui";
 
@@ -57,7 +57,9 @@ export function PurchaseOrderList() {
   const { data, isLoading } = poHooks.useList(ALL_ROWS);
   const today = localToday();
 
-  const group = params.get("group") ?? "open";
+  // ?status=sent,confirmed shows exactly those statuses and takes the place of the group chips.
+  const statuses = (params.get("status") ?? "").split(",").filter((x): x is PoStatus => (PO_STATUSES as readonly string[]).includes(x));
+  const group = statuses.length > 0 ? "" : (params.get("group") ?? "open");
   const supplier = params.get("supplier") ?? "";
   const company = params.get("company") ?? "";
   const currency = params.get("currency") ?? "";
@@ -65,6 +67,7 @@ export function PurchaseOrderList() {
 
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params.toString());
+    if (key === "group") next.delete("status");
     if (!value || (key === "group" && value === "open")) next.delete(key);
     else next.set(key, value);
     const qs = next.toString();
@@ -80,7 +83,7 @@ export function PurchaseOrderList() {
     (!currency || po.currency === currency) &&
     (!needle || [po.number, po.purpose, supplierName(po.supplierId)].some((t) => t.toLowerCase().includes(needle)));
   const scoped = all.filter(matches);
-  const rows = scoped.filter((po) => inGroup(po, group, today)).sort((a, b) => b.number.localeCompare(a.number));
+  const rows = scoped.filter((po) => (statuses.length > 0 ? statuses.includes(po.status) : inGroup(po, group, today))).sort((a, b) => b.number.localeCompare(a.number));
 
   const openCount = all.filter((po) => inGroup(po, "open", today)).length;
   const lateCount = all.filter((po) => isLate(po, today)).length;
@@ -152,6 +155,14 @@ export function PurchaseOrderList() {
           label: `${g.label} ${scoped.filter((po) => inGroup(po, g.value, today)).length}`,
         }))}
       />
+      {statuses.length > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Showing only orders that are {statuses.map((x) => PO_STATUS_LABELS[x].toLowerCase()).join(" or ")}.{" "}
+          <Link href="/buying/purchase-orders" className="text-primary-text underline">
+            Show the open orders
+          </Link>
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Input
           type="search"

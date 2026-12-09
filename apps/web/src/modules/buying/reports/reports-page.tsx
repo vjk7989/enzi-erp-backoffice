@@ -20,7 +20,7 @@ import {
 import { useMemo, useState, type ComponentProps } from "react";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL_ROWS, poHooks } from "../purchase-orders/data";
-import { useMasters, userName } from "../purchase-orders/masters";
+import { useMasters, userName } from "../masters";
 import { receiptHooks } from "../receipts/data";
 import {
   filterPos,

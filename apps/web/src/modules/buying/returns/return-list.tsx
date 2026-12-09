@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { poHooks } from "../purchase-orders/data";
-import { useMasters } from "../purchase-orders/masters";
+import { useMasters } from "../masters";
 import type { Columns } from "../purchase-orders/ui";
 import { ALL_ROWS, returnHooks } from "./data";
 import { ReturnStatusPill, statusLabel } from "./ui";

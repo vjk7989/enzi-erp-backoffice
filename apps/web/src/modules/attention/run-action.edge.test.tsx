@@ -5,9 +5,9 @@ import * as sampleDomain from "@enzi/domain/procurement/sample";
 
 import { AppProviders } from "@/src/data/providers";
 import { SESSION_KEY } from "@/src/data/session";
-import * as poScreenDomain from "@/src/modules/buying/purchase-orders/domain";
+const poScreenDomain = poDomain; // the screen modules import the domain package directly now
 import { poRepo } from "@/src/modules/buying/purchase-orders/data";
-import * as recordScreenDomain from "@/src/modules/buying/requisitions/domain";
+const recordScreenDomain = { ...reqDomain, ...sampleDomain };
 import { requisitionRepo } from "@/src/modules/buying/requisitions/data";
 import { sampleRepo } from "@/src/modules/buying/samples/data";
 

@@ -2,7 +2,7 @@
 
 import { contractHooks } from "@/src/modules/buying/contracts/data";
 import { ALL_ROWS, poHooks } from "@/src/modules/buying/purchase-orders/data";
-import { useMasters } from "@/src/modules/buying/purchase-orders/masters";
+import { useMasters } from "@/src/modules/buying/masters";
 import {
   Button,
   Card,

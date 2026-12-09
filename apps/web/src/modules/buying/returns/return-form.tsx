@@ -40,11 +40,11 @@ import { useState } from "react";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL_ROWS as PO_ROWS, poHooks } from "../purchase-orders/data";
-import type { PurchaseOrder } from "../purchase-orders/domain";
+import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { materialLabel } from "../purchase-orders/format";
-import { useMasters } from "../purchase-orders/masters";
+import { useMasters } from "../masters";
 import { receiptHooks } from "../receipts/data";
-import type { Receipt } from "../receipts/domain";
+import type { Receipt } from "@enzi/domain/procurement/receipt";
 import { ALL_ROWS, returnHooks } from "./data";
 
 const InputSchema = ReturnNoteSchema.omit({ id: true, createdAt: true, updatedAt: true });

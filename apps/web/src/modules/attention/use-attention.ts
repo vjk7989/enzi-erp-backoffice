@@ -2,7 +2,7 @@
 
 import { useContractAttention } from "@/src/modules/buying/contracts/data";
 import { ALL_ROWS, poHooks } from "@/src/modules/buying/purchase-orders/data";
-import { useMasters } from "@/src/modules/buying/purchase-orders/masters";
+import { useMasters } from "@/src/modules/buying/masters";
 import { quoteHooks } from "@/src/modules/buying/quotes/data";
 import { requisitionHooks } from "@/src/modules/buying/requisitions/data";
 import { sampleHooks } from "@/src/modules/buying/samples/data";
