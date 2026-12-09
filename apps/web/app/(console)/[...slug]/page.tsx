@@ -7,11 +7,14 @@ import { PageHeader } from "@/src/shell/page-header";
 // their own pages; any Buying screen not built yet falls through to the placeholder below.
 export const dynamicParams = true;
 
-// Settings has its own route; Buying sub-pages are rendered on demand.
+// These have real routes of their own, so they are not prebuilt here. Real routes win at request time;
+// this page renders the placeholder for any other nav path (Buying sub-pages not built yet are rendered on demand).
+const OWN_ROUTES = ["/settings", "/today", "/needs-attention", "/buying"];
+
 export function generateStaticParams() {
   return nav
     .map((item) => item.href)
-    .filter((href) => href !== "/settings")
+    .filter((href) => !OWN_ROUTES.includes(href))
     .map((href) => ({ slug: href.slice(1).split("/") }));
 }
 

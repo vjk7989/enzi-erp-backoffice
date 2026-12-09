@@ -1,0 +1,95 @@
+"use client";
+
+import { ATTENTION_KINDS, ATTENTION_SEVERITIES } from "@enzi/domain/activity";
+import {
+  EmptyState,
+  Field,
+  ListRow,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Skeleton,
+  StatusPill,
+} from "@enzi/ui";
+import { useState } from "react";
+
+import { PageHeader } from "@/src/shell/page-header";
+
+import { SEVERITY_TONE } from "./tones";
+import { useAttention } from "./use-attention";
+
+const ALL = "all";
+const KIND_LABEL: Record<(typeof ATTENTION_KINDS)[number], string> = {
+  "short-delivery": "Delivery problems",
+  "late-po": "Late orders",
+  "quotes-to-award": "Quotes to award",
+  "sample-awaiting": "Samples to approve",
+  "invoice-difference": "Invoice differences",
+  "contract-expiring": "Contracts ending",
+  "requisition-awaiting": "Requisitions to approve",
+};
+const SEVERITY_LABEL = { critical: "Urgent", warning: "Soon", info: "Routine" } as const;
+
+function Filter({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
+  const id = `na-${label.toLowerCase().replace(/\s+/g, "-")}`;
+  return (
+    <Field label={label} htmlFor={id} className="w-52">
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
+export function NeedsAttention() {
+  const { loading, all, users } = useAttention();
+  const [owner, setOwner] = useState(ALL);
+  const [kind, setKind] = useState(ALL);
+  const [severity, setSeverity] = useState(ALL);
+
+  const name = (id: string) => users.find((u) => u.id === id)?.name ?? "Nobody yet";
+  const rows = all.filter((i) => (owner === ALL || i.ownerId === owner) && (kind === ALL || i.kind === kind) && (severity === ALL || i.severity === severity));
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Needs attention"
+        title={loading ? "Needs attention" : all.length === 0 ? "Nothing needs anyone right now" : `${all.length} ${all.length === 1 ? "thing needs" : "things need"} someone`}
+        subtitle="Everything that is waiting on a person, soonest deadline first."
+      />
+      <div className="mt-6 flex flex-wrap items-end gap-4">
+        <Filter label="Who" value={owner} onChange={setOwner} options={[{ value: ALL, label: "Everyone" }, ...users.map((u) => ({ value: u.id, label: u.name }))]} />
+        <Filter label="What" value={kind} onChange={setKind} options={[{ value: ALL, label: "Everything" }, ...ATTENTION_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))]} />
+        <Filter label="How urgent" value={severity} onChange={setSeverity} options={[{ value: ALL, label: "Any" }, ...ATTENTION_SEVERITIES.map((s) => ({ value: s, label: SEVERITY_LABEL[s] }))]} />
+      </div>
+      <div className="mt-6 flex flex-col gap-3">
+        {loading ? (
+          <Skeleton className="h-24 w-full" />
+        ) : rows.length === 0 ? (
+          <EmptyState title="Nothing matches those filters." description="Choose Everyone, Everything and Any to see the whole list." />
+        ) : (
+          rows.map((i) => (
+            <ListRow
+              key={i.id}
+              href={i.recordHref}
+              pill={<StatusPill tone={SEVERITY_TONE[i.severity]}>{i.pill}</StatusPill>}
+              title={i.title}
+              meta={`${i.ref} · ${i.deadline} · ${name(i.ownerId)}`}
+            />
+          ))
+        )}
+      </div>
+    </>
+  );
+}

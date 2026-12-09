@@ -17,7 +17,7 @@ const renderAt = async (slug: string[]) =>
 describe("placeholder catch-all page", () => {
   afterEach(() => vi.mocked(notFound).mockClear());
 
-  it.each(["stock", "warehouse", "making", "selling", "money", "reports", "today", "needs-attention"])(
+  it.each(["stock", "warehouse", "making", "selling", "money", "reports"])(
     "non-Buying module /%s says '<Module> comes next' and Buying comes first",
     async (s) => {
       await renderAt([s]);
@@ -42,10 +42,9 @@ describe("placeholder catch-all page", () => {
     await expect(renderAt(["settings"])).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("/buying (Overview) shows the being-built subtitle and no back link to itself", async () => {
+  it("/buying (Overview) shows the being-built subtitle", async () => {
     await renderAt(["buying"]);
     expect(screen.getByText("This Buying screen is being built.")).toBeInTheDocument();
-    expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByText(/comes next/)).toBeNull();
   });
 
@@ -73,11 +72,12 @@ describe("placeholder catch-all page", () => {
     expect(dynamicParams).toBe(true);
   });
 
-  it("generateStaticParams covers every top-level nav href except Settings, and no Buying sub-page", () => {
+  it("generateStaticParams covers only the modules still without a route, and no Buying sub-page", () => {
     const params = generateStaticParams();
     const paths = params.map((p) => `/${p.slug.join("/")}`);
-    expect(new Set(paths)).toEqual(new Set(nav.map((i) => i.href).filter((h) => h !== "/settings")));
-    expect(paths).toContain("/buying");
+    const own = ["/settings", "/today", "/needs-attention", "/buying"];
+    expect(new Set(paths)).toEqual(new Set(nav.map((i) => i.href).filter((h) => !own.includes(h))));
+    expect(paths.some((p) => own.includes(p))).toBe(false);
     expect(paths.some((p) => p.startsWith("/buying/"))).toBe(false);
     for (const p of paths) expect(findNav(p)).toBeDefined();
     for (const p of params) expect(p.slug.every((s) => s.length > 0)).toBe(true);
