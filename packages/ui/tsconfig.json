@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vitest/globals", "@testing-library/jest-dom"],
+    "paths": { "@enzi/ui/*": ["./src/*"] }
+  },
+  "include": ["src", "vitest.config.ts", "vitest.setup.ts", "eslint.config.mjs"]
+}
