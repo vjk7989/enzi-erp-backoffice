@@ -1,0 +1,168 @@
+[
+  {
+    "id": "smp-001",
+    "number": "SMP-000001",
+    "materialId": "mat-twl-navy",
+    "supplierId": "sup-shree",
+    "round": 1,
+    "requestedAt": "2026-12-08T10:00:00.000Z",
+    "status": "requested",
+    "approvals": {},
+    "history": [
+      {
+        "at": "2026-12-08T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao asked for a sample."
+      }
+    ],
+    "note": "Hand-loom finish, 2 m cut."
+  },
+  {
+    "id": "smp-002",
+    "number": "SMP-000002",
+    "materialId": "mat-lin-sage",
+    "supplierId": "sup-douro",
+    "round": 1,
+    "requestedAt": "2026-11-28T10:00:00.000Z",
+    "status": "received",
+    "approvals": {},
+    "history": [
+      {
+        "at": "2026-11-28T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao asked for a sample."
+      },
+      {
+        "at": "2026-12-05T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao marked the sample as received."
+      }
+    ]
+  },
+  {
+    "id": "smp-003",
+    "number": "SMP-000003",
+    "materialId": "mat-try-charcoal",
+    "supplierId": "sup-bursa",
+    "round": 1,
+    "requestedAt": "2026-11-22T10:00:00.000Z",
+    "status": "designer-approved",
+    "approvals": {
+      "designer": {
+        "by": "Kabir Menon",
+        "at": "2026-12-07T15:00:00.000Z",
+        "note": "Weight and hand feel are right."
+      }
+    },
+    "history": [
+      {
+        "at": "2026-11-22T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao asked for a sample."
+      },
+      {
+        "at": "2026-12-04T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao marked the sample as received."
+      },
+      {
+        "at": "2026-12-07T15:00:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon approved the sample as designer; it now waits for the founder."
+      }
+    ]
+  },
+  {
+    "id": "smp-004",
+    "number": "SMP-000004",
+    "materialId": "mat-jer-ember",
+    "supplierId": "sup-shree",
+    "round": 1,
+    "requestedAt": "2026-11-05T10:00:00.000Z",
+    "status": "approved",
+    "approvals": {
+      "designer": {
+        "by": "Kabir Menon",
+        "at": "2026-11-14T15:00:00.000Z"
+      },
+      "founder": {
+        "by": "Sujith",
+        "at": "2026-11-15T09:00:00.000Z",
+        "note": "Go ahead for bulk."
+      }
+    },
+    "history": [
+      {
+        "at": "2026-11-05T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao asked for a sample."
+      },
+      {
+        "at": "2026-11-12T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao marked the sample as received."
+      },
+      {
+        "at": "2026-11-14T15:00:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon approved the sample as designer; it now waits for the founder."
+      },
+      {
+        "at": "2026-11-15T09:00:00.000Z",
+        "by": "Sujith",
+        "text": "Sujith approved the sample as founder, so it is approved for bulk."
+      }
+    ]
+  },
+  {
+    "id": "smp-005",
+    "number": "SMP-000005",
+    "materialId": "mat-rib-ember",
+    "supplierId": "sup-kavya",
+    "round": 1,
+    "requestedAt": "2026-11-01T10:00:00.000Z",
+    "status": "rejected",
+    "approvals": {},
+    "history": [
+      {
+        "at": "2026-11-01T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao asked for a sample."
+      },
+      {
+        "at": "2026-11-08T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao marked the sample as received."
+      },
+      {
+        "at": "2026-11-10T15:00:00.000Z",
+        "by": "Kabir Menon",
+        "text": "Kabir Menon rejected the sample as designer: The shade is two steps too orange."
+      }
+    ],
+    "rejection": {
+      "slot": "designer",
+      "by": "Kabir Menon",
+      "at": "2026-11-10T15:00:00.000Z",
+      "reason": "The shade is two steps too orange."
+    }
+  },
+  {
+    "id": "smp-006",
+    "number": "SMP-000006",
+    "materialId": "mat-rib-ember",
+    "supplierId": "sup-kavya",
+    "round": 2,
+    "requestedAt": "2026-11-12T10:00:00.000Z",
+    "status": "requested",
+    "approvals": {},
+    "history": [
+      {
+        "at": "2026-11-12T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao asked for round 2 after round 1 was rejected."
+      }
+    ],
+    "previousSampleId": "smp-005"
+  }
+]
