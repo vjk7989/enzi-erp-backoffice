@@ -1,0 +1,104 @@
+[
+  {
+    "id": "loc-hq",
+    "name": "ENZI head office Mumbai",
+    "kind": "office",
+    "country": "India"
+  },
+  {
+    "id": "loc-sg",
+    "name": "ENZI Singapore office",
+    "kind": "office",
+    "country": "Singapore"
+  },
+  {
+    "id": "loc-bhiwandi",
+    "name": "Bhiwandi warehouse",
+    "kind": "warehouse",
+    "country": "India"
+  },
+  {
+    "id": "loc-store-bandra",
+    "name": "Mumbai Bandra store",
+    "kind": "store",
+    "country": "India"
+  },
+  {
+    "id": "loc-store-khan",
+    "name": "Delhi Khan Market store",
+    "kind": "store",
+    "country": "India"
+  },
+  {
+    "id": "loc-store-indira",
+    "name": "Bengaluru Indiranagar store",
+    "kind": "store",
+    "country": "India"
+  },
+  {
+    "id": "loc-store-jubilee",
+    "name": "Hyderabad Jubilee Hills store",
+    "kind": "store",
+    "country": "India"
+  },
+  {
+    "id": "loc-kavya",
+    "name": "Kavya Apparels Tiruppur",
+    "kind": "factory",
+    "country": "India"
+  },
+  {
+    "id": "loc-lanka",
+    "name": "Lanka Knit Works Colombo",
+    "kind": "factory",
+    "country": "Sri Lanka"
+  },
+  {
+    "id": "loc-saigon",
+    "name": "Saigon Stitch Co",
+    "kind": "factory",
+    "country": "Vietnam"
+  },
+  {
+    "id": "loc-padma",
+    "name": "Padma Garments Dhaka",
+    "kind": "factory",
+    "country": "Bangladesh"
+  },
+  {
+    "id": "loc-shree",
+    "name": "Shree Textiles Surat",
+    "kind": "mill",
+    "country": "India"
+  },
+  {
+    "id": "loc-valbiella",
+    "name": "Tessitura Valbiella",
+    "kind": "mill",
+    "country": "Italy"
+  },
+  {
+    "id": "loc-bursa",
+    "name": "Bursa Dokuma Mills",
+    "kind": "mill",
+    "country": "Turkey"
+  },
+  {
+    "id": "loc-lantern",
+    "name": "Shaoxing Lantern Textiles",
+    "kind": "mill",
+    "country": "China"
+  },
+  {
+    "id": "loc-douro",
+    "name": "Fios do Douro",
+    "kind": "mill",
+    "country": "Portugal"
+  },
+  {
+    "id": "loc-meghna",
+    "name": "Meghna Knit Fabrics Dhaka",
+    "kind": "mill",
+    "country": "Bangladesh"
+  }
+]

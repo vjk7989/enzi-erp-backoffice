@@ -1,0 +1,14 @@
+[
+  {
+    "id": "co-sg",
+    "name": "ENZI Singapore",
+    "country": "Singapore",
+    "currency": "SGD"
+  },
+  {
+    "id": "co-in",
+    "name": "ENZI India",
+    "country": "India",
+    "currency": "INR"
+  }
+]

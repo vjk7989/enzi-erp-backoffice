@@ -1,0 +1,86 @@
+[
+  {
+    "id": "fx-USD-INR-20261201",
+    "date": "2026-12-01",
+    "from": "USD",
+    "to": "INR",
+    "rate": 83.4
+  },
+  {
+    "id": "fx-USD-INR-20261208",
+    "date": "2026-12-08",
+    "from": "USD",
+    "to": "INR",
+    "rate": 83.6
+  },
+  {
+    "id": "fx-USD-SGD-20261201",
+    "date": "2026-12-01",
+    "from": "USD",
+    "to": "SGD",
+    "rate": 1.34
+  },
+  {
+    "id": "fx-USD-SGD-20261208",
+    "date": "2026-12-08",
+    "from": "USD",
+    "to": "SGD",
+    "rate": 1.35
+  },
+  {
+    "id": "fx-EUR-INR-20261201",
+    "date": "2026-12-01",
+    "from": "EUR",
+    "to": "INR",
+    "rate": 90.1
+  },
+  {
+    "id": "fx-EUR-INR-20261208",
+    "date": "2026-12-08",
+    "from": "EUR",
+    "to": "INR",
+    "rate": 90.4
+  },
+  {
+    "id": "fx-EUR-USD-20261201",
+    "date": "2026-12-01",
+    "from": "EUR",
+    "to": "USD",
+    "rate": 1.08
+  },
+  {
+    "id": "fx-EUR-USD-20261208",
+    "date": "2026-12-08",
+    "from": "EUR",
+    "to": "USD",
+    "rate": 1.08
+  },
+  {
+    "id": "fx-CNY-INR-20261201",
+    "date": "2026-12-01",
+    "from": "CNY",
+    "to": "INR",
+    "rate": 11.5
+  },
+  {
+    "id": "fx-CNY-INR-20261208",
+    "date": "2026-12-08",
+    "from": "CNY",
+    "to": "INR",
+    "rate": 11.6
+  },
+  {
+    "id": "fx-SGD-INR-20261201",
+    "date": "2026-12-01",
+    "from": "SGD",
+    "to": "INR",
+    "rate": 62.2
+  },
+  {
+    "id": "fx-SGD-INR-20261208",
+    "date": "2026-12-08",
+    "from": "SGD",
+    "to": "INR",
+    "rate": 62
+  }
+]

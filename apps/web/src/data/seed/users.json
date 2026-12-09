@@ -1,0 +1,32 @@
+[
+  {
+    "id": "usr-sujith",
+    "name": "Sujith",
+    "role": "founder"
+  },
+  {
+    "id": "usr-aditi",
+    "name": "Aditi Rao",
+    "role": "sourcing"
+  },
+  {
+    "id": "usr-kabir",
+    "name": "Kabir Menon",
+    "role": "designer"
+  },
+  {
+    "id": "usr-meera",
+    "name": "Meera Iyer",
+    "role": "qc"
+  },
+  {
+    "id": "usr-farah",
+    "name": "Farah Khan",
+    "role": "finance"
+  },
+  {
+    "id": "usr-rajesh",
+    "name": "Rajesh Patil",
+    "role": "warehouse"
+  }
+]

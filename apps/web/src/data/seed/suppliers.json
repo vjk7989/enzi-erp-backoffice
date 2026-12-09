@@ -1,0 +1,240 @@
+[
+  {
+    "id": "sup-shree",
+    "name": "Shree Textiles Surat",
+    "kind": "mill",
+    "country": "India",
+    "currency": "INR",
+    "paymentTerms": "Net 45 days",
+    "contacts": [
+      {
+        "name": "Ravi Shah",
+        "email": "shree@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 4
+  },
+  {
+    "id": "sup-valbiella",
+    "name": "Tessitura Valbiella",
+    "kind": "mill",
+    "country": "Italy",
+    "currency": "EUR",
+    "paymentTerms": "30% advance, 70% on shipment",
+    "contacts": [
+      {
+        "name": "Giulia Bianchi",
+        "email": "valbiella@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 5
+  },
+  {
+    "id": "sup-bursa",
+    "name": "Bursa Dokuma Mills",
+    "kind": "mill",
+    "country": "Turkey",
+    "currency": "USD",
+    "paymentTerms": "Net 60 days",
+    "contacts": [
+      {
+        "name": "Mehmet Aydin",
+        "email": "bursa@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 4
+  },
+  {
+    "id": "sup-lantern",
+    "name": "Shaoxing Lantern Textiles",
+    "kind": "mill",
+    "country": "China",
+    "currency": "CNY",
+    "paymentTerms": "Net 30 days",
+    "contacts": [
+      {
+        "name": "Li Wei",
+        "email": "lantern@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 3
+  },
+  {
+    "id": "sup-douro",
+    "name": "Fios do Douro",
+    "kind": "mill",
+    "country": "Portugal",
+    "currency": "EUR",
+    "paymentTerms": "Net 45 days",
+    "contacts": [
+      {
+        "name": "Marta Costa",
+        "email": "douro@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 4
+  },
+  {
+    "id": "sup-meghna",
+    "name": "Meghna Knit Fabrics Dhaka",
+    "kind": "mill",
+    "country": "Bangladesh",
+    "currency": "USD",
+    "paymentTerms": "LC at sight",
+    "contacts": [
+      {
+        "name": "Rahim Uddin",
+        "email": "meghna@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 3
+  },
+  {
+    "id": "sup-kavya",
+    "name": "Kavya Apparels Tiruppur",
+    "kind": "factory",
+    "country": "India",
+    "currency": "INR",
+    "paymentTerms": "Net 30 days after delivery",
+    "contacts": [
+      {
+        "name": "Karthik S",
+        "email": "kavya@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 5
+  },
+  {
+    "id": "sup-lanka",
+    "name": "Lanka Knit Works Colombo",
+    "kind": "factory",
+    "country": "Sri Lanka",
+    "currency": "USD",
+    "paymentTerms": "50% advance, 50% before dispatch",
+    "contacts": [
+      {
+        "name": "Nimal Perera",
+        "email": "lanka@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 4
+  },
+  {
+    "id": "sup-saigon",
+    "name": "Saigon Stitch Co",
+    "kind": "factory",
+    "country": "Vietnam",
+    "currency": "USD",
+    "paymentTerms": "Net 45 days",
+    "contacts": [
+      {
+        "name": "Tran Minh",
+        "email": "saigon@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 3
+  },
+  {
+    "id": "sup-padma",
+    "name": "Padma Garments Dhaka",
+    "kind": "factory",
+    "country": "Bangladesh",
+    "currency": "USD",
+    "paymentTerms": "LC at sight",
+    "contacts": [
+      {
+        "name": "Sultana Akter",
+        "email": "padma@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "on-hold",
+    "rating": 4
+  },
+  {
+    "id": "sup-metro",
+    "name": "Metro Trims",
+    "kind": "trims",
+    "country": "India",
+    "currency": "INR",
+    "paymentTerms": "Net 30 days",
+    "contacts": [
+      {
+        "name": "Anil Mehta",
+        "email": "metro@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 4
+  },
+  {
+    "id": "sup-zipline",
+    "name": "Zipline Accessories Guangzhou",
+    "kind": "trims",
+    "country": "China",
+    "currency": "CNY",
+    "paymentTerms": "Net 30 days",
+    "contacts": [
+      {
+        "name": "Chen Yu",
+        "email": "zipline@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 3
+  },
+  {
+    "id": "sup-harbour",
+    "name": "Blue Harbour Logistics",
+    "kind": "forwarder",
+    "country": "Singapore",
+    "currency": "SGD",
+    "paymentTerms": "Net 15 days",
+    "contacts": [
+      {
+        "name": "Priya Nair",
+        "email": "harbour@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 4
+  },
+  {
+    "id": "sup-packcraft",
+    "name": "PackCraft Bhiwandi",
+    "kind": "packaging",
+    "country": "India",
+    "currency": "INR",
+    "paymentTerms": "Net 30 days",
+    "contacts": [
+      {
+        "name": "Imran Qureshi",
+        "email": "packcraft@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "status": "active",
+    "rating": 4
+  }
+]
