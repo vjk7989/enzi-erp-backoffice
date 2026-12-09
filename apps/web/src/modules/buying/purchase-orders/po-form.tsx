@@ -1,0 +1,577 @@
+"use client";
+
+import { nextNumber, UOMS } from "@enzi/domain";
+import { useSession } from "@/src/data/session";
+import { PageHeader } from "@/src/shell/page-header";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Field,
+  FieldError,
+  FieldHint,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Skeleton,
+  Textarea,
+  formatINR,
+  formatMoney,
+  formatQty,
+  toast,
+} from "@enzi/ui";
+import { Copy, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { ALL_ROWS, poHooks, poPrefix, todayIso } from "./data";
+import {
+  addHistory,
+  applyTransition,
+  canEditPrice,
+  canRaise,
+  convertQty,
+  isEditable,
+  latestRateToInr,
+  PurchaseOrderSchema,
+  poTotals,
+  type PurchaseOrder,
+} from "./domain";
+import { materialLabel } from "./format";
+import { useMasters } from "./masters";
+
+type Uom = (typeof UOMS)[number];
+type LineForm = { id: string; materialId: string; qty: string; uom: Uom; rate: string; taxPct: string; tolerancePct: string; dueDate: string };
+type FormState = {
+  companyId: string;
+  supplierId: string;
+  deliverToId: string;
+  currency: string;
+  fxRate: string;
+  paymentTerms: string;
+  purpose: string;
+  orderDate: string;
+  lines: LineForm[];
+  freight: string;
+  insurance: string;
+  duty: string;
+  other: string;
+  notes: string;
+};
+
+const blankLine = (): LineForm => ({
+  id: crypto.randomUUID(),
+  materialId: "",
+  qty: "",
+  uom: "m",
+  rate: "",
+  taxPct: "5",
+  tolerancePct: "5",
+  dueDate: "",
+});
+
+const toForm = (po: PurchaseOrder): FormState => ({
+  companyId: po.companyId,
+  supplierId: po.supplierId,
+  deliverToId: po.deliverToId,
+  currency: po.currency,
+  fxRate: String(po.fxRate),
+  paymentTerms: po.paymentTerms,
+  purpose: po.purpose,
+  orderDate: po.orderDate,
+  lines: po.lines.map((l) => ({
+    id: l.id,
+    materialId: l.materialId,
+    qty: String(l.qty),
+    uom: l.uom,
+    rate: String(l.rate),
+    taxPct: String(l.taxPct),
+    tolerancePct: String(l.tolerancePct),
+    dueDate: l.dueDate,
+  })),
+  freight: String(po.charges.freight),
+  insurance: String(po.charges.insurance),
+  duty: String(po.charges.duty),
+  other: String(po.charges.other),
+  notes: po.notes,
+});
+
+const num = (s: string) => (s.trim() === "" ? NaN : Number(s));
+
+/** The editable fields as the schema will see them; received and invoiced quantities carry over from the saved order. */
+function toFields(f: FormState, po?: PurchaseOrder) {
+  return {
+    companyId: f.companyId,
+    supplierId: f.supplierId,
+    deliverToId: f.deliverToId,
+    currency: f.currency,
+    fxRate: num(f.fxRate),
+    paymentTerms: f.paymentTerms,
+    purpose: f.purpose,
+    orderDate: f.orderDate,
+    lines: f.lines.map((l) => ({
+      id: l.id,
+      materialId: l.materialId,
+      qty: num(l.qty),
+      uom: l.uom,
+      rate: num(l.rate),
+      taxPct: num(l.taxPct),
+      tolerancePct: num(l.tolerancePct),
+      dueDate: l.dueDate,
+      receivedQty: po?.lines.find((x) => x.id === l.id)?.receivedQty ?? 0,
+      invoicedQty: po?.lines.find((x) => x.id === l.id)?.invoicedQty ?? 0,
+    })),
+    charges: { freight: num(f.freight), insurance: num(f.insurance), duty: num(f.duty), other: num(f.other) },
+    notes: f.notes,
+  };
+}
+
+const InputSchema = PurchaseOrderSchema.omit({ id: true, createdAt: true, updatedAt: true });
+
+const CURRENCIES = ["INR", "USD", "EUR", "CNY", "SGD"];
+
+export function PurchaseOrderForm({ id }: { id?: string }) {
+  const { data: po, isLoading } = poHooks.useOne(id);
+  const { user } = useSession();
+  const m = useMasters();
+  const back = { label: "Buying · Purchase orders", href: "/buying/purchase-orders" };
+
+  if (!canRaise(user)) {
+    return (
+      <EmptyState
+        title="Only sourcing or the founder can raise or change purchase orders."
+        action={
+          <Button asChild variant="outline">
+            <Link href={back.href}>Back to purchase orders</Link>
+          </Button>
+        }
+      />
+    );
+  }
+  if (isLoading || m.loading) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (id && !po) {
+    return (
+      <EmptyState
+        title="We can't find that purchase order."
+        description="It may have been deleted, or the link is out of date."
+        action={
+          <Button asChild variant="outline">
+            <Link href={back.href}>Back to purchase orders</Link>
+          </Button>
+        }
+      />
+    );
+  }
+  if (po && !isEditable(po)) {
+    return (
+      <EmptyState
+        title={`${po.number} is ${po.status}, so it can't be changed.`}
+        action={
+          <Button asChild variant="outline">
+            <Link href={`/buying/purchase-orders/${po.id}`}>Back to the order</Link>
+          </Button>
+        }
+      />
+    );
+  }
+  return <FormBody key={po?.id ?? "new"} po={po ?? undefined} />;
+}
+
+function FormBody({ po }: { po?: PurchaseOrder }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { user } = useSession();
+  const m = useMasters();
+  const { data: all } = poHooks.useList(ALL_ROWS);
+  const create = poHooks.useCreate();
+  const update = poHooks.useUpdate();
+
+  const source = params.get("fromQuote") ? `quote ${params.get("fromQuote")}` : params.get("fromRequisition") ? `requisition ${params.get("fromRequisition")}` : "";
+  const [f, setF] = useState<FormState>(() =>
+    po
+      ? toForm(po)
+      : {
+          companyId: "co-in",
+          supplierId: "",
+          deliverToId: "",
+          currency: "INR",
+          fxRate: "1",
+          paymentTerms: "",
+          purpose: "",
+          orderDate: todayIso(),
+          lines: [blankLine()],
+          freight: "0",
+          insurance: "0",
+          duty: "0",
+          other: "0",
+          notes: source ? `Raised from ${source}.` : "",
+        },
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+
+  // Once an order has left draft, supplier and buying company are fixed for everyone.
+  const partyLocked = !!po && po.status !== "draft";
+  const priceLocked = po ? !canEditPrice(po, user) : false;
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setF((s) => ({ ...s, [key]: value }));
+  const setLine = (i: number, patch: Partial<LineForm>) =>
+    setF((s) => ({ ...s, lines: s.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
+  const err = (path: string) => errors[path];
+
+  const holdMessage = (supplierId: string) => {
+    const s = m.supplier(supplierId) as ((typeof m.suppliers)[number] & { holdReason?: string }) | undefined;
+    return s?.status === "on-hold" ? `${s.name} is on hold${s.holdReason ? `: ${s.holdReason}` : ""}. Release the hold before raising a new order.` : undefined;
+  };
+  const pickSupplier = (supplierId: string) => {
+    if (partyLocked) return;
+    const s = m.supplier(supplierId);
+    if (!s) return set("supplierId", supplierId);
+    setF((x) => ({
+      ...x,
+      supplierId,
+      currency: s.currency,
+      paymentTerms: s.paymentTerms,
+      fxRate: String(latestRateToInr(m.fx, s.currency) ?? ""),
+    }));
+  };
+  const pickCurrency = (currency: string) =>
+    setF((x) => ({ ...x, currency, fxRate: String(latestRateToInr(m.fx, currency) ?? "") }));
+  const pickMaterial = (i: number, materialId: string) => {
+    const mat = m.material(materialId);
+    setLine(i, { materialId, ...(mat ? { uom: mat.uom } : {}) });
+  };
+
+  const fields = toFields(f, po);
+  const totals = poTotals({
+    lines: fields.lines.map((l) => ({ ...l, qty: l.qty || 0, rate: l.rate || 0, taxPct: l.taxPct || 0 })),
+    charges: { freight: fields.charges.freight || 0, insurance: fields.charges.insurance || 0, duty: fields.charges.duty || 0, other: fields.charges.other || 0 },
+    fxRate: fields.fxRate || 0,
+  } as Pick<PurchaseOrder, "lines" | "charges" | "fxRate">);
+
+  const submit = async (send: boolean) => {
+    const now = new Date().toISOString();
+    const base = {
+      number: po?.number ?? nextNumber(poPrefix(f.companyId), (all?.items ?? []).map((p) => p.number)),
+      status: po?.status ?? ("draft" as const),
+      ownerId: po?.ownerId ?? user.id,
+      history: po?.history ?? [],
+    };
+    const parsed = InputSchema.safeParse({ ...fields, ...base });
+    const held = f.supplierId !== po?.supplierId ? holdMessage(f.supplierId) : undefined;
+    if (!parsed.success || held) {
+      const next: Record<string, string> = {};
+      if (held) next.supplierId = held;
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) {
+          const key = issue.path.join(".");
+          next[key] ??= issue.code === "invalid_type" ? "Fill this in." : issue.message;
+        }
+      }
+      setErrors(next);
+      toast("A few fields need another look before this can be saved.");
+      return;
+    }
+    setErrors({});
+    setSaving(true);
+    try {
+      const input = parsed.data;
+      if (po) {
+        const changed = addHistory(po, user.name, "Changed the order", now);
+        await update.mutateAsync({ id: po.id, patch: { ...input, history: changed.history } });
+        toast(`${po.number} saved.`);
+        router.push(`/buying/purchase-orders/${po.id}`);
+        return;
+      }
+      const created = await create.mutateAsync({
+        ...input,
+        history: [{ at: now, by: user.name, text: "Created the order" }],
+      });
+      if (send) {
+        const sent = applyTransition(created, "sent", user, now);
+        await update.mutateAsync({ id: created.id, patch: { status: sent.status, history: sent.history } });
+        toast(`${created.number} sent to ${m.supplier(created.supplierId)?.name ?? "the supplier"}.`);
+      } else {
+        toast(`${created.number} saved as a draft.`);
+      }
+      router.push(`/buying/purchase-orders/${created.id}`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const cancelHref = po ? `/buying/purchase-orders/${po.id}` : "/buying/purchase-orders";
+  const lockHint = priceLocked ? "Only the founder changes prices once an order is sent." : undefined;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow={po ? po.number : "Buying"}
+        title={po ? "Change this order" : "New purchase order"}
+        subtitle={po ? "Quantities and dates can change; prices stay with the founder once the order is sent." : "Choose the supplier and the lines. Nothing goes out until you send it."}
+        back={{ label: po ? "Back to the order" : "Buying · Purchase orders", href: cancelHref }}
+      />
+      {Object.keys(errors).length > 0 ? (
+        <FieldError>Some fields need another look. They are marked below.</FieldError>
+      ) : null}
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Who it is bought from and where it goes</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2">
+              <Field label="Buying company" htmlFor="po-company" error={err("companyId")}>
+                <Select value={f.companyId} onValueChange={(v) => set("companyId", v)} disabled={partyLocked}>
+                  <SelectTrigger id="po-company">
+                    <SelectValue placeholder="Choose a company" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {m.companies.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Supplier" htmlFor="po-supplier" error={err("supplierId")}>
+                <Select value={f.supplierId} onValueChange={pickSupplier}>
+                  <SelectTrigger id="po-supplier">
+                    <SelectValue placeholder="Choose a supplier" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {m.suppliers.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.name}
+                        {s.status === "on-hold" ? " · on hold" : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Deliver to" htmlFor="po-deliver" error={err("deliverToId")}>
+                <Select value={f.deliverToId} onValueChange={(v) => set("deliverToId", v)}>
+                  <SelectTrigger id="po-deliver">
+                    <SelectValue placeholder="Choose where it goes" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {m.locations.map((l) => (
+                      <SelectItem key={l.id} value={l.id}>
+                        {l.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="What it is for" htmlFor="po-purpose" hint="For example: Pace Tee · Ember, next run.">
+                <Input id="po-purpose" value={f.purpose} onChange={(e) => set("purpose", e.target.value)} />
+              </Field>
+              <Field label="Currency" htmlFor="po-currency">
+                <Select value={f.currency} onValueChange={pickCurrency} disabled={priceLocked}>
+                  <SelectTrigger id="po-currency">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CURRENCIES.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field
+                label="Rate to rupees"
+                htmlFor="po-fx"
+                error={err("fxRate")}
+                hint={lockHint ?? "Latest rate from the exchange rate list. You can change it."}
+              >
+                <Input id="po-fx" inputMode="decimal" value={f.fxRate} onChange={(e) => set("fxRate", e.target.value)} disabled={priceLocked} />
+              </Field>
+              <Field label="Payment terms" htmlFor="po-terms">
+                <Input id="po-terms" value={f.paymentTerms} onChange={(e) => set("paymentTerms", e.target.value)} />
+              </Field>
+              <Field label="Order date" htmlFor="po-date">
+                <Input id="po-date" type="date" value={f.orderDate} onChange={(e) => set("orderDate", e.target.value)} />
+              </Field>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>What we are buying</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              {err("lines") ? <FieldError>{err("lines")}</FieldError> : null}
+              {f.lines.map((l, i) => {
+                const mat = m.material(l.materialId);
+                const qty = num(l.qty);
+                const hints = mat && Number.isFinite(qty)
+                  ? (["m", "kg", "roll"] as const)
+                      .filter((u) => u !== l.uom)
+                      .map((u) => ({ u, v: convertQty(mat, qty, l.uom, u) }))
+                      .filter((x): x is { u: "m" | "kg" | "roll"; v: number } => x.v !== undefined)
+                  : [];
+                return (
+                  <div key={l.id} className="flex flex-col gap-2 border-b border-border pb-4 last:border-b-0 last:pb-0">
+                    <div className="grid gap-2 md:grid-cols-[2fr_1fr_5rem_1fr_5rem_5rem_1fr]">
+                      <div>
+                        <Select value={l.materialId} onValueChange={(v) => pickMaterial(i, v)}>
+                          <SelectTrigger aria-label={`Material, line ${i + 1}`}>
+                            <SelectValue placeholder="Choose a material" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {m.materials.map((x) => (
+                              <SelectItem key={x.id} value={x.id}>
+                                {x.code} · {materialLabel(x)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {err(`lines.${i}.materialId`) ? <FieldError>{err(`lines.${i}.materialId`)}</FieldError> : null}
+                      </div>
+                      <div>
+                        <Input aria-label={`Quantity, line ${i + 1}`} placeholder="Quantity" inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
+                        {err(`lines.${i}.qty`) ? <FieldError>{err(`lines.${i}.qty`)}</FieldError> : null}
+                      </div>
+                      <Select value={l.uom} onValueChange={(v) => setLine(i, { uom: v as Uom })}>
+                        <SelectTrigger aria-label={`Unit, line ${i + 1}`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {UOMS.map((u) => (
+                            <SelectItem key={u} value={u}>
+                              {u}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <div>
+                        <Input aria-label={`Rate, line ${i + 1}`} placeholder={`Rate per ${l.uom}`} inputMode="decimal" value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })} disabled={priceLocked} />
+                        {err(`lines.${i}.rate`) ? <FieldError>{err(`lines.${i}.rate`)}</FieldError> : null}
+                      </div>
+                      <Input aria-label={`Tax percent, line ${i + 1}`} placeholder="Tax %" inputMode="decimal" value={l.taxPct} onChange={(e) => setLine(i, { taxPct: e.target.value })} disabled={priceLocked} />
+                      <Input aria-label={`Tolerance percent, line ${i + 1}`} placeholder="Tolerance %" inputMode="decimal" value={l.tolerancePct} onChange={(e) => setLine(i, { tolerancePct: e.target.value })} />
+                      <div>
+                        <Input aria-label={`Due date, line ${i + 1}`} type="date" value={l.dueDate} onChange={(e) => setLine(i, { dueDate: e.target.value })} />
+                        {err(`lines.${i}.dueDate`) ? <FieldError>{err(`lines.${i}.dueDate`)}</FieldError> : null}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <FieldHint>
+                        {hints.length > 0
+                          ? `${formatQty(qty, l.uom)} is about ${hints.map((h) => formatQty(h.v, h.u)).join(" or ")}. Tax and tolerance are in percent.`
+                          : "Tax and tolerance are in percent. Tolerance is how much over the quantity we accept."}
+                      </FieldHint>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setF((s) => ({ ...s, lines: [...s.lines.slice(0, i + 1), { ...l, id: crypto.randomUUID() }, ...s.lines.slice(i + 1)] }))}
+                        >
+                          <Copy aria-hidden /> Duplicate line {i + 1}
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          disabled={f.lines.length === 1}
+                          onClick={() => setF((s) => ({ ...s, lines: s.lines.filter((_, j) => j !== i) }))}
+                        >
+                          <Trash2 aria-hidden /> Remove line {i + 1}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              <div>
+                <Button variant="outline" onClick={() => setF((s) => ({ ...s, lines: [...s.lines, blankLine()] }))}>
+                  <Plus aria-hidden /> Add a line
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Charges and notes</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="grid gap-4 md:grid-cols-4">
+                {(["freight", "insurance", "duty", "other"] as const).map((k) => (
+                  <Field key={k} label={k[0].toUpperCase() + k.slice(1)} htmlFor={`po-${k}`} error={err(`charges.${k}`)} hint={lockHint}>
+                    <Input id={`po-${k}`} inputMode="decimal" value={f[k]} onChange={(e) => set(k, e.target.value)} disabled={priceLocked} />
+                  </Field>
+                ))}
+              </div>
+              <Field label="Notes for the supplier" htmlFor="po-notes">
+                <Textarea id="po-notes" value={f.notes} onChange={(e) => set("notes", e.target.value)} />
+              </Field>
+            </CardContent>
+          </Card>
+        </div>
+
+        <aside className="flex flex-col gap-4 self-start lg:sticky lg:top-6">
+          <Card className="gap-3">
+            <CardHeader>
+              <CardTitle>
+                <h2>Totals</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-[13.5px]">
+                <dt className="text-muted-foreground">Lines</dt>
+                <dd data-numeric className="m-0 font-mono">{formatMoney(totals.subtotal, f.currency)}</dd>
+                <dt className="text-muted-foreground">Tax</dt>
+                <dd data-numeric className="m-0 font-mono">{formatMoney(totals.tax, f.currency)}</dd>
+                <dt className="text-muted-foreground">Charges</dt>
+                <dd data-numeric className="m-0 font-mono">{formatMoney(totals.charges, f.currency)}</dd>
+                <dt className="font-semibold">Total</dt>
+                <dd data-numeric className="m-0 font-mono font-semibold">{formatMoney(totals.total, f.currency)}</dd>
+                {f.currency !== "INR" ? (
+                  <>
+                    <dt className="text-muted-foreground">In rupees</dt>
+                    <dd data-numeric className="m-0 font-mono">{formatINR(totals.totalInr)}</dd>
+                  </>
+                ) : null}
+              </dl>
+            </CardContent>
+          </Card>
+          <div className="flex flex-col gap-2">
+            {po ? (
+              <Button loading={saving} onClick={() => void submit(false)}>
+                Save changes
+              </Button>
+            ) : (
+              <>
+                <Button loading={saving} onClick={() => void submit(true)}>
+                  Save and send
+                </Button>
+                <Button variant="outline" loading={saving} onClick={() => void submit(false)}>
+                  Save draft
+                </Button>
+              </>
+            )}
+            <Button variant="ghost" asChild>
+              <Link href={cancelHref}>Leave without saving</Link>
+            </Button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
