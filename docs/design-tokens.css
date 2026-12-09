@@ -1,0 +1,185 @@
+/*
+ * ENZI back-office — design tokens (PROPOSAL)
+ * Port into packages/ui/src/styles/tokens.css. See docs/design-system.md.
+ *
+ * Values were sampled from the client screens (sources/pdf/img/console-*.png).
+ * Hex is given beside every OKLCH value. Lines marked [AA] were darkened from
+ * the sampled value so text passes WCAG AA (4.5:1) on every surface it sits on.
+ *
+ * Light only. There is no .dark block: the screens are light-only (YAGNI).
+ * The near-black sidebar, hero card and Pavii panel are fixed "ink" surfaces,
+ * not a theme. Delete the existing .dark block and the unused
+ * `@custom-variant dark` line when porting.
+ */
+
+:root {
+  /* ---------- Fonts (set by next/font variables on <html>) ---------- */
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-display: var(--font-bricolage), var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* ---------- Radius ---------- */
+  --radius: 0.625rem;        /* 10px = cards. sm 6px (buttons, inputs), md 8px (nav item, segmented track), xl 14px */
+  --radius-pill: 0.25rem;    /* 4px status pills, size cells, kbd */
+
+  /* ---------- Core surfaces (shadcn names) ---------- */
+  --background: oklch(0.956 0.013 87);          /* #f4f0e7 ivory page */
+  --foreground: oklch(0.187 0.004 85);          /* #141311 ink */
+  --card: oklch(0.994 0.005 95);                /* #fefdf9 cream card */
+  --card-foreground: oklch(0.187 0.004 85);     /* #141311 */
+  --popover: oklch(0.994 0.005 95);             /* #fefdf9 */
+  --popover-foreground: oklch(0.187 0.004 85);  /* #141311 */
+
+  --primary: oklch(0.668 0.19 39);              /* #f16029 orange */
+  --primary-foreground: oklch(0.187 0.004 85);  /* #141311 ink — NOT white (white is 3.26:1, fails) */
+  --primary-hover: oklch(0.625 0.187 39);       /* #e0531c */
+  --primary-text: oklch(0.518 0.13 43);         /* #a44a22 [AA] eyebrow, orange links, back link (sampled #ac4f27) */
+
+  --secondary: oklch(0.929 0.017 85);           /* #ede7db sand */
+  --secondary-foreground: oklch(0.187 0.004 85);/* #141311 */
+  --muted: oklch(0.929 0.017 85);               /* #ede7db table header, fact cells, neutral pill, kbd, footer strip */
+  --muted-foreground: oklch(0.497 0.015 87);    /* #666259 [AA] subtitle + meta (meta sampled #747068 = 4.33 on ivory) */
+  --accent: oklch(0.929 0.017 85);              /* #ede7db hover fill on ghost/outline/menu items */
+  --accent-foreground: oklch(0.187 0.004 85);   /* #141311 */
+
+  --destructive: oklch(0.507 0.184 30);         /* #b72518 destructive text / rejected / Out */
+  --destructive-foreground: oklch(0.994 0.005 95); /* #fefdf9 */
+  --success: oklch(0.484 0.108 155);            /* #1a7043 bar fill, "Open", "Balanced", check icon, online dot */
+  --success-foreground: oklch(0.994 0.005 95);  /* #fefdf9 */
+  --warning: oklch(0.507 0.107 74);             /* #895a00 bar fill, held/short text, KPI warning number */
+  --warning-foreground: oklch(0.994 0.005 95);  /* #fefdf9 */
+  --info: oklch(0.468 0.131 255);               /* #1b5aa1 KPI top border, "Being reworked" text */
+  --info-foreground: oklch(0.994 0.005 95);     /* #fefdf9 */
+
+  --border: oklch(0.9 0.013 92);                /* #e1ded5 hairlines, table row rules, chip border */
+  --border-strong: oklch(0.767 0.01 87);        /* #b6b3ac outline-button border */
+  --input: oklch(0.613 0.02 81);                /* #8a8377 [AA] input border, 3.69:1 on card (sampled #b9b1a8 = 2.0) */
+  --ring: oklch(0.468 0.131 255);               /* #1b5aa1 blue focus ring (screens show a blue ring on the search box) */
+
+  /* ---------- Extra surfaces ---------- */
+  --track: oklch(0.902 0.017 85);               /* #e4ded2 progress track, segmented-control track, upcoming step */
+  --attention: oklch(0.932 0.031 48);           /* #fbe3d7 salmon: Pavii card, attention KPI tile, selected stock card */
+  --attention-foreground: oklch(0.187 0.004 85);/* #141311 */
+  --highlight: oklch(0.93 0.056 90);            /* #f6e7be amber cell: difference cell, out-of-tolerance, warning KPI cell */
+  --highlight-row: oklch(0.974 0.022 87);       /* #fdf6e6 whole-row warning tint */
+  --scrim: oklch(0.187 0.004 85 / 0.3);         /* sheet overlay */
+
+  /* ---------- Ink (fixed dark) surfaces: hero card, Pavii panel, dark button, tier badge ---------- */
+  --ink: oklch(0.187 0.004 85);                 /* #141311 */
+  --ink-raised: oklch(0.217 0.008 95);          /* #1b1a16 user card, table/input inside Pavii panel */
+  --ink-elevated: oklch(0.276 0.007 95);        /* #292824 Pavii panel body */
+  --ink-accent: oklch(0.274 0.01 81);           /* #2a2722 active nav item, avatar, hero bar track */
+  --ink-foreground: oklch(0.953 0.011 85);      /* #f3efe7 */
+  --ink-muted: oklch(0.715 0.016 77);           /* #a9a298 labels on ink */
+  --ink-fill: oklch(0.859 0.018 85);            /* #d6d0c4 hero bar fill */
+  --ink-success: oklch(0.748 0.133 156);        /* #5bc68a "+12% on March" on ink */
+
+  /* ---------- Sidebar (shadcn names) ---------- */
+  --sidebar: oklch(0.187 0.004 85);             /* #141311 */
+  --sidebar-foreground: oklch(0.858 0.017 88);  /* #d5d0c4 idle item text + icons */
+  --sidebar-primary: oklch(0.668 0.19 39);      /* #f16029 count badge */
+  --sidebar-primary-foreground: oklch(0.187 0.004 85); /* #141311 */
+  --sidebar-accent: oklch(0.274 0.01 81);       /* #2a2722 active / hover item */
+  --sidebar-accent-foreground: oklch(0.953 0.011 85); /* #f3efe7 active item text */
+  --sidebar-muted-foreground: oklch(0.715 0.016 77);  /* #a9a298 group labels, location, role (role sampled #928b81) */
+  --sidebar-card: oklch(0.217 0.008 95);        /* #1b1a16 user card */
+  --sidebar-border: oklch(0.274 0.01 81);       /* #2a2722 */
+  --sidebar-ring: oklch(0.668 0.19 39);         /* #f16029 focus ring on dark */
+
+  /* ---------- Status pills: soft fill + dark text ---------- */
+  --status-amber: oklch(0.93 0.056 90);         /* #f6e7be held, short, partly received, running low */
+  --status-amber-foreground: oklch(0.467 0.099 74);  /* #7a5000 [AA] 5.75 (sampled #895b0b = 4.79) */
+  --status-green: oklch(0.929 0.029 160);       /* #d8eee1 passed, ready, balanced, delivered */
+  --status-green-foreground: oklch(0.466 0.101 156); /* #1a6a41 [AA] 5.42 (sampled #23754d = 4.63) */
+  --status-blue: oklch(0.924 0.025 256);        /* #dbe7f7 on the way, quotes in, in progress, picking, packed */
+  --status-blue-foreground: oklch(0.479 0.119 252);  /* #225f9e [AA] 5.25 (sampled #2968aa = 4.59) */
+  --status-red: oklch(0.907 0.034 22);          /* #f6d8d6 urgent, out, damaged */
+  --status-red-foreground: oklch(0.484 0.165 31);    /* #a82a1b [AA] 5.22 (sampled #b43323 = 4.57) */
+  --status-neutral: oklch(0.929 0.017 85);      /* #ede7db paid, requested, confirmed */
+  --status-neutral-foreground: oklch(0.44 0.015 87); /* #565249 */
+
+  /* ---------- Fabric colour swatches (data colours, never used for UI state) ---------- */
+  --swatch-ember: oklch(0.567 0.131 45);        /* #b4592d */
+  --swatch-bone: oklch(0.909 0.02 80);          /* #e8e0d3 */
+  --swatch-charcoal: oklch(0.338 0.01 81);      /* #3a3732 */
+  --swatch-sage: oklch(0.664 0.037 135);        /* #8a9982 */
+  --swatch-navy: oklch(0.316 0.047 267);        /* #27314a */
+  --swatch-stone: oklch(0.699 0.016 90);        /* #a29e93 */
+
+  /* ---------- Charts ---------- */
+  --chart-1: oklch(0.187 0.004 85);             /* #141311 ink (sparkline, default bar) */
+  --chart-2: oklch(0.668 0.19 39);              /* #f16029 */
+  --chart-3: oklch(0.484 0.108 155);            /* #1a7043 */
+  --chart-4: oklch(0.507 0.107 74);             /* #895a00 */
+  --chart-5: oklch(0.468 0.131 255);            /* #1b5aa1 */
+
+  /* ---------- Shadows (cards have no border; the shadow is the edge) ---------- */
+  --shadow-card: 0 1px 2px oklch(0.187 0.004 85 / 0.05), 0 0 0 1px oklch(0.187 0.004 85 / 0.02);
+  --shadow-raised: 0 10px 28px -10px oklch(0.187 0.004 85 / 0.16), 0 2px 4px oklch(0.187 0.004 85 / 0.05);
+  --shadow-panel: -12px 0 32px -8px oklch(0.187 0.004 85 / 0.22);
+
+  /* ---------- Layout ---------- */
+  --sidebar-width: 13rem;      /* 208px */
+  --topbar-height: 3.75rem;    /* 60px */
+  --page-padding: 2.5rem;      /* 40px left/right; 24px top below the top bar */
+  --page-max-width: 90rem;     /* 1440px content cap */
+  --panel-width: 23rem;        /* 368px right sheet; Pavii panel 24rem */
+  --control-height: 2.25rem;   /* 36px buttons + inputs; lg 40px; sm 32px */
+  --row-height: 2.25rem;       /* 36px single-line table row; two-line rows 56px */
+  --row-header-height: 2rem;   /* 32px table header */
+}
+
+/*
+ * Add to the `@theme inline` block in globals.css (keep the existing entries):
+ *
+ *   --color-primary-hover: var(--primary-hover);
+ *   --color-primary-text: var(--primary-text);
+ *   --color-info: var(--info);
+ *   --color-info-foreground: var(--info-foreground);
+ *   --color-border-strong: var(--border-strong);
+ *   --color-track: var(--track);
+ *   --color-attention: var(--attention);
+ *   --color-attention-foreground: var(--attention-foreground);
+ *   --color-highlight: var(--highlight);
+ *   --color-highlight-row: var(--highlight-row);
+ *   --color-scrim: var(--scrim);
+ *   --color-ink: var(--ink);
+ *   --color-ink-raised: var(--ink-raised);
+ *   --color-ink-elevated: var(--ink-elevated);
+ *   --color-ink-accent: var(--ink-accent);
+ *   --color-ink-foreground: var(--ink-foreground);
+ *   --color-ink-muted: var(--ink-muted);
+ *   --color-ink-fill: var(--ink-fill);
+ *   --color-ink-success: var(--ink-success);
+ *   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
+ *   --color-sidebar-card: var(--sidebar-card);
+ *   --color-status-amber: var(--status-amber);
+ *   --color-status-amber-foreground: var(--status-amber-foreground);
+ *   --color-status-green: var(--status-green);
+ *   --color-status-green-foreground: var(--status-green-foreground);
+ *   --color-status-blue: var(--status-blue);
+ *   --color-status-blue-foreground: var(--status-blue-foreground);
+ *   --color-status-red: var(--status-red);
+ *   --color-status-red-foreground: var(--status-red-foreground);
+ *   --color-status-neutral: var(--status-neutral);
+ *   --color-status-neutral-foreground: var(--status-neutral-foreground);
+ *   --color-swatch-ember: var(--swatch-ember);
+ *   --color-swatch-bone: var(--swatch-bone);
+ *   --color-swatch-charcoal: var(--swatch-charcoal);
+ *   --color-swatch-sage: var(--swatch-sage);
+ *   --color-swatch-navy: var(--swatch-navy);
+ *   --color-swatch-stone: var(--swatch-stone);
+ *   --font-display: var(--font-display);
+ *   --radius-pill: var(--radius-pill);
+ *   --shadow-card: var(--shadow-card);
+ *   --shadow-raised: var(--shadow-raised);
+ *   --shadow-panel: var(--shadow-panel);
+ *
+ * And in `@layer base`:
+ *
+ *   body { @apply bg-background text-foreground font-sans text-sm antialiased; }
+ *   h1, h2, h3 { font-family: var(--font-display); }
+ *   .font-mono, code, kbd, td[data-numeric], [data-numeric] {
+ *     font-variant-numeric: tabular-nums slashed-zero;
+ *   }
+ */

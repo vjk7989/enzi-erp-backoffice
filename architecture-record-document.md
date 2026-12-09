@@ -42,3 +42,37 @@ Supersedes the merge command in ADR-006. Keeps one commit per sub-task on `main`
 
 ## ADR-012 Repository is public — 2026-12-10 — Accepted
 User's decision, to run GitHub Actions without a billing block. Consequence: never commit secrets, real customer data or licensed source material; `sources/` content must be checked before commit (R10).
+
+## ADR-013 Client sources stay out of git — 2026-12-10 — Accepted
+`sources/` (client PDFs, discovery answers, scraped Ginesys/CodeCanyon pages and images) is gitignored because the repo is public and the material is ENZI-internal or third-party copyrighted. Agents read it from `G:\enzi-erp-backoffice\sources\`. Derived specs we write ourselves (plans, design system) live in `docs/`.
+
+## ADR-014 Product scope and order: six modules, one at a time, approval-gated — 2026-12-10 — Accepted
+Order: Procurement → Inventory → Sales & Distribution → Warehouse → Production → Finance & Accounting. Ginesys One module set is the baseline to match; ENZI's discovery answers and the Selvedge/Console designs win where they differ. Each module ends with a demo deploy and the user's approval before the next starts. Frontend-only now; SQL backend comes after the user says so.
+
+## ADR-015 Data access through a repository port with a local adapter — 2026-12-10 — Accepted
+Screens never touch storage. `packages/domain` holds zod schemas, types and pure business rules (status transitions, totals, matching). A `Repository` port (async CRUD + list query with filter/sort/page) is implemented now by a browser `local` adapter: JSON seed files in the repo, user changes persisted to localStorage under a versioned key, with a "Reset demo data" action. Later an `http` adapter calls the real `/api/v1` backend with the same signatures, so screens and hooks do not change.
+Why: user wants no rewrite when the SQL backend arrives; mirrors the Selvedge rule "every action is an API call". Alternatives: Next route handlers writing JSON files (fails on Vercel's read-only FS), IndexedDB (more code, not needed at demo data sizes; swap is local to the adapter if needed).
+
+## ADR-016 Server state and caching: TanStack Query — 2026-12-10 — Accepted
+All reads/writes go through TanStack Query hooks per module (`useXList`, `useX`, `useCreateX`…), with query-key factories, cache invalidation on mutation and optimistic updates where cheap. Gives caching, dedup and background refetch now and with the HTTP adapter later.
+
+## ADR-017 Forms and tables: react-hook-form + zod resolver; TanStack Table — 2026-12-10 — Accepted
+Same zod schemas validate forms and repository writes. Data tables use TanStack Table (sorting, filtering, pagination) wrapped once in `@enzi/ui` as `DataTable`. Virtualisation only when a table needs it.
+
+## ADR-018 App structure: route groups + module folders — 2026-12-10 — Accepted
+`apps/web/app/(console)/<module>/…` routes are thin; logic lives in `apps/web/src/modules/<module>/` (`hooks/`, `components/`, `screens/`). Shared shell (sidebar, topbar, page header) in `src/shell/`. Modules not yet built show a "Coming next" page so every nav link works.
+
+## ADR-019 Demo deploy on Vercel — 2026-12-10 — Accepted
+Vercel CLI is logged in on this machine. Each approved module gets a preview/prod deploy for client demos. Not static export: keeps dynamic routes (`/purchase-orders/[id]`) simple for user-created records. GitHub Pages not used.
+
+## ADR-020 Demo identity: role switcher, no real auth — 2026-12-10 — Accepted
+A demo user switcher (Sujith · founder, Aditi · buying and sourcing, Meera · quality, Farah · finance) sets the acting user; permission rules from the discovery answers (e.g. only the founder may change a PO price; sourcing manager raises POs) are enforced in domain rules and the UI. The sign-in screen from the designs is a visual demo only. Real auth (2-step) comes with the backend.
+
+## ADR-021 E2E: Playwright, run locally by the Haiku runner — 2026-12-10 — Accepted
+Supersedes the "later" part of ADR-007. Key user flows per module get Playwright tests in `apps/web/e2e/`, run locally. Not added to CI now because CI is frozen (R7); adding it needs the user's OK.
+
+## ADR-022 Design system follows the ENZI Console screens — 2026-12-10 — Accepted
+Spec in `docs/design-system.md` (Fable, from the client screens). Light only: dark mode removed (YAGNI; supersedes the light+dark tokens of S0.2.1, whose token test is updated to the new spec — a spec change, not a weakened test). Fonts: Bricolage Grotesque (display), Manrope (UI), IBM Plex Mono (IDs/numbers) via next/font. Orange `#f16029` is fill-only with ink labels (white on orange fails AA). Visual style never comes from CodeCanyon templates; those inform flows and fields only. Open: mono face pick to confirm with the client.
+
+## ADR-023 Navigation labels use ENZI's words — 2026-12-10 — Accepted
+Sidebar follows the Console designs: Buying (Procurement), Stock (Inventory), Warehouse, Making (Production), Selling (Sales & Distribution), Money (Finance & Accounting). Page eyebrows carry the module name. Sub-pages of the active module appear as sidebar sub-items.
