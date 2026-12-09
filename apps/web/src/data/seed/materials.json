@@ -9,7 +9,9 @@
     "mPerKg": 4.6,
     "gsm": 180,
     "composition": "100% cotton",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-shree",
+    "needsSample": false
   },
   {
     "id": "mat-jer-bone",
@@ -21,7 +23,9 @@
     "mPerKg": 4.6,
     "gsm": 180,
     "composition": "100% cotton",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-shree",
+    "needsSample": false
   },
   {
     "id": "mat-jer-charcoal",
@@ -33,7 +37,9 @@
     "mPerKg": 4.6,
     "gsm": 180,
     "composition": "100% cotton",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-shree",
+    "needsSample": false
   },
   {
     "id": "mat-jer-sage",
@@ -45,7 +51,9 @@
     "mPerKg": 4.6,
     "gsm": 180,
     "composition": "100% cotton",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-shree",
+    "needsSample": false
   },
   {
     "id": "mat-jer-navy",
@@ -57,7 +65,9 @@
     "mPerKg": 4.6,
     "gsm": 180,
     "composition": "100% cotton",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-shree",
+    "needsSample": false
   },
   {
     "id": "mat-jer-stone",
@@ -69,7 +79,9 @@
     "mPerKg": 4.6,
     "gsm": 180,
     "composition": "100% cotton",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-shree",
+    "needsSample": false
   },
   {
     "id": "mat-rib-ember",
@@ -81,7 +93,9 @@
     "mPerKg": 3.8,
     "gsm": 220,
     "composition": "95% cotton, 5% elastane",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-shree",
+    "needsSample": false
   },
   {
     "id": "mat-rib-bone",
@@ -93,7 +107,9 @@
     "mPerKg": 3.8,
     "gsm": 220,
     "composition": "95% cotton, 5% elastane",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-shree",
+    "needsSample": false
   },
   {
     "id": "mat-rib-charcoal",
@@ -105,7 +121,9 @@
     "mPerKg": 3.8,
     "gsm": 220,
     "composition": "95% cotton, 5% elastane",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-shree",
+    "needsSample": false
   },
   {
     "id": "mat-rib-sage",
@@ -117,7 +135,9 @@
     "mPerKg": 3.8,
     "gsm": 220,
     "composition": "95% cotton, 5% elastane",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-shree",
+    "needsSample": false
   },
   {
     "id": "mat-rib-navy",
@@ -129,7 +149,9 @@
     "mPerKg": 3.8,
     "gsm": 220,
     "composition": "95% cotton, 5% elastane",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-shree",
+    "needsSample": false
   },
   {
     "id": "mat-twl-ember",
@@ -141,7 +163,9 @@
     "mPerRoll": 60,
     "gsm": 240,
     "composition": "100% cotton",
-    "hsn": "5209"
+    "hsn": "5209",
+    "preferredSupplierId": "sup-bursa",
+    "needsSample": false
   },
   {
     "id": "mat-twl-bone",
@@ -153,7 +177,9 @@
     "mPerRoll": 60,
     "gsm": 240,
     "composition": "100% cotton",
-    "hsn": "5209"
+    "hsn": "5209",
+    "preferredSupplierId": "sup-bursa",
+    "needsSample": false
   },
   {
     "id": "mat-twl-charcoal",
@@ -165,7 +191,9 @@
     "mPerRoll": 60,
     "gsm": 240,
     "composition": "100% cotton",
-    "hsn": "5209"
+    "hsn": "5209",
+    "preferredSupplierId": "sup-bursa",
+    "needsSample": false
   },
   {
     "id": "mat-twl-sage",
@@ -177,7 +205,9 @@
     "mPerRoll": 60,
     "gsm": 240,
     "composition": "100% cotton",
-    "hsn": "5209"
+    "hsn": "5209",
+    "preferredSupplierId": "sup-bursa",
+    "needsSample": false
   },
   {
     "id": "mat-twl-navy",
@@ -189,7 +219,9 @@
     "mPerRoll": 60,
     "gsm": 240,
     "composition": "100% cotton",
-    "hsn": "5209"
+    "hsn": "5209",
+    "preferredSupplierId": "sup-bursa",
+    "needsSample": false
   },
   {
     "id": "mat-twl-stone",
@@ -201,7 +233,9 @@
     "mPerRoll": 60,
     "gsm": 240,
     "composition": "100% cotton",
-    "hsn": "5209"
+    "hsn": "5209",
+    "preferredSupplierId": "sup-bursa",
+    "needsSample": false
   },
   {
     "id": "mat-lin-ember",
@@ -213,7 +247,9 @@
     "mPerRoll": 50,
     "gsm": 150,
     "composition": "100% linen",
-    "hsn": "5309"
+    "hsn": "5309",
+    "preferredSupplierId": "sup-valbiella",
+    "needsSample": true
   },
   {
     "id": "mat-lin-bone",
@@ -225,7 +261,9 @@
     "mPerRoll": 50,
     "gsm": 150,
     "composition": "100% linen",
-    "hsn": "5309"
+    "hsn": "5309",
+    "preferredSupplierId": "sup-valbiella",
+    "needsSample": true
   },
   {
     "id": "mat-lin-charcoal",
@@ -237,7 +275,9 @@
     "mPerRoll": 50,
     "gsm": 150,
     "composition": "100% linen",
-    "hsn": "5309"
+    "hsn": "5309",
+    "preferredSupplierId": "sup-valbiella",
+    "needsSample": true
   },
   {
     "id": "mat-lin-sage",
@@ -249,7 +289,9 @@
     "mPerRoll": 50,
     "gsm": 150,
     "composition": "100% linen",
-    "hsn": "5309"
+    "hsn": "5309",
+    "preferredSupplierId": "sup-valbiella",
+    "needsSample": true
   },
   {
     "id": "mat-lin-navy",
@@ -261,7 +303,9 @@
     "mPerRoll": 50,
     "gsm": 150,
     "composition": "100% linen",
-    "hsn": "5309"
+    "hsn": "5309",
+    "preferredSupplierId": "sup-valbiella",
+    "needsSample": true
   },
   {
     "id": "mat-try-ember",
@@ -273,7 +317,9 @@
     "mPerKg": 2.9,
     "gsm": 280,
     "composition": "80% cotton, 20% polyester",
-    "hsn": "6001"
+    "hsn": "6001",
+    "preferredSupplierId": "sup-douro",
+    "needsSample": true
   },
   {
     "id": "mat-try-bone",
@@ -285,7 +331,9 @@
     "mPerKg": 2.9,
     "gsm": 280,
     "composition": "80% cotton, 20% polyester",
-    "hsn": "6001"
+    "hsn": "6001",
+    "preferredSupplierId": "sup-douro",
+    "needsSample": true
   },
   {
     "id": "mat-try-charcoal",
@@ -297,7 +345,9 @@
     "mPerKg": 2.9,
     "gsm": 280,
     "composition": "80% cotton, 20% polyester",
-    "hsn": "6001"
+    "hsn": "6001",
+    "preferredSupplierId": "sup-douro",
+    "needsSample": true
   },
   {
     "id": "mat-try-sage",
@@ -309,7 +359,9 @@
     "mPerKg": 2.9,
     "gsm": 280,
     "composition": "80% cotton, 20% polyester",
-    "hsn": "6001"
+    "hsn": "6001",
+    "preferredSupplierId": "sup-douro",
+    "needsSample": true
   },
   {
     "id": "mat-try-navy",
@@ -321,7 +373,9 @@
     "mPerKg": 2.9,
     "gsm": 280,
     "composition": "80% cotton, 20% polyester",
-    "hsn": "6001"
+    "hsn": "6001",
+    "preferredSupplierId": "sup-douro",
+    "needsSample": true
   },
   {
     "id": "mat-mrn-ember",
@@ -333,7 +387,9 @@
     "mPerKg": 4.2,
     "gsm": 200,
     "composition": "60% merino wool, 40% cotton",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-meghna",
+    "needsSample": false
   },
   {
     "id": "mat-mrn-bone",
@@ -345,7 +401,9 @@
     "mPerKg": 4.2,
     "gsm": 200,
     "composition": "60% merino wool, 40% cotton",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-meghna",
+    "needsSample": false
   },
   {
     "id": "mat-mrn-charcoal",
@@ -357,7 +415,9 @@
     "mPerKg": 4.2,
     "gsm": 200,
     "composition": "60% merino wool, 40% cotton",
-    "hsn": "6006"
+    "hsn": "6006",
+    "preferredSupplierId": "sup-meghna",
+    "needsSample": false
   },
   {
     "id": "mat-zip-met-18",
@@ -366,7 +426,9 @@
     "name": "Metal zip 18 cm",
     "colour": "Charcoal",
     "uom": "pcs",
-    "hsn": "9607"
+    "hsn": "9607",
+    "preferredSupplierId": "sup-zipline",
+    "needsSample": false
   },
   {
     "id": "mat-zip-nyl-55",
@@ -375,7 +437,9 @@
     "name": "Nylon zip 55 cm",
     "colour": "Navy",
     "uom": "pcs",
-    "hsn": "9607"
+    "hsn": "9607",
+    "preferredSupplierId": "sup-zipline",
+    "needsSample": false
   },
   {
     "id": "mat-btn-coro-15",
@@ -384,7 +448,9 @@
     "name": "Corozo button 15 mm",
     "colour": "Bone",
     "uom": "pcs",
-    "hsn": "9606"
+    "hsn": "9606",
+    "preferredSupplierId": "sup-metro",
+    "needsSample": false
   },
   {
     "id": "mat-btn-shl-11",
@@ -393,7 +459,9 @@
     "name": "Shell button 11 mm",
     "colour": "Stone",
     "uom": "pcs",
-    "hsn": "9606"
+    "hsn": "9606",
+    "preferredSupplierId": "sup-metro",
+    "needsSample": false
   },
   {
     "id": "mat-lbl-wov-main",
@@ -402,7 +470,9 @@
     "name": "Woven main label",
     "colour": "Ember",
     "uom": "pcs",
-    "hsn": "5807"
+    "hsn": "5807",
+    "preferredSupplierId": "sup-metro",
+    "needsSample": false
   },
   {
     "id": "mat-lbl-care",
@@ -410,7 +480,9 @@
     "code": "LBL-CARE",
     "name": "Printed care label",
     "uom": "pcs",
-    "hsn": "5807"
+    "hsn": "5807",
+    "preferredSupplierId": "sup-metro",
+    "needsSample": false
   },
   {
     "id": "mat-drw-cot-140",
@@ -419,7 +491,9 @@
     "name": "Cotton drawcord 140 cm",
     "colour": "Sage",
     "uom": "pcs",
-    "hsn": "5808"
+    "hsn": "5808",
+    "preferredSupplierId": "sup-metro",
+    "needsSample": false
   },
   {
     "id": "mat-els-25",
@@ -427,7 +501,9 @@
     "code": "ELS-25",
     "name": "Elastic band 25 mm",
     "uom": "m",
-    "hsn": "5806"
+    "hsn": "5806",
+    "preferredSupplierId": "sup-metro",
+    "needsSample": false
   },
   {
     "id": "mat-pkg-polymailer",
@@ -435,7 +511,9 @@
     "code": "PKG-POLY-M",
     "name": "Poly mailer, medium",
     "uom": "pcs",
-    "hsn": "3923"
+    "hsn": "3923",
+    "preferredSupplierId": "sup-packcraft",
+    "needsSample": false
   },
   {
     "id": "mat-pkg-carton",
@@ -443,6 +521,8 @@
     "code": "PKG-CTN-5PLY",
     "name": "5-ply export carton",
     "uom": "pcs",
-    "hsn": "4819"
+    "hsn": "4819",
+    "preferredSupplierId": "sup-packcraft",
+    "needsSample": false
   }
 ]
