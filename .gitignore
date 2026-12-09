@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.turbo/
+dist/
+coverage/
+.env*
+!.env.example
+*.log
+reports/
+graft/
+graphify-out/
+.vercel
+*.tsbuildinfo
+next-env.d.ts
