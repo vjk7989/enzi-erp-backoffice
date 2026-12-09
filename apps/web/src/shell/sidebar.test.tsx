@@ -1,5 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { usePathname } from "next/navigation";
+import { beforeEach } from "vitest";
+
+import { AppProviders } from "@/src/data/providers";
+import { can } from "@/src/data/permissions";
+import { useSession } from "@/src/data/session";
 
 import { Sidebar } from "./sidebar";
 
@@ -7,13 +12,19 @@ vi.mock("next/navigation", () => ({ usePathname: vi.fn() }));
 
 const at = (path: string) => {
   vi.mocked(usePathname).mockReturnValue(path);
-  return render(<Sidebar />);
+  return render(<Sidebar />, { wrapper: AppProviders });
 };
+
+function CanSample() {
+  const { user, can: canDo } = useSession();
+  return <p>{`${user.name}: ${canDo("sample.approve") ? "can approve samples" : "cannot approve samples"}`}</p>;
+}
 
 const current = () =>
   screen.queryAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
 
 describe("Sidebar", () => {
+  beforeEach(() => localStorage.clear());
   afterEach(() => vi.mocked(usePathname).mockReset());
 
   it("is a Main navigation landmark", () => {
@@ -27,11 +38,36 @@ describe("Sidebar", () => {
     expect(screen.getByText("Head office")).toBeInTheDocument();
   });
 
-  it("shows a user card with initials, name and role", () => {
+  it("shows the default user's initials, name and role in the user card", () => {
     at("/today");
+    expect(screen.getByText("S")).toBeInTheDocument();
+    expect(screen.getByText("Sujith")).toBeInTheDocument();
+    expect(screen.getByText("Founder")).toBeInTheDocument();
+  });
+
+  it("switching the demo user updates the card and what the UI allows", async () => {
+    vi.mocked(usePathname).mockReturnValue("/today");
+    render(
+      <>
+        <Sidebar />
+        <CanSample />
+      </>,
+      { wrapper: AppProviders },
+    );
+    expect(screen.getByText("Sujith: can approve samples")).toBeInTheDocument();
+    expect(can({ role: "sourcing" }, "sample.approve")).toBe(false);
+
+    const open = () => fireEvent.keyDown(screen.getByRole("button", { name: /Switch the demo user/ }), { key: "Enter" });
+    open();
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Aditi Rao/ }));
+
+    await waitFor(() => expect(screen.getByText("Aditi Rao: cannot approve samples")).toBeInTheDocument());
     expect(screen.getByText("AR")).toBeInTheDocument();
-    expect(screen.getByText("Aditi Rao")).toBeInTheDocument();
     expect(screen.getByText("Buying and sourcing")).toBeInTheDocument();
+
+    open();
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Kabir Menon/ }));
+    await waitFor(() => expect(screen.getByText("Kabir Menon: can approve samples")).toBeInTheDocument());
   });
 
   it("shows group labels styled uppercase, no label for top/settings", () => {

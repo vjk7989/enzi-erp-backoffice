@@ -17,7 +17,7 @@ const renderAt = async (slug: string[]) =>
 describe("placeholder catch-all page", () => {
   afterEach(() => vi.mocked(notFound).mockClear());
 
-  it.each(["stock", "warehouse", "making", "selling", "money", "reports", "settings", "today", "needs-attention"])(
+  it.each(["stock", "warehouse", "making", "selling", "money", "reports", "today", "needs-attention"])(
     "non-Buying module /%s says '<Module> comes next' and Buying comes first",
     async (s) => {
       await renderAt([s]);
@@ -29,21 +29,17 @@ describe("placeholder catch-all page", () => {
     },
   );
 
-  it("Buying sub-page shows its title, the being-built subtitle and a back link", async () => {
+  // Spec change (S1.3.3, round 1): real route folders win at request time, so this page renders the
+  // placeholder for any Buying sub-page it is asked for (the unbuilt ones); only /settings is refused.
+  it("a Buying sub-page shows its title, the being-built subtitle and a back link", async () => {
     await renderAt(["buying", "quotes"]);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Quotes");
     expect(screen.getByText("This Buying screen is being built.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Buying · Overview" })).toHaveAttribute("href", "/buying");
   });
 
-  it("every Buying sub-page has a back link to /buying", async () => {
-    const kids = nav.find((i) => i.href === "/buying")!.children!.filter((c) => c.href !== "/buying");
-    for (const c of kids) {
-      const { unmount } = await renderAt(c.href.slice(1).split("/"));
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(c.label);
-      expect(screen.getByRole("link")).toHaveAttribute("href", "/buying");
-      unmount();
-    }
+  it("does not serve /settings (it has its own route)", async () => {
+    await expect(renderAt(["settings"])).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
   it("/buying (Overview) shows the being-built subtitle and no back link to itself", async () => {
@@ -73,15 +69,16 @@ describe("placeholder catch-all page", () => {
     expect(notFound).not.toHaveBeenCalled();
   });
 
-  it("dynamicParams is false (only nav paths are served)", () => {
-    expect(dynamicParams).toBe(false);
+  it("dynamicParams is true (Buying sub-pages are rendered on demand)", () => {
+    expect(dynamicParams).toBe(true);
   });
 
-  it("generateStaticParams covers every nav href and each resolves", () => {
+  it("generateStaticParams covers every top-level nav href except Settings, and no Buying sub-page", () => {
     const params = generateStaticParams();
     const paths = params.map((p) => `/${p.slug.join("/")}`);
-    const all = nav.flatMap((i) => [i.href, ...(i.children ?? []).map((c) => c.href)]);
-    expect(new Set(paths)).toEqual(new Set(all));
+    expect(new Set(paths)).toEqual(new Set(nav.map((i) => i.href).filter((h) => h !== "/settings")));
+    expect(paths).toContain("/buying");
+    expect(paths.some((p) => p.startsWith("/buying/"))).toBe(false);
     for (const p of paths) expect(findNav(p)).toBeDefined();
     for (const p of params) expect(p.slug.every((s) => s.length > 0)).toBe(true);
   });

@@ -6,6 +6,9 @@ import { Check, ChevronDown, CircleAlert } from "lucide-react";
 import { cn } from "../lib/utils";
 import { inputStyles } from "./input";
 
+/** What a Field tells the control inside it, for controls (a Radix Select trigger) that cloneElement cannot reach. */
+const FieldContext = React.createContext<{ htmlFor: string; invalid: boolean; describedBy: string } | null>(null);
+
 function Label({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
   return (
     <LabelPrimitive.Root
@@ -61,6 +64,13 @@ function Field({
 }) {
   return (
     <div data-slot="field" className={cn("flex flex-col gap-1.5", className)} {...props}>
+      <FieldContext.Provider
+        value={{
+          htmlFor,
+          invalid: Boolean(error),
+          describedBy: [hint ? `${htmlFor}-hint` : "", error ? `${htmlFor}-error` : ""].filter(Boolean).join(" "),
+        }}
+      >
       <Label htmlFor={htmlFor}>{label}</Label>
       {React.isValidElement<{ "aria-describedby"?: string }>(children)
         ? React.cloneElement(children, {
@@ -78,6 +88,7 @@ function Field({
         : children}
       {hint ? <FieldHint id={`${htmlFor}-hint`}>{hint}</FieldHint> : null}
       {error ? <FieldError id={`${htmlFor}-error`}>{error}</FieldError> : null}
+      </FieldContext.Provider>
     </div>
   );
 }
@@ -90,9 +101,13 @@ function SelectTrigger({
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger>) {
+  const field = React.useContext(FieldContext);
+  const own = field && props.id === field.htmlFor ? field : null;
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
+      aria-invalid={own?.invalid ? true : undefined}
+      aria-describedby={own?.describedBy || undefined}
       className={cn(inputStyles, "flex items-center justify-between gap-2 whitespace-nowrap data-[placeholder]:text-muted-foreground", className)}
       {...props}
     >

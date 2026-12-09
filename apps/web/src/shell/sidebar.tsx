@@ -1,10 +1,78 @@
 "use client";
 
-import { cn } from "@enzi/ui";
+import type { UserRole } from "@enzi/domain";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+  cn,
+  toast,
+} from "@enzi/ui";
+import { Check, ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useSession } from "@/src/data/session";
+
 import { groupLabels, nav, type NavGroup, type NavItem } from "./nav";
+
+const roleLine: Record<UserRole, string> = {
+  founder: "Founder",
+  sourcing: "Buying and sourcing",
+  designer: "Design",
+  qc: "Quality",
+  finance: "Finance",
+  warehouse: "Warehouse",
+};
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+function UserCard() {
+  const { user, users, setUser } = useSession();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`Signed in as ${user.name}. Switch the demo user`}
+        className="flex w-full items-center gap-2.5 rounded-lg bg-sidebar-card p-2.5 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+      >
+        <span className="flex size-7 items-center justify-center rounded-full bg-sidebar-accent text-[11px] font-bold text-sidebar-accent-foreground">
+          {initials(user.name)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-sidebar-accent-foreground">{user.name}</span>
+          <span className="block text-xs text-sidebar-muted-foreground">{roleLine[user.role]}</span>
+        </span>
+        <ChevronsUpDown className="size-4 text-sidebar-muted-foreground" strokeWidth={1.75} aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-48">
+        <DropdownMenuLabel>Use the console as</DropdownMenuLabel>
+        {users.map((u) => (
+          <DropdownMenuItem
+            key={u.id}
+            onSelect={() => {
+              setUser(u.id);
+              toast(`You are now using the console as ${u.name}.`);
+            }}
+          >
+            <span className="flex-1">
+              <span className="block font-medium">{u.name}</span>
+              <span className="block text-xs text-muted-foreground">{roleLine[u.role]}</span>
+            </span>
+            {u.id === user.id && <Check strokeWidth={1.75} aria-label="Current user" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 const groupOrder: NavGroup[] = ["top", "operations", "selling", "company"];
 
@@ -63,15 +131,7 @@ export function Sidebar() {
         </span>
         <span className="text-xs text-sidebar-muted-foreground">Head office</span>
       </div>
-      <div className="flex items-center gap-2.5 rounded-lg bg-sidebar-card p-2.5">
-        <span className="flex size-7 items-center justify-center rounded-full bg-sidebar-accent text-[11px] font-bold text-sidebar-accent-foreground">
-          AR
-        </span>
-        <div>
-          <p className="text-sm font-semibold text-sidebar-accent-foreground">Aditi Rao</p>
-          <p className="text-xs text-sidebar-muted-foreground">Buying and sourcing</p>
-        </div>
-      </div>
+      <UserCard />
       <div className="mt-4 flex flex-1 flex-col overflow-y-auto">
         {groupOrder.map((g) => (
           <div key={g} className={g === "top" ? undefined : "mt-5"}>

@@ -3,20 +3,23 @@ import { notFound } from "next/navigation";
 import { findNav, nav } from "@/src/shell/nav";
 import { PageHeader } from "@/src/shell/page-header";
 
-export const dynamicParams = false;
+// Real route folders win over this page at request time, so built Buying screens are served by
+// their own pages; any Buying screen not built yet falls through to the placeholder below.
+export const dynamicParams = true;
 
+// Settings has its own route; Buying sub-pages are rendered on demand.
 export function generateStaticParams() {
-  return nav.flatMap((item) =>
-    [item.href, ...(item.children?.map((c) => c.href) ?? [])].map((href) => ({
-      slug: href.slice(1).split("/"),
-    })),
-  );
+  return nav
+    .map((item) => item.href)
+    .filter((href) => href !== "/settings")
+    .map((href) => ({ slug: href.slice(1).split("/") }));
 }
 
 export default async function ComingNextPage({ params }: { params: Promise<{ slug: string[] }> }) {
   const { slug } = await params;
-  const match = findNav(`/${slug.join("/")}`);
-  if (!match) notFound();
+  const path = `/${slug.join("/")}`;
+  const match = findNav(path);
+  if (!match || path === "/settings") notFound();
   const { item, child } = match;
 
   return child ? (
