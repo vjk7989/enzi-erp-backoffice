@@ -76,3 +76,6 @@ Spec in `docs/design-system.md` (Fable, from the client screens). Light only: da
 
 ## ADR-023 Navigation labels use ENZI's words — 2026-12-10 — Accepted
 Sidebar follows the Console designs: Buying (Procurement), Stock (Inventory), Warehouse, Making (Production), Selling (Sales & Distribution), Money (Finance & Accounting). Page eyebrows carry the module name. Sub-pages of the active module appear as sidebar sub-items.
+
+## ADR-024 TanStack Table pinned to v8 — 2026-12-10 — Accepted
+v9 (current npm latest) has a new features-based API; v8 is stable and well known. Supersedes the unpinned mention in ADR-017. Upgrade later as a separate task.

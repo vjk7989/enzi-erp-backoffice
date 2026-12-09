@@ -32,21 +32,21 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - Phase 1 plan: Procurement screens T1.4–T1.16 [x]
 
 ## Phase 1 — T1.1 Design system (dev A)
-- S1.1.1 Tokens + formatters (dev A) [.]
-- S1.1.2 Primitives (dev A) [.]
-- S1.1.3 Display composites (dev A) [.]
-- S1.1.4 Navigation + overlays (dev A) [.]
-- S1.1.5 DataTable (dev A) [.]
+- S1.1.1 Tokens + formatters (testing) [.]
+- S1.1.2 Primitives (testing) [.]
+- S1.1.3 Display composites (testing) [.]
+- S1.1.4 Navigation + overlays (testing) [.]
+- S1.1.5 DataTable (testing) [.]
 
 ## Phase 1 — T1.2 Domain + data (dev B)
-- S1.2.1 @enzi/domain + masters (dev B) [.]
-- S1.2.2 Repository port + local adapter (dev B) [.]
-- S1.2.3 Query layer + session + permissions (dev B) [.]
-- S1.2.4 Master seed data (dev B) [.]
+- S1.2.1 @enzi/domain + masters (testing) [.]
+- S1.2.2 Repository port + local adapter (testing) [.]
+- S1.2.3 Query layer + session + permissions (testing) [.]
+- S1.2.4 Master seed data (testing) [.]
 
 ## Phase 1 — T1.3 App shell (dev C)
-- S1.3.1 Root layout, fonts, console shell (testing) [.]
-- S1.3.2 Page header, placeholders, sign-in (testing) [.]
+- S1.3.1 Root layout, fonts, console shell (1 fix round) 74c53e5 [x]
+- S1.3.2 Page header, placeholders, sign-in (1 fix round) 552f6fb [x]
 - S1.3.3 Demo controls [ ]
 
 ## Phase 1 — Procurement (Buying)
