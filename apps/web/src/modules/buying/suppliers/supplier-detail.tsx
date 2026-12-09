@@ -1,0 +1,260 @@
+"use client";
+
+import { supplierPerformance, type SupplierOrderLine } from "@enzi/domain/procurement/supplier-performance";
+import { contractStatus } from "@enzi/domain/procurement/contract";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  ConfirmDialog,
+  DetailPanel,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  EmptyState,
+  Field,
+  HistoryTimeline,
+  KpiTile,
+  StatusPill,
+  Textarea,
+  formatDateTime,
+  formatINRCompact,
+  statusTone,
+  toast,
+} from "@enzi/ui";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useLogActivity, useActivity } from "@/src/data/activity";
+import { useSession } from "@/src/data/session";
+import { PageHeader } from "@/src/shell/page-header";
+import { contractHooks, today } from "../contracts/data";
+import { formatDay } from "../contracts/format";
+import { ALL, supplierHooks } from "./data";
+import { SupplierStatusPill } from "./status-pill";
+
+// Orders and receipts arrive with the purchase-order screens; until then nothing is wired in.
+const orderLines: SupplierOrderLine[] = [];
+
+const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
+
+export function SupplierDetail({ id }: { id: string }) {
+  const router = useRouter();
+  const { user } = useSession();
+  const { data: supplier, isPending } = supplierHooks.useOne(id);
+  const update = supplierHooks.useUpdate();
+  const remove = supplierHooks.useRemove();
+  const { data: contracts = { items: [] } } = contractHooks.useList({ ...ALL, filters: { supplierId: id } });
+  const { data: history = [] } = useActivity("supplier", id);
+  const log = useLogActivity();
+  const [holdOpen, setHoldOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [showBlocked, setShowBlocked] = useState(false);
+
+  if (isPending) return <PageHeader eyebrow="Buying" title="Supplier" />;
+  if (!supplier) {
+    return (
+      <EmptyState
+        title="We could not find this supplier."
+        action={
+          <Link href="/buying/suppliers" className="text-sm font-medium text-primary-text underline">
+            Back to suppliers
+          </Link>
+        }
+      />
+    );
+  }
+
+  const blockedBy = contracts.items.length;
+  const perf = supplierPerformance(orderLines);
+
+  const hold = async () => {
+    const why = reason.trim();
+    await update.mutateAsync({ id, patch: { status: "on-hold", holdReason: why } });
+    await log({ recordType: "supplier", recordId: id, by: user.name, text: `Put on hold: ${why}` });
+    setHoldOpen(false);
+    setReason("");
+    toast(`${supplier.name} is on hold. No new purchase orders can be raised for them.`);
+  };
+  const release = async () => {
+    await update.mutateAsync({ id, patch: { status: "active", holdReason: undefined } });
+    await log({ recordType: "supplier", recordId: id, by: user.name, text: "Released from hold" });
+    toast(`${supplier.name} is released and can get new purchase orders.`);
+  };
+  const destroy = async () => {
+    await remove.mutateAsync(id);
+    await log({ recordType: "supplier", recordId: id, by: user.name, text: `Deleted ${supplier.name}` });
+    toast(`${supplier.name} is deleted.`);
+    router.push("/buying/suppliers");
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow={supplier.kind}
+        title={supplier.name}
+        subtitle={`Based in ${supplier.country}. Pays in ${supplier.currency}, ${supplier.paymentTerms}.`}
+        back={{ label: "Buying · Suppliers", href: "/buying/suppliers" }}
+        actions={
+          <>
+            <Button asChild>
+              <Link href={`/buying/suppliers/${id}/edit`}>Edit supplier</Link>
+            </Button>
+            {supplier.status === "on-hold" ? (
+              <Button variant="outline" onClick={release}>
+                Release from hold
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => setHoldOpen(true)}>
+                Put on hold
+              </Button>
+            )}
+            {blockedBy > 0 ? (
+              <Button variant="destructive" onClick={() => setShowBlocked(true)}>
+                Delete supplier
+              </Button>
+            ) : (
+              <ConfirmDialog
+                trigger={<Button variant="destructive">Delete supplier</Button>}
+                title={`Delete ${supplier.name}?`}
+                description="This removes the supplier from the list. It cannot be undone."
+                confirmLabel="Delete supplier"
+                destructive
+                onConfirm={destroy}
+              />
+            )}
+          </>
+        }
+      />
+
+      {supplier.status === "on-hold" && (
+        <p className="flex items-center gap-2 text-sm">
+          <SupplierStatusPill supplier={supplier} />
+          <span>{supplier.holdReason || "No reason was written down."}</span>
+        </p>
+      )}
+      {showBlocked && (
+        <p role="status" className="rounded-md bg-highlight p-3 text-sm text-status-amber-foreground">
+          {supplier.name} cannot be deleted because {blockedBy} {blockedBy === 1 ? "contract refers" : "contracts refer"} to
+          them. Move or delete {blockedBy === 1 ? "that contract" : "those contracts"} first, or put the supplier on hold instead.
+        </p>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <div className="flex flex-col gap-6">
+          <section aria-labelledby="perf-title" className="flex flex-col gap-3">
+            <h2 id="perf-title" className="font-display text-base font-semibold">
+              How they perform
+            </h2>
+            {perf.orders === 0 ? (
+              <Card>
+                <EmptyState title="No orders yet with this supplier." description="On-time, short and spend figures appear after the first order." />
+              </Card>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-3">
+                <KpiTile label="Delivered on time" value={pct(perf.onTimePct)} />
+                <KpiTile label="Short on quantity" value={pct(perf.shortPct)} />
+                <KpiTile label="Spend this year" value={formatINRCompact(perf.spendInr)} />
+              </div>
+            )}
+          </section>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Open purchase orders</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">Nothing is open with this supplier.</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Contracts</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {contracts.items.length === 0 ? (
+                <p className="text-sm text-muted-foreground">There is no contract with this supplier.</p>
+              ) : (
+                <ul className="m-0 list-none p-0">
+                  {contracts.items.map((c) => {
+                    const status = contractStatus(c, today());
+                    return (
+                      <li key={c.id} className="flex items-center justify-between gap-3 border-b border-border py-2 text-sm last:border-b-0">
+                        <Link href={`/buying/contracts/${c.id}`} className="font-medium text-primary-text underline">
+                          {c.title}
+                        </Link>
+                        <span className="flex items-center gap-2 text-muted-foreground">
+                          Ends {formatDay(c.endDate)}
+                          <StatusPill tone={statusTone(status === "expiring" ? "held" : status === "active" ? "open" : "closed")}>
+                            {status}
+                          </StatusPill>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="flex flex-col gap-6">
+          <DetailPanel
+            title="Profile"
+            items={[
+              { label: "Kind", value: <span className="capitalize">{supplier.kind}</span> },
+              { label: "Country", value: supplier.country },
+              { label: "Currency", value: supplier.currency },
+              { label: "Terms", value: supplier.paymentTerms },
+              { label: "Rating", value: `${supplier.rating} of 5` },
+              { label: "Status", value: <SupplierStatusPill supplier={supplier} /> },
+            ]}
+          />
+          <DetailPanel
+            title="Contacts"
+            items={
+              supplier.contacts.length
+                ? supplier.contacts.map((c) => ({
+                    label: c.name,
+                    value: [c.email, c.phone].filter(Boolean).join(" · ") || "No details",
+                  }))
+                : [{ label: "None", value: "Add a contact by editing the supplier." }]
+            }
+          />
+          {history.length > 0 && (
+            <HistoryTimeline entries={history.map((h) => ({ at: formatDateTime(h.at), text: `${h.text} · ${h.by}` }))} />
+          )}
+        </div>
+      </div>
+
+      <Dialog open={holdOpen} onOpenChange={setHoldOpen}>
+        <DialogContent>
+          <DialogTitle className="font-display text-base font-semibold">Put {supplier.name} on hold?</DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground">
+            No new purchase orders can be raised for them until you release them. Orders already placed carry on.
+          </DialogDescription>
+          <Field label="Why are you holding them?" htmlFor="hold-reason">
+            <Textarea id="hold-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button disabled={reason.trim() === ""} onClick={hold}>
+              Put on hold
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
