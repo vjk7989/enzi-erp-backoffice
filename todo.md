@@ -70,7 +70,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - S1.12.1 Invoice domain + 3-way match (dev A) [ ]
 - S1.12.2 Invoice screens (dev A) [ ]
 - S1.13.1 Returns and notes (dev A) [ ]
-- S1.14.1 Buying reports (dev B) [.]
+- S1.14.1 Buying reports (dev B) (1 fix round) 55e7664 [x]
 - S1.15.1 Attention engine (dev C) [.]
 - S1.15.2 Today (dev C) [ ]
 - S1.15.3 Needs attention + Buying overview (dev C) [ ]

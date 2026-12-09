@@ -85,3 +85,9 @@ Vitest defaulted to ~15 jsdom workers on this 16-core / ~3.4 GB-free machine and
 
 ## ADR-026 Local gate runs with turbo --concurrency=1; one heavy job at a time — 2026-12-10 — Accepted
 This workstation often has under 2 GB RAM free (other apps). Parallel turbo tasks plus a dev server caused V8 out-of-memory crashes. Local gate command: `pnpm turbo run lint typecheck test build --force --concurrency=1`. Never run a dev server or Playwright while a gate runs. CI is unaffected.
+
+## ADR-027 Forms: controlled inputs + zod safeParse, no react-hook-form — 2026-12-10 — Accepted
+Supersedes the form part of ADR-017. The same zod schemas validate forms (per-field errors from `safeParse`) and repository writes. No extra dependency; forms are small enough. Revisit if a form grows large enough to have performance issues.
+
+## ADR-028 Gates run with --force; ignore rules anchored — 2026-12-10 — Accepted
+A broad `.gitignore` pattern (`reports/`) hid a feature folder; turbo excludes ignored files from its hash and replayed a stale green result. Rules: ignore patterns for tool output are anchored to the root (`/reports/`); every gate run by the test runner uses `--force`. CSV exports neutralise formula injection (leading `'` on text cells starting with = + - @ tab CR).
