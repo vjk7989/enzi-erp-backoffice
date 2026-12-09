@@ -47,6 +47,8 @@ export const SupplierSchema = z.object({
   paymentTerms: z.string().min(1),
   contacts: z.array(ContactSchema),
   status: z.enum(["active", "on-hold"]),
+  /** Why the supplier is on hold; shown beside the amber pill. */
+  holdReason: z.string().optional(),
   rating: z.number().min(1).max(5),
 });
 export type Supplier = z.infer<typeof SupplierSchema>;
@@ -65,6 +67,9 @@ export const MaterialSchema = z.object({
   gsm: z.number().positive().optional(),
   composition: z.string().optional(),
   hsn: z.string().optional(),
+  /** A PO line for this material cannot be confirmed without an approved sample. */
+  needsSample: z.boolean().optional(),
+  preferredSupplierId: z.string().optional(),
 });
 export type Material = z.infer<typeof MaterialSchema>;
 

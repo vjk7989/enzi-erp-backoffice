@@ -167,7 +167,8 @@
       }
     ],
     "status": "on-hold",
-    "rating": 4
+    "rating": 4,
+    "holdReason": "Two late deliveries in a row. Released once the next order ships on time."
   },
   {
     "id": "sup-metro",
