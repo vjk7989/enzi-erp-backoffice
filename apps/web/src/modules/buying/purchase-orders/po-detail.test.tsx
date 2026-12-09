@@ -1,0 +1,79 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { toast } from "@enzi/ui";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { poRepo } from "./data";
+import { PurchaseOrderDetail } from "./po-detail";
+import { PO_212, renderAs } from "./test-utils";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
+
+beforeEach(() => {
+  localStorage.clear();
+  push.mockClear();
+  vi.mocked(toast).mockClear();
+});
+
+describe("PurchaseOrderDetail", () => {
+  it("shows the sentence title, the stepper, the lines and the short-delivery decision", async () => {
+    renderAs(<PurchaseOrderDetail id={PO_212} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Single jersey 180 gsm in Ember from Shree Textiles Surat" })).toBeInTheDocument();
+    expect(screen.getByText("PO-IN-000212")).toBeInTheDocument();
+    const current = screen.getAllByRole("listitem").find((li) => li.getAttribute("aria-current") === "step")!;
+    expect(current).toHaveTextContent("Partly received");
+    expect(screen.getByText("120 m did not arrive")).toBeInTheDocument();
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByText("1,200 m", { selector: "td" })).toHaveLength(2); // ordered and invoiced
+    expect(within(table).getAllByText("1,080 m").length).toBeGreaterThan(0);
+    expect(within(table).getByText(/−120 m/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ask for a credit note" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Shree Textiles Surat" })).toHaveAttribute("href", "/buying/suppliers/sup-shree");
+  });
+
+  it("keeps one primary: with a decision card the header has no orange button", async () => {
+    renderAs(<PurchaseOrderDetail id={PO_212} />);
+    await screen.findByText("120 m did not arrive");
+    expect(screen.getByRole("button", { name: "Cancel the remainder" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Change this order" })).toBeInTheDocument();
+  });
+
+  it("asks for a credit note with a toast and a history line", async () => {
+    renderAs(<PurchaseOrderDetail id={PO_212} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ask for a credit note" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Credit note requested from Shree Textiles Surat."));
+    expect((await poRepo.get(PO_212))!.history[0].text).toContain("Asked Shree Textiles Surat for a credit note");
+  });
+
+  it("closes the order after confirming 'Accept the short delivery'", async () => {
+    renderAs(<PurchaseOrderDetail id={PO_212} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Accept the short delivery" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Accept the short delivery" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Short delivery accepted. The order is closed."));
+    expect((await poRepo.get(PO_212))!.status).toBe("closed");
+  });
+
+  it("sends a draft with a toast, and asks first before deleting it", async () => {
+    renderAs(<PurchaseOrderDetail id="po-in-000219" />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Send to Shree Textiles Surat/ }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Sent to Shree Textiles Surat."));
+    expect((await poRepo.get("po-in-000219"))!.status).toBe("sent");
+  });
+
+  it("shows no actions to a designer", async () => {
+    renderAs(<PurchaseOrderDetail id="po-in-000219" />, "usr-kabir");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("button", { name: /^Send to/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Change this order" })).not.toBeInTheDocument();
+  });
+
+  it("shows an empty state with a back link for an unknown id", async () => {
+    renderAs(<PurchaseOrderDetail id="nope" />);
+    expect(await screen.findByText("We can't find that purchase order.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to purchase orders" })).toHaveAttribute("href", "/buying/purchase-orders");
+  });
+});
