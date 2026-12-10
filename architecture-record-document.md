@@ -102,3 +102,4 @@ Supersedes the role-switcher-only part of ADR-020. User request: demo users, rol
 - Settings → Users (founder only: add, change role, deactivate) and Settings → Roles and permissions (read-only matrix view).
 - Not security: everything runs client-side in a static demo. Real auth (two-step, server-enforced permissions, row-level security) comes with the backend; the action catalogue is designed to become the API permission list.
 Addendum 2026-12-10: `supplier.manage`, `material.manage`, `contract.manage` = founder + sourcing (stricter than the pre-RBAC screens, which had no check). Area visibility per role is defined in `access.ts` AREAS.
+Addendum 2 (2026-12-10): two more actions — `requisition.override` (founder: submit/withdraw anyone's requisition) and `attention.seeAll` (founder + auditor: see everyone's Today/attention items, auditor read-only). With these, no module code compares role names.
