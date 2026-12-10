@@ -100,7 +100,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ## Phase 2 — Inventory (Stock)
 - Research: Ginesys inventory deep dive (19 pages) + ENZI stock designs [x]
 - Phase 2 plan + ADR-032 [x]
-- Procurement gap audit vs Ginesys docs (user request) [.]
+- Procurement gap audit vs Ginesys docs (user request): docs/procurement-gap-audit.md — 91 features: 14 built, 33 partial, 34 missing, 7 N/A [x]
 - Procurement benchmark vs other ERPs/CRMs: work orders, PO templates + approval, approvals, price comparison, multiple quotations (user request) [.]
 - Buying v2: build the P1 additions from audit + benchmark, before Inventory wave 2 (user request) [ ]
 - S2.1.1 Styles and sizes (dev A) [.]
