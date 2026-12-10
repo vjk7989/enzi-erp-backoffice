@@ -54,7 +54,7 @@ describe("returns seed", () => {
 describe("ReturnList", () => {
   it("lists notes and filters by type and status", async () => {
     renderAs(<ReturnList />);
-    expect(await screen.findByRole("link", { name: "DN-000001" })).toHaveAttribute("href", "/buying/returns/ret-dn-1");
+    expect(await screen.findByRole("link", { name: "DN-000001" })).toHaveAttribute("href", "/buying/returns/view?id=ret-dn-1");
     fireEvent.click(screen.getByRole("radio", { name: "Goods returns" }));
     await waitFor(() => expect(screen.queryByRole("link", { name: "DN-000001" })).not.toBeInTheDocument());
     expect(screen.getByRole("link", { name: "GRT-000001" })).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe("ReturnDetail", () => {
   it("shows lines, amount and the order link for DN-000001, and acknowledges it", async () => {
     renderAs(<ReturnDetail id="ret-dn-1" />);
     expect((await screen.findAllByText(/₹1,95,300/)).length).toBeGreaterThan(0);
-    expect(await screen.findByRole("link", { name: "PO-IN-000208" })).toHaveAttribute("href", "/buying/purchase-orders/po-in-000208");
+    expect(await screen.findByRole("link", { name: "PO-IN-000208" })).toHaveAttribute("href", "/buying/purchase-orders/view?id=po-in-000208");
     fireEvent.click(screen.getByRole("button", { name: "Supplier acknowledged it" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("DN-000001 is acknowledged by the supplier."));
     expect((await returnRepo.get("ret-dn-1"))?.status).toBe("acknowledged");

@@ -157,7 +157,7 @@ describe("contractAttention", () => {
       kind: "contract-expiring",
       title: "Shree contract ends in 60 days",
       detail: "Jersey rate agreement",
-      recordHref: "/buying/contracts/ct-9",
+      recordHref: "/buying/contracts/view?id=ct-9",
       ownerId: "usr-1",
       dueAt: plus(TODAY, 60),
       severity: "warning",

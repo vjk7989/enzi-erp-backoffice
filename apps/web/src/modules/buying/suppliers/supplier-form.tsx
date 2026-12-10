@@ -9,6 +9,7 @@ import { useLogActivity } from "@/src/data/activity";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { supplierHooks } from "./data";
+import { recordHref } from "@/src/shell/links";
 
 const FormSchema = SupplierSchema.omit({ id: true, createdAt: true, updatedAt: true });
 
@@ -67,16 +68,16 @@ function FormBody({ existing }: { existing?: Supplier }) {
       await update.mutateAsync({ id: existing.id, patch: parsed.data });
       await log({ recordType: "supplier", recordId: existing.id, by: user.name, text: "Edited the supplier details" });
       toast(`${parsed.data.name} is saved.`);
-      router.push(`/buying/suppliers/${existing.id}`);
+      router.push(recordHref("suppliers", existing.id));
     } else {
       const row = await create.mutateAsync(parsed.data);
       await log({ recordType: "supplier", recordId: row.id, by: user.name, text: `Added ${row.name} as a supplier` });
       toast(`${row.name} is added to your suppliers.`);
-      router.push(`/buying/suppliers/${row.id}`);
+      router.push(recordHref("suppliers", row.id));
     }
   };
 
-  const back = existing ? `/buying/suppliers/${existing.id}` : "/buying/suppliers";
+  const back = existing ? recordHref("suppliers", existing.id) : "/buying/suppliers";
 
   return (
     <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-6">

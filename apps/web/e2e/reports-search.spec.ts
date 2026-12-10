@@ -54,7 +54,7 @@ test("top-bar search 'PO-IN-000212' + Enter opens the PO", async ({ page }) => {
   await expect(page.getByRole("listbox", { name: "Search results" }).getByRole("option").first()).toContainText("PO-IN-000212");
   await search.press("Enter");
 
-  await expect(page).toHaveURL(/\/buying\/purchase-orders\/po-in-000212$/);
+  await expect(page).toHaveURL(/\/buying\/purchase-orders\/view\?id=po-in-000212$/);
   await expect(page.getByRole("main").getByText("PO-IN-000212", { exact: true })).toBeVisible();
   await expect(search).toHaveValue("");
   await reload(page);

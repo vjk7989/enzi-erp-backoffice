@@ -13,6 +13,7 @@ import { supplierHooks } from "../suppliers/data";
 import { contractHooks, today } from "./data";
 import { formatDay } from "./format";
 import { ContractStatusPill } from "./status-pill";
+import { editHref, recordHref } from "@/src/shell/links";
 
 export function ContractDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -52,7 +53,7 @@ export function ContractDetail({ id }: { id: string }) {
       await log({ recordType: "contract", recordId: id, by: user.name, text: `Renewed until ${formatDay(next.endDate)}` });
       await log({ recordType: "contract", recordId: next.id, by: user.name, text: `Started as the renewal of ${contract.title}` });
       toast(`Renewed. The next period runs ${formatDay(next.startDate)} to ${formatDay(next.endDate)}.`);
-      router.push(`/buying/contracts/${next.id}`);
+      router.push(recordHref("contracts", next.id));
     } catch (e) {
       renewStarted.current = false;
       setRenewing(false);
@@ -88,12 +89,12 @@ export function ContractDetail({ id }: { id: string }) {
               <>
                 <Button onClick={renew} loading={renewing}>Renew for the next period</Button>
                 <Button variant="outline" asChild>
-                  <Link href={`/buying/contracts/${id}/edit`}>Edit contract</Link>
+                  <Link href={editHref("contracts", id)}>Edit contract</Link>
                 </Button>
               </>
             ) : (
               <Button asChild>
-                <Link href={`/buying/contracts/${id}/edit`}>Edit contract</Link>
+                <Link href={editHref("contracts", id)}>Edit contract</Link>
               </Button>
             )}
             <ConfirmDialog
@@ -115,14 +116,14 @@ export function ContractDetail({ id }: { id: string }) {
           <p className="text-sm">{contract.terms || "No terms were written down."}</p>
           {contract.renewedToId && (
             <p className="mt-4 text-sm">
-              <Link href={`/buying/contracts/${contract.renewedToId}`} className="text-primary-text underline">
+              <Link href={recordHref("contracts", contract.renewedToId)} className="text-primary-text underline">
                 See the next period
               </Link>
             </p>
           )}
           {contract.renewedFromId && (
             <p className="mt-4 text-sm">
-              <Link href={`/buying/contracts/${contract.renewedFromId}`} className="text-primary-text underline">
+              <Link href={recordHref("contracts", contract.renewedFromId)} className="text-primary-text underline">
                 See the previous period
               </Link>
             </p>
@@ -135,7 +136,7 @@ export function ContractDetail({ id }: { id: string }) {
               {
                 label: "Supplier",
                 value: supplier ? (
-                  <Link href={`/buying/suppliers/${supplier.id}`} className="text-primary-text underline">
+                  <Link href={recordHref("suppliers", supplier.id)} className="text-primary-text underline">
                     {supplier.name}
                   </Link>
                 ) : (

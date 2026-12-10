@@ -9,6 +9,7 @@ import { ALL, supplierHooks } from "../suppliers/data";
 import { contractHooks, today } from "./data";
 import { formatDay } from "./format";
 import { ContractStatusPill } from "./status-pill";
+import { recordHref } from "@/src/shell/links";
 
 const CHIPS = [
   { value: "all", label: "All" },
@@ -33,7 +34,7 @@ export function ContractsList() {
       accessorKey: "title",
       header: "Contract",
       cell: ({ row }) => (
-        <Link href={`/buying/contracts/${row.original.id}`} className="font-semibold text-primary-text underline">
+        <Link href={recordHref("contracts", row.original.id)} className="font-semibold text-primary-text underline">
           {row.original.title}
         </Link>
       ),

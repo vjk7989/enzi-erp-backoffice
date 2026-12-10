@@ -31,7 +31,7 @@ describe("PurchaseOrderDetail", () => {
     expect(within(table).getAllByText("1,080 m").length).toBeGreaterThan(0);
     expect(within(table).getByText(/−120 m/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ask for a credit note" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Shree Textiles Surat" })).toHaveAttribute("href", "/buying/suppliers/sup-shree");
+    expect(screen.getByRole("link", { name: "Shree Textiles Surat" })).toHaveAttribute("href", "/buying/suppliers/view?id=sup-shree");
   });
 
   it("keeps one primary: with a decision card the header has no orange button", async () => {
@@ -49,7 +49,7 @@ describe("PurchaseOrderDetail", () => {
   it("shows the supplier's invoice with its status on the Invoice card", async () => {
     renderAs(<PurchaseOrderDetail id={PO_212} />);
     const link = await screen.findByRole("link", { name: "ST-2291" });
-    expect(link).toHaveAttribute("href", "/buying/invoices/inv-000001");
+    expect(link).toHaveAttribute("href", "/buying/invoices/view?id=inv-000001");
     expect(link.parentElement).toHaveTextContent("Difference to resolve");
   });
 

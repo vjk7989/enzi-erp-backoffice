@@ -34,7 +34,7 @@ const pickCountry = (name: string) => {
   fireEvent.keyDown(screen.getByRole("combobox", { name: "Country" }), { key: "Enter" });
   fireEvent.keyDown(screen.getByRole("option", { name }), { key: "Enter" });
 };
-const supplierLinks = () => screen.queryAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/buying/suppliers/sup-"));
+const supplierLinks = () => screen.queryAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/buying/suppliers/view?id=sup-"));
 
 describe("Suppliers list filters", () => {
   it("combines kind, status, country and search", async () => {
@@ -246,9 +246,9 @@ describe("Supplier form required fields", () => {
     fill("Currency they bill in", "usd");
     fill("Rating from 1 to 5", "5");
     fireEvent.click(screen.getByRole("button", { name: "Save supplier" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/buying\/suppliers\/.+/)));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/buying\/suppliers\/view\?id=.+/)));
     expect(toast).toHaveBeenCalledWith("New Mill is added to your suppliers.");
-    const id = String(push.mock.calls[0][0]).split("/").pop()!;
+    const id = String(push.mock.calls[0][0]).split("id=").pop()!;
     expect(await supplierRepo.get(id)).toMatchObject({ name: "New Mill", currency: "USD", rating: 5, status: "active", contacts: [] });
   });
 
@@ -257,7 +257,7 @@ describe("Supplier form required fields", () => {
     await screen.findByDisplayValue("Padma Garments Dhaka");
     fill("Payment terms", "Net 90 days");
     fireEvent.click(screen.getByRole("button", { name: "Save supplier" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/suppliers/sup-padma"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/suppliers/view?id=sup-padma"));
     expect(await supplierRepo.get("sup-padma")).toMatchObject({ status: "on-hold", holdReason: expect.stringMatching(/late deliveries/) });
   });
 });

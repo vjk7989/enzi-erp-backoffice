@@ -42,6 +42,7 @@ import { applyTransition, attentionKind, canReceive, canRaise, canTransition, is
 import { formatRate, materialLabel, moneyText, poTitle, UNIT_WORD } from "./format";
 import { useMasters, userName } from "../masters";
 import { Money, PoStatusPill, swatchOf, type Columns } from "./ui";
+import { editHref, recordHref } from "@/src/shell/links";
 
 const NEXT_STEP: Partial<Record<PoStatus, { to: PoStatus; label: (supplier: string) => string; done: (supplier: string) => string }>> = {
   draft: { to: "sent", label: (s) => `Send to ${s}`, done: (s) => `Sent to ${s}.` },
@@ -158,7 +159,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
       history: [{ at: stamp(), by: user.name, text: `Copied from ${po.number}` }],
     });
     toast(`Copied into a new draft, ${copy.number}.`);
-    router.push(`/buying/purchase-orders/${copy.id}`);
+    router.push(recordHref("purchase-orders", copy.id));
   };
 
   const deleteDraft = async () => {
@@ -273,7 +274,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
             ) : null}
             {raiser && isEditable(po) ? (
               <Button variant="outline" asChild>
-                <Link href={`/buying/purchase-orders/${po.id}/edit`}>Change the dates</Link>
+                <Link href={editHref("purchase-orders", po.id)}>Change the dates</Link>
               </Button>
             ) : null}
           </>
@@ -355,7 +356,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
             ) : null}
             {raiser && isEditable(po) ? (
               <Button variant="outline" asChild>
-                <Link href={`/buying/purchase-orders/${po.id}/edit`}>Change this order</Link>
+                <Link href={editHref("purchase-orders", po.id)}>Change this order</Link>
               </Button>
             ) : null}
             {canCloseRemainder ? (
@@ -450,7 +451,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
               {lastReceipt && worstQc ? (
                 <>
                   <p className="flex items-center gap-2 font-display text-base font-semibold">
-                    <Link href={`/buying/receipts/${lastReceipt.id}`} className="font-mono text-primary-text underline">
+                    <Link href={recordHref("receipts", lastReceipt.id)} className="font-mono text-primary-text underline">
                       {lastReceipt.number}
                     </Link>
                     <StatusPill tone={QC_TONE[worstQc]}>{QC_LABEL[worstQc]}</StatusPill>
@@ -471,7 +472,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
                     .sort((x, y) => y.number.localeCompare(x.number))
                     .map((inv) => (
                       <li key={inv.id} className="flex items-center gap-2 font-display text-base font-semibold">
-                        <Link href={`/buying/invoices/${inv.id}`} className="font-mono text-primary-text underline">
+                        <Link href={recordHref("invoices", inv.id)} className="font-mono text-primary-text underline">
                           {inv.supplierRef}
                         </Link>
                         <InvoiceStatusPill status={inv.status} />
@@ -500,7 +501,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
               {
                 label: "Supplier",
                 value: supplier ? (
-                  <Link href={`/buying/suppliers/${supplier.id}`} className="font-semibold text-primary-text underline">
+                  <Link href={recordHref("suppliers", supplier.id)} className="font-semibold text-primary-text underline">
                     {supplier.name}
                   </Link>
                 ) : (

@@ -33,6 +33,7 @@ import { materialLabel } from "../purchase-orders/format";
 import { useMasters } from "../masters";
 import { receiptHooks, usePostReceipt } from "./data";
 import { canPostReceipt, receiptLinesFromPo, receiptProblems, ReceiptSchema } from "@enzi/domain/procurement/receipt";
+import { recordHref } from "@/src/shell/links";
 
 const InputSchema = ReceiptSchema.omit({ id: true, createdAt: true, updatedAt: true });
 
@@ -163,7 +164,7 @@ function FormBody({ po }: { po: PurchaseOrder }) {
       } else {
         toast(`${created.number} saved as a draft.`);
       }
-      router.push(`/buying/receipts/${created.id}`);
+      router.push(recordHref("receipts", created.id));
     } catch (e) {
       toast(e instanceof Error ? e.message : "That did not save. Try again.");
     } finally {
@@ -251,7 +252,7 @@ function FormBody({ po }: { po: PurchaseOrder }) {
               Save as draft
             </Button>
             <Button variant="ghost" asChild>
-              <Link href={`/buying/purchase-orders/${po.id}`}>Leave without saving</Link>
+              <Link href={recordHref("purchase-orders", po.id)}>Leave without saving</Link>
             </Button>
           </div>
         </aside>

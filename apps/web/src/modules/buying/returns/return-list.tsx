@@ -12,6 +12,7 @@ import type { Columns } from "../purchase-orders/ui";
 import { ALL_ROWS, returnHooks } from "./data";
 import { ReturnStatusPill, statusLabel } from "./ui";
 import { canRaiseReturn } from "@enzi/domain/procurement/return-note";
+import { recordHref } from "@/src/shell/links";
 
 const TYPES = [
   { value: "all", label: "All types" },
@@ -46,7 +47,7 @@ export function ReturnList() {
       accessorKey: "number",
       header: "Number",
       cell: ({ row }) => (
-        <Link href={`/buying/returns/${row.original.id}`} className="font-mono text-[13px] font-semibold text-primary-text underline">
+        <Link href={recordHref("returns", row.original.id)} className="font-mono text-[13px] font-semibold text-primary-text underline">
           {row.original.number}
         </Link>
       ),

@@ -259,7 +259,7 @@ describe("PO detail: decision card for late and over", () => {
     renderAs(<PurchaseOrderDetail id="po-in-000216" />);
     expect(await screen.findByRole("heading", { name: "Shree Textiles Surat is late with this order" })).toBeInTheDocument();
     expect(screen.getByText("Late")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Change the dates" })).toHaveAttribute("href", "/buying/purchase-orders/po-in-000216/edit");
+    expect(screen.getByRole("link", { name: "Change the dates" })).toHaveAttribute("href", "/buying/purchase-orders/edit?id=po-in-000216");
   });
 
   it("due today is not late: no card, no Late pill", async () => {

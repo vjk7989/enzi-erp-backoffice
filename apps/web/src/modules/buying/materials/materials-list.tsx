@@ -7,6 +7,7 @@ import { useState, type ComponentProps } from "react";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "../suppliers/data";
 import { materialHooks } from "./data";
+import { editHref } from "@/src/shell/links";
 
 const KIND_CHIPS = [
   { value: "all", label: "All" },
@@ -30,7 +31,7 @@ export function MaterialsList() {
       accessorKey: "name",
       header: "Material",
       cell: ({ row: { original: m } }) => (
-        <Link href={`/buying/materials/${m.id}/edit`} className="inline-flex items-center gap-2 font-semibold text-primary-text underline">
+        <Link href={editHref("materials", m.id)} className="inline-flex items-center gap-2 font-semibold text-primary-text underline">
           {m.colour && <Swatch color={m.colour.toLowerCase()} />}
           {m.name}
           {m.colour ? ` · ${m.colour}` : ""}

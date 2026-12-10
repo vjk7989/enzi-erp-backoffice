@@ -39,6 +39,7 @@ import { ALL_ROWS, poHooks } from "../purchase-orders/data";
 import { addDays } from "../purchase-orders/prefill";
 import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { invoiceHooks, useCreateInvoice } from "./data";
+import { recordHref } from "@/src/shell/links";
 
 const InputSchema = SupplierInvoiceSchema.omit({ id: true, createdAt: true, updatedAt: true });
 const num = (s: string) => (s.trim() === "" ? NaN : Number(s));
@@ -185,7 +186,7 @@ function Body({ po, existing }: { po: PurchaseOrder; existing: SupplierInvoice[]
       } else {
         toast(`${supplierRef.trim()} is saved as a draft.`);
       }
-      router.push(`/buying/invoices/${created.id}`);
+      router.push(recordHref("invoices", created.id));
     } catch (e) {
       toast(e instanceof Error ? e.message : "That did not save. Try again.");
     } finally {
@@ -258,7 +259,7 @@ function Body({ po, existing }: { po: PurchaseOrder; existing: SupplierInvoice[]
               Save as draft
             </Button>
             <Button variant="ghost" asChild>
-              <Link href={`/buying/purchase-orders/${po.id}`}>Leave without saving</Link>
+              <Link href={recordHref("purchase-orders", po.id)}>Leave without saving</Link>
             </Button>
           </div>
         </aside>

@@ -20,7 +20,7 @@ test("a supplier on hold is refused by the new-PO form with the reason, and acce
   await useConsoleAs(page, "Aditi Rao");
 
   // Put PackCraft on hold; the reason is required.
-  await page.goto("/buying/suppliers/sup-packcraft");
+  await page.goto("/buying/suppliers/view?id=sup-packcraft");
   await main.getByRole("button", { name: "Put on hold" }).click();
   const dialog = page.getByRole("dialog", { name: "Put PackCraft Bhiwandi on hold?" });
   await expect(dialog.getByRole("button", { name: "Put on hold" })).toBeDisabled();
@@ -42,7 +42,7 @@ test("a supplier on hold is refused by the new-PO form with the reason, and acce
   await expect(page).toHaveURL(/\/buying\/purchase-orders\/new$/);
 
   // Release the hold; the form accepts the supplier.
-  await page.goto("/buying/suppliers/sup-packcraft");
+  await page.goto("/buying/suppliers/view?id=sup-packcraft");
   await main.getByRole("button", { name: "Release from hold" }).click();
   await expect(main.getByRole("button", { name: "Put on hold" })).toBeVisible();
   await reload(page);
@@ -51,7 +51,7 @@ test("a supplier on hold is refused by the new-PO form with the reason, and acce
   await fillPoFor(page, /^PackCraft Bhiwandi/);
   await expect(main.getByRole("combobox", { name: "Supplier" })).toHaveText("PackCraft Bhiwandi");
   await main.getByRole("button", { name: "Save and send" }).click();
-  await expect(page).toHaveURL(/\/buying\/purchase-orders\/(?!new)[^/?]+$/);
+  await expect(page).toHaveURL(/\/buying\/purchase-orders\/view\?id=[^&]+$/);
   await reload(page);
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(/from PackCraft Bhiwandi$/);
 });

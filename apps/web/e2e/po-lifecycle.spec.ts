@@ -16,7 +16,7 @@ test("a new PO goes from sent to partly received, and a credit note is raised fo
   await page.getByLabel("Due date, line 1").fill(localDate(30));
   await page.getByRole("button", { name: "Save and send" }).click();
 
-  await expect(page).toHaveURL(/\/buying\/purchase-orders\/(?!new)[^/]+$/);
+  await expect(page).toHaveURL(/\/buying\/purchase-orders\/view\?id=[^&]+$/);
   const poUrl = page.url();
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1, name: "Single jersey 180 gsm in Bone from Shree Textiles Surat" })).toBeVisible();
@@ -44,7 +44,7 @@ test("a new PO goes from sent to partly received, and a credit note is raised fo
   await expect(page).toHaveURL(/\/buying\/receipts\/new\?po=/);
   await page.getByLabel("Quantity received, line 1").fill("420");
   await page.getByRole("button", { name: "Post this receipt" }).click();
-  await expect(page).toHaveURL(/\/buying\/receipts\/(?!new)[^/?]+$/);
+  await expect(page).toHaveURL(/\/buying\/receipts\/view\?id=[^&]+$/);
 
   await page.goto(poUrl);
   await reload(page);
@@ -61,7 +61,7 @@ test("a new PO goes from sent to partly received, and a credit note is raised fo
   await expect(main.getByLabel(/^Quantity for /)).toHaveValue("80");
   await main.getByLabel("Why is this being raised?").fill("80 kg short on the first delivery.");
   await main.getByRole("button", { name: /^Raise / }).click();
-  await expect(page).toHaveURL(/\/buying\/returns\/(?!new)[^/?]+$/);
+  await expect(page).toHaveURL(/\/buying\/returns\/view\?id=[^&]+$/);
 
   await page.goto("/buying/returns");
   await reload(page);

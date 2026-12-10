@@ -8,13 +8,13 @@ test("resetting the demo data in Settings brings the seed back", async ({ page }
   await useConsoleAs(page, "Aditi Rao");
 
   // Change 1: PO-IN-000218 goes from sent to confirmed.
-  await page.goto("/buying/purchase-orders/po-in-000218");
+  await page.goto("/buying/purchase-orders/view?id=po-in-000218");
   await expect(currentStep(page)).toHaveText("Sent");
   await main.getByRole("button", { name: "Mark confirmed" }).click();
   await expect(currentStep(page)).toHaveText("Confirmed");
 
   // Change 2: Metro Trims goes on hold.
-  await page.goto("/buying/suppliers/sup-metro");
+  await page.goto("/buying/suppliers/view?id=sup-metro");
   await main.getByRole("button", { name: "Put on hold" }).click();
   const dialog = page.getByRole("dialog", { name: "Put Metro Trims on hold?" });
   await dialog.getByLabel("Why are you holding them?").fill("Reset test");
@@ -40,13 +40,13 @@ test("resetting the demo data in Settings brings the seed back", async ({ page }
   await expect(page.getByText("The demo data is back to its starting point.")).toBeVisible();
   await expect(userCard).toHaveAccessibleName("Signed in as Sujith. Switch the demo user");
 
-  await page.goto("/buying/purchase-orders/po-in-000218");
+  await page.goto("/buying/purchase-orders/view?id=po-in-000218");
   await expect(currentStep(page)).toHaveText("Sent");
   await reload(page);
   await expect(currentStep(page)).toHaveText("Sent");
   await expect(main.getByRole("button", { name: "Mark confirmed" })).toBeVisible();
 
-  await page.goto("/buying/suppliers/sup-metro");
+  await page.goto("/buying/suppliers/view?id=sup-metro");
   await expect(main.getByRole("button", { name: "Put on hold" })).toBeVisible();
   await expect(main.getByText("Reset test", { exact: true })).toHaveCount(0);
 });

@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-const contractLinks = () => screen.queryAllByRole("link").filter((a) => /^\/buying\/contracts\/ct-/.test(a.getAttribute("href") ?? ""));
+const contractLinks = () => screen.queryAllByRole("link").filter((a) => /^\/buying\/contracts\/view\?id=ct-/.test(a.getAttribute("href") ?? ""));
 const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const all = async () => (await contractRepo.list({ pageSize: 10_000 })).items;
 
@@ -72,14 +72,14 @@ describe("Contracts list chips", () => {
     await screen.findByRole("link", { name: "Linen annual supply" });
     fireEvent.click(screen.getByRole("radio", { name: "Active" }));
     await waitFor(() => expect(contractLinks()).toHaveLength(2));
-    expect(contractLinks().map((a) => a.getAttribute("href")).sort()).toEqual(["/buying/contracts/ct-metro-trims", "/buying/contracts/ct-valbiella-linen"]);
+    expect(contractLinks().map((a) => a.getAttribute("href")).sort()).toEqual(["/buying/contracts/view?id=ct-metro-trims", "/buying/contracts/view?id=ct-valbiella-linen"]);
   });
 
   it("Expired shows only ended, unrenewed contracts", async () => {
     ui(<ContractsList />);
     await screen.findByRole("link", { name: "Linen annual supply" });
     fireEvent.click(screen.getByRole("radio", { name: "Expired" }));
-    await waitFor(() => expect(contractLinks().map((a) => a.getAttribute("href"))).toEqual(["/buying/contracts/ct-packcraft"]));
+    await waitFor(() => expect(contractLinks().map((a) => a.getAttribute("href"))).toEqual(["/buying/contracts/view?id=ct-packcraft"]));
   });
 
   it("a chip with nothing in it shows the empty sentence, and the subtitle says none expire", async () => {
@@ -114,7 +114,7 @@ describe("Contract detail renewal", () => {
     const old = await contractRepo.get("ct-packcraft");
     const next = await contractRepo.get(old!.renewedToId!);
     expect(next).toMatchObject({ startDate: "2026-10-01", endDate: "2027-09-30", renewedFromId: "ct-packcraft", supplierId: "sup-packcraft" });
-    expect(push).toHaveBeenCalledWith(`/buying/contracts/${next!.id}`);
+    expect(push).toHaveBeenCalledWith(`/buying/contracts/view?id=${next!.id}`);
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/^Renewed\./));
   });
 
@@ -122,12 +122,12 @@ describe("Contract detail renewal", () => {
     ui(<ContractDetail id="ct-metro-trims-old" />);
     expect(await screen.findByText("This period has been renewed.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Renew for the next period" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "See the next period" })).toHaveAttribute("href", "/buying/contracts/ct-metro-trims");
+    expect(screen.getByRole("link", { name: "See the next period" })).toHaveAttribute("href", "/buying/contracts/view?id=ct-metro-trims");
   });
 
   it("the next period links back to the previous one", async () => {
     ui(<ContractDetail id="ct-metro-trims" />);
-    expect(await screen.findByRole("link", { name: "See the previous period" })).toHaveAttribute("href", "/buying/contracts/ct-metro-trims-old");
+    expect(await screen.findByRole("link", { name: "See the previous period" })).toHaveAttribute("href", "/buying/contracts/view?id=ct-metro-trims-old");
   });
 
   it("after renewing, the old contract can no longer be renewed (no second renewal)", async () => {
@@ -206,7 +206,7 @@ describe("Contract attention items", () => {
     await waitFor(() => expect(result.current.find((a) => a.id === "contract-ct-shree-jersey")).toBeDefined());
     expect(result.current.find((a) => a.id === "contract-ct-shree-jersey")).toMatchObject({
       title: "Shree Textiles Surat contract ends in 21 days",
-      recordHref: "/buying/contracts/ct-shree-jersey",
+      recordHref: "/buying/contracts/view?id=ct-shree-jersey",
       ownerId: "usr-aditi",
       kind: "contract-expiring",
     });
@@ -231,7 +231,7 @@ describe("Contract form", () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith("The contract is added."));
     const added = (await all()).find((c) => c.title === "Rib supply");
     expect(added).toMatchObject({ supplierId: "sup-shree", valueInr: 250000, startDate: "2027-01-01", endDate: "2027-12-31" });
-    expect(push).toHaveBeenCalledWith(`/buying/contracts/${added!.id}`);
+    expect(push).toHaveBeenCalledWith(`/buying/contracts/view?id=${added!.id}`);
   });
 
   it("accepts a one-day contract (start equals end)", async () => {

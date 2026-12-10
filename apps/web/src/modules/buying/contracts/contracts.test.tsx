@@ -50,7 +50,7 @@ describe("Contract detail", () => {
     ui(<ContractDetail id="ct-shree-jersey" />);
     expect(await screen.findByText("Ends in 21 days, on 31 Dec 2026.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Renew for the next period" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/buying\/contracts\/.+/)));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/buying\/contracts\/view\?id=.+/)));
     expect(toast).toHaveBeenCalledWith("Renewed. The next period runs 1 Jan 2027 to 31 Dec 2027.");
     const old = await contractRepo.get("ct-shree-jersey");
     expect(old?.renewedToId).toBeTruthy();
@@ -74,7 +74,7 @@ describe("Contract form", () => {
     ui(<ContractForm id="ct-bursa-terry" />);
     expect(await screen.findByDisplayValue("Terry towelling supply")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save contract" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/contracts/ct-bursa-terry"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/contracts/view?id=ct-bursa-terry"));
     expect(toast).toHaveBeenCalledWith("The contract is saved.");
   });
 

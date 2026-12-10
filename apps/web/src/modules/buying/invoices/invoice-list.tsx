@@ -12,6 +12,7 @@ import { ALL_ROWS, poHooks } from "../purchase-orders/data";
 import type { Columns } from "../purchase-orders/ui";
 import { invoiceHooks } from "./data";
 import { InvoiceStatusPill } from "./ui";
+import { recordHref } from "@/src/shell/links";
 
 const GROUPS = [
   { value: "all", label: "All" },
@@ -113,7 +114,7 @@ export function InvoiceList() {
           loading={isLoading}
           caption={`${rows.length} of ${all.length} invoices, newest number first`}
           emptyText="No invoices match. Try another group."
-          onRowClick={(i) => router.push(`/buying/invoices/${i.id}`)}
+          onRowClick={(i) => router.push(recordHref("invoices", i.id))}
         />
       )}
     </div>

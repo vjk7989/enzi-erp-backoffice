@@ -3,7 +3,7 @@ import { expect, reload, test, useConsoleAs } from "./flow";
 // Plan "Shared rules": only the founder edits price on a non-draft PO (T1.5 S1.5.4).
 test("a sent PO's rate is read-only for sourcing and editable for the founder", async ({ page }) => {
   const main = page.getByRole("main");
-  await page.goto("/buying/purchase-orders/po-in-000218");
+  await page.goto("/buying/purchase-orders/view?id=po-in-000218");
   await expect(main.getByText("PO-IN-000218", { exact: true })).toBeVisible();
 
   // Sourcing: price fields locked, quantity still open.
@@ -22,7 +22,7 @@ test("a sent PO's rate is read-only for sourcing and editable for the founder", 
   await expect(rate).toBeEnabled();
   await rate.fill("355");
   await main.getByRole("button", { name: "Save changes" }).click();
-  await expect(page).toHaveURL(/\/buying\/purchase-orders\/po-in-000218$/);
+  await expect(page).toHaveURL(/\/buying\/purchase-orders\/view\?id=po-in-000218$/);
 
   await reload(page);
   await expect(main.getByRole("row", { name: /₹355 a metre/ })).toBeVisible();
@@ -30,7 +30,7 @@ test("a sent PO's rate is read-only for sourcing and editable for the founder", 
 
   // Back as sourcing, the saved rate shows and is still locked.
   await useConsoleAs(page, "Aditi Rao");
-  await page.goto("/buying/purchase-orders/po-in-000218/edit");
+  await page.goto("/buying/purchase-orders/edit?id=po-in-000218");
   await expect(main.getByLabel("Rate, line 1")).toHaveValue("355");
   await expect(main.getByLabel("Rate, line 1")).toBeDisabled();
 });
@@ -38,6 +38,6 @@ test("a sent PO's rate is read-only for sourcing and editable for the founder", 
 test("a draft PO's rate stays editable for sourcing", async ({ page }) => {
   await page.goto("/today");
   await useConsoleAs(page, "Aditi Rao");
-  await page.goto("/buying/purchase-orders/po-in-000219/edit");
+  await page.goto("/buying/purchase-orders/edit?id=po-in-000219");
   await expect(page.getByRole("main").getByLabel("Rate, line 1")).toBeEnabled();
 });

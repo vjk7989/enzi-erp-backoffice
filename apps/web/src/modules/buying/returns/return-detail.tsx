@@ -36,6 +36,7 @@ import { useMasters } from "../masters";
 import type { Columns } from "../purchase-orders/ui";
 import { returnHooks, returnRepo } from "./data";
 import { ReturnStatusPill, typeLabel } from "./ui";
+import { recordHref } from "@/src/shell/links";
 
 export function ReturnDetail({ id }: { id: string }) {
   const { user } = useSession();
@@ -143,7 +144,7 @@ export function ReturnDetail({ id }: { id: string }) {
               {
                 label: "Supplier",
                 value: supplier ? (
-                  <Link href={`/buying/suppliers/${supplier.id}`} className="text-primary-text underline">
+                  <Link href={recordHref("suppliers", supplier.id)} className="text-primary-text underline">
                     {supplier.name}
                   </Link>
                 ) : (
@@ -153,13 +154,13 @@ export function ReturnDetail({ id }: { id: string }) {
               {
                 label: "Order",
                 value: (
-                  <Link href={`/buying/purchase-orders/${note.poId}`} className="font-mono text-primary-text underline">
+                  <Link href={recordHref("purchase-orders", note.poId)} className="font-mono text-primary-text underline">
                     {po?.number ?? note.poId}
                   </Link>
                 ),
               },
               ...(note.receiptId
-                ? [{ label: "Receipt", value: <Link href={`/buying/receipts/${note.receiptId}`} className="text-primary-text underline">Open the receipt</Link> }]
+                ? [{ label: "Receipt", value: <Link href={recordHref("receipts", note.receiptId)} className="text-primary-text underline">Open the receipt</Link> }]
                 : []),
               ...(note.invoiceId ? [{ label: "Invoice", value: <span className="font-mono">{note.invoiceId}</span> }] : []),
               { label: "Value", value: <span data-numeric className="font-mono">{formatINR(totals.totalInr)}</span> },

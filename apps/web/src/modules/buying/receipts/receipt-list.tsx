@@ -12,6 +12,7 @@ import type { Columns } from "../purchase-orders/ui";
 import { receiptHooks } from "./data";
 import { canPostReceipt, type Receipt } from "@enzi/domain/procurement/receipt";
 import { ReceiptStatusPill } from "./ui";
+import { recordHref } from "@/src/shell/links";
 
 const GROUPS = [
   { value: "all", label: "All" },
@@ -110,7 +111,7 @@ export function ReceiptList() {
           loading={isLoading}
           caption={`${rows.length} of ${all.length} receipts, newest number first`}
           emptyText="No receipts in this group."
-          onRowClick={(r) => router.push(`/buying/receipts/${r.id}`)}
+          onRowClick={(r) => router.push(recordHref("receipts", r.id))}
         />
       )}
     </div>

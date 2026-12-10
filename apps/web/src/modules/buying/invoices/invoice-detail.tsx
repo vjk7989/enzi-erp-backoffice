@@ -46,6 +46,7 @@ import { formatRate } from "../purchase-orders/format";
 import { Money, swatchOf, type Columns } from "../purchase-orders/ui";
 import { invoiceHooks } from "./data";
 import { InvoiceStatusPill } from "./ui";
+import { recordHref } from "@/src/shell/links";
 
 type Ask = "hold" | "accept";
 
@@ -225,7 +226,7 @@ export function InvoiceDetail({ id }: { id: string }) {
               {
                 label: "Order",
                 value: (
-                  <Link href={`/buying/purchase-orders/${po.id}`} className="font-mono font-semibold text-primary-text underline">
+                  <Link href={recordHref("purchase-orders", po.id)} className="font-mono font-semibold text-primary-text underline">
                     {po.number}
                   </Link>
                 ),

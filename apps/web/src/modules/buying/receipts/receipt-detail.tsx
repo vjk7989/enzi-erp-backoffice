@@ -30,6 +30,7 @@ import { swatchOf, type Columns } from "../purchase-orders/ui";
 import { receiptHooks, usePostReceipt } from "./data";
 import { canPostReceipt, receiptProblems, type ReceiptLine } from "@enzi/domain/procurement/receipt";
 import { QC_LABEL, QC_TONE, ReceiptStatusPill } from "./ui";
+import { recordHref } from "@/src/shell/links";
 
 export function ReceiptDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -152,7 +153,7 @@ export function ReceiptDetail({ id }: { id: string }) {
             ) : null}
             {po ? (
               <Button variant="outline" asChild>
-                <Link href={`/buying/purchase-orders/${po.id}`}>Open {po.number}</Link>
+                <Link href={recordHref("purchase-orders", po.id)}>Open {po.number}</Link>
               </Button>
             ) : null}
           </>
@@ -177,7 +178,7 @@ export function ReceiptDetail({ id }: { id: string }) {
               {
                 label: "Order",
                 value: po ? (
-                  <Link href={`/buying/purchase-orders/${po.id}`} className="font-mono font-semibold text-primary-text underline">
+                  <Link href={recordHref("purchase-orders", po.id)} className="font-mono font-semibold text-primary-text underline">
                     {po.number}
                   </Link>
                 ) : (

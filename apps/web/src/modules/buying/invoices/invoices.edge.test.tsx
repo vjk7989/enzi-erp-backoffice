@@ -272,7 +272,7 @@ describe("A second invoice on the same PO line", () => {
     );
     renderAs(<PurchaseOrderDetail id="po-in-000212" />);
     expect(await screen.findByRole("link", { name: "ST-2291" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "ST-2300" })).toHaveAttribute("href", expect.stringMatching(/^\/buying\/invoices\/inv-/));
+    expect(screen.getByRole("link", { name: "ST-2300" })).toHaveAttribute("href", expect.stringMatching(/^\/buying\/invoices\/view\?id=inv-/));
   });
 });
 

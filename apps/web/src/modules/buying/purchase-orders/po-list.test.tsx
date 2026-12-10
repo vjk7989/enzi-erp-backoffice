@@ -28,7 +28,7 @@ describe("PurchaseOrderList", () => {
     expect(row).toHaveTextContent("90%");
     expect(screen.queryByText("PO-IN-000219")).not.toBeInTheDocument(); // a draft is not "open"
     fireEvent.click(row);
-    expect(push).toHaveBeenCalledWith(`/buying/purchase-orders/${PO_212}`);
+    expect(push).toHaveBeenCalledWith(`/buying/purchase-orders/view?id=${PO_212}`);
   });
 
   it("has a primary 'New purchase order' link for the founder, and none for the designer", async () => {

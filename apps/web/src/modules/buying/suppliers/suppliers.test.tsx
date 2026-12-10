@@ -22,7 +22,7 @@ beforeEach(() => {
 describe("Suppliers list", () => {
   it("shows suppliers, the amber on-hold pill, and filters by kind", async () => {
     ui(<SuppliersList />);
-    expect(await screen.findByRole("link", { name: "Shree Textiles Surat" })).toHaveAttribute("href", "/buying/suppliers/sup-shree");
+    expect(await screen.findByRole("link", { name: "Shree Textiles Surat" })).toHaveAttribute("href", "/buying/suppliers/view?id=sup-shree");
     expect(screen.getByText("On hold", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New supplier" })).toHaveAttribute("href", "/buying/suppliers/new");
     fireEvent.click(screen.getByRole("radio", { name: "Forwarders" }));
@@ -89,7 +89,7 @@ describe("Supplier form", () => {
     expect(await screen.findByDisplayValue("Shree Textiles Surat")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Payment terms"), { target: { value: "Net 60 days" } });
     fireEvent.click(screen.getByRole("button", { name: "Save supplier" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/suppliers/sup-shree"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/suppliers/view?id=sup-shree"));
     expect(toast).toHaveBeenCalledWith("Shree Textiles Surat is saved.");
   });
 

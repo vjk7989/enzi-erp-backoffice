@@ -11,6 +11,7 @@ import { ALL_ROWS, poHooks } from "./data";
 import { PO_STATUSES, PO_STATUS_LABELS, type PoStatus, isLate, poTotals, receivedPct, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { useMasters } from "../masters";
 import { FilterSelect, PoStatusPill, type Columns } from "./ui";
+import { recordHref } from "@/src/shell/links";
 
 export const GROUPS = [
   { value: "open", label: "Open" },
@@ -203,7 +204,7 @@ export function PurchaseOrderList() {
           loading={isLoading}
           caption={`${rows.length} of ${all.length} orders, newest number first`}
           emptyText="No orders match. Try another group or clear a filter."
-          onRowClick={(po) => router.push(`/buying/purchase-orders/${po.id}`)}
+          onRowClick={(po) => router.push(recordHref("purchase-orders", po.id))}
           highlightRow={(po) => isLate(po, today)}
         />
       )}

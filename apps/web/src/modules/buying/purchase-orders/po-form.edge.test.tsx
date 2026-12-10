@@ -55,7 +55,7 @@ describe("PO form: save draft vs save and send", () => {
     expect(po.lines[0]).toMatchObject({ materialId: "mat-jer-ember", qty: 100, rate: 300, receivedQty: 0, invoicedQty: 0 });
     expect(po.history.map((h) => h.text)).toEqual(["Created the order"]);
     expect(toast).toHaveBeenCalledWith(`${po.number} saved as a draft.`);
-    expect(push).toHaveBeenCalledWith(`/buying/purchase-orders/${po.id}`);
+    expect(push).toHaveBeenCalledWith(`/buying/purchase-orders/view?id=${po.id}`);
   });
 
   it("Save and send creates the order already sent, with both history lines", async () => {

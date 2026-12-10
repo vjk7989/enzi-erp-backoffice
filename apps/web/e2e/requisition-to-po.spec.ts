@@ -13,7 +13,7 @@ test("a requisition is approved, quoted by two suppliers, awarded to the cheapes
   await main.getByLabel("Needed by").fill(localDate(40));
   await main.getByLabel("Quantity", { exact: true }).fill("400");
   await main.getByRole("button", { name: "Send to sourcing for approval" }).click();
-  await expect(page).toHaveURL(/\/buying\/requisitions\/(?!new)[^/?]+$/);
+  await expect(page).toHaveURL(/\/buying\/requisitions\/view\?id=[^&]+$/);
   const reqUrl = page.url();
   await expect(currentStep(page)).toHaveText("Submitted");
   const reqNumber = (await main.getByText(/^REQ-\d{6}$/).first().textContent())!.trim();
@@ -34,7 +34,7 @@ test("a requisition is approved, quoted by two suppliers, awarded to the cheapes
   await main.getByRole("checkbox", { name: /^Shree Textiles Surat/ }).check();
   await main.getByRole("checkbox", { name: /^Kavya Apparels Tiruppur/ }).check();
   await main.getByRole("button", { name: "Send to the chosen suppliers" }).click();
-  await expect(page).toHaveURL(/\/buying\/quotes\/(?!new)[^/?]+$/);
+  await expect(page).toHaveURL(/\/buying\/quotes\/view\?id=[^&]+$/);
   const rfqUrl = page.url();
   await expect(currentStep(page)).toHaveText("Sent");
 
@@ -77,7 +77,7 @@ test("a requisition is approved, quoted by two suppliers, awarded to the cheapes
     await pick(page, "Deliver to", "Kavya Apparels Tiruppur");
   }
   await main.getByRole("button", { name: "Save draft" }).click();
-  await expect(page).toHaveURL(/\/buying\/purchase-orders\/(?!new)[^/?]+$/);
+  await expect(page).toHaveURL(/\/buying\/purchase-orders\/view\?id=[^&]+$/);
   await reload(page);
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(/from Kavya Apparels Tiruppur/);
   await expect(main.getByRole("row", { name: /₹295/ })).toBeVisible();

@@ -8,7 +8,7 @@ test("PO-IN-000212: the invoice for the full ordered 1,200 m shows a 120 m, ₹3
   await useConsoleAs(page, "Farah Khan");
 
   // The seeded invoice ST-2291 bills the full 1,200 m against 1,080 m received.
-  await page.goto("/buying/purchase-orders/po-in-000212");
+  await page.goto("/buying/purchase-orders/view?id=po-in-000212");
   await main.getByRole("link", { name: "ST-2291" }).click();
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Invoice ST-2291 from Shree Textiles Surat bills ₹37,440 more than the order and the delivery come to");
   await expect(main.getByRole("heading", { level: 2, name: "120 m billed that we cannot match" })).toBeVisible();
@@ -17,7 +17,7 @@ test("PO-IN-000212: the invoice for the full ordered 1,200 m shows a 120 m, ₹3
 
   // Recording another invoice for the full ordered quantity: everything is already billed, so none of it matches.
   await useConsoleAs(page, "Aditi Rao");
-  await page.goto("/buying/purchase-orders/po-in-000212");
+  await page.goto("/buying/purchase-orders/view?id=po-in-000212");
   await main.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Record an invoice" }).click();
   await expect(main.getByRole("heading", { level: 1, name: "Record the invoice from Shree Textiles Surat" })).toBeVisible();
@@ -26,7 +26,7 @@ test("PO-IN-000212: the invoice for the full ordered 1,200 m shows a 120 m, ₹3
   await main.getByLabel("Quantity billed, line 1").fill("1200");
   await expect(main.getByText("This is ₹3,74,400 more than we owe.")).toBeVisible();
   await main.getByRole("button", { name: "Match it to the order" }).click();
-  await expect(page).toHaveURL(/\/buying\/invoices\/(?!new)[^/?]+$/);
+  await expect(page).toHaveURL(/\/buying\/invoices\/view\?id=[^&]+$/);
   await reload(page);
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Invoice ST-2299 from Shree Textiles Surat bills ₹3,74,400 more than the order and the delivery come to");
   await expect(main.getByText("Difference to resolve").first()).toBeVisible();
@@ -46,7 +46,7 @@ test("an invoice for the full ordered qty on a part-received PO is a difference;
   await main.getByLabel("Quantity billed, line 1").fill("1000");
   await expect(main.getByText("This is ₹1,86,000 more than we owe.")).toBeVisible();
   await main.getByRole("button", { name: "Match it to the order" }).click();
-  await expect(page).toHaveURL(/\/buying\/invoices\/(?!new)[^/?]+$/);
+  await expect(page).toHaveURL(/\/buying\/invoices\/view\?id=[^&]+$/);
 
   await reload(page);
   await expect(main.getByRole("heading", { level: 2, name: "600 m billed that we cannot match" })).toBeVisible();
@@ -73,7 +73,7 @@ test("an invoice for the full ordered qty on a part-received PO is a difference;
 test("only finance or the founder can accept an invoice difference", async ({ page }) => {
   await page.goto("/today");
   await useConsoleAs(page, "Aditi Rao");
-  await page.goto("/buying/invoices/inv-000001");
+  await page.goto("/buying/invoices/view?id=inv-000001");
   await expect(page.getByRole("main").getByRole("heading", { level: 2, name: "120 m billed that we cannot match" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("button", { name: "Approve and accept the difference" })).toHaveCount(0);
 });
@@ -81,7 +81,7 @@ test("only finance or the founder can accept an invoice difference", async ({ pa
 test("finance, who may raise returns, gets 'Ask for a credit note' on an invoice difference", async ({ page }) => {
   await page.goto("/today");
   await useConsoleAs(page, "Farah Khan");
-  await page.goto("/buying/invoices/inv-000001");
+  await page.goto("/buying/invoices/view?id=inv-000001");
   await expect(page.getByRole("main").getByRole("heading", { level: 2, name: "120 m billed that we cannot match" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Ask for a credit note" })).toBeVisible();
 });
@@ -90,7 +90,7 @@ test("'Ask for a credit note' on an invoice opens the returns form with the invo
   const main = page.getByRole("main");
   await page.goto("/today");
   await useConsoleAs(page, "Aditi Rao");
-  await page.goto("/buying/invoices/inv-000001");
+  await page.goto("/buying/invoices/view?id=inv-000001");
   await main.getByRole("link", { name: "Ask for a credit note" }).click();
 
   await expect(page).toHaveURL(/\/buying\/returns\/new\?po=po-in-000212&kind=short&invoice=/);
@@ -102,7 +102,7 @@ test("'Ask for a credit note' on an invoice opens the returns form with the invo
 
   await main.getByLabel("Why is this being raised?").fill("Billed 1,200 m, 1,080 m arrived.");
   await main.getByRole("button", { name: "Raise credit note request" }).click();
-  await expect(page).toHaveURL(/\/buying\/returns\/(?!new)[^/?]+$/);
+  await expect(page).toHaveURL(/\/buying\/returns\/view\?id=[^&]+$/);
   await reload(page);
   await expect.soft(main.getByText("ST-2291", { exact: true })).toBeVisible();
 

@@ -7,6 +7,7 @@ import { useState, type ComponentProps } from "react";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "./data";
 import { SupplierStatusPill } from "./status-pill";
+import { recordHref } from "@/src/shell/links";
 
 const KIND_CHIPS = [
   { value: "all", label: "All" },
@@ -27,7 +28,7 @@ const columns: ComponentProps<typeof DataTable<Supplier>>["columns"] = [
     accessorKey: "name",
     header: "Supplier",
     cell: ({ row }) => (
-      <Link href={`/buying/suppliers/${row.original.id}`} className="font-semibold text-primary-text underline">
+      <Link href={recordHref("suppliers", row.original.id)} className="font-semibold text-primary-text underline">
         {row.original.name}
       </Link>
     ),

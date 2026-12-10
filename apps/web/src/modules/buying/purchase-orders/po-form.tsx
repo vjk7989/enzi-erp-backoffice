@@ -40,6 +40,7 @@ import { ALL_ROWS, poHooks, poPrefix } from "./data";
 import { addHistory, applyTransition, canEditPrice, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { holdSentence, materialLabel } from "./format";
 import { useMasters } from "../masters";
+import { recordHref } from "@/src/shell/links";
 
 type Uom = (typeof UOMS)[number];
 type LineForm = { id: string; materialId: string; qty: string; uom: Uom; rate: string; taxPct: string; tolerancePct: string; dueDate: string };
@@ -174,7 +175,7 @@ export function PurchaseOrderForm({ id }: { id?: string }) {
         title={`${po.number} is ${po.status}, so it can't be changed.`}
         action={
           <Button asChild variant="outline">
-            <Link href={`/buying/purchase-orders/${po.id}`}>Back to the order</Link>
+            <Link href={recordHref("purchase-orders", po.id)}>Back to the order</Link>
           </Button>
         }
       />
@@ -312,7 +313,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
         const changed = addHistory(po, user.name, "Changed the order", now);
         await update.mutateAsync({ id: po.id, patch: { ...input, history: changed.history } });
         toast(`${po.number} saved.`);
-        router.push(`/buying/purchase-orders/${po.id}`);
+        router.push(recordHref("purchase-orders", po.id));
         return;
       }
       const created = await create.mutateAsync({
@@ -330,7 +331,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
       } else {
         toast(`${created.number} saved as a draft.`);
       }
-      router.push(`/buying/purchase-orders/${created.id}`);
+      router.push(recordHref("purchase-orders", created.id));
     } catch (e) {
       toast(e instanceof Error ? e.message : "That did not save. Try again.");
     } finally {
@@ -338,7 +339,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
     }
   };
 
-  const cancelHref = po ? `/buying/purchase-orders/${po.id}` : "/buying/purchase-orders";
+  const cancelHref = po ? recordHref("purchase-orders", po.id) : "/buying/purchase-orders";
   const lockHint = priceLocked ? "Only the founder changes prices once an order is sent." : undefined;
 
   return (

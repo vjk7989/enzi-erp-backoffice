@@ -46,6 +46,7 @@ import { useMasters } from "../masters";
 import { receiptHooks } from "../receipts/data";
 import type { Receipt } from "@enzi/domain/procurement/receipt";
 import { ALL_ROWS, returnHooks } from "./data";
+import { recordHref } from "@/src/shell/links";
 
 const InputSchema = ReturnNoteSchema.omit({ id: true, createdAt: true, updatedAt: true });
 const back = { label: "Buying · Returns and notes", href: "/buying/returns" };
@@ -204,7 +205,7 @@ function FormFields({ po, receipt, initialType, others }: { po: PurchaseOrder; r
     try {
       const row = await create.mutateAsync(parsed.data);
       toast(`${row.number} is raised.`);
-      router.push(`/buying/returns/${row.id}`);
+      router.push(recordHref("returns", row.id));
     } finally {
       setSaving(false);
     }

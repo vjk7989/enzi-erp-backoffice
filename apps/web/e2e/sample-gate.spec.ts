@@ -15,7 +15,7 @@ test("a PO for a material that needs a sample cannot be confirmed until designer
   await main.getByLabel("Rate, line 1").fill("9.5");
   await main.getByLabel("Due date, line 1").fill(localDate(45));
   await main.getByRole("button", { name: "Save and send" }).click();
-  await expect(page).toHaveURL(/\/buying\/purchase-orders\/(?!new)[^/?]+$/);
+  await expect(page).toHaveURL(/\/buying\/purchase-orders\/view\?id=[^&]+$/);
   const poUrl = page.url();
   await expect(currentStep(page)).toHaveText("Sent");
 

@@ -339,9 +339,9 @@ describe("ReturnDetail", () => {
 
   it("DetailPanel links the supplier, order and receipt and shows the invoice; history is listed", async () => {
     renderAs(<ReturnDetail id="ret-dn-1" />);
-    expect(await screen.findByRole("link", { name: "Shree Textiles Surat" })).toHaveAttribute("href", "/buying/suppliers/sup-shree");
-    expect(await screen.findByRole("link", { name: "PO-IN-000208" })).toHaveAttribute("href", "/buying/purchase-orders/po-in-000208");
-    expect(screen.getByRole("link", { name: "Open the receipt" })).toHaveAttribute("href", "/buying/receipts/rcp-000009");
+    expect(await screen.findByRole("link", { name: "Shree Textiles Surat" })).toHaveAttribute("href", "/buying/suppliers/view?id=sup-shree");
+    expect(await screen.findByRole("link", { name: "PO-IN-000208" })).toHaveAttribute("href", "/buying/purchase-orders/view?id=po-in-000208");
+    expect(screen.getByRole("link", { name: "Open the receipt" })).toHaveAttribute("href", "/buying/receipts/view?id=rcp-000009");
     expect(screen.queryByText("Invoice")).not.toBeInTheDocument();
     expect(screen.getByText("Aditi Rao raised debit note DN-000001.")).toBeInTheDocument();
   });

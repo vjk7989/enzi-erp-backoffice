@@ -41,6 +41,7 @@ import { receiptHooks } from "../receipts/data";
 import { formatDay } from "../contracts/format";
 import { ALL, supplierHooks } from "./data";
 import { SupplierStatusPill } from "./status-pill";
+import { editHref, recordHref } from "@/src/shell/links";
 
 const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
 
@@ -112,7 +113,7 @@ export function SupplierDetail({ id }: { id: string }) {
         actions={
           <>
             <Button asChild>
-              <Link href={`/buying/suppliers/${id}/edit`}>Edit supplier</Link>
+              <Link href={editHref("suppliers", id)}>Edit supplier</Link>
             </Button>
             {supplier.status === "on-hold" ? (
               <Button variant="outline" onClick={release}>
@@ -192,7 +193,7 @@ export function SupplierDetail({ id }: { id: string }) {
                 <ul className="m-0 list-none p-0">
                   {open.map((p) => (
                     <li key={p.id} className="flex items-center justify-between gap-3 border-b border-border py-2 text-sm last:border-b-0">
-                      <Link href={`/buying/purchase-orders/${p.id}`} className="font-mono font-medium text-primary-text underline">
+                      <Link href={recordHref("purchase-orders", p.id)} className="font-mono font-medium text-primary-text underline">
                         {p.number}
                       </Link>
                       <span className="flex items-center gap-2 text-muted-foreground">
@@ -221,7 +222,7 @@ export function SupplierDetail({ id }: { id: string }) {
                     const status = contractStatus(c, today());
                     return (
                       <li key={c.id} className="flex items-center justify-between gap-3 border-b border-border py-2 text-sm last:border-b-0">
-                        <Link href={`/buying/contracts/${c.id}`} className="font-medium text-primary-text underline">
+                        <Link href={recordHref("contracts", c.id)} className="font-medium text-primary-text underline">
                           {c.title}
                         </Link>
                         <span className="flex items-center gap-2 text-muted-foreground">

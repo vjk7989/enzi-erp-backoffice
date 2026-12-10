@@ -100,7 +100,8 @@ export function contractAttention(c: Contract, supplierName: string, today: stri
     kind: "contract-expiring",
     title: status === "expired" ? `${supplierName} contract has ended` : `${supplierName} contract ${endsIn(left)}`,
     detail: c.title,
-    recordHref: `/buying/contracts/${c.id}`,
+    // Same shape as recordHref in apps/web/src/shell/links.ts (ADR-029); the domain package cannot import the app.
+    recordHref: `/buying/contracts/view?id=${encodeURIComponent(c.id)}`,
     ownerId: c.ownerId,
     dueAt: c.endDate,
     severity: status === "expired" || left <= 14 ? "critical" : "warning",

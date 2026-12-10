@@ -124,7 +124,7 @@ describe("PurchaseOrderForm", () => {
     const saved = (await poRepo.get("po-in-000219"))!;
     expect(saved.notes).toBe("Ship in two lots.");
     expect(saved.history[0].text).toBe("Changed the order");
-    expect(push).toHaveBeenCalledWith("/buying/purchase-orders/po-in-000219");
+    expect(push).toHaveBeenCalledWith("/buying/purchase-orders/view?id=po-in-000219");
   });
 
   it("locks price fields on a sent order for sourcing, and opens them for the founder", async () => {

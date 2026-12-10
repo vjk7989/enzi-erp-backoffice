@@ -41,7 +41,7 @@ describe("InvoiceList", () => {
     expect(row).toHaveTextContent("Difference to resolve");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("2 invoices differ from what we ordered and received");
     fireEvent.click(row);
-    expect(push).toHaveBeenCalledWith("/buying/invoices/inv-000001");
+    expect(push).toHaveBeenCalledWith("/buying/invoices/view?id=inv-000001");
   });
 
   it("filters by status in the URL and offers a primary 'Record an invoice' link", async () => {

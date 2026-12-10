@@ -11,6 +11,7 @@ import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "../suppliers/data";
 import { contractHooks } from "./data";
+import { recordHref } from "@/src/shell/links";
 
 export function ContractForm({ id }: { id?: string }) {
   const { data: existing, isPending } = contractHooks.useOne(id);
@@ -64,16 +65,16 @@ function FormBody({ existing }: { existing?: Contract }) {
       await update.mutateAsync({ id: existing.id, patch: input });
       await log({ recordType: "contract", recordId: existing.id, by: user.name, text: "Edited the contract" });
       toast("The contract is saved.");
-      router.push(`/buying/contracts/${existing.id}`);
+      router.push(recordHref("contracts", existing.id));
     } else {
       const row = await create.mutateAsync(input);
       await log({ recordType: "contract", recordId: row.id, by: user.name, text: `Added ${row.title}` });
       toast("The contract is added.");
-      router.push(`/buying/contracts/${row.id}`);
+      router.push(recordHref("contracts", row.id));
     }
   };
 
-  const back = existing ? `/buying/contracts/${existing.id}` : "/buying/contracts";
+  const back = existing ? recordHref("contracts", existing.id) : "/buying/contracts";
 
   return (
     <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-6">
