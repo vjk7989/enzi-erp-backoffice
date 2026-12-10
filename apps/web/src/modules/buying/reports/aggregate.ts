@@ -9,6 +9,7 @@ import {
   type PurchaseOrder,
 } from "@enzi/domain/procurement/purchase-order";
 import type { Receipt } from "@enzi/domain/procurement/receipt";
+import { invoiceSubtotal, matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
 import { supplierPerformance, type SupplierOrderLine } from "@enzi/domain/procurement/supplier-performance";
 
 export interface ReportFilter {
@@ -86,6 +87,31 @@ export function receiptRegister(receipts: readonly Receipt[], pos: readonly Purc
     .map((receipt) => ({ receipt, po: pos.find((p) => p.id === receipt.poId) }))
     .filter((r) => !f.companyId || r.po?.companyId === f.companyId)
     .sort((a, b) => b.receipt.receivedOn.localeCompare(a.receipt.receivedOn) || b.receipt.number.localeCompare(a.receipt.number));
+}
+
+/* ---------- invoice register ---------- */
+
+export interface InvoiceRow {
+  invoice: SupplierInvoice;
+  po: PurchaseOrder | undefined;
+  /** What the supplier billed (lines at the billed rate), in rupees at the order's rate. */
+  billedInr: number;
+  /** Over-billed amount from the three-way match in rupees; positive means billed too much. */
+  differenceInr: number;
+}
+
+/** Invoices dated in the range; the company comes from the invoice's order. Newest first. */
+export function invoiceRegister(invoices: readonly SupplierInvoice[], pos: readonly PurchaseOrder[], f: ReportFilter): InvoiceRow[] {
+  return invoices
+    .filter((i) => inRange(i.invoiceDate, f.from, f.to))
+    .map((invoice) => {
+      const po = pos.find((p) => p.id === invoice.poId);
+      const fx = po?.fxRate ?? 1;
+      const difference = po ? matchInvoice(po, invoice, invoices.filter((o) => o.poId === invoice.poId)).difference : 0;
+      return { invoice, po, billedInr: Math.round(invoiceSubtotal(invoice) * fx), differenceInr: Math.round(difference * fx) };
+    })
+    .filter((r) => !f.companyId || r.po?.companyId === f.companyId)
+    .sort((a, b) => b.invoice.invoiceDate.localeCompare(a.invoice.invoiceDate) || b.invoice.number.localeCompare(a.invoice.number));
 }
 
 /* ---------- supplier performance ---------- */

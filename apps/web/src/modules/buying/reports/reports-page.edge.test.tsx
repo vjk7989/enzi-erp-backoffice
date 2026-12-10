@@ -1,6 +1,7 @@
 import { configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAll } from "@/src/data/local-store";
+import invoices from "@/src/data/seed/buying/invoices.json";
 import pos from "@/src/data/seed/buying/purchase-orders.json";
 import { nav } from "@/src/shell/nav";
 import { renderAs } from "../purchase-orders/test-utils";
@@ -83,12 +84,14 @@ describe("edge: six reports", () => {
     expect(within(screen.getByRole("radiogroup", { name: "Report" })).getAllByRole("radio")).toHaveLength(6);
   });
 
-  it("the invoice register shows an empty state and no CSV", async () => {
+  it("the invoice register is a real table now, not the old placeholder", async () => {
     renderAs(<ReportsPage />);
     await ready();
     fireEvent.click(chip("Supplier invoices"));
-    expect(await screen.findByText("Supplier invoices arrive with the next screen.")).toBeInTheDocument();
-    expect(csvButton()).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Supplier invoice register" })).toBeInTheDocument();
+    expect(screen.queryByText("Supplier invoices arrive with the next screen.")).not.toBeInTheDocument();
+    expect(await screen.findByText(`${invoices.length} rows`)).toBeInTheDocument();
+    expect(csvButton()).toBeInTheDocument();
   });
 
   it("the status report keeps all nine status rows even for a period with no orders", async () => {
@@ -247,5 +250,144 @@ describe("edge: CSV from the page", () => {
     const rows = (await dl.text()).split("\r\n").slice(1);
     const count = rows.reduce((s, r) => s + Number(r.split(",")[1]), 0);
     expect(count).toBe(pos.filter((p) => p.companyId === "co-sg" && p.orderDate.startsWith("2026")).length);
+  });
+});
+
+/* ---------------- supplier invoice register ---------------- */
+
+const STAMP = { createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" };
+/** Replaces the stored invoices with the seed plus `extra` (each based on the first seed invoice). */
+const storeInvoices = (extra: Array<Partial<(typeof invoices)[number]>>, keepSeed = true) => {
+  const base = invoices[0];
+  const rows = [...(keepSeed ? invoices : []), ...extra.map((o, i) => ({ ...base, id: `inv-x${i}`, number: `INV-X${i}`, ...o }))];
+  localStorage.setItem("enzi:v1:supplier-invoices", JSON.stringify(rows.map((r) => ({ ...r, ...STAMP }))));
+};
+const openInvoices = async () => {
+  await ready();
+  fireEvent.click(chip("Supplier invoices"));
+  await screen.findByRole("heading", { name: "Supplier invoice register" });
+};
+const csvRows = async (dl: ReturnType<typeof spyDownload>) => {
+  fireEvent.click(csvButton()!);
+  await waitFor(() => expect(dl.names).toHaveLength(1));
+  return dl.text();
+};
+
+describe("edge: supplier invoice register on the page", () => {
+  it("a period with no invoices shows the empty state and hides the CSV button", async () => {
+    renderAs(<ReportsPage />);
+    await openInvoices();
+    setDate(fromInput(), "2019-01-01");
+    setDate(toInput(), "2019-12-31");
+    expect(await screen.findByText("Nothing matches this period and company.")).toBeInTheDocument();
+    expect(csvButton()).not.toBeInTheDocument();
+  });
+
+  it("no invoices at all shows the empty state and hides the CSV button", async () => {
+    localStorage.setItem("enzi:v1:supplier-invoices", "[]");
+    renderAs(<ReportsPage />);
+    await openInvoices();
+    expect(await screen.findByText("Nothing matches this period and company.")).toBeInTheDocument();
+    expect(csvButton()).not.toBeInTheDocument();
+  });
+
+  it("invoice dates on both ends of a single-day range are in; the day before and after are out", async () => {
+    storeInvoices(
+      [
+        { supplierRef: "D-BEFORE", invoiceDate: "2026-06-14" },
+        { supplierRef: "D-ON", invoiceDate: "2026-06-15" },
+        { supplierRef: "D-AFTER", invoiceDate: "2026-06-16" },
+      ],
+      false,
+    );
+    renderAs(<ReportsPage />);
+    await openInvoices();
+    setDate(fromInput(), "2026-06-15");
+    setDate(toInput(), "2026-06-15");
+    expect(await screen.findByText("D-ON")).toBeInTheDocument();
+    expect(screen.queryByText("D-BEFORE")).not.toBeInTheDocument();
+    expect(screen.queryByText("D-AFTER")).not.toBeInTheDocument();
+  });
+
+  it("the company filter keeps only invoices whose PO belongs to that company", async () => {
+    renderAs(<ReportsPage />);
+    await openInvoices();
+    chooseCompany("ENZI Singapore");
+    expect(await screen.findByText("FD-7720")).toBeInTheDocument();
+    expect(screen.getByText("BD-3305")).toBeInTheDocument();
+    expect(screen.queryByText("ST-2291")).not.toBeInTheDocument();
+  });
+
+  it("an invoice whose PO is missing shows with an empty order under both companies, and is hidden by a company filter", async () => {
+    storeInvoices([{ supplierRef: "ORPHAN-1", poId: "po-gone" }]);
+    const dl = spyDownload();
+    renderAs(<ReportsPage />);
+    await openInvoices();
+    expect(await screen.findByText("ORPHAN-1")).toBeInTheDocument();
+    const text = await csvRows(dl);
+    const orphan = text.split("\r\n").find((r) => r.startsWith("ORPHAN-1,"))!;
+    expect(orphan.split(",")[3]).toBe(""); // Order column
+    chooseCompany("ENZI India");
+    await waitFor(() => expect(screen.queryByText("ORPHAN-1")).not.toBeInTheDocument());
+    chooseCompany("ENZI Singapore");
+    await waitFor(() => expect(screen.queryByText("ORPHAN-1")).not.toBeInTheDocument());
+  });
+
+  it("a foreign-currency invoice is billed in rupees at its PO's fx rate", async () => {
+    const dl = spyDownload();
+    renderAs(<ReportsPage />);
+    await openInvoices();
+    const text = await csvRows(dl);
+    const seedInv = invoices.find((i) => i.supplierRef === "BD-3305")!;
+    const order = pos.find((p) => p.id === seedInv.poId)!;
+    const subtotal = seedInv.lines.reduce((s, l) => s + l.qty * l.rate, 0);
+    const row = text.split("\r\n").find((r) => r.startsWith("BD-3305,"))!;
+    expect(Number(row.split(",").at(-2))).toBe(Math.round(Math.round(subtotal * 100) / 100 * order.fxRate));
+    expect(order.currency).not.toBe("INR");
+  });
+
+  it("an under-billed invoice shows a negative difference, written plain in the CSV", async () => {
+    const po212 = pos.find((p) => p.id === "po-in-000212")!;
+    const l = po212.lines[0];
+    storeInvoices(
+      [{ supplierRef: "UNDER-1", poId: po212.id, supplierId: po212.supplierId, lines: [{ poLineId: l.id, materialId: l.materialId, uom: l.uom, qty: 10, rate: l.rate - 1 }] }],
+      false,
+    );
+    const dl = spyDownload();
+    renderAs(<ReportsPage />);
+    await openInvoices();
+    const row = (await csvRows(dl)).split("\r\n").find((r) => r.startsWith("UNDER-1,"))!;
+    expect(row.split(",").at(-1)).toBe(String(Math.round(-10 * po212.fxRate)));
+  });
+
+  it("supplier invoice numbers with commas, quotes or formula starts are escaped in the CSV", async () => {
+    storeInvoices([
+      { supplierRef: 'INV,7 "A"' },
+      { supplierRef: "=HYPERLINK(1)" },
+      { supplierRef: "-0042" },
+      { supplierRef: "@SUM" },
+      { supplierRef: "₹\u2212INV" },
+    ]);
+    const dl = spyDownload();
+    renderAs(<ReportsPage />);
+    await openInvoices();
+    const lines = (await csvRows(dl)).split("\r\n");
+    expect(lines[0]).toBe("Invoice,Invoice date,Supplier,Order,Status,Billed,Difference");
+    expect(lines.some((r) => r.startsWith('"INV,7 ""A""",'))).toBe(true);
+    expect(lines.some((r) => r.startsWith("'=HYPERLINK(1),"))).toBe(true);
+    expect(lines.some((r) => r.startsWith("'-0042,"))).toBe(true);
+    expect(lines.some((r) => r.startsWith("'@SUM,"))).toBe(true);
+    expect(lines.some((r) => r.startsWith("₹\u2212INV,"))).toBe(true);
+    expect(lines.slice(1).every((r) => !/^[=+\-@]/.test(r))).toBe(true);
+  });
+
+  it("the invoice CSV writes the date raw (ISO) and the file name carries the report and range", async () => {
+    const dl = spyDownload();
+    renderAs(<ReportsPage />);
+    await openInvoices();
+    const lines = (await csvRows(dl)).split("\r\n");
+    expect(lines).toHaveLength(invoices.length + 1);
+    for (const r of lines.slice(1)) expect(r).toMatch(/^[^,]+,\d{4}-\d{2}-\d{2},/);
+    expect(dl.names[0]).toBe("invoices-2026-01-01-to-2026-12-31.csv");
   });
 });

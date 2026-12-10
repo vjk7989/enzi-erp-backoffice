@@ -121,10 +121,40 @@ describe("ReturnForm", () => {
     expect(toast).toHaveBeenCalledWith("CNR-000003 is raised.");
   });
 
+  it("prefills the reason from the shortfall, and the user can edit it", async () => {
+    await returnRepo.remove("ret-dn-1");
+    search = "po=po-in-000212&kind=short";
+    renderAs(<ReturnForm />);
+    const reason = await screen.findByLabelText("Why is this being raised?");
+    await waitFor(() => expect(reason).toHaveValue("120 m of Single jersey 180 gsm in Ember did not arrive on PO-IN-000212."));
+    fireEvent.change(reason, { target: { value: "Edited." } });
+    fireEvent.change(screen.getByLabelText("Quantity for Single jersey 180 gsm in Ember"), { target: { value: "100" } });
+    expect(reason).toHaveValue("Edited.");
+  });
+
+  it("prefills the reason for a goods return from the receipt, and it is still required", async () => {
+    search = "receipt=rcp-000001";
+    renderAs(<ReturnForm />);
+    const reason = await screen.findByLabelText("Why is this being raised?");
+    expect(reason).toHaveValue("Returning goods received on GRN-000001.");
+    fireEvent.change(reason, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Raise goods return" }));
+    expect(await screen.findByText("Say why")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("starts with no reason when the order is opened without kind=short", async () => {
+    await returnRepo.remove("ret-dn-1");
+    search = "po=po-in-000212";
+    renderAs(<ReturnForm />);
+    expect(await screen.findByLabelText("Why is this being raised?")).toHaveValue("");
+  });
+
   it("refuses a quantity above the shortfall and a missing reason", async () => {
     search = "po=po-in-000212&kind=short";
     renderAs(<ReturnForm />);
     const qty = await screen.findByLabelText("Quantity for Single jersey 180 gsm in Ember");
+    fireEvent.change(screen.getByLabelText("Why is this being raised?"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Raise credit note request" }));
     expect(await screen.findByText("Say why")).toBeInTheDocument();
     fireEvent.change(qty, { target: { value: "121" } });

@@ -5,7 +5,6 @@ import { PO_STATUS_LABELS, poTotals } from "@enzi/domain/procurement/purchase-or
 import {
   Button,
   DataTable,
-  EmptyState,
   Field,
   FilterChips,
   Input,
@@ -21,9 +20,11 @@ import { useMemo, useState, type ComponentProps } from "react";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL_ROWS, poHooks } from "../purchase-orders/data";
 import { useMasters, userName } from "../masters";
+import { INVOICE_LABELS, invoiceHooks } from "../invoices/data";
 import { receiptHooks } from "../receipts/data";
 import {
   filterPos,
+  invoiceRegister,
   latePos,
   poStatusSummary,
   receiptRegister,
@@ -64,6 +65,7 @@ export function ReportsPage() {
   const m = useMasters();
   const { data: poData, isLoading: poLoading } = poHooks.useList(ALL_ROWS);
   const { data: rcData, isLoading: rcLoading } = receiptHooks.useList(ALL_ROWS);
+  const { data: invData, isLoading: invLoading } = invoiceHooks.useList(ALL_ROWS);
 
   const today = localToday();
   const year = today.slice(0, 4);
@@ -129,6 +131,29 @@ export function ReportsPage() {
             receipt.receivedBy,
           ]),
         };
+      case "invoices":
+        return {
+          title: "Supplier invoice register",
+          note: "Invoices dated in the range. Difference is what the supplier over-billed against the order and the delivery.",
+          cols: [
+            { header: "Invoice" },
+            { header: "Invoice date", show: date },
+            { header: "Supplier" },
+            { header: "Order" },
+            { header: "Status" },
+            { header: "Billed", numeric: true, show: inr },
+            { header: "Difference", numeric: true, show: inr },
+          ],
+          rows: invoiceRegister(invData?.items ?? [], pos, f).map(({ invoice, po, billedInr, differenceInr }) => [
+            invoice.supplierRef,
+            invoice.invoiceDate,
+            supplier(invoice.supplierId),
+            po?.number ?? "",
+            INVOICE_LABELS[invoice.status],
+            billedInr,
+            differenceInr,
+          ]),
+        };
       case "performance":
         return {
           title: "Supplier performance",
@@ -161,7 +186,7 @@ export function ReportsPage() {
       default:
         return null;
     }
-  }, [report, rangeInvalid, from, to, companyId, poData, rcData, m.suppliers, m.materials, m.locations, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [report, rangeInvalid, from, to, companyId, poData, rcData, invData, m.suppliers, m.materials, m.locations, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const columns: ComponentProps<typeof DataTable<CsvCell[]>>["columns"] = (table?.cols ?? []).map((c, i) => ({
     id: `c${i}`,
@@ -227,13 +252,11 @@ export function ReportsPage() {
             data={table.rows}
             columns={columns}
             caption={`${table.rows.length} ${table.rows.length === 1 ? "row" : "rows"}`}
-            loading={poLoading || rcLoading || m.loading}
+            loading={poLoading || rcLoading || invLoading || m.loading}
             emptyText="Nothing matches this period and company."
           />
         </section>
-      ) : rangeInvalid ? null : (
-        <EmptyState title="Supplier invoices arrive with the next screen." description="This register fills in once invoices can be recorded." />
-      )}
+      ) : null}
     </div>
   );
 }

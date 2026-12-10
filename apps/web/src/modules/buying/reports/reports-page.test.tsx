@@ -18,14 +18,31 @@ describe("Reports page", () => {
     expect(await screen.findByText("Partly received")).toBeInTheDocument();
   });
 
-  it("switches reports and offers a CSV only where there is a table", async () => {
+  it("switches reports", async () => {
     renderAs(<ReportsPage />);
     await screen.findByRole("heading", { name: "Purchase orders by status" });
     fireEvent.click(screen.getByRole("radio", { name: "Late orders" }));
     expect(await screen.findByRole("heading", { name: "Late purchase orders" })).toBeInTheDocument();
+  });
+
+  it("shows the supplier invoice register with billed and difference in rupees, and downloads it", async () => {
+    const create = vi.fn(() => "blob:x");
+    URL.createObjectURL = create;
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    renderAs(<ReportsPage />);
+    await screen.findByRole("heading", { name: "Purchase orders by status" });
     fireEvent.click(screen.getByRole("radio", { name: "Supplier invoices" }));
-    expect(await screen.findByText("Supplier invoices arrive with the next screen.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Download as CSV" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Supplier invoice register" })).toBeInTheDocument();
+    expect(await screen.findByText("ST-2291")).toBeInTheDocument();
+    expect(screen.getAllByText("Difference to resolve").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Supplier invoices arrive with the next screen.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Download as CSV" }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    const text = await (create.mock.calls[0] as unknown as [Blob])[0].text();
+    expect(text).toMatch(/^Invoice,Invoice date,Supplier,Order,Status,Billed,Difference\r\n/);
+    expect(text).toContain("ST-2291,2026-12-04,Shree Textiles Surat,PO-IN-000212,Difference to resolve,");
+    click.mockRestore();
   });
 
   it("downloads the current table as CSV", async () => {

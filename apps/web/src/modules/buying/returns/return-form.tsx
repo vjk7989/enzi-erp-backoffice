@@ -139,7 +139,8 @@ function FormFields({ po, receipt, initialType, others }: { po: PurchaseOrder; r
   const [qtys, setQtys] = useState<Record<string, string>>(() =>
     Object.fromEntries(startingLines(initialType).map((l) => [l.poLineId!, String(l.qty)])),
   );
-  const [reason, setReason] = useState("");
+  // null until the user types, so the suggestion follows the type and quantities until then.
+  const [typed, setTyped] = useState<string | null>(null);
   const [invoiceId, setInvoiceId] = useState(params.get("invoice") ?? "");
   const [problems, setProblems] = useState<string[]>([]);
   const [reasonError, setReasonError] = useState("");
@@ -149,6 +150,15 @@ function FormFields({ po, receipt, initialType, others }: { po: PurchaseOrder; r
   const lines: ReturnLine[] = base
     .map((l) => ({ ...l, qty: Number(qtys[l.poLineId!] ?? l.qty) }))
     .filter((l) => Number.isFinite(l.qty) && l.qty > 0);
+  const suggested =
+    type === "goods-return"
+      ? receipt
+        ? `Returning goods received on ${receipt.number}.`
+        : ""
+      : params.get("kind") === "short"
+        ? lines.map((l) => `${l.qty} ${l.uom} of ${l.description} did not arrive on ${po.number}.`).join(" ")
+        : "";
+  const reason = typed ?? suggested;
   const totals = returnTotals({ lines, fxRate: po.fxRate });
   const supplier = m.supplier(po.supplierId);
 
@@ -275,7 +285,7 @@ function FormFields({ po, receipt, initialType, others }: { po: PurchaseOrder; r
       )}
 
       <Field label="Why is this being raised?" htmlFor="rn-reason" error={reasonError}>
-        <Textarea id="rn-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <Textarea id="rn-reason" value={reason} onChange={(e) => setTyped(e.target.value)} />
       </Field>
       <Field label="Supplier invoice number" htmlFor="rn-inv" hint="Optional.">
         <Input id="rn-inv" value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} className="max-w-xs" />

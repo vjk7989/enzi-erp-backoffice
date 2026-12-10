@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { PO_STATUSES, PurchaseOrderSchema, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { Receipt } from "@enzi/domain/procurement/receipt";
+import type { SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
 import {
   filterPos,
   inRange,
+  invoiceRegister,
   latePos,
   poStatusSummary,
   receiptRegister,
@@ -353,5 +355,121 @@ describe("edge: spend", () => {
     const byKind = spendByKind(pos, kindOf).reduce((s, r) => s + r.spendInr, 0);
     // Kind spend rounds per line, supplier spend per order, so allow one rupee per line.
     expect(Math.abs(bySupplier - byKind)).toBeLessThanOrEqual(3);
+  });
+});
+
+/* ---------------- invoice register ---------------- */
+
+describe("edge: invoiceRegister", () => {
+  const inv = (o: Partial<SupplierInvoice> = {}): SupplierInvoice => ({
+    id: "i1", createdAt: "", updatedAt: "", number: "INV-1", supplierRef: "S-1", poId: "p1", supplierId: "s1",
+    invoiceDate: "2026-05-01", dueDate: "2026-06-01", status: "matched",
+    lines: [{ poLineId: "l1", materialId: "m1", uom: "m", qty: 100, rate: 10 }], history: [], ...o,
+  });
+  const billed = (qty: number, rate: number) => [{ poLineId: "l1", materialId: "m1", uom: "m" as const, qty, rate }];
+  const inPo = po({ lines: [line({ receivedQty: 100 })] });
+  const usdPo = po({ id: "p2", companyId: "co-sg", currency: "USD", fxRate: 83.6, lines: [line({ receivedQty: 100 })] });
+  const pos = [inPo, usdPo];
+
+  it("empty invoices or empty orders give no rows / rows with no order", () => {
+    expect(invoiceRegister([], pos, YEAR)).toEqual([]);
+    expect(invoiceRegister([], [], YEAR)).toEqual([]);
+  });
+
+  it("Jan 1 and Dec 31 are in; the days just outside are out", () => {
+    const list = ["2025-12-31", "2026-01-01", "2026-12-31", "2027-01-01"].map((d, i) => inv({ id: `i${i}`, number: `INV-${i}`, invoiceDate: d }));
+    expect(invoiceRegister(list, pos, YEAR).map((r) => r.invoice.invoiceDate)).toEqual(["2026-12-31", "2026-01-01"]);
+  });
+
+  it("a single-day range keeps that day only; from > to keeps nothing", () => {
+    const list = [inv({ id: "a", invoiceDate: "2026-05-01" }), inv({ id: "b", number: "INV-2", invoiceDate: "2026-05-02" })];
+    expect(invoiceRegister(list, pos, { ...YEAR, from: "2026-05-02", to: "2026-05-02" }).map((r) => r.invoice.id)).toEqual(["b"]);
+    expect(invoiceRegister(list, pos, { ...YEAR, from: "2026-05-02", to: "2026-05-01" })).toEqual([]);
+  });
+
+  it("filters on the invoice date, not the due date or the order date", () => {
+    const r = invoiceRegister([inv({ invoiceDate: "2025-12-20", dueDate: "2026-01-20" })], [po({ orderDate: "2026-02-01", lines: [line({ receivedQty: 100 })] })], YEAR);
+    expect(r).toEqual([]);
+  });
+
+  it("an invoice whose PO is missing is kept with no order when no company is chosen", () => {
+    const [row] = invoiceRegister([inv({ poId: "ghost" })], pos, YEAR);
+    expect(row.po).toBeUndefined();
+    expect(row.differenceInr).toBe(0);
+  });
+
+  it("an invoice whose PO is missing is dropped for either company", () => {
+    expect(invoiceRegister([inv({ poId: "ghost" })], pos, { ...YEAR, companyId: "co-in" })).toEqual([]);
+    expect(invoiceRegister([inv({ poId: "ghost" })], pos, { ...YEAR, companyId: "co-sg" })).toEqual([]);
+  });
+
+  it("the company comes from the invoice's PO", () => {
+    const list = [inv({ id: "a" }), inv({ id: "b", number: "INV-2", poId: "p2" })];
+    expect(invoiceRegister(list, pos, { ...YEAR, companyId: "co-sg" }).map((r) => r.invoice.id)).toEqual(["b"]);
+    expect(invoiceRegister(list, pos, { ...YEAR, companyId: "co-in" }).map((r) => r.invoice.id)).toEqual(["a"]);
+  });
+
+  it("multi-currency: billed and difference convert at the PO's own fx rate", () => {
+    const rows = invoiceRegister(
+      [inv({ id: "a", lines: billed(100, 10) }), inv({ id: "b", number: "INV-2", poId: "p2", lines: billed(100, 11) })],
+      pos,
+      YEAR,
+    );
+    const byId = Object.fromEntries(rows.map((r) => [r.invoice.id, r]));
+    expect(byId.a).toMatchObject({ billedInr: 1000, differenceInr: 0 });
+    expect(byId.b).toMatchObject({ billedInr: Math.round(1100 * 83.6), differenceInr: Math.round(100 * 83.6) });
+  });
+
+  it("under-billed rate gives a negative difference", () => {
+    const [row] = invoiceRegister([inv({ lines: billed(100, 9) })], pos, YEAR);
+    expect(row).toMatchObject({ billedInr: 900, differenceInr: -100 });
+  });
+
+  it("under-billed rate on a foreign order is negative in rupees too", () => {
+    const [row] = invoiceRegister([inv({ poId: "p2", lines: billed(100, 9.5) })], pos, YEAR);
+    expect(row.differenceInr).toBe(Math.round(-50 * 83.6));
+  });
+
+  it("billing less quantity than received is not a difference (the rest is billed later)", () => {
+    const [row] = invoiceRegister([inv({ lines: billed(40, 10) })], pos, YEAR);
+    expect(row).toMatchObject({ billedInr: 400, differenceInr: 0 });
+  });
+
+  it("billing more than received is over-billed (positive)", () => {
+    const [row] = invoiceRegister([inv({ lines: billed(120, 10) })], pos, YEAR);
+    expect(row.differenceInr).toBe(200);
+  });
+
+  it("a second invoice for the same received goods is flagged as over-billed, the first is not", () => {
+    const rows = invoiceRegister(
+      [inv({ id: "a", number: "INV-1", invoiceDate: "2026-05-01" }), inv({ id: "b", number: "INV-2", invoiceDate: "2026-05-02" })],
+      pos,
+      YEAR,
+    );
+    const byId = Object.fromEntries(rows.map((r) => [r.invoice.id, r.differenceInr]));
+    expect(byId).toEqual({ a: 0, b: 1000 });
+  });
+
+  it("an invoice from outside the range still counts as already billed for one inside it", () => {
+    const rows = invoiceRegister(
+      [inv({ id: "old", number: "INV-0", invoiceDate: "2025-12-15" }), inv({ id: "new", number: "INV-9", invoiceDate: "2026-02-01" })],
+      pos,
+      YEAR,
+    );
+    expect(rows.map((r) => [r.invoice.id, r.differenceInr])).toEqual([["new", 1000]]);
+  });
+
+  it("newest first, ties on date broken by invoice number descending", () => {
+    const rows = invoiceRegister(
+      [
+        inv({ id: "a", number: "INV-1", invoiceDate: "2026-05-01" }),
+        inv({ id: "b", number: "INV-3", invoiceDate: "2026-05-01" }),
+        inv({ id: "c", number: "INV-2", invoiceDate: "2026-05-01" }),
+        inv({ id: "d", number: "INV-0", invoiceDate: "2026-06-01" }),
+      ],
+      pos,
+      YEAR,
+    );
+    expect(rows.map((r) => r.invoice.id)).toEqual(["d", "b", "c", "a"]);
   });
 });

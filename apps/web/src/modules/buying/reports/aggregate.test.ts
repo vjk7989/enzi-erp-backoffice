@@ -1,8 +1,10 @@
 import type { PoLine, PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import type { SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
 import type { Receipt } from "@enzi/domain/procurement/receipt";
 import {
   filterPos,
   inRange,
+  invoiceRegister,
   latePos,
   poStatusSummary,
   receiptRegister,
@@ -137,5 +139,31 @@ describe("spend", () => {
   it("is empty with no orders", () => {
     expect(spendBySupplier([])).toEqual([]);
     expect(spendByKind([], () => undefined)).toEqual([]);
+  });
+});
+
+describe("invoiceRegister", () => {
+  const inv = (o: Partial<SupplierInvoice> = {}): SupplierInvoice => ({
+    id: "i1", createdAt: "", updatedAt: "", number: "INV-1", supplierRef: "S-1", poId: "p1", supplierId: "s1",
+    invoiceDate: "2026-05-01", dueDate: "2026-06-01", status: "matched",
+    lines: [{ poLineId: "l1", materialId: "m1", uom: "m", qty: 100, rate: 10 }], history: [], ...o,
+  });
+  const received = [po({ lines: [line({ receivedQty: 100 })] }), po({ id: "p2", companyId: "co-sg", currency: "USD", fxRate: 80, lines: [line({ receivedQty: 100 })] })];
+
+  it("is empty with no invoices", () => expect(invoiceRegister([], received, F)).toEqual([]));
+  it("bills at the order's rate to rupees, with no difference when it matches", () => {
+    expect(invoiceRegister([inv(), inv({ id: "i2", number: "INV-2", poId: "p2" })], received, F).map((r) => [r.invoice.id, r.billedInr, r.differenceInr])).toEqual([
+      ["i2", 80000, 0],
+      ["i1", 1000, 0],
+    ]);
+  });
+  it("shows an over-billed rate as a difference in rupees", () => {
+    const r = invoiceRegister([inv({ lines: [{ poLineId: "l1", materialId: "m1", uom: "m", qty: 100, rate: 12 }] })], received, F);
+    expect(r[0]).toMatchObject({ billedInr: 1200, differenceInr: 200 });
+  });
+  it("keeps invoice dates inclusive at both ends and applies the company filter", () => {
+    const list = [inv({ id: "a", invoiceDate: "2026-01-01" }), inv({ id: "b", invoiceDate: "2026-12-31" }), inv({ id: "c", invoiceDate: "2025-12-31" }), inv({ id: "d", poId: "p2", number: "INV-4" })];
+    expect(invoiceRegister(list, received, F).map((r) => r.invoice.id).sort()).toEqual(["a", "b", "d"]);
+    expect(invoiceRegister(list, received, { ...F, companyId: "co-sg" }).map((r) => r.invoice.id)).toEqual(["d"]);
   });
 });

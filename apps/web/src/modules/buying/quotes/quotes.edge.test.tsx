@@ -256,6 +256,8 @@ describe("QuoteForm: required fields and per-field errors", () => {
 
   it("missing due date and a zero quantity are both reported", async () => {
     as("usr-aditi", <QuoteForm />);
+    // "Answer by" now starts a week out; clear it to get a missing due date.
+    fireEvent.change(screen.getByLabelText("Answer by"), { target: { value: "" } });
     fireEvent.change(screen.getByLabelText("What are you asking for?"), { target: { value: "Rib" } });
     fireEvent.change(screen.getByLabelText("Describe item 1"), { target: { value: "Rib" } });
     fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "0" } });
@@ -275,5 +277,33 @@ describe("QuoteForm: required fields and per-field errors", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send to the chosen suppliers" }));
     expect(await screen.findByText("Only sourcing or the founder can do that.")).toBeInTheDocument();
     expect((await quoteRepo.list()).total).toBe(5);
+  });
+});
+
+describe("edge: RFQ form 'Answer by' defaults to a week from today (local time)", () => {
+  afterEach(() => vi.useRealTimers());
+  it.each([
+    ["mid-month", new Date(2026, 5, 10, 12, 0), "2026-06-17"],
+    ["across a month end, at local midnight", new Date(2026, 0, 28, 0, 0, 0), "2026-02-04"],
+    ["across a year end, at local midnight", new Date(2026, 11, 28, 0, 0, 0), "2027-01-04"],
+    ["one minute before midnight on Dec 31", new Date(2026, 11, 31, 23, 59, 0), "2027-01-07"],
+    ["into a leap day", new Date(2028, 1, 22, 0, 0, 0), "2028-02-29"],
+    ["across a leap-year February end", new Date(2028, 1, 25, 0, 0, 0), "2028-03-03"],
+    ["across a 30-day month end", new Date(2026, 3, 30, 0, 0, 0), "2026-05-07"],
+  ])("%s", async (_name, now, expected) => {
+    vi.useFakeTimers({ toFake: ["Date"], now });
+    as("usr-aditi", <QuoteForm />);
+    expect(await screen.findByLabelText("Answer by")).toHaveValue(expected);
+  });
+
+  it("the default can be changed and saved, and a cleared date is still required", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 28, 0, 0, 0) });
+    as("usr-aditi", <QuoteForm />);
+    const due = await screen.findByLabelText("Answer by");
+    fireEvent.change(due, { target: { value: "2027-02-01" } });
+    expect(due).toHaveValue("2027-02-01");
+    fireEvent.change(due, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save as a draft" }));
+    await waitFor(() => expect(screen.getByLabelText("Answer by")).toHaveAttribute("aria-invalid", "true"));
   });
 });

@@ -49,7 +49,11 @@ function Inner({ requisition }: { requisition?: Requisition }) {
   const create = quoteHooks.useCreate();
   const updateReq = requisitionHooks.useUpdate();
   const [title, setTitle] = useState(requisition?.reason ?? "");
-  const [dueDate, setDueDate] = useState("");
+  const [dueDate, setDueDate] = useState(() => {
+    const week = new Date();
+    week.setDate(week.getDate() + 7);
+    return localToday(week); // a week from today, in local time
+  });
   const [picked, setPicked] = useState<string[]>([]);
   const [rows, setRows] = useState<Row[]>(
     requisition ? fromRequisition(requisition) : [{ key: 1, material: "", text: "", qty: "", uom: "m" }],

@@ -480,3 +480,130 @@ describe("ReturnList", () => {
     expect(await screen.findByText("Nothing is waiting on a supplier.")).toBeInTheDocument();
   });
 });
+
+/* ---------------- suggested reason ---------------- */
+
+describe("edge: suggested reason", () => {
+  const EMBER = "Single jersey 180 gsm in Ember";
+  const BONE = "Single jersey 180 gsm in Bone";
+  const raise = () => screen.getByRole("button", { name: /^Raise / });
+
+  /** Seeds a partly received order with two short lines: Ember 120 m short, Bone 50 m short. */
+  const twoShortLines = () => {
+    const base = pos.find((p) => p.id === "po-in-000212")!;
+    const l1 = base.lines[0];
+    const extra = {
+      ...base,
+      id: "po-in-999001",
+      number: "PO-IN-999001",
+      lines: [
+        { ...l1, id: "po-in-999001-l1", qty: 1200, receivedQty: 1080, invoicedQty: 0 },
+        { ...l1, id: "po-in-999001-l2", materialId: "mat-jer-bone", qty: 500, receivedQty: 450, invoicedQty: 0 },
+      ],
+    };
+    localStorage.setItem("enzi:v1:purchase-orders", JSON.stringify([...pos, extra].map((p) => ({ ...p, ...stamp }))));
+    search = "po=po-in-999001&kind=short";
+  };
+
+  it("follows quantity edits until the user types", async () => {
+    search = "po=po-in-000212&kind=short";
+    renderAs(<ReturnForm />);
+    const reason = await screen.findByLabelText(REASON);
+    await waitFor(() => expect(reason).toHaveValue(`120 m of ${EMBER} did not arrive on PO-IN-000212.`));
+    fireEvent.change(screen.getByLabelText(JERSEY), { target: { value: "75" } });
+    expect(reason).toHaveValue(`75 m of ${EMBER} did not arrive on PO-IN-000212.`);
+    fireEvent.change(screen.getByLabelText(JERSEY), { target: { value: "12.5" } });
+    expect(reason).toHaveValue(`12.5 m of ${EMBER} did not arrive on PO-IN-000212.`);
+    fireEvent.change(reason, { target: { value: "Supplier confirmed the rest is lost." } });
+    fireEvent.change(screen.getByLabelText(JERSEY), { target: { value: "100" } });
+    expect(reason).toHaveValue("Supplier confirmed the rest is lost.");
+  });
+
+  it("typing the suggestion word for word still stops it following", async () => {
+    search = "po=po-in-000212&kind=short";
+    renderAs(<ReturnForm />);
+    const reason = await screen.findByLabelText(REASON);
+    await waitFor(() => expect(reason).toHaveValue(`120 m of ${EMBER} did not arrive on PO-IN-000212.`));
+    fireEvent.change(reason, { target: { value: `120 m of ${EMBER} did not arrive on PO-IN-000212. ` } });
+    fireEvent.change(screen.getByLabelText(JERSEY), { target: { value: "60" } });
+    expect(reason).toHaveValue(`120 m of ${EMBER} did not arrive on PO-IN-000212. `);
+  });
+
+  it("a multi-line shortfall gives one sentence per line, in PO line order", async () => {
+    twoShortLines();
+    renderAs(<ReturnForm />);
+    const reason = await screen.findByLabelText(REASON);
+    await waitFor(() =>
+      expect(reason).toHaveValue(`120 m of ${EMBER} did not arrive on PO-IN-999001. 50 m of ${BONE} did not arrive on PO-IN-999001.`),
+    );
+  });
+
+  it("editing one line changes only that line's sentence; a zero line drops its sentence", async () => {
+    twoShortLines();
+    renderAs(<ReturnForm />);
+    const reason = await screen.findByLabelText(REASON);
+    await screen.findByLabelText(`Quantity for ${BONE}`);
+    fireEvent.change(screen.getByLabelText(`Quantity for ${BONE}`), { target: { value: "20" } });
+    expect(reason).toHaveValue(`120 m of ${EMBER} did not arrive on PO-IN-999001. 20 m of ${BONE} did not arrive on PO-IN-999001.`);
+    fireEvent.change(screen.getByLabelText(`Quantity for ${EMBER}`), { target: { value: "0" } });
+    expect(reason).toHaveValue(`20 m of ${BONE} did not arrive on PO-IN-999001.`);
+  });
+
+  it("clearing the suggestion shows the required error and saves nothing", async () => {
+    search = "po=po-in-000212&kind=short";
+    renderAs(<ReturnForm />);
+    const reason = await screen.findByLabelText(REASON);
+    await waitFor(() => expect(reason).not.toHaveValue(""));
+    const before = (await all()).length;
+    fireEvent.change(reason, { target: { value: "" } });
+    fireEvent.click(raise());
+    expect(await screen.findByText("Say why")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    expect((await all()).length).toBe(before);
+  });
+
+  it("a cleared reason does not come back when quantities change", async () => {
+    search = "po=po-in-000212&kind=short";
+    renderAs(<ReturnForm />);
+    const reason = await screen.findByLabelText(REASON);
+    await waitFor(() => expect(reason).not.toHaveValue(""));
+    fireEvent.change(reason, { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText(JERSEY), { target: { value: "90" } });
+    expect(reason).toHaveValue("");
+  });
+
+  it("a whitespace-only reason is refused as missing", async () => {
+    search = "po=po-in-000212&kind=short";
+    renderAs(<ReturnForm />);
+    const reason = await screen.findByLabelText(REASON);
+    await waitFor(() => expect(reason).not.toHaveValue(""));
+    fireEvent.change(reason, { target: { value: "   \n " } });
+    fireEvent.click(raise());
+    expect(await screen.findByText("Say why")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("the receipt suggestion is editable and clearing it shows the required error", async () => {
+    search = "receipt=rcp-000001";
+    renderAs(<ReturnForm />);
+    const reason = await screen.findByLabelText(REASON);
+    expect(reason).toHaveValue("Returning goods received on GRN-000001.");
+    fireEvent.change(reason, { target: { value: "Torn rolls." } });
+    expect(reason).toHaveValue("Torn rolls.");
+    fireEvent.change(reason, { target: { value: "" } });
+    fireEvent.click(raise());
+    expect(await screen.findByText("Say why")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("an accepted suggestion is saved as the note's reason", async () => {
+    search = "po=po-in-000212&kind=short";
+    renderAs(<ReturnForm />);
+    const reason = await screen.findByLabelText(REASON);
+    await waitFor(() => expect(reason).toHaveValue(`120 m of ${EMBER} did not arrive on PO-IN-000212.`));
+    fireEvent.click(raise());
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const saved = (await all()).find((n) => n.poId === "po-in-000212");
+    expect(saved?.reason).toBe(`120 m of ${EMBER} did not arrive on PO-IN-000212.`);
+  });
+});

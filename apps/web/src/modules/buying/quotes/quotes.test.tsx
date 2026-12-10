@@ -117,6 +117,16 @@ describe("QuoteCompare", () => {
 });
 
 describe("QuoteForm", () => {
+  it("defaults Answer by to a week from today", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 28, 9, 0) });
+    try {
+      render(<QuoteForm />, { wrapper: AppProviders });
+      expect(await screen.findByLabelText("Answer by")).toHaveValue("2027-01-04");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows per-field errors instead of saving an empty request", async () => {
     render(<QuoteForm />, { wrapper: AppProviders });
     fireEvent.click(screen.getByRole("button", { name: "Send to the chosen suppliers" }));
