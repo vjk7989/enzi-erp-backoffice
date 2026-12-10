@@ -65,7 +65,7 @@ describe("LinkProvider / useLinkComponent edge cases", () => {
   it("with a provider: the given component receives href, className, data-slot and children for both components", () => {
     const received: Array<Record<string, unknown>> = [];
     const Spy: LinkComponent = (props) => {
-      received.push(props as Record<string, unknown>);
+      received.push(props as unknown as Record<string, unknown>);
       const { children, ...rest } = props;
       return (
         <a data-via="spy" {...rest}>
