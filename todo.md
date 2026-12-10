@@ -104,7 +104,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - Procurement benchmark vs other ERPs/CRMs: work orders, PO templates + approval, approvals, price comparison, multiple quotations (user request) [.]
 - Buying v2: build the P1 additions from audit + benchmark, before Inventory wave 2 (user request) [ ]
 - S2.1.1 Styles and sizes (dev A) (1 fix round: SKU id contract; testing) [.]
-- S2.1.2 Locations, zones, bins + store role + Stock actions in access (dev B) [.]
+- S2.1.2 Locations, zones, bins + store role + Stock actions in access (dev B) (testing + audit of edge-test edits) [.]
 - S2.1.3 Stock ledger domain + seed (dev C) (fixing round 1) [.]
 - S2.2.1 Stock views: lookbook, size grid, where, state, sellable, accounting, SKU page (dev C) [ ]
 - S2.2.2 Transfers with resolve-the-difference (dev A) [ ]
