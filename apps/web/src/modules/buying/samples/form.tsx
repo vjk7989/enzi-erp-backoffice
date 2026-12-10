@@ -20,7 +20,9 @@ import { z } from "zod";
 
 import { PageHeader } from "@/src/shell/page-header";
 
+import { can as canDo } from "@/src/data/permissions";
 import { useActor } from "../requisitions/ctx";
+import { ViewOnly } from "../requisitions/shared";
 import { historyEntry } from "@enzi/domain/procurement/requisition";
 import { useMasters } from "../masters";
 import { sampleHooks, sampleRepo } from "./data";
@@ -31,7 +33,7 @@ const Ask = z.object({
   supplierId: z.string().min(1, "Choose the supplier"),
 });
 
-export function SampleForm() {
+function SampleFormBody() {
   const { materialLabel, materials, supplierName, suppliers } = useMasters();
   const router = useRouter();
   const { user, ctx } = useActor();
@@ -113,4 +115,11 @@ export function SampleForm() {
       </Card>
     </>
   );
+}
+
+/** The form needs the sample.manage action; anyone else sees the page read-only. */
+export function SampleForm() {
+  const { user } = useActor();
+  if (!canDo(user, "sample.manage")) return <ViewOnly backHref="/buying/samples" backLabel="Samples" />;
+  return <SampleFormBody />;
 }

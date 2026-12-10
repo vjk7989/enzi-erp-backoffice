@@ -49,6 +49,13 @@ describe("the earlier four actions are unchanged", () => {
   });
 });
 
+describe("requisition.override and attention.seeAll (ADR-030 follow-up)", () => {
+  it("requisition.override is the founder's; attention.seeAll is the founder's and the auditor's", () => {
+    expect(allowed("requisition.override")).toEqual(["founder"]);
+    expect(allowed("attention.seeAll").sort()).toEqual(["auditor", "founder"]);
+  });
+});
+
 describe("can", () => {
   it("says no to no user, an unknown action and an unknown role", () => {
     expect(can(undefined, "po.raise")).toBe(false);
@@ -63,8 +70,8 @@ describe("can", () => {
     expect(can({ role: "founder", status: "active" }, "po.raise")).toBe(true);
     expect(can({ role: "founder" }, "po.raise")).toBe(true);
   });
-  it("the auditor can do nothing", () => {
-    for (const a of ACTIONS) expect(can({ role: "auditor" }, a.key), a.key).toBe(false);
+  it("the auditor can do nothing but see everyone's items", () => {
+    for (const a of ACTIONS) expect(can({ role: "auditor" }, a.key), a.key).toBe(a.key === "attention.seeAll");
   });
   it("only the founder manages users", () => expect(allowed("users.manage")).toEqual(["founder"]));
   it("action keys are unique and each belongs to a known area", () => {

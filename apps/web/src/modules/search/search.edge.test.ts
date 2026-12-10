@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { PER_GROUP, searchAll, type SearchData } from "./search";
 
+/** These tests are about matching, so they search as an active founder. */
+const FOUNDER = { role: "founder" as const, status: "active" as const };
+
 const d = {
   pos: [
     { id: "p1", number: "PO-IN-000212", supplierId: "s1", purpose: "Pace Tee", lines: [{ materialId: "m1" }] },
@@ -22,12 +25,16 @@ const d = {
   samples: [{ id: "x1", number: "SMP-000001", materialId: "m1", supplierId: "s1" }],
 } as unknown as SearchData;
 
-const ids = (q: string, data = d) => searchAll(data, q).map((r) => r.id);
+const ids = (q: string, data = d) => searchAll(data, q, FOUNDER).map((r) => r.id);
 
 describe("searchAll edges", () => {
+  it("a null user gets nothing, even for a query that matches", () => {
+    expect(searchAll(d, "jersey", null)).toEqual([]);
+  });
+
   it("empty data with any query gives nothing", () => {
     const none = { pos: [], suppliers: [], materials: [], requisitions: [], rfqs: [], samples: [] } as SearchData;
-    expect(searchAll(none, "jersey")).toEqual([]);
+    expect(searchAll(none, "jersey", FOUNDER)).toEqual([]);
   });
 
   it("empty, whitespace, tab and newline queries give nothing", () => {
@@ -49,7 +56,7 @@ describe("searchAll edges", () => {
   });
 
   it.each([".*", "(", ")", "[", "\\", "+", "?", "^", "$", "|", "{1}"])("the special-regex query %j does not crash", (q) => {
-    expect(() => searchAll(d, q)).not.toThrow();
+    expect(() => searchAll(d, q, FOUNDER)).not.toThrow();
   });
 
   it("regex characters are matched literally", () => {
@@ -63,18 +70,18 @@ describe("searchAll edges", () => {
 
   it("an order with no lines can be found and does not crash", () => {
     const draft = { ...d, pos: [{ id: "p9", number: "PO-IN-000999", supplierId: "s1", purpose: "", lines: [] }] } as unknown as SearchData;
-    expect(() => searchAll(draft, "000999")).not.toThrow();
+    expect(() => searchAll(draft, "000999", FOUNDER)).not.toThrow();
     expect(ids("000999", draft)).toEqual(["po-p9"]);
   });
 
   it("a material with no colour reads its name alone, without 'in undefined'", () => {
-    const [r] = searchAll(d, "FAB-CRP");
+    const [r] = searchAll(d, "FAB-CRP", FOUNDER);
     expect(r.label).toBe("Crêpe de chine");
   });
 
   it("an order whose supplier is gone still lists, without 'undefined'", () => {
     const orphan = { ...d, pos: [{ id: "p8", number: "PO-IN-000888", supplierId: "gone", purpose: "", lines: [{ materialId: "gone" }] }] } as unknown as SearchData;
-    const [r] = searchAll(orphan, "000888");
+    const [r] = searchAll(orphan, "000888", FOUNDER);
     expect(r.sub).not.toMatch(/undefined/);
   });
 });
@@ -93,18 +100,18 @@ describe("at most five per group", () => {
   const perGroup = (r: ReturnType<typeof searchAll>) => r.reduce<Record<string, number>>((acc, x) => ({ ...acc, [x.group]: (acc[x.group] ?? 0) + 1 }), {});
 
   it("exactly five of each group when there are six", () => {
-    const counts = perGroup(searchAll(many(6), "x"));
+    const counts = perGroup(searchAll(many(6), "x", FOUNDER));
     expect(Object.keys(counts)).toHaveLength(6);
     for (const n of Object.values(counts)) expect(n).toBe(PER_GROUP);
   });
 
   it("all of them when there are exactly five, and four when there are four", () => {
-    for (const n of Object.values(perGroup(searchAll(many(5), "x")))) expect(n).toBe(5);
-    for (const n of Object.values(perGroup(searchAll(many(4), "x")))) expect(n).toBe(4);
+    for (const n of Object.values(perGroup(searchAll(many(5), "x", FOUNDER)))) expect(n).toBe(5);
+    for (const n of Object.values(perGroup(searchAll(many(4), "x", FOUNDER)))) expect(n).toBe(4);
   });
 
   it("groups stay contiguous so each heading appears once", () => {
-    const groups = searchAll(many(6), "x").map((r) => r.group);
+    const groups = searchAll(many(6), "x", FOUNDER).map((r) => r.group);
     const seen = groups.filter((g, i) => i === 0 || groups[i - 1] !== g);
     expect(new Set(seen).size).toBe(seen.length);
   });

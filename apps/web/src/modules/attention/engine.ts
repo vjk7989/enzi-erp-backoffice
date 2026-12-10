@@ -12,7 +12,8 @@ import {
 } from "@enzi/domain/procurement/purchase-order";
 import { availableQty, canRaiseReturn, type ReturnNote } from "@enzi/domain/procurement/return-note";
 import { matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
-import { isBuyer, type Requisition } from "@enzi/domain/procurement/requisition";
+import { can } from "@enzi/domain/access";
+import type { Requisition } from "@enzi/domain/procurement/requisition";
 import type { Rfq } from "@enzi/domain/procurement/quote-request";
 import { awaitingSlot, canActOnSlot, type Sample } from "@enzi/domain/procurement/sample";
 import { supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
@@ -135,7 +136,7 @@ function poItems(d: AttentionData, user: Person, today: string): Attention[] {
     const href = recordHref("purchase-orders", po.id);
     const open: AttentionAction = { label: "Open the order", variant: "outline", href };
     const receive: AttentionAction = { label: "Record a delivery", variant: "ghost", href: `/buying/receipts/new?po=${po.id}` };
-    const mayReceive = canReceive(po) && (canRaise(user) || user.role === "warehouse");
+    const mayReceive = canReceive(po) && can(user, "receipt.post");
 
     if (kind === "short") {
       const one = shortLines.length === 1 ? shortLines[0] : undefined;
@@ -270,7 +271,7 @@ function quoteItems(d: AttentionData, user: Person, today: string): Attention[] 
           recordId: r.id,
           ref: r.number,
           body: `${r.quotes.length} of ${r.supplierIds.length} suppliers have answered. Put the quotes side by side and award the order.`,
-          actions: isBuyer(user) ? [{ label: "Compare the quotes", variant: "primary", href: compareHref(r.id) }] : [{ label: "Open the request", variant: "outline", href: recordHref("quotes", r.id) }],
+          actions: can(user, "quote.award") ? [{ label: "Compare the quotes", variant: "primary", href: compareHref(r.id) }] : [{ label: "Open the request", variant: "outline", href: recordHref("quotes", r.id) }],
         },
         today,
       ),
@@ -329,8 +330,8 @@ function requisitionItems(d: AttentionData, user: Person, today: string): Attent
           ref: r.number,
           body: `${who} needs ${r.lines.length === 1 ? "one item" : `${r.lines.length} items`} by ${formatDate(r.neededBy)}.`,
           actions: [
-            ...(isBuyer(user) ? [{ label: "Approve this requisition", variant: "primary" as const, run: "approve-requisition" as const }] : []),
-            { label: "Open the requisition", variant: isBuyer(user) ? ("outline" as const) : ("primary" as const), href: recordHref("requisitions", r.id) },
+            ...(can(user, "requisition.approve") ? [{ label: "Approve this requisition", variant: "primary" as const, run: "approve-requisition" as const }] : []),
+            { label: "Open the requisition", variant: can(user, "requisition.approve") ? ("outline" as const) : ("primary" as const), href: recordHref("requisitions", r.id) },
           ],
         },
         today,
@@ -434,6 +435,9 @@ export function buildAttention(d: AttentionData, user: Person, today: string = l
   ].sort((a, b) => a.dueAt.localeCompare(b.dueAt) || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.id.localeCompare(b.id));
 }
 
+/** The founder and the auditor see everyone's items (the actions on them stay off, because those ask `can()`). */
+export const seesEveryonesItems = (user: Pick<Person, "role">): boolean => can(user, "attention.seeAll");
+
 /** The items that are yours; the founder sees everyone's. */
 export const itemsFor = (items: Attention[], user: Pick<Person, "id" | "role">): Attention[] =>
-  user.role === "founder" ? items : items.filter((i) => i.ownerId === user.id);
+  seesEveryonesItems(user) ? items : items.filter((i) => i.ownerId === user.id);

@@ -1,4 +1,5 @@
-import type { Material, Supplier } from "@enzi/domain";
+import type { Material, Supplier, UserRole } from "@enzi/domain";
+import { canSee } from "@enzi/domain/access";
 import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { Rfq } from "@enzi/domain/procurement/quote-request";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
@@ -32,9 +33,11 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").to
 const matches = (needle: string, ...fields: (string | undefined)[]) => fields.some((f) => f !== undefined && fold(f).includes(needle));
 
 /** Matches across orders, suppliers, materials, requisitions, quote requests and samples; up to five per group. */
-export function searchAll(d: SearchData, query: string): SearchResult[] {
+export function searchAll(d: SearchData, query: string, user: { role: UserRole; status?: "active" | "inactive" } | null | undefined): SearchResult[] {
   const needle = fold(query.trim());
   if (!needle) return [];
+  // Every kind searched here lives in Buying; when more areas are searched, check each group against its own area.
+  if (!canSee(user, "buying")) return [];
   const supplier = (id: string) => d.suppliers.find((s) => s.id === id)?.name ?? "";
   const material = (id: string) => materialText(d.materials.find((m) => m.id === id));
 

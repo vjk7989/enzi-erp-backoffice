@@ -84,18 +84,22 @@ describe("matrix highlights", () => {
   });
   it("users.manage is founder only", () => expect(who("users.manage")).toEqual(["founder"]));
 
-  it("the auditor has no action at all", () => {
-    for (const a of ACTIONS) expect(can(as("auditor"), a.key)).toBe(false);
+  it("the auditor's only action is attention.seeAll, and it has no action that changes data", () => {
+    expect(who("attention.seeAll")).toContain("auditor");
+    expect(ACTIONS.filter((a) => can(as("auditor"), a.key)).map((a) => a.key)).toEqual(["attention.seeAll"]);
+    for (const a of ACTIONS) if (a.key !== "attention.seeAll") expect(can(as("auditor"), a.key), a.key).toBe(false);
   });
 
   it("the auditor sees buying, reports, money and stock", () => {
     for (const area of ["buying", "reports", "money", "stock"]) expect(canSee(as("auditor"), area)).toBe(true);
   });
 
-  it("every role (active) has at least one area, and every role but the auditor has at least one action", () => {
+  it("every role (active) has at least one area, and every role but the auditor has at least one action that changes data", () => {
+    const changing = ACTIONS.filter((a) => a.key !== "attention.seeAll");
     for (const r of USER_ROLES) {
       expect(AREAS.some((a) => canSee(as(r), a.id))).toBe(true);
-      expect(ACTIONS.some((a) => can(as(r), a.key))).toBe(r !== "auditor");
+      expect(ACTIONS.some((a) => can(as(r), a.key))).toBe(true);
+      expect(changing.some((a) => can(as(r), a.key)), r).toBe(r !== "auditor");
     }
   });
 

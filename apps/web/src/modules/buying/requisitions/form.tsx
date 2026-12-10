@@ -21,7 +21,9 @@ import { useState } from "react";
 import { PageHeader } from "@/src/shell/page-header";
 import { nextNumber, ValidationError } from "@enzi/domain";
 
+import { can as canDo } from "@/src/data/permissions";
 import { useActor } from "./ctx";
+import { ViewOnly } from "./shared";
 import { requisitionHooks, requisitionRepo } from "./data";
 import { historyEntry, RequisitionSchema, type RequisitionLine } from "@enzi/domain/procurement/requisition";
 import { localToday } from "@enzi/domain/dates";
@@ -32,7 +34,7 @@ const FREE_TEXT = "free-text";
 type Row = { key: number; material: string; text: string; qty: string; uom: RequisitionLine["uom"] };
 const blank = (key: number): Row => ({ key, material: "", text: "", qty: "", uom: "m" });
 
-export function RequisitionForm() {
+function RequisitionFormBody() {
   const { materialLabel, materials } = useMasters();
   const router = useRouter();
   const { user, ctx } = useActor();
@@ -171,4 +173,11 @@ export function RequisitionForm() {
       </Card>
     </>
   );
+}
+
+/** The form needs the requisition.raise action; anyone else sees the page read-only. */
+export function RequisitionForm() {
+  const { user } = useActor();
+  if (!canDo(user, "requisition.raise")) return <ViewOnly backHref="/buying/requisitions" backLabel="Requisitions" />;
+  return <RequisitionFormBody />;
 }

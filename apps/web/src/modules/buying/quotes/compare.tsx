@@ -22,7 +22,6 @@ import { PageHeader } from "@/src/shell/page-header";
 
 import { useActor } from "../requisitions/ctx";
 import { awardRfq, compareQuotes, type Rfq } from "@enzi/domain/procurement/quote-request";
-import { isBuyer } from "@enzi/domain/procurement/requisition";
 import { useMasters } from "../masters";
 import { quoteHooks } from "./data";
 import { recordHref } from "@/src/shell/links";
@@ -58,7 +57,7 @@ function Loaded({ rfq }: { rfq: Rfq }) {
   const update = quoteHooks.useUpdate();
   const [note, setNote] = useState(rfq.comparisonNote ?? "");
   const cmp = compareQuotes(rfq);
-  const mayAward = isBuyer(user) && rfq.status === "quotes-in";
+  const mayAward = canDo(user, "quote.award") && rfq.status === "quotes-in";
 
   const award = async (supplierId: string) => {
     const r = awardRfq(rfq, supplierId, supplierName(supplierId), ctx(), note);
@@ -183,7 +182,10 @@ function Loaded({ rfq }: { rfq: Rfq }) {
           </p>
         )}
         {!mayAward && rfq.status === "quotes-in" && (
-          <p className="text-sm text-muted-foreground">Only sourcing or the founder can award a request.</p>
+          <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <p className="font-semibold text-foreground">You can view this but not change it.</p>
+            <p>Only sourcing or the founder can award a request.</p>
+          </div>
         )}
       </div>
     </>

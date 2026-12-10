@@ -1,10 +1,10 @@
 import { z } from "zod";
 
+import { can } from "../access";
 import { UOMS } from "../masters";
 import {
   HistoryEntrySchema,
   historyEntry,
-  isBuyer,
   isoDate,
   recordFields,
   type Ctx,
@@ -111,7 +111,7 @@ export type RfqPatch = Partial<Pick<Rfq, "status" | "history" | "quotes" | "awar
 const buyersOnly = { ok: false, error: "Only sourcing or the founder can do that." } as const;
 
 export function sendRfq(rfq: Rfq, ctx: Ctx): Result<RfqPatch> {
-  if (!isBuyer(ctx.user)) return buyersOnly;
+  if (!can(ctx.user, "quote.manage")) return buyersOnly;
   if (rfq.status !== "draft") return { ok: false, error: "Only a draft can be sent to suppliers." };
   if (rfq.supplierIds.length === 0) return { ok: false, error: "Choose at least one supplier to ask." };
   const n = rfq.supplierIds.length;
@@ -126,7 +126,7 @@ export function sendRfq(rfq: Rfq, ctx: Ctx): Result<RfqPatch> {
 
 /** Record, or replace, one supplier's quote. */
 export function recordQuote(rfq: Rfq, quote: SupplierQuote, supplierName: string, ctx: Ctx): Result<RfqPatch> {
-  if (!isBuyer(ctx.user)) return buyersOnly;
+  if (!can(ctx.user, "quote.manage")) return buyersOnly;
   if (rfq.status !== "sent" && rfq.status !== "quotes-in") {
     return { ok: false, error: "Quotes can be recorded once the request has been sent, and before it is awarded." };
   }
@@ -150,7 +150,7 @@ export function recordQuote(rfq: Rfq, quote: SupplierQuote, supplierName: string
 
 /** Award to one supplier whose quote covers every line. */
 export function awardRfq(rfq: Rfq, supplierId: string, supplierName: string, ctx: Ctx, note?: string): Result<RfqPatch> {
-  if (!isBuyer(ctx.user)) return buyersOnly;
+  if (!can(ctx.user, "quote.award")) return buyersOnly;
   if (rfq.status !== "quotes-in") return { ok: false, error: "Only a request with quotes in can be awarded." };
   const total = quoteTotals(rfq).find((t) => t.supplierId === supplierId);
   if (!total) return { ok: false, error: "That supplier has not sent a quote." };
@@ -168,7 +168,7 @@ export function awardRfq(rfq: Rfq, supplierId: string, supplierName: string, ctx
 }
 
 export function cancelRfq(rfq: Rfq, ctx: Ctx): Result<RfqPatch> {
-  if (!isBuyer(ctx.user)) return buyersOnly;
+  if (!can(ctx.user, "quote.manage")) return buyersOnly;
   if (rfq.status === "awarded" || rfq.status === "cancelled") {
     return { ok: false, error: `A ${rfq.status} request cannot be cancelled.` };
   }

@@ -12,6 +12,7 @@ import { requisitionHooks } from "./data";
 import { statusLabel, type RequisitionStatus } from "@enzi/domain/procurement/requisition";
 import { userName } from "../masters";
 import { recordHref } from "@/src/shell/links";
+import { useSession } from "@/src/data/session";
 
 const GROUPS: { value: string; label: string; statuses?: RequisitionStatus[] }[] = [
   { value: "all", label: "All" },
@@ -23,6 +24,7 @@ const GROUPS: { value: string; label: string; statuses?: RequisitionStatus[] }[]
 
 export function RequisitionList() {
   const router = useRouter();
+  const { can } = useSession();
   const [group, setGroup] = useState("all");
   const q = requisitionHooks.useList({ pageSize: 500, sort: { field: "number", dir: "desc" } });
   const all = q.data?.items ?? [];
@@ -43,12 +45,14 @@ export function RequisitionList() {
         }
         subtitle="Ask for what ENZI needs. Once it is approved, sourcing asks suppliers for quotes or raises the order."
         actions={
+          can("requisition.raise") && (
           <Button asChild>
             <Link href="/buying/requisitions/new">
               <Plus aria-hidden strokeWidth={1.75} />
               New requisition
             </Link>
           </Button>
+          )
         }
       />
       <div className="mt-6 flex flex-col gap-4">

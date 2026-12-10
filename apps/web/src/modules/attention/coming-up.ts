@@ -3,7 +3,7 @@ import { daysLeft, type Contract } from "@enzi/domain/procurement/contract";
 import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { formatQty } from "@enzi/ui";
 
-import { addDays, type Person } from "./engine";
+import { addDays, seesEveryonesItems, type Person } from "./engine";
 import { recordHref } from "@/src/shell/links";
 
 export interface ComingUp {
@@ -28,7 +28,7 @@ export function comingUp(
   today: string = localToday(),
 ): ComingUp[] {
   const last = addDays(today, 6);
-  const mine = (ownerId: string) => user.role === "founder" || ownerId === user.id;
+  const mine = (ownerId: string) => seesEveryonesItems(user) || ownerId === user.id;
   const lines = d.pos
     .filter((po) => LIVE.includes(po.status) && mine(po.ownerId))
     .flatMap((po) =>

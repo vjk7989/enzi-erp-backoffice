@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ACTIONS, can } from "../access";
 import { UOMS, type UserRole } from "../masters";
 
 /** Fields every stored record carries (same shape as the masters). */
@@ -20,9 +21,10 @@ export type Ctx = { user: Actor; at: string };
 /** A rule either returns the fields to save, or one sentence saying why not. */
 export type Result<P> = { ok: true; patch: P } | { ok: false; error: string };
 
-/** Sourcing or the founder raise orders, so they also run quotes and conversions. */
-export const BUYER_ROLES: readonly UserRole[] = ["sourcing", "founder"];
-export const isBuyer = (user: Actor) => BUYER_ROLES.includes(user.role);
+/** Who may approve requisitions, read from the access matrix; return notes still build on it until they ask `can()` too. */
+export const BUYER_ROLES: readonly UserRole[] = ACTIONS.find((a) => a.key === "requisition.approve")!.roles;
+/** Kept for `access.test.ts` and old callers; new code asks `can(user, key)` for the action it means. */
+export const isBuyer = (user: Actor) => can(user, "requisition.approve");
 
 export const historyEntry = (ctx: Ctx, text: string): HistoryEntry => ({
   at: ctx.at,
@@ -94,11 +96,12 @@ export function transitionRequisition(
     return { ok: false, error: `A ${req.status} requisition cannot become ${to}.` };
   }
   const { user } = ctx;
-  const ownerOrFounder = user.id === req.requestedBy || user.role === "founder";
-  if ((to === "submitted" || to === "withdrawn") && !ownerOrFounder) {
+  // Per-record rule: the person who asked submits and withdraws their own requisition; requisition.override covers anyone's.
+  const ownerOrFounder = user.id === req.requestedBy || can(user, "requisition.override");
+  if ((to === "submitted" || to === "withdrawn") && !(can(user, "requisition.raise") && ownerOrFounder)) {
     return { ok: false, error: "Only the person who asked, or the founder, can do that." };
   }
-  if ((to === "approved" || to === "rejected" || to === "converted") && !isBuyer(user)) {
+  if ((to === "approved" || to === "rejected" || to === "converted") && !can(user, "requisition.approve")) {
     return { ok: false, error: "Only sourcing or the founder can do that." };
   }
   const reason = opts.reason?.trim();

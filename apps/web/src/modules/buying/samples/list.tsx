@@ -11,6 +11,7 @@ import { PageHeader } from "@/src/shell/page-header";
 import { useMasters } from "../masters";
 import { sampleHooks, sampleState } from "./data";
 import { recordHref } from "@/src/shell/links";
+import { useSession } from "@/src/data/session";
 
 const GROUPS = [
   { value: "all", label: "All" },
@@ -24,6 +25,7 @@ const GROUPS = [
 export function SampleList() {
   const { materialLabel, supplierName } = useMasters();
   const router = useRouter();
+  const { can } = useSession();
   const [group, setGroup] = useState("all");
   const q = sampleHooks.useList({ pageSize: 500, sort: { field: "number", dir: "desc" } });
   const all = q.data?.items ?? [];
@@ -44,12 +46,14 @@ export function SampleList() {
         }
         subtitle="A sample needs the designer and then the founder before bulk production can be ordered."
         actions={
+          can("sample.manage") && (
           <Button asChild>
             <Link href="/buying/samples/new">
               <Plus aria-hidden strokeWidth={1.75} />
               Ask for a sample
             </Link>
           </Button>
+          )
         }
       />
       <div className="mt-6 flex flex-col gap-4">

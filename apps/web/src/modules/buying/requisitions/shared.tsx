@@ -7,12 +7,14 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
+  EmptyState,
   Field,
   StatusPill,
   Textarea,
   formatDateTime,
   statusTone,
 } from "@enzi/ui";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
 import { statusLabel, type HistoryEntry } from "@enzi/domain/procurement/requisition";
@@ -80,5 +82,20 @@ export function ReasonDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** What someone sees at a form or action page their role cannot use. */
+export function ViewOnly({ backHref, backLabel, description = "Ask someone with the right role if it needs to change." }: { backHref: string; backLabel: string; description?: string }) {
+  return (
+    <EmptyState
+      title="You can view this but not change it."
+      description={description}
+      action={
+        <Button asChild variant="outline">
+          <Link href={backHref}>Back to {backLabel.toLowerCase()}</Link>
+        </Button>
+      }
+    />
   );
 }

@@ -23,7 +23,6 @@ import { PageHeader } from "@/src/shell/page-header";
 
 import { useActor } from "../requisitions/ctx";
 import { approveSample, awaitingSlot, canActOnSlot, markSampleReceived, newSampleRound, rejectSample, SAMPLE_SLOTS, type Sample, type SamplePatch, type SampleSlot } from "@enzi/domain/procurement/sample";
-import { isBuyer } from "@enzi/domain/procurement/requisition";
 import { roleName, useMasters } from "../masters";
 import { ReasonDialog, StateLine, timelineEntries } from "../requisitions/shared";
 import { sampleHooks, sampleRepo, sampleState } from "./data";
@@ -135,12 +134,12 @@ export function SampleDetail({ id }: { id: string }) {
         back={{ label: "Samples", href: "/buying/samples" }}
         actions={
           <>
-            {s.status === "requested" && isBuyer(user) && (
+            {s.status === "requested" && canDo(user, "sample.manage") && (
               <Button onClick={() => void apply(markSampleReceived(s, ctx()), `${s.number} is marked as received.`)}>
                 The sample has arrived
               </Button>
             )}
-            {s.status === "rejected" && isBuyer(user) && everyone.isSuccess && !nextRound && (
+            {s.status === "rejected" && canDo(user, "sample.manage") && everyone.isSuccess && !nextRound && (
               <Button loading={create.isPending} onClick={() => void newRound()}>
                 Ask for round {s.round + 1}
               </Button>

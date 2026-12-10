@@ -12,11 +12,13 @@ import { RFQ_STATUSES } from "@enzi/domain/procurement/quote-request";
 import { statusLabel } from "@enzi/domain/procurement/requisition";
 import { quoteHooks } from "./data";
 import { recordHref } from "@/src/shell/links";
+import { useSession } from "@/src/data/session";
 
 const GROUPS = [{ value: "all", label: "All" }, ...RFQ_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))];
 
 export function QuoteList() {
   const router = useRouter();
+  const { can } = useSession();
   const [group, setGroup] = useState("all");
   const q = quoteHooks.useList({ pageSize: 500, sort: { field: "number", dir: "desc" } });
   const all = q.data?.items ?? [];
@@ -36,12 +38,14 @@ export function QuoteList() {
         }
         subtitle="Ask suppliers for prices, put their answers side by side, and award the order to one of them."
         actions={
+          can("quote.manage") && (
           <Button asChild>
             <Link href="/buying/quotes/new">
               <Plus aria-hidden strokeWidth={1.75} />
               Ask suppliers for quotes
             </Link>
           </Button>
+          )
         }
       />
       <div className="mt-6 flex flex-col gap-4">

@@ -20,18 +20,19 @@ const d = {
   samples: [{ id: "x1", number: "SMP-000001", materialId: "m1", supplierId: "s1" }],
 } as unknown as SearchData;
 
-const ids = (q: string) => searchAll(d, q).map((r) => r.id);
+const FOUNDER = { role: "founder" as const };
+const ids = (q: string) => searchAll(d, q, FOUNDER).map((r) => r.id);
 
 describe("searchAll", () => {
   it("finds an order by number, supplier name or material, and links to it", () => {
     expect(ids("000212")).toEqual(["po-p1"]);
     expect(ids("metro")).toContain("po-p2");
     expect(ids("ember")).toContain("po-p1");
-    expect(searchAll(d, "000212")[0]).toMatchObject({ group: "Orders", href: "/buying/purchase-orders/view?id=p1", sub: "Shree Textiles Surat · Single jersey 180 gsm in Ember" });
+    expect(searchAll(d, "000212", FOUNDER)[0]).toMatchObject({ group: "Orders", href: "/buying/purchase-orders/view?id=p1", sub: "Shree Textiles Surat · Single jersey 180 gsm in Ember" });
   });
 
   it("finds across every kind of record, grouped in a fixed order", () => {
-    const r = searchAll(d, "jersey");
+    const r = searchAll(d, "jersey", FOUNDER);
     expect(r.map((x) => x.group)).toEqual(["Orders", "Materials", "Requisitions", "Samples"]);
   });
 
@@ -50,6 +51,6 @@ describe("searchAll", () => {
 
   it(`shows at most ${PER_GROUP} per group`, () => {
     const many = { ...d, pos: Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, number: `PO-IN-00000${i}`, supplierId: "s1", purpose: "", lines: [{ materialId: "m1" }] })) } as unknown as SearchData;
-    expect(searchAll(many, "PO-IN").filter((r) => r.group === "Orders")).toHaveLength(PER_GROUP);
+    expect(searchAll(many, "PO-IN", FOUNDER).filter((r) => r.group === "Orders")).toHaveLength(PER_GROUP);
   });
 });

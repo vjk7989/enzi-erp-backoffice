@@ -1,10 +1,10 @@
 import { z } from "zod";
 
+import { can } from "../access";
 import { nextNumber } from "../masters";
 import {
   HistoryEntrySchema,
   historyEntry,
-  isBuyer,
   recordFields,
   type Actor,
   type Ctx,
@@ -46,7 +46,9 @@ export function awaitingSlot(sample: Pick<Sample, "status">): SampleSlot | null 
   return null;
 }
 
-export const canActOnSlot = (user: Pick<Actor, "role">, slot: SampleSlot): boolean => user.role === slot;
+/** Each slot belongs to its own approval key: the designer's step to `sample.approveDesigner`, the founder's to `sample.approveFounder`. */
+export const canActOnSlot = (user: Pick<Actor, "role">, slot: SampleSlot): boolean =>
+  can(user, slot === "designer" ? "sample.approveDesigner" : "sample.approveFounder");
 
 function checkSlot(sample: Sample, slot: SampleSlot, user: Actor): string | null {
   if (!canActOnSlot(user, slot)) return `Only the ${slot} can act on the ${slot} step.`;
@@ -57,7 +59,7 @@ function checkSlot(sample: Sample, slot: SampleSlot, user: Actor): string | null
 }
 
 export function markSampleReceived(sample: Sample, ctx: Ctx): Result<SamplePatch> {
-  if (!isBuyer(ctx.user)) return { ok: false, error: "Only sourcing or the founder can do that." };
+  if (!can(ctx.user, "sample.manage")) return { ok: false, error: "Only sourcing or the founder can do that." };
   if (sample.status !== "requested") return { ok: false, error: "Only a requested sample can be marked as received." };
   return {
     ok: true,
@@ -107,7 +109,7 @@ export function newSampleRound(
   existingNumbers: readonly string[],
   all: readonly Pick<Sample, "previousSampleId">[] = [],
 ): Result<Omit<Sample, "id" | "createdAt" | "updatedAt">> {
-  if (!isBuyer(ctx.user)) return { ok: false, error: "Only sourcing or the founder can do that." };
+  if (!can(ctx.user, "sample.manage")) return { ok: false, error: "Only sourcing or the founder can do that." };
   if (sample.status !== "rejected") return { ok: false, error: "A new round starts after a sample is rejected." };
   if (all.some((x) => x.previousSampleId === sample.id)) {
     return { ok: false, error: `Round ${sample.round + 1} has already been asked for.` };

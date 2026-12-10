@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { useSession } from "@/src/data/session";
 import { poHooks, ALL_ROWS } from "@/src/modules/buying/purchase-orders/data";
 import { materialHooks } from "@/src/modules/buying/materials/data";
 import { quoteHooks } from "@/src/modules/buying/quotes/data";
@@ -18,6 +19,7 @@ const DEBOUNCE_MS = 200;
 /** The top-bar search: results appear under the box as you type; Enter or a click opens one, Esc closes. */
 export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInputElement | null> }) {
   const router = useRouter();
+  const { user } = useSession();
   const listId = useId();
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
@@ -53,7 +55,7 @@ export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInput
     rfqs: rfqs.data?.items ?? [],
     samples: samples.data?.items ?? [],
   };
-  const results = searchAll(searchData, query);
+  const results = searchAll(searchData, query, user ?? null);
   const showing = open && text.trim() !== "";
   const current = results[Math.min(active, results.length - 1)];
 
@@ -96,7 +98,7 @@ export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInput
             } else if (e.key === "Enter" && open && text.trim() !== "") {
               e.preventDefault();
               // Before the pause is over, search the typed text now rather than waiting.
-              const target = query === text ? current : searchAll(searchData, text)[0];
+              const target = query === text ? current : searchAll(searchData, text, user ?? null)[0];
               if (target) {
                 go(target.href);
               } else {

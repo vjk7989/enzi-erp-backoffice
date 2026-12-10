@@ -22,7 +22,6 @@ import { PageHeader } from "@/src/shell/page-header";
 import { useActor } from "../requisitions/ctx";
 import { requisitionHooks } from "../requisitions/data";
 import { cancelRfq, quoteTotals, recordQuote, sendRfq, type Rfq, type RfqPatch, type SupplierQuote } from "@enzi/domain/procurement/quote-request";
-import { isBuyer } from "@enzi/domain/procurement/requisition";
 import { useMasters } from "../masters";
 import { StateLine, timelineEntries } from "../requisitions/shared";
 import { quoteHooks } from "./data";
@@ -69,7 +68,7 @@ export function QuoteDetail({ id }: { id: string }) {
   const record = (quote: SupplierQuote) =>
     void apply(recordQuote(rfq, quote, supplierName(quote.supplierId), ctx()), `The quote from ${supplierName(quote.supplierId)} is saved.`);
 
-  const buyer = isBuyer(user);
+  const buyer = canDo(user, "quote.manage");
   const open = rfq.status === "sent" || rfq.status === "quotes-in";
   const totals = quoteTotals(rfq);
   const { steps, current } = stepsFor(rfq.status);

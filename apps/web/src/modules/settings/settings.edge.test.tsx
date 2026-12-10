@@ -281,10 +281,14 @@ describe("Roles and permissions", () => {
     }
   });
 
-  it("the auditor column is empty", () => {
+  it("the auditor column has one tick, on attention.seeAll", () => {
     render(<RolesPage />);
-    expect(screen.queryAllByLabelText("Auditor can")).toHaveLength(0);
-    expect(screen.getAllByText("Auditor cannot")).toHaveLength(ACTIONS.length);
+    expect(screen.getAllByLabelText("Auditor can")).toHaveLength(1);
+    expect(screen.getAllByText("Auditor cannot")).toHaveLength(ACTIONS.length - 1);
+    const seeAll = ACTIONS.find((a) => a.key === "attention.seeAll")!.label;
+    const auditorCol = ROLES.findIndex((r) => r.id === "auditor");
+    const { row } = sections().find((r) => r.action === seeAll)!;
+    expect(within(row.querySelectorAll("td")[auditorCol]! as HTMLElement).queryByLabelText("Auditor can")).not.toBeNull();
   });
 
   it("every role is described once", () => {

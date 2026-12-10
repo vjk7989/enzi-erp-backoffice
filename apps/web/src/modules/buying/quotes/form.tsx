@@ -22,7 +22,9 @@ import { useState } from "react";
 
 import { PageHeader } from "@/src/shell/page-header";
 
+import { can as canDo } from "@/src/data/permissions";
 import { useActor } from "../requisitions/ctx";
+import { ViewOnly } from "../requisitions/shared";
 import { requisitionHooks } from "../requisitions/data";
 import { historyEntry, transitionRequisition, type Requisition } from "@enzi/domain/procurement/requisition";
 import { RfqSchema, sendRfq, type Rfq } from "@enzi/domain/procurement/quote-request";
@@ -37,7 +39,7 @@ type Row = { key: number; material: string; text: string; qty: string; uom: (typ
 const fromRequisition = (r: Requisition): Row[] =>
   r.lines.map((l, i) => ({ key: i + 1, material: l.materialId ?? "", text: l.materialId ? "" : l.description, qty: String(l.qty), uom: l.uom }));
 
-export function QuoteForm({ fromRequisition: reqId }: { fromRequisition?: string }) {
+function QuoteFormBody({ fromRequisition: reqId }: { fromRequisition?: string }) {
   const req = requisitionHooks.useOne(reqId);
   if (reqId && req.isPending) return <Skeleton className="h-40 w-full" />;
   return <Inner requisition={req.data ?? undefined} />;
@@ -218,4 +220,21 @@ function Inner({ requisition }: { requisition?: Requisition }) {
       </Card>
     </>
   );
+}
+
+/** Anyone who can ask for materials may draft a request (sending still needs quote.manage); everyone else sees the page read-only. */
+export function QuoteForm(props: { fromRequisition?: string }) {
+  const { user } = useActor();
+  if (!canDo(user, "quote.manage") && !canDo(user, "requisition.raise")) return <ViewOnly backHref="/buying/quotes" backLabel="Quotes" />;
+  // Turning a requisition into a quote request converts it, which takes the same permission as approving it.
+  if (props.fromRequisition && !canDo(user, "requisition.approve")) {
+    return (
+      <ViewOnly
+        backHref="/buying/quotes"
+        backLabel="Quotes"
+        description="Only someone who can approve requisitions can turn this one into a quote request."
+      />
+    );
+  }
+  return <QuoteFormBody {...props} />;
 }

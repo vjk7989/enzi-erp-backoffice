@@ -11,6 +11,8 @@ import { supplierRepo } from "@/src/modules/buying/suppliers/data";
 
 import { searchAll, type SearchData } from "./search";
 
+const FOUNDER = { role: "founder" as const, status: "active" as const };
+
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
@@ -77,8 +79,8 @@ describe("debounce", () => {
     type("shree");
     await screen.findByRole("listbox");
     const d = await seedSearchData();
-    const oldHrefs = searchAll(d, "shree").map((r) => r.href);
-    const [first] = searchAll(d, "Metro Trims");
+    const oldHrefs = searchAll(d, "shree", FOUNDER).map((r) => r.href);
+    const [first] = searchAll(d, "Metro Trims", FOUNDER);
     expect(first).toBeDefined();
     expect(oldHrefs).not.toContain(first.href);
     type("Metro Trims");
