@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./procurement/*": "./src/procurement/*.ts",
     "./product/*": "./src/product/*.ts",
+    "./stock/*": "./src/stock/*.ts",
     "./activity": "./src/activity.ts",
     "./dates": "./src/dates.ts",
     "./access": "./src/access.ts"
