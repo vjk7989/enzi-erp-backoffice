@@ -58,7 +58,7 @@ describe("QuoteCompare per-line award", () => {
   });
 
   it("an expired quote is labelled and its radio is disabled", async () => {
-    vi.setSystemTime(new Date("2027-01-09T09:00:00Z")); // Bursa (to 5 Jan) and Kavya (to 8 Jan) have lapsed
+    vi.setSystemTime(new Date("2027-07-01T09:00:00Z")); // every seeded quote has lapsed
     as("usr-aditi", <QuoteCompare id="rfq-001" />);
     const radio = await screen.findByRole("radio", { name: /Award French terry 280 gsm · Navy to Bursa/ }).catch(() => null);
     expect(radio === null || (radio as HTMLInputElement).disabled).toBe(true);

@@ -33,7 +33,7 @@
         "currency": "INR",
         "fxToInr": 1,
         "leadTimeDays": 21,
-        "validUntil": "2027-01-10",
+        "validUntil": "2027-06-30",
         "rates": {
           "l1": 520,
           "l2": 540
@@ -46,7 +46,7 @@
         "currency": "USD",
         "fxToInr": 83.6,
         "leadTimeDays": 35,
-        "validUntil": "2027-01-05",
+        "validUntil": "2027-06-30",
         "rates": {
           "l1": 6.1,
           "l2": 6.3
@@ -59,7 +59,7 @@
         "currency": "INR",
         "fxToInr": 1,
         "leadTimeDays": 18,
-        "validUntil": "2027-01-08",
+        "validUntil": "2027-06-30",
         "rates": {
           "l1": 520
         },

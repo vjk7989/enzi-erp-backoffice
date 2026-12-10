@@ -61,24 +61,26 @@ test("a requisition is approved, quoted by two suppliers, awarded to the cheapes
   await expect(table.getByText("Lowest total")).toHaveCount(1);
   await expect(table.getByRole("cell").filter({ hasText: "Lowest on this line" })).toContainText("₹295");
 
-  // Award to Kavya: the PO form opens prefilled from the quote.
-  await main.getByLabel("Why this supplier? (kept with the request)").fill("Cheapest, lead time is fine.");
-  await main.getByRole("button", { name: "Award to Kavya Apparels Tiruppur" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Award to Kavya Apparels Tiruppur" }).click();
-  await expect(page).toHaveURL(/\/buying\/purchase-orders\/new\?fromQuote=/);
-  await expect(main.getByRole("combobox", { name: "Supplier" })).toHaveText(/Kavya Apparels Tiruppur/);
-  await expect(main.getByRole("combobox", { name: "Material, line 1" })).toHaveText(/FAB-JER-SAG/);
-  await expect(main.getByLabel("Quantity, line 1")).toHaveValue("400");
-  await expect(main.getByLabel("Rate, line 1")).toHaveValue("295");
+  // Per-line award (ADR-033): the cheapest valid quote is picked by default; Award creates the draft PO.
+  await expect(table.getByRole("radio", { name: /^Award .* to Kavya Apparels Tiruppur$/ })).toBeChecked();
+  await expect(table.getByRole("radio", { name: /^Award .* to Shree Textiles Surat$/ })).not.toBeChecked();
+  await main.getByLabel("Why this supplier? (kept with the request and on each order)").fill("Cheapest, lead time is fine.");
+  await main.getByLabel("Why not Shree Textiles Surat? (optional)").fill("₹15 a kilo dearer.");
+  await main.getByRole("button", { name: "Award", exact: true }).click();
+  await expect(page.getByText(/is awarded\. 1 draft purchase order is ready\./)).toBeVisible();
+  const poLink = main.getByRole("link", { name: /^PO-IN-\d{6}$/ });
+  await expect(poLink).toHaveCount(1);
+  await expect(main.getByText(/^Awarded to Kavya Apparels Tiruppur\. Cheapest, lead time is fine\.$/)).toBeVisible();
+  await expect(main.getByText("Shree Textiles Surat was not chosen: ₹15 a kilo dearer.")).toBeVisible();
+  const poNumber = (await poLink.textContent())!.trim();
 
-  if ((await main.getByRole("combobox", { name: "Deliver to" }).textContent())?.includes("Choose")) {
-    await pick(page, "Deliver to", "Kavya Apparels Tiruppur");
-  }
-  await main.getByRole("button", { name: "Save draft" }).click();
+  await poLink.click();
   await expect(page).toHaveURL(/\/buying\/purchase-orders\/view\?id=[^&]+$/);
   await reload(page);
+  await expect(main.getByText(poNumber, { exact: true })).toBeVisible();
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(/from Kavya Apparels Tiruppur/);
-  await expect(main.getByRole("row", { name: /₹295/ })).toBeVisible();
+  await expect(currentStep(page)).toHaveText("Draft");
+  await expect(main.getByRole("row", { name: /₹295.* 400 / })).toBeVisible();
 
   // The request reads awarded and the requisition reads converted, after a reload.
   await page.goto(rfqUrl);
@@ -86,4 +88,32 @@ test("a requisition is approved, quoted by two suppliers, awarded to the cheapes
   await page.goto(reqUrl);
   await reload(page);
   await expect(currentStep(page)).toHaveText("Converted");
+});
+
+test("a split award on RFQ-000001 (one line to each of two suppliers) creates two draft POs", async ({ page }) => {
+  // Seeded quotes hold until 30 June 2027; after that the radios are disabled and the split is not possible.
+  test.skip(localDate() > "2027-06-30", "the seeded RFQ-000001 quotes have expired");
+  const main = page.getByRole("main");
+  await signInAs(page, "Aditi Rao");
+  await page.goto("/buying/quotes/compare?id=rfq-001");
+  const table = main.getByRole("table");
+  await table.getByRole("radio", { name: "Award French terry 280 gsm · Charcoal to Shree Textiles Surat" }).check();
+  await table.getByRole("radio", { name: "Award French terry 280 gsm · Navy to Bursa Dokuma Mills" }).check();
+  await main.getByLabel("Why this supplier? (kept with the request and on each order)").fill("Split for speed: Shree is local for Charcoal.");
+  await main.getByRole("button", { name: "Award", exact: true }).click();
+  await expect(page.getByText(/is awarded\. 2 draft purchase orders are ready\./)).toBeVisible();
+
+  await reload(page);
+  await expect(main.getByText(/^Awarded line by line to (Shree Textiles Surat and Bursa Dokuma Mills|Bursa Dokuma Mills and Shree Textiles Surat)\./)).toBeVisible();
+  const links = main.getByRole("link", { name: /^PO-IN-\d{6}$/ });
+  await expect(links).toHaveCount(2);
+  const hrefs = await links.evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
+  const suppliers: string[] = [];
+  for (const href of hrefs) {
+    await page.goto(href);
+    await expect(currentStep(page)).toHaveText("Draft");
+    suppliers.push((await main.getByRole("heading", { level: 1 }).textContent())!);
+  }
+  expect(suppliers.some((h) => h.endsWith("from Shree Textiles Surat") && h.includes("Charcoal"))).toBe(true);
+  expect(suppliers.some((h) => h.endsWith("from Bursa Dokuma Mills") && h.includes("Navy"))).toBe(true);
 });

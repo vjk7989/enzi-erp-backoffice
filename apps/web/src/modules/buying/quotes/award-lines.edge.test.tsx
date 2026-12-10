@@ -203,8 +203,8 @@ describe("edge: awarding twice", () => {
 });
 
 describe("edge: expiry in the compare grid", () => {
-  it("on the last valid day (23:59 local) Bursa can still win", async () => {
-    vi.setSystemTime(new Date(2027, 0, 5, 23, 59));
+  it("on the last valid day (30 June, 23:59 local) Bursa can still win", async () => {
+    vi.setSystemTime(new Date(2027, 5, 30, 23, 59));
     as("usr-aditi", <QuoteCompare id="rfq-001" />);
     expect(await screen.findByRole("button", { name: "Award everything to Bursa Dokuma Mills" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: `Award ${CHARCOAL} to Bursa Dokuma Mills` })).not.toBeDisabled();
@@ -212,7 +212,10 @@ describe("edge: expiry in the compare grid", () => {
   });
 
   it("just after local midnight Bursa is expired: labelled, radios disabled, whole award hidden, defaults move away", async () => {
-    vi.setSystemTime(new Date(2027, 0, 6, 0, 1));
+    vi.setSystemTime(new Date(2027, 6, 1, 0, 1));
+    // Seed quotes all end 30 June; keep Shree and Kavya valid so only Bursa has lapsed.
+    const r = await rfq1();
+    await patchRfq({ quotes: r.quotes.map((q) => (q.supplierId === "sup-bursa" ? q : { ...q, validUntil: "2027-07-31" })) });
     as("usr-aditi", <QuoteCompare id="rfq-001" />);
     const radio = await screen.findByRole("radio", { name: `Award ${CHARCOAL} to Bursa Dokuma Mills` });
     expect(radio).toBeDisabled();
@@ -225,7 +228,7 @@ describe("edge: expiry in the compare grid", () => {
   });
 
   it("all quotes expired: no whole award, and Award is refused without creating anything", async () => {
-    vi.setSystemTime(new Date(2027, 0, 11, 9, 0));
+    vi.setSystemTime(new Date(2027, 6, 2, 9, 0));
     const before = (await allPos()).length;
     as("usr-aditi", <QuoteCompare id="rfq-001" />);
     await screen.findByRole("radio", { name: `Award ${NAVY} to Shree Textiles Surat` });
