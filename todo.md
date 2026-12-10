@@ -105,7 +105,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - Buying v2 plan (Phase 1b) + ADR-033 [x]
 - SB1.1 Approval engine + PO approvals + rules page (dev A) [.]
 - SB1.2 PO templates + supplier price lists (dev B) [.]
-- SB1.3 Quotations v2 (per-line award, validity, last paid) + registers (dev C) (1 fix round; committed, gate after Inventory wave 1 merges) [.]
+- SB1.3 Quotations v2 (per-line award, validity, last paid) + registers (dev C) 709a2e1 [x]
 - SB2.1 Work orders (job-work POs, components, issue materials) (dev A) [ ]
 - SB2.2 Printable PO and work order (dev B) [ ]
 - SB2.3 PO cancellation reasons, line discount, attachments (dev C) [ ]
