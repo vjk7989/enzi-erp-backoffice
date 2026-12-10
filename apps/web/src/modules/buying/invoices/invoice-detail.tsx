@@ -39,6 +39,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@/src/data/session";
+import { Attachments } from "../attachments";
 import { PageHeader } from "@/src/shell/page-header";
 import { useMasters } from "../masters";
 import { poHooks } from "../purchase-orders/data";
@@ -239,6 +240,7 @@ export function InvoiceDetail({ id }: { id: string }) {
               ...(invoice.resolution ? [{ label: "Accepted", value: invoice.resolution }] : []),
             ]}
           />
+          <Attachments items={invoice.attachments} canEdit={canMatchInvoice(user)} by={user.name} onChange={(attachments) => update.mutateAsync({ id: invoice.id, patch: { attachments } }).then(() => undefined)} />
           <HistoryTimeline entries={[...invoice.history].reverse().map((h) => ({ at: formatDateTime(h.at), text: h.text }))} />
         </div>
       </div>

@@ -3,6 +3,7 @@ import {
   PO_STATUSES,
   isCommitted,
   isLate,
+  lineRemaining,
   lineSubtotal,
   lineTax,
   poTotals,
@@ -70,7 +71,7 @@ export function latePos(pos: readonly PurchaseOrder[], today: string, companyId:
     .filter((p) => forCompany(p, companyId) && isLate(p, today))
     .map((po) => ({
       po,
-      daysLate: Math.max(...po.lines.filter((l) => l.dueDate < today && l.receivedQty < l.qty).map((l) => daysBetween(l.dueDate, today))),
+      daysLate: Math.max(...po.lines.filter((l) => l.dueDate < today && lineRemaining(l) > 0).map((l) => daysBetween(l.dueDate, today))),
     }))
     .sort((a, b) => b.daysLate - a.daysLate || a.po.number.localeCompare(b.po.number));
 }
@@ -212,15 +213,15 @@ export interface TrackingRow {
   late: boolean;
 }
 
-/** One row per line of every order placed in the range that is not a draft or cancelled; late = something pending past its due date. */
+/** One row per line of every order placed in the range that is not a draft or cancelled; pending = ordered − received − cancelled; late = something pending past its due date. */
 export function poTracking(pos: readonly PurchaseOrder[], today: string, f: ReportFilter): TrackingRow[] {
   return filterPos(pos, f)
     .filter(committed)
     .sort((a, b) => a.number.localeCompare(b.number))
     .flatMap((po) =>
       po.lines.map((l) => {
-        const pending = Math.max(0, l.qty - l.receivedQty);
-        return { po, lineId: l.id, materialId: l.materialId, ordered: l.qty, received: l.receivedQty, cancelled: 0, pending, dueDate: l.dueDate, late: pending > 0 && l.dueDate < today };
+        const pending = lineRemaining(l);
+        return { po, lineId: l.id, materialId: l.materialId, ordered: l.qty, received: l.receivedQty, cancelled: l.cancelledQty ?? 0, pending, dueDate: l.dueDate, late: pending > 0 && l.dueDate < today };
       }),
     );
 }

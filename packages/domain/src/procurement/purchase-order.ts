@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { can } from "../access";
 import type { FxRate, Material, UserRole } from "../masters";
+import { AttachmentSchema } from "./attachment";
 import { ApprovalStateSchema, approve, reject, requiredLevels, returnForChanges, submit, withdraw, type ApprovalAction, type ApprovalRule, type ApprovalState } from "./approvals";
 
 export const PO_STATUSES = [
@@ -43,6 +44,10 @@ export const PoLineSchema = z.object({
   rate: money,
   taxPct: z.number().min(0).max(100),
   tolerancePct: z.number().min(0).max(100),
+  /** Percent off the line before tax, 0–100, at most 2 decimals. Missing means none. */
+  discountPct: z.number().min(0).max(100).refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-7, "Use at most 2 decimals").optional(),
+  /** Quantity cancelled with the rest of the order. Missing means 0. */
+  cancelledQty: money.optional(),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a due date"),
   receivedQty: money,
   invoicedQty: money,
@@ -59,6 +64,18 @@ export type PoCharges = z.infer<typeof PoChargesSchema>;
 
 export const PoHistorySchema = z.object({ at: z.string(), by: z.string(), text: z.string() });
 export type PoHistoryEntry = z.infer<typeof PoHistorySchema>;
+
+export const CANCEL_REASONS = ["supplier-cannot-deliver", "price-changed", "placed-by-mistake", "duplicate", "other"] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+export const CANCEL_REASON_LABELS: Record<CancelReason, string> = {
+  "supplier-cannot-deliver": "Supplier can't deliver",
+  "price-changed": "Price changed",
+  "placed-by-mistake": "Order placed by mistake",
+  duplicate: "Duplicate",
+  other: "Other",
+};
+export const CancellationSchema = z.object({ reason: z.enum(CANCEL_REASONS), note: z.string().optional(), by: z.string(), at: z.string() });
+export type Cancellation = z.infer<typeof CancellationSchema>;
 
 export const AmendmentSchema = z.object({ version: z.number().int().min(1), at: z.string(), by: z.string(), field: z.string(), from: z.string(), to: z.string() });
 export type Amendment = z.infer<typeof AmendmentSchema>;
@@ -92,6 +109,8 @@ export const PurchaseOrderSchema = z.object({
   approval: ApprovalStateSchema.optional(),
   /** Newest first. */
   amendments: z.array(AmendmentSchema).optional(),
+  cancellation: CancellationSchema.optional(),
+  attachments: z.array(AttachmentSchema).optional(),
 });
 export type PurchaseOrder = z.infer<typeof PurchaseOrderSchema>;
 
@@ -103,8 +122,12 @@ const r2 = round2;
 
 /* ---------- totals ---------- */
 
-export const lineSubtotal = (l: Pick<PoLine, "qty" | "rate">) => r2(l.qty * l.rate);
-export const lineTax = (l: Pick<PoLine, "qty" | "rate" | "taxPct">) => r2((lineSubtotal(l) * l.taxPct) / 100);
+/** Rate after the line discount. */
+export const netRate = (l: Pick<PoLine, "rate" | "discountPct">) => l.rate * (1 - (l.discountPct ?? 0) / 100);
+
+/** Net amount before tax: quantity × rate × (1 − discount%). */
+export const lineSubtotal = (l: Pick<PoLine, "qty" | "rate" | "discountPct">) => r2(l.qty * netRate(l));
+export const lineTax = (l: Pick<PoLine, "qty" | "rate" | "taxPct" | "discountPct">) => r2((lineSubtotal(l) * l.taxPct) / 100);
 
 export function poTotals(po: Pick<PurchaseOrder, "lines" | "charges" | "fxRate">) {
   const subtotal = r2(po.lines.reduce((s, l) => s + lineSubtotal(l), 0));
@@ -145,13 +168,14 @@ export function convertQty(
 
 /* ---------- receiving ---------- */
 
-export const lineRemaining = (l: Pick<PoLine, "qty" | "receivedQty">) => Math.max(0, r2(l.qty - l.receivedQty));
+/** Pending: ordered − received − cancelled. */
+export const lineRemaining = (l: Pick<PoLine, "qty" | "receivedQty" | "cancelledQty">) => Math.max(0, r2(l.qty - l.receivedQty - (l.cancelledQty ?? 0)));
 /** Ordered × (1 + tolerance%), floored to 2 decimals so the limit is never rounded up. */
 export const lineMaxReceivable = (l: Pick<PoLine, "qty" | "tolerancePct">) =>
   Math.floor(l.qty * (1 + l.tolerancePct / 100) * 100 + 1e-6) / 100;
 /** Received minus ordered: negative is short, positive is over. */
-export const lineDifference = (l: Pick<PoLine, "qty" | "receivedQty">) => r2(l.receivedQty - l.qty);
-export const lineDifferenceValue = (l: Pick<PoLine, "qty" | "receivedQty" | "rate">) => r2(lineDifference(l) * l.rate);
+export const lineDifference = (l: Pick<PoLine, "qty" | "receivedQty" | "cancelledQty">) => r2(l.receivedQty - (l.qty - (l.cancelledQty ?? 0)));
+export const lineDifferenceValue = (l: Pick<PoLine, "qty" | "receivedQty" | "cancelledQty" | "rate" | "discountPct">) => r2(lineDifference(l) * netRate(l));
 
 /** True when adding `qty` keeps the line within ordered × (1 + tolerance%). */
 export const withinTolerance = (l: Pick<PoLine, "qty" | "tolerancePct" | "receivedQty">, qty: number) =>
@@ -160,10 +184,11 @@ export const withinTolerance = (l: Pick<PoLine, "qty" | "tolerancePct" | "receiv
 export const orderedQty = (po: Pick<PurchaseOrder, "lines">) => po.lines.reduce((s, l) => s + l.qty, 0);
 export const receivedQty = (po: Pick<PurchaseOrder, "lines">) => po.lines.reduce((s, l) => s + l.receivedQty, 0);
 /** 0–100, capped; lines of different units are weighted by quantity. */
-export function receivedPct(po: Pick<PurchaseOrder, "lines">): number {
-  const ordered = orderedQty(po);
+export function receivedPct(po: { lines: readonly PoLine[] }): number {
+  const keep = (l: PoLine) => Math.max(0, l.qty - (l.cancelledQty ?? 0));
+  const ordered = po.lines.reduce((s, l) => s + keep(l), 0);
   if (ordered <= 0) return 0;
-  const got = po.lines.reduce((s, l) => s + Math.min(l.receivedQty, l.qty), 0);
+  const got = po.lines.reduce((s, l) => s + Math.min(l.receivedQty, keep(l)), 0);
   return Math.round((got / ordered) * 100);
 }
 
@@ -177,7 +202,7 @@ const LIVE: readonly PoStatus[] = ["sent", "confirmed", "in-production", "shippe
 
 /** Late = a line's due date has passed and it is not fully received. `today` is YYYY-MM-DD. */
 export function isLate(po: Pick<PurchaseOrder, "status" | "lines">, today: string): boolean {
-  return LIVE.includes(po.status) && po.lines.some((l) => l.dueDate < today && l.receivedQty < l.qty);
+  return LIVE.includes(po.status) && po.lines.some((l) => l.dueDate < today && lineRemaining(l) > 0);
 }
 
 /** Why the order needs a decision, if it does. */
@@ -189,7 +214,7 @@ export function attentionKind(po: Pick<PurchaseOrder, "status" | "lines">, today
 
 /** Status after a posted receipt: every line fully received means received, otherwise partly received. */
 export function statusAfterReceipt(lines: readonly PoLine[]): PoStatus {
-  return lines.every((l) => l.receivedQty >= l.qty) ? "received" : "partly-received";
+  return lines.every((l) => lineRemaining(l) === 0) ? "received" : "partly-received";
 }
 
 /* ---------- permissions and transitions ---------- */
@@ -247,6 +272,32 @@ const TRANSITION_TEXT: Partial<Record<PoStatus, string>> = {
 
 export function addHistory(po: PurchaseOrder, by: string, text: string, at: string): PurchaseOrder {
   return { ...po, history: [{ at, by, text }, ...po.history] };
+}
+
+export type CancelInput = { reason: CancelReason; note?: string };
+
+/** Plain-language problem with a cancellation reason, or null when it is complete. */
+export function cancelProblem(input: Partial<CancelInput>): string | null {
+  if (!input.reason) return "Choose a reason";
+  if (input.reason === "other" && !input.note?.trim()) return "Add a note when the reason is Other";
+  return null;
+}
+
+/**
+ * Cancels the order with a reason. Before any receipt the whole order is cancelled; once part has arrived,
+ * the pending quantity of every line is cancelled and the order closes. Throws when not allowed or the reason is incomplete.
+ */
+export function cancelOrder(po: PurchaseOrder, input: CancelInput, user: Actor, at: string): PurchaseOrder {
+  const problem = cancelProblem(input);
+  if (problem) throw new Error(problem);
+  const note = input.note?.trim() || undefined;
+  const why = `${CANCEL_REASON_LABELS[input.reason]}${note ? ` (${note})` : ""}`;
+  const cancellation: Cancellation = { reason: input.reason, ...(note ? { note } : {}), by: user.name, at };
+  if (po.status === "partly-received") {
+    const lines = po.lines.map((l) => ({ ...l, cancelledQty: round2((l.cancelledQty ?? 0) + lineRemaining(l)) }));
+    return applyTransition({ ...po, lines, cancellation }, "closed", user, at, `Cancelled the rest of the order: ${why}`);
+  }
+  return applyTransition({ ...po, cancellation }, "cancelled", user, at, `Cancelled the order: ${why}`);
 }
 
 /** Returns the PO moved to `to` with a history entry; throws when the move is not allowed. */
@@ -310,6 +361,7 @@ export function amendOrder(po: PurchaseOrder, edited: Partial<PurchaseOrder> & P
     if (!next) return;
     if (next.rate !== old.rate) changes.push({ field: `Line ${i + 1} rate`, from: String(old.rate), to: String(next.rate) });
     if (next.qty !== old.qty) changes.push({ field: `Line ${i + 1} quantity`, from: String(old.qty), to: String(next.qty) });
+    if ((next.discountPct ?? 0) !== (old.discountPct ?? 0)) changes.push({ field: `Line ${i + 1} discount %`, from: String(old.discountPct ?? 0), to: String(next.discountPct ?? 0) });
   });
   const changed: PurchaseOrder = { ...po, ...edited };
   if (po.status === "draft") return addHistory(changed, user.name, "Changed the order", at);

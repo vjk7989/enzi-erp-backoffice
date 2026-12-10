@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { localToday } from "@enzi/domain/dates";
 import { ALL_ROWS, poHooks } from "./data";
-import { PO_STATUSES, PO_STATUS_LABELS, type PoStatus, isLate, poTotals, receivedPct, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { PO_STATUSES, PO_STATUS_LABELS, type PoStatus, isLate, lineRemaining, poTotals, receivedPct, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { useMasters } from "../masters";
 import { FilterSelect, PoStatusPill, type Columns } from "./ui";
 import { recordHref } from "@/src/shell/links";
@@ -48,7 +48,7 @@ export function inGroup(po: PurchaseOrder, group: string, today: string): boolea
 
 /** The earliest due date among lines still to come; the latest one when everything is in. */
 const nextDue = (po: PurchaseOrder) => {
-  const open = po.lines.filter((l) => l.receivedQty < l.qty).map((l) => l.dueDate);
+  const open = po.lines.filter((l) => lineRemaining(l) > 0).map((l) => l.dueDate);
   const all = po.lines.map((l) => l.dueDate);
   return (open.length ? open : all).sort()[open.length ? 0 : all.length - 1];
 };

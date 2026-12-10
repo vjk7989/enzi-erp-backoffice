@@ -8,6 +8,7 @@ import {
   canReceive,
   canTransition,
   lineRemaining,
+  netRate,
   poTotals,
   type PurchaseOrder,
 } from "@enzi/domain/procurement/purchase-order";
@@ -131,7 +132,7 @@ function poItems(d: AttentionData, user: Person, today: string): Attention[] {
     // A fully claimed shortfall is no longer a decision, and its own line is not late either (the claim is being chased);
     // another line of the order can still be late.
     const claimedLate = kind === "short" && shortLines.length === 0;
-    const lateLines = po.lines.filter((l) => l.dueDate < today && l.receivedQty < l.qty && !(claimedLate && l.receivedQty > 0));
+    const lateLines = po.lines.filter((l) => l.dueDate < today && lineRemaining(l) > 0 && !(claimedLate && l.receivedQty > 0));
     if (claimedLate) kind = isLate(po, today) && lateLines.length > 0 ? "late" : null;
     if (!kind) continue;
     const supplier = d.supplierName(po.supplierId);
@@ -143,8 +144,8 @@ function poItems(d: AttentionData, user: Person, today: string): Attention[] {
     if (kind === "short") {
       const one = shortLines.length === 1 ? shortLines[0] : undefined;
       const claimedOne = one ? lineRemaining(one) - left(one) : 0;
-      const value = shortLines.reduce((s, l) => s + left(l) * l.rate, 0);
-      const tax = shortLines.reduce((s, l) => s + (left(l) * l.rate * l.taxPct) / 100, 0);
+      const value = shortLines.reduce((s, l) => s + left(l) * netRate(l), 0);
+      const tax = shortLines.reduce((s, l) => s + (left(l) * netRate(l) * l.taxPct) / 100, 0);
       const money = formatMoney(Math.round(value + tax), po.currency);
       const history = d.pos.filter((p) => p.supplierId === po.supplierId && ["partly-received", "received", "closed"].includes(p.status));
       const perf = supplierPerformance(history.flatMap((p) => p.lines.map((l) => ({ dueDate: l.dueDate, receivedAt: null, orderedQty: l.qty, receivedQty: l.receivedQty, valueInr: 0 }))));

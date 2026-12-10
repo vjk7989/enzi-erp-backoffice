@@ -198,7 +198,7 @@ export function ReportsPage() {
       case "tracking":
         return {
           title: "PO tracking",
-          note: "Orders placed in the range that are not drafts or cancelled. Cancelled stays 0 until orders can be cancelled by line.",
+          note: "Orders placed in the range that are not drafts or cancelled. Pending is ordered minus received minus cancelled.",
           cols: [
             { header: "Order" },
             { header: "Supplier" },

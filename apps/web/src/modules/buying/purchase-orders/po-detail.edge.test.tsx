@@ -222,33 +222,40 @@ describe("PO detail: confirm dialogs", () => {
     expect(screen.queryByRole("menuitem", { name: "Delete draft" })).not.toBeInTheDocument();
   });
 
-  it("cancel the order: Keep it changes nothing; confirming cancels with a toast and history", async () => {
+  it("cancel the order: Keep the order changes nothing; a reason then cancels with a toast and history", async () => {
     renderAs(<PurchaseOrderDetail id="po-in-000218" />);
     fireEvent.click(await screen.findByRole("button", { name: "Cancel the order" }));
-    let dialog = await screen.findByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Keep it" }));
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    expect((await poRepo.get("po-in-000218"))!.status).toBe("sent");
+    let dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep the order" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const kept = (await poRepo.get("po-in-000218"))!;
+    expect(kept.status).toBe("sent");
+    expect(kept.cancellation).toBeUndefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel the order" }));
-    dialog = await screen.findByRole("alertdialog");
+    dialog = await screen.findByRole("dialog");
+    fireEvent.pointerDown(within(dialog).getByRole("combobox", { name: "Reason" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("option", { name: "Price changed" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel the order" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Order cancelled."));
     const after = (await poRepo.get("po-in-000218"))!;
     expect(after.status).toBe("cancelled");
-    expect(after.history[0].text).toBe("Cancelled the order");
+    expect(after.history[0].text).toBe("Cancelled the order: Price changed");
   });
 
   it("cancel the remainder closes a partly-received order and keeps what arrived", async () => {
     renderAs(<PurchaseOrderDetail id={PO_212} />);
     fireEvent.click(await screen.findByRole("button", { name: "Cancel the remainder" }));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.pointerDown(within(dialog).getByRole("combobox", { name: "Reason" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("option", { name: "Supplier can't deliver" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel the remainder" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("The rest of the order is cancelled."));
     const after = (await poRepo.get(PO_212))!;
     expect(after.status).toBe("closed");
     expect(after.lines[0].receivedQty).toBe(1080);
-    expect(after.history[0].text).toBe("Cancelled the remainder");
+    expect(after.lines[0].cancelledQty).toBe(120);
+    expect(after.history[0].text).toBe("Cancelled the rest of the order: Supplier can't deliver");
   });
 });
 

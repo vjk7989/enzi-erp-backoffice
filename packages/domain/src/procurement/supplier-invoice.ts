@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { can } from "../access";
+import { AttachmentSchema } from "./attachment";
 import { UOMS, type UserRole } from "../masters";
 import { round2, type PurchaseOrder } from "./purchase-order";
 import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Ctx, type Result } from "./requisition";
@@ -36,6 +37,7 @@ export const SupplierInvoiceSchema = z.object({
   resolution: z.string().optional(),
   lines: z.array(InvoiceLineSchema).min(1, "Add at least one line"),
   history: z.array(HistoryEntrySchema),
+  attachments: z.array(AttachmentSchema).optional(),
 });
 export type SupplierInvoice = z.infer<typeof SupplierInvoiceSchema>;
 export type InvoicePatch = Partial<Pick<SupplierInvoice, "status" | "heldFrom" | "holdReason" | "resolution" | "history">>;

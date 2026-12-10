@@ -23,6 +23,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { poHooks } from "../purchase-orders/data";
+import { Attachments } from "../attachments";
 import { lineMaxReceivable } from "@enzi/domain/procurement/purchase-order";
 import { materialLabel } from "../purchase-orders/format";
 import { useMasters } from "../masters";
@@ -41,6 +42,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   const { data: po } = poHooks.useOne(receipt?.poId);
   const post = usePostReceipt();
   const remove = receiptHooks.useRemove();
+  const update = receiptHooks.useUpdate();
   const [confirm, setConfirm] = useState<"post" | "delete" | null>(null);
   const back = { label: "Buying · Receipts", href: "/buying/receipts" };
 
@@ -193,6 +195,7 @@ export function ReceiptDetail({ id }: { id: string }) {
               { label: "Notes", value: receipt.notes || "—" },
             ]}
           />
+          <Attachments items={receipt.attachments} canEdit={canPostReceipt(user)} by={user.name} onChange={(attachments) => update.mutateAsync({ id: receipt.id, patch: { attachments } }).then(() => undefined)} />
           <HistoryTimeline entries={receipt.history.map((h) => ({ at: formatDateTime(h.at), text: `${h.text} · ${h.by}` }))} />
         </div>
       </div>

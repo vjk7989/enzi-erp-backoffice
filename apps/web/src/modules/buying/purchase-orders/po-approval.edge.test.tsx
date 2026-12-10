@@ -59,10 +59,17 @@ describe("edge: the PO page while waiting", () => {
   it("the founder can cancel a pending order; the approval panel goes and it is not decidable", async () => {
     renderAs(<PurchaseOrderDetail id={LEVEL1} />);
     await panel();
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.scrollIntoView ??= () => {};
     fireEvent.click(screen.getByRole("button", { name: "Cancel the order" }));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.pointerDown(within(dialog).getByRole("combobox", { name: "Reason" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("option", { name: "Order placed by mistake" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel the order" }));
     await waitFor(async () => expect((await poRepo.get(LEVEL1))?.status).toBe("cancelled"));
+    const after = (await poRepo.get(LEVEL1))!;
+    expect(after.cancellation).toMatchObject({ reason: "placed-by-mistake", by: expect.any(String) });
+    expect(after.history[0].text).toBe("Cancelled the order: Order placed by mistake");
     await waitFor(() => expect(screen.queryByLabelText("Approval")).toBeNull());
   });
 

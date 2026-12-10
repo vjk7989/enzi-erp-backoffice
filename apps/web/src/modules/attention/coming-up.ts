@@ -1,6 +1,6 @@
 import { localToday } from "@enzi/domain/dates";
 import { daysLeft, type Contract } from "@enzi/domain/procurement/contract";
-import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { lineRemaining, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { formatQty } from "@enzi/ui";
 
 import { addDays, seesEveryonesItems, type Person } from "./engine";
@@ -33,11 +33,11 @@ export function comingUp(
     .filter((po) => LIVE.includes(po.status) && mine(po.ownerId))
     .flatMap((po) =>
       po.lines
-        .filter((l) => l.dueDate >= today && l.dueDate <= last && l.receivedQty < l.qty)
+        .filter((l) => l.dueDate >= today && l.dueDate <= last && lineRemaining(l) > 0)
         .map((l) => ({
           id: `${po.id}-${l.id}`,
           date: l.dueDate,
-          text: `${formatQty(l.qty - l.receivedQty, l.uom)} of ${d.materialName(l.materialId)} due from ${d.supplierName(po.supplierId)}`,
+          text: `${formatQty(lineRemaining(l), l.uom)} of ${d.materialName(l.materialId)} due from ${d.supplierName(po.supplierId)}`,
           href: recordHref("purchase-orders", po.id),
         })),
     );

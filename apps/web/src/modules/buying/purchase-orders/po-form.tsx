@@ -50,7 +50,7 @@ import { approvalRuleRepo } from "../../approvals/data";
 import { recordHref } from "@/src/shell/links";
 
 type Uom = (typeof UOMS)[number];
-type LineForm = { id: string; materialId: string; qty: string; uom: Uom; rate: string; taxPct: string; tolerancePct: string; dueDate: string };
+type LineForm = { id: string; materialId: string; qty: string; uom: Uom; rate: string; taxPct: string; discountPct: string; tolerancePct: string; dueDate: string };
 type FormState = {
   companyId: string;
   supplierId: string;
@@ -75,6 +75,7 @@ const blankLine = (): LineForm => ({
   uom: "m",
   rate: "",
   taxPct: "5",
+  discountPct: "",
   tolerancePct: "5",
   dueDate: "",
 });
@@ -95,6 +96,7 @@ const toForm = (po: PurchaseOrder): FormState => ({
     uom: l.uom,
     rate: String(l.rate),
     taxPct: String(l.taxPct),
+    discountPct: l.discountPct === undefined ? "" : String(l.discountPct),
     tolerancePct: String(l.tolerancePct),
     dueDate: l.dueDate,
   })),
@@ -125,10 +127,12 @@ function toFields(f: FormState, po?: PurchaseOrder) {
       uom: l.uom,
       rate: num(l.rate),
       taxPct: num(l.taxPct),
+      ...(l.discountPct.trim() === "" ? {} : { discountPct: num(l.discountPct) }),
       tolerancePct: num(l.tolerancePct),
       dueDate: l.dueDate,
       receivedQty: po?.lines.find((x) => x.id === l.id)?.receivedQty ?? 0,
       invoicedQty: po?.lines.find((x) => x.id === l.id)?.invoicedQty ?? 0,
+      ...(po?.lines.find((x) => x.id === l.id)?.cancelledQty ? { cancelledQty: po.lines.find((x) => x.id === l.id)!.cancelledQty } : {}),
     })),
     charges: { freight: num(f.freight), insurance: num(f.insurance), duty: num(f.duty), other: num(f.other) },
     notes: f.notes,
@@ -323,7 +327,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
 
   const fields = toFields(f, po);
   const totals = poTotals({
-    lines: fields.lines.map((l) => ({ ...l, qty: l.qty || 0, rate: l.rate || 0, taxPct: l.taxPct || 0 })),
+    lines: fields.lines.map((l) => ({ ...l, qty: l.qty || 0, rate: l.rate || 0, taxPct: l.taxPct || 0, discountPct: l.discountPct !== undefined && l.discountPct >= 0 && l.discountPct <= 100 ? l.discountPct : 0 })),
     charges: { freight: fields.charges.freight || 0, insurance: fields.charges.insurance || 0, duty: fields.charges.duty || 0, other: fields.charges.other || 0 },
     fxRate: fields.fxRate || 0,
   } as Pick<PurchaseOrder, "lines" | "charges" | "fxRate">);
@@ -515,7 +519,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
                   : [];
                 return (
                   <div key={l.id} className="flex flex-col gap-2 border-b border-border pb-4 last:border-b-0 last:pb-0">
-                    <div className="grid gap-2 md:grid-cols-[2fr_1fr_5rem_1fr_5rem_5rem_1fr]">
+                    <div className="grid gap-2 md:grid-cols-[2fr_1fr_5rem_1fr_5rem_5rem_5rem_1fr]">
                       <div>
                         <Select value={l.materialId} onValueChange={(v) => pickMaterial(i, v)}>
                           <SelectTrigger aria-label={`Material, line ${i + 1}`}>
@@ -562,6 +566,10 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
                         ) : null}
                       </div>
                       <Input aria-label={`Tax percent, line ${i + 1}`} placeholder="Tax %" inputMode="decimal" value={l.taxPct} onChange={(e) => setLine(i, { taxPct: e.target.value })} disabled={priceLocked} />
+                      <div>
+                        <Input aria-label={`Discount percent, line ${i + 1}`} placeholder="Discount %" inputMode="decimal" value={l.discountPct} onChange={(e) => setLine(i, { discountPct: e.target.value })} disabled={priceLocked} />
+                        {err(`lines.${i}.discountPct`) ? <FieldError>{err(`lines.${i}.discountPct`)}</FieldError> : null}
+                      </div>
                       <Input aria-label={`Tolerance percent, line ${i + 1}`} placeholder="Tolerance %" inputMode="decimal" value={l.tolerancePct} onChange={(e) => setLine(i, { tolerancePct: e.target.value })} />
                       <div>
                         <Input aria-label={`Due date, line ${i + 1}`} type="date" value={l.dueDate} onChange={(e) => setLine(i, { dueDate: e.target.value })} />

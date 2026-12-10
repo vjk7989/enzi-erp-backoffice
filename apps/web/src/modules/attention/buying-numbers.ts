@@ -1,5 +1,5 @@
 import { localToday } from "@enzi/domain/dates";
-import { isLate, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { isLate, lineRemaining, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { Rfq } from "@enzi/domain/procurement/quote-request";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
 import { supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
@@ -42,7 +42,7 @@ export function buyingOverview(
   const late: LatePo[] = d.pos
     .filter((p) => isLate(p, today))
     .map((po) => {
-      const dueDate = po.lines.filter((l) => l.dueDate < today && l.receivedQty < l.qty).map((l) => l.dueDate).sort()[0];
+      const dueDate = po.lines.filter((l) => l.dueDate < today && lineRemaining(l) > 0).map((l) => l.dueDate).sort()[0];
       const days = Math.round((new Date(`${today}T00:00:00`).getTime() - new Date(`${dueDate}T00:00:00`).getTime()) / 86_400_000);
       return { po, dueDate, daysLate: days };
     })

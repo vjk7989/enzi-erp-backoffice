@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { can } from "../access";
+import { AttachmentSchema } from "./attachment";
 import type { SupplierOrderLine } from "./supplier-performance";
 import {
   addHistory,
   canReceive,
   lineMaxReceivable,
   round2,
+  lineRemaining,
+  lineSubtotal,
   statusAfterReceipt,
   withinTolerance,
   type Actor,
@@ -38,18 +41,19 @@ export const ReceiptSchema = z.object({
   notes: z.string(),
   lines: z.array(ReceiptLineSchema).min(1),
   history: z.array(z.object({ at: z.string(), by: z.string(), text: z.string() })),
+  attachments: z.array(AttachmentSchema).optional(),
 });
 export type Receipt = z.infer<typeof ReceiptSchema>;
 
 /** One receipt line per PO line still open, prefilled with the remaining quantity. */
 export function receiptLinesFromPo(po: Pick<PurchaseOrder, "lines">): ReceiptLine[] {
   return po.lines
-    .filter((l) => l.receivedQty < l.qty)
+    .filter((l) => lineRemaining(l) > 0)
     .map((l) => ({
       poLineId: l.id,
       materialId: l.materialId,
       uom: l.uom,
-      qty: round2(l.qty - l.receivedQty),
+      qty: lineRemaining(l),
       qc: "awaiting-inspection",
     }));
 }
@@ -121,7 +125,7 @@ export function supplierOrderLines(pos: readonly PurchaseOrder[], receipts: read
         receivedAt: dates.length > 0 ? dates[dates.length - 1] : null,
         orderedQty: l.qty,
         receivedQty: l.receivedQty,
-        valueInr: Math.round(l.qty * l.rate * po.fxRate),
+        valueInr: Math.round(lineSubtotal(l) * po.fxRate),
       };
     }),
   );

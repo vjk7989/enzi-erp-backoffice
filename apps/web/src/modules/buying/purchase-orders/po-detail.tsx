@@ -40,12 +40,14 @@ import { canMatchInvoice, invoiceSubtotal } from "@enzi/domain/procurement/suppl
 import { sampleHooks } from "../samples/data";
 import { localToday } from "@enzi/domain/dates";
 import { ALL_ROWS, poHooks, poPrefix } from "./data";
-import { applyTransition, attentionKind, decideApproval, submitOrSend, canReceive, canRaise, canTransition, isEditable, isLate, lineDifference, lineDifferenceValue, lineRemaining, PO_LIFECYCLE, PO_STATUS_LABELS, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { applyTransition, attentionKind, cancelOrder, netRate, CANCEL_REASON_LABELS, lineSubtotal, type CancelInput, decideApproval, submitOrSend, canReceive, canRaise, canTransition, isEditable, isLate, lineDifference, lineDifferenceValue, lineRemaining, PO_LIFECYCLE, PO_STATUS_LABELS, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { formatRate, materialLabel, moneyText, poTitle, UNIT_WORD } from "./format";
 import { useMasters, userName } from "../masters";
 import { Money, PoStatusPill, swatchOf, type Columns } from "./ui";
 import { editHref, printHref, recordHref } from "@/src/shell/links";
 import type { ApprovalAction } from "@enzi/domain/procurement/approvals";
+import { Attachments } from "../attachments";
+import { CancelOrderDialog } from "./cancel-dialog";
 import { ApprovalPanel } from "../../approvals/approval-panel";
 import { useApprovalRules } from "../../approvals/data";
 
@@ -57,7 +59,7 @@ const NEXT_STEP: Partial<Record<PoStatus, { to: PoStatus; label: (supplier: stri
   received: { to: "closed", label: () => "Close the order", done: () => "Order closed." },
 };
 
-type Confirm = "cancel" | "remainder" | "accept" | "delete";
+type Confirm = "accept" | "delete";
 
 export function PurchaseOrderDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -73,6 +75,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const remove = poHooks.useRemove();
   const { rules, loading: rulesLoading } = useApprovalRules();
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const back = { label: "Buying · Purchase orders", href: "/buying/purchase-orders" };
 
@@ -114,8 +117,17 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
 
   const save = async (next: PurchaseOrder, message: string) => {
     try {
-      await update.mutateAsync({ id: po.id, patch: { status: next.status, history: next.history, approval: next.approval } });
+      await update.mutateAsync({ id: po.id, patch: { status: next.status, history: next.history, approval: next.approval, ...(next.cancellation !== po.cancellation ? { lines: next.lines, cancellation: next.cancellation } : {}) } });
       toast(message);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+    }
+  };
+
+  const cancel = (input: CancelInput) => {
+    setCancelling(false);
+    try {
+      void save(cancelOrder(po, input, user, stamp()), po.status === "partly-received" ? "The rest of the order is cancelled." : "Order cancelled.");
     } catch (e) {
       toast(e instanceof Error ? e.message : "That did not save. Try again.");
     }
@@ -159,8 +171,8 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   };
 
   const shortLines = po.lines.filter((l) => l.receivedQty > 0 && lineRemaining(l) > 0);
-  const shortValue = shortLines.reduce((s, l) => s + lineRemaining(l) * l.rate, 0);
-  const shortTax = shortLines.reduce((s, l) => s + (lineRemaining(l) * l.rate * l.taxPct) / 100, 0);
+  const shortValue = shortLines.reduce((s, l) => s + lineRemaining(l) * netRate(l), 0);
+  const shortTax = shortLines.reduce((s, l) => s + (lineRemaining(l) * netRate(l) * l.taxPct) / 100, 0);
 
   const duplicate = async () => {
     const copy = await create.mutateAsync({
@@ -175,7 +187,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
       purpose: po.purpose,
       ownerId: user.id,
       orderDate: today,
-      lines: po.lines.map((l) => ({ ...l, id: crypto.randomUUID(), receivedQty: 0, invoicedQty: 0 })),
+      lines: po.lines.map(({ cancelledQty: _cancelled, ...l }) => ({ ...l, id: crypto.randomUUID(), receivedQty: 0, invoicedQty: 0 })),
       charges: po.charges,
       notes: po.notes,
       history: [{ at: stamp(), by: user.name, text: `Copied from ${po.number}` }],
@@ -191,20 +203,6 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   };
 
   const CONFIRMS: Record<Confirm, { title: string; description: string; label: string; destructive: boolean; run: () => void }> = {
-    cancel: {
-      title: `Cancel ${po.number}?`,
-      description: `${supplierName} will be told the order is off. This cannot be undone.`,
-      label: "Cancel the order",
-      destructive: true,
-      run: () => void moveTo("cancelled", "Order cancelled."),
-    },
-    remainder: {
-      title: "Cancel the remainder?",
-      description: `What has arrived stays received. The rest is no longer owed by ${supplierName}, and the order closes.`,
-      label: "Cancel the remainder",
-      destructive: true,
-      run: () => void moveTo("closed", "The rest of the order is cancelled.", "Cancelled the remainder"),
-    },
     accept: {
       title: "Accept the short delivery?",
       description: "The order closes with what has arrived. Nothing more is expected from the supplier.",
@@ -220,7 +218,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
       run: () => void deleteDraft(),
     },
   };
-  const dialog = CONFIRMS[confirm ?? "cancel"];
+  const dialog = CONFIRMS[confirm ?? "accept"];
 
   const receiveHref = `/buying/receipts/new?po=${po.id}`;
   const canCloseRemainder = po.status === "partly-received" && canTransition(po, "closed", user);
@@ -281,7 +279,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
       };
     }
     if (kind === "late") {
-      const due = po.lines.filter((l) => l.receivedQty < l.qty).map((l) => l.dueDate).sort()[0];
+      const due = po.lines.filter((l) => lineRemaining(l) > 0).map((l) => l.dueDate).sort()[0];
       return {
         title: `${supplierName} is late with this order`,
         deadline: undefined,
@@ -331,6 +329,15 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
     { id: "ordered", header: "Ordered", accessorFn: (l) => l.qty, cell: ({ row }) => formatQty(row.original.qty, row.original.uom), meta: { numeric: true } },
     { id: "received", header: "Received", accessorFn: (l) => l.receivedQty, cell: ({ row }) => formatQty(row.original.receivedQty, row.original.uom), meta: { numeric: true } },
     { id: "invoiced", header: "Invoiced", accessorFn: (l) => l.invoicedQty, cell: ({ row }) => formatQty(row.original.invoicedQty, row.original.uom), meta: { numeric: true } },
+    ...(po.lines.some((l) => l.discountPct)
+      ? [
+          { id: "discount", header: "Discount", accessorFn: (l: PoLine) => l.discountPct ?? 0, cell: ({ row }: { row: { original: PoLine } }) => (row.original.discountPct ? `${row.original.discountPct}%` : "—"), meta: { numeric: true } },
+          { id: "net", header: "Net amount", accessorFn: (l: PoLine) => lineSubtotal(l), cell: ({ row }: { row: { original: PoLine } }) => formatMoney(lineSubtotal(row.original), po.currency), meta: { numeric: true } },
+        ]
+      : []),
+    ...(po.lines.some((l) => l.cancelledQty)
+      ? [{ id: "cancelled", header: "Cancelled", accessorFn: (l: PoLine) => l.cancelledQty ?? 0, cell: ({ row }: { row: { original: PoLine } }) => (row.original.cancelledQty ? formatQty(row.original.cancelledQty, row.original.uom) : "—"), meta: { numeric: true } }]
+      : []),
     {
       id: "difference",
       header: "Difference",
@@ -387,11 +394,11 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
               </Button>
             ) : null}
             {canCloseRemainder ? (
-              <Button variant="destructive" onClick={() => setConfirm("remainder")}>
+              <Button variant="destructive" onClick={() => setCancelling(true)}>
                 Cancel the remainder
               </Button>
             ) : canCancel ? (
-              <Button variant="destructive" onClick={() => setConfirm("cancel")}>
+              <Button variant="destructive" onClick={() => setCancelling(true)}>
                 Cancel the order
               </Button>
             ) : null}
@@ -465,6 +472,16 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
                   </li>
                 ))}
               </ul>
+            </Card>
+          ) : null}
+
+          {po.cancellation ? (
+            <Card className="gap-1 px-5 py-4" aria-label="Cancellation">
+              <h3 className="text-[13px] text-muted-foreground">Cancelled</h3>
+              <p className="text-[13.5px]">
+                <span className="font-semibold">{CANCEL_REASON_LABELS[po.cancellation.reason]}</span>
+                {po.cancellation.note ? ` · ${po.cancellation.note}` : ""} · {po.cancellation.by} · {formatDateTime(po.cancellation.at)}
+              </p>
             </Card>
           ) : null}
 
@@ -558,9 +575,23 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
               { label: "Owner", value: userName(po.ownerId) },
             ]}
           />
+          <Attachments items={po.attachments} canEdit={raiser} by={user.name} onChange={(attachments) => update.mutateAsync({ id: po.id, patch: { attachments } }).then(() => undefined)} />
           <HistoryTimeline entries={po.history.map((h) => ({ at: formatDateTime(h.at), text: `${h.text} · ${h.by}` }))} />
         </div>
       </div>
+
+      {cancelling ? (
+        <CancelOrderDialog
+          rest={po.status === "partly-received"}
+          description={
+            po.status === "partly-received"
+              ? `What has arrived stays received. The pending quantity on each line is cancelled, and the order closes.`
+              : `${supplierName} will be told the order is off. This cannot be undone.`
+          }
+          onConfirm={cancel}
+          onClose={() => setCancelling(false)}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={confirm !== null}
