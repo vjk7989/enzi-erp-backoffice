@@ -1,0 +1,760 @@
+[
+  {
+    "id": "sty-pace-tee",
+    "code": "pace-tee",
+    "name": "Pace Tee",
+    "category": "tops",
+    "gender": "unisex",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "ember",
+        "name": "Ember",
+        "swatch": "ember"
+      },
+      {
+        "code": "bone",
+        "name": "Bone",
+        "swatch": "bone"
+      },
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "mrp": 2499,
+    "cost": 820,
+    "hsn": "6109",
+    "status": "active"
+  },
+  {
+    "id": "sty-shift-hoodie",
+    "code": "shift-hoodie",
+    "name": "Shift Hoodie",
+    "category": "layers",
+    "gender": "unisex",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "bone",
+        "name": "Bone",
+        "swatch": "bone"
+      },
+      {
+        "code": "ember",
+        "name": "Ember",
+        "swatch": "ember"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "mrp": 4499,
+    "cost": 1560,
+    "hsn": "6110",
+    "status": "active"
+  },
+  {
+    "id": "sty-flex-jogger",
+    "code": "flex-jogger",
+    "name": "Flex Jogger",
+    "category": "bottoms",
+    "gender": "unisex",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "sage",
+        "name": "Sage",
+        "swatch": "sage"
+      },
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "mrp": 3299,
+    "cost": 1120,
+    "hsn": "6103",
+    "status": "active"
+  },
+  {
+    "id": "sty-base-layer",
+    "code": "base-layer",
+    "name": "Base Layer",
+    "category": "layers",
+    "gender": "men",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "navy",
+        "name": "Navy",
+        "swatch": "navy"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 2799,
+    "cost": 940,
+    "hsn": "6109",
+    "status": "active"
+  },
+  {
+    "id": "sty-drift-crew",
+    "code": "drift-crew",
+    "name": "Drift Crew",
+    "category": "tops",
+    "gender": "unisex",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "stone",
+        "name": "Stone",
+        "swatch": "stone"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "mrp": 3799,
+    "cost": 1290,
+    "hsn": "6110",
+    "status": "active"
+  },
+  {
+    "id": "sty-pulse-tank",
+    "code": "pulse-tank",
+    "name": "Pulse Tank",
+    "category": "tops",
+    "gender": "men",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "bone",
+        "name": "Bone",
+        "swatch": "bone"
+      },
+      {
+        "code": "navy",
+        "name": "Navy",
+        "swatch": "navy"
+      },
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 1999,
+    "cost": 640,
+    "hsn": "6109",
+    "status": "active"
+  },
+  {
+    "id": "sty-stride-long-sleeve",
+    "code": "stride-long-sleeve",
+    "name": "Stride Long Sleeve",
+    "category": "tops",
+    "gender": "men",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      },
+      {
+        "code": "sage",
+        "name": "Sage",
+        "swatch": "sage"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 2999,
+    "cost": 1010,
+    "hsn": "6109",
+    "status": "active"
+  },
+  {
+    "id": "sty-aura-tee",
+    "code": "aura-tee",
+    "name": "Aura Tee",
+    "category": "tops",
+    "gender": "women",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "bone",
+        "name": "Bone",
+        "swatch": "bone"
+      },
+      {
+        "code": "ember",
+        "name": "Ember",
+        "swatch": "ember"
+      },
+      {
+        "code": "sage",
+        "name": "Sage",
+        "swatch": "sage"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 2399,
+    "cost": 780,
+    "hsn": "6109",
+    "status": "active"
+  },
+  {
+    "id": "sty-glide-crop-tee",
+    "code": "glide-crop-tee",
+    "name": "Glide Crop Tee",
+    "category": "tops",
+    "gender": "women",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "stone",
+        "name": "Stone",
+        "swatch": "stone"
+      },
+      {
+        "code": "ember",
+        "name": "Ember",
+        "swatch": "ember"
+      }
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 2199,
+    "cost": 720,
+    "hsn": "6109",
+    "status": "active"
+  },
+  {
+    "id": "sty-lunge-bra-top",
+    "code": "lunge-bra-top",
+    "name": "Lunge Bra Top",
+    "category": "tops",
+    "gender": "women",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "navy",
+        "name": "Navy",
+        "swatch": "navy"
+      },
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 2599,
+    "cost": 860,
+    "hsn": "6212",
+    "status": "active"
+  },
+  {
+    "id": "sty-steady-short",
+    "code": "steady-short",
+    "name": "Steady Short",
+    "category": "bottoms",
+    "gender": "men",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      },
+      {
+        "code": "navy",
+        "name": "Navy",
+        "swatch": "navy"
+      },
+      {
+        "code": "stone",
+        "name": "Stone",
+        "swatch": "stone"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 2299,
+    "cost": 760,
+    "hsn": "6103",
+    "status": "active"
+  },
+  {
+    "id": "sty-sprint-short",
+    "code": "sprint-short",
+    "name": "Sprint Short",
+    "category": "bottoms",
+    "gender": "men",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "ember",
+        "name": "Ember",
+        "swatch": "ember"
+      },
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 1899,
+    "cost": 610,
+    "hsn": "6103",
+    "status": "active"
+  },
+  {
+    "id": "sty-form-legging",
+    "code": "form-legging",
+    "name": "Form Legging",
+    "category": "bottoms",
+    "gender": "women",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "navy",
+        "name": "Navy",
+        "swatch": "navy"
+      },
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      },
+      {
+        "code": "sage",
+        "name": "Sage",
+        "swatch": "sage"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 2999,
+    "cost": 980,
+    "hsn": "6104",
+    "status": "active"
+  },
+  {
+    "id": "sty-trail-pant",
+    "code": "trail-pant",
+    "name": "Trail Pant",
+    "category": "bottoms",
+    "gender": "unisex",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "stone",
+        "name": "Stone",
+        "swatch": "stone"
+      },
+      {
+        "code": "sage",
+        "name": "Sage",
+        "swatch": "sage"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "mrp": 3999,
+    "cost": 1380,
+    "hsn": "6103",
+    "status": "active"
+  },
+  {
+    "id": "sty-core-bike-short",
+    "code": "core-bike-short",
+    "name": "Core Bike Short",
+    "category": "bottoms",
+    "gender": "women",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      },
+      {
+        "code": "ember",
+        "name": "Ember",
+        "swatch": "ember"
+      }
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 1999,
+    "cost": 640,
+    "hsn": "6104",
+    "status": "active"
+  },
+  {
+    "id": "sty-shell-jacket",
+    "code": "shell-jacket",
+    "name": "Shell Jacket",
+    "category": "layers",
+    "gender": "unisex",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "navy",
+        "name": "Navy",
+        "swatch": "navy"
+      },
+      {
+        "code": "stone",
+        "name": "Stone",
+        "swatch": "stone"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "mrp": 5999,
+    "cost": 2150,
+    "hsn": "6201",
+    "status": "active"
+  },
+  {
+    "id": "sty-warm-up-zip",
+    "code": "warm-up-zip",
+    "name": "Warm-up Zip",
+    "category": "layers",
+    "gender": "men",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      },
+      {
+        "code": "bone",
+        "name": "Bone",
+        "swatch": "bone"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 4299,
+    "cost": 1480,
+    "hsn": "6110",
+    "status": "active"
+  },
+  {
+    "id": "sty-cozy-cardigan",
+    "code": "cozy-cardigan",
+    "name": "Cozy Cardigan",
+    "category": "layers",
+    "gender": "women",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "bone",
+        "name": "Bone",
+        "swatch": "bone"
+      },
+      {
+        "code": "sage",
+        "name": "Sage",
+        "swatch": "sage"
+      }
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 3999,
+    "cost": 1340,
+    "hsn": "6110",
+    "status": "active"
+  },
+  {
+    "id": "sty-flow-vest",
+    "code": "flow-vest",
+    "name": "Flow Vest",
+    "category": "layers",
+    "gender": "women",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "ember",
+        "name": "Ember",
+        "swatch": "ember"
+      },
+      {
+        "code": "navy",
+        "name": "Navy",
+        "swatch": "navy"
+      }
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 3499,
+    "cost": 1190,
+    "hsn": "6110",
+    "status": "active"
+  },
+  {
+    "id": "sty-arch-cap",
+    "code": "arch-cap",
+    "name": "Arch Cap",
+    "category": "accessories",
+    "gender": "unisex",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      },
+      {
+        "code": "ember",
+        "name": "Ember",
+        "swatch": "ember"
+      },
+      {
+        "code": "bone",
+        "name": "Bone",
+        "swatch": "bone"
+      }
+    ],
+    "sizes": [
+      "M",
+      "L"
+    ],
+    "mrp": 1299,
+    "cost": 380,
+    "hsn": "6505",
+    "status": "active"
+  },
+  {
+    "id": "sty-carry-tote",
+    "code": "carry-tote",
+    "name": "Carry Tote",
+    "category": "accessories",
+    "gender": "unisex",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "bone",
+        "name": "Bone",
+        "swatch": "bone"
+      },
+      {
+        "code": "navy",
+        "name": "Navy",
+        "swatch": "navy"
+      }
+    ],
+    "sizes": [
+      "M"
+    ],
+    "mrp": 1799,
+    "cost": 540,
+    "hsn": "4202",
+    "status": "active"
+  },
+  {
+    "id": "sty-grip-socks",
+    "code": "grip-socks",
+    "name": "Grip Socks (pair)",
+    "category": "accessories",
+    "gender": "unisex",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      },
+      {
+        "code": "bone",
+        "name": "Bone",
+        "swatch": "bone"
+      },
+      {
+        "code": "stone",
+        "name": "Stone",
+        "swatch": "stone"
+      }
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L"
+    ],
+    "mrp": 699,
+    "cost": 190,
+    "hsn": "6115",
+    "status": "active"
+  },
+  {
+    "id": "sty-headband",
+    "code": "headband",
+    "name": "Headband",
+    "category": "accessories",
+    "gender": "women",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "ember",
+        "name": "Ember",
+        "swatch": "ember"
+      },
+      {
+        "code": "sage",
+        "name": "Sage",
+        "swatch": "sage"
+      }
+    ],
+    "sizes": [
+      "M"
+    ],
+    "mrp": 599,
+    "cost": 150,
+    "hsn": "6217",
+    "status": "active"
+  },
+  {
+    "id": "sty-classic-tee",
+    "code": "classic-tee",
+    "name": "Classic Tee (2025)",
+    "category": "tops",
+    "gender": "men",
+    "season": "SS27",
+    "colours": [
+      {
+        "code": "bone",
+        "name": "Bone",
+        "swatch": "bone"
+      },
+      {
+        "code": "charcoal",
+        "name": "Charcoal",
+        "swatch": "charcoal"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "mrp": 2199,
+    "cost": 700,
+    "hsn": "6109",
+    "status": "discontinued"
+  }
+]

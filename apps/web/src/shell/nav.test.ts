@@ -44,6 +44,15 @@ describe("nav config", () => {
     ]);
   });
 
+  it("Stock has Overview, Styles and sizes and Locations", () => {
+    const stock = nav.find((i) => i.label === "Stock")!;
+    expect(stock.children).toEqual([
+      { label: "Overview", href: "/stock" },
+      { label: "Styles and sizes", href: "/stock/styles" },
+      { label: "Locations", href: "/stock/locations" },
+    ]);
+  });
+
   it("every Buying child is /buying or under /buying/", () => {
     for (const c of buying().children!) {
       expect(c.href === "/buying" || c.href.startsWith("/buying/")).toBe(true);
@@ -69,10 +78,13 @@ describe("nav config", () => {
     expect(new Set(kids).size).toBe(kids.length);
   });
 
-  it("the only href shared between an item and a child is the Buying Overview alias", () => {
+  it("the only hrefs shared between an item and a child are the Buying and Stock Overview aliases", () => {
     const items = new Set(nav.map((i) => i.href));
     const shared = nav.flatMap((i) => (i.children ?? []).filter((c) => items.has(c.href)));
-    expect(shared).toEqual([{ label: "Overview", href: "/buying" }]);
+    expect(shared).toEqual([
+      { label: "Overview", href: "/buying" },
+      { label: "Overview", href: "/stock" },
+    ]);
   });
 
   it("labels are unique and non-empty, every item has an icon", () => {

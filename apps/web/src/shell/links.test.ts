@@ -24,4 +24,9 @@ describe("record links", () => {
       expect(editHref(kind, "x")).toBe(`/buying/${kind}/edit?id=x`);
     },
   );
+
+  it("styles live under /stock", () => {
+    expect(recordHref("styles", "sty-a")).toBe("/stock/styles/view?id=sty-a");
+    expect(editHref("styles", "sty a")).toBe("/stock/styles/edit?id=sty%20a");
+  });
 });

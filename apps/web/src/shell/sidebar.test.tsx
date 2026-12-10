@@ -131,6 +131,14 @@ describe("Sidebar", () => {
     expect(cur[0]).toHaveAttribute("href", "/making");
   });
 
+  it("marks the Stock child for its own page (/stock/styles)", () => {
+    at("/stock/styles");
+    const cur = current();
+    expect(cur).toHaveLength(1);
+    expect(cur[0]).toHaveAttribute("href", "/stock/styles");
+    expect(screen.getByRole("link", { name: "Styles and sizes" })).toBeInTheDocument();
+  });
+
   it("does not treat a prefix sibling as a child (/stock-take is not /stock)", () => {
     at("/stock-take");
     expect(screen.getByRole("link", { name: "Stock" })).not.toHaveAttribute("aria-current");
@@ -142,7 +150,7 @@ describe("Sidebar", () => {
   });
 
   it("Buying children are hidden outside /buying", () => {
-    at("/stock");
+    at("/today");
     expect(screen.queryByRole("link", { name: "Quotes" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Overview" })).toBeNull();
   });

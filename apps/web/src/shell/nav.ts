@@ -70,7 +70,11 @@ export const nav: NavItem[] = [
     area: "stock",
     icon: Box,
     group: "operations",
-    children: [{ label: "Locations", href: "/stock/locations" }],
+    children: [
+      { label: "Overview", href: "/stock" },
+      { label: "Styles and sizes", href: "/stock/styles" },
+      { label: "Locations", href: "/stock/locations" },
+    ],
   },
   { label: "Warehouse", href: "/warehouse", area: "warehouse", icon: Warehouse, group: "operations" },
   { label: "Making", href: "/making", area: "making", icon: Shirt, group: "operations" },
