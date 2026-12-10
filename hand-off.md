@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-10 — Phase 1 (Buying / Procurement) complete, awaiting user approval
+**Updated:** 2026-12-10 — resumed after a session interruption; GitHub Pages deploy + RBAC in flight
 
 ## State
 - Module 1 **Buying (Procurement)** done on main: requisitions (approve/reject/convert), quote requests (record quotes, compare in ₹, award → PO prefill), samples (designer + founder two-slot approval, rounds), purchase orders (lifecycle stepper, founder-only price change after send, sample gate, tolerance), receipts (GRN posting updates PO), supplier invoices (3-way match, approve/hold/pay by role), returns & notes (DN/CNR combined shortfall claim, goods returns), suppliers (hold/release, PO-backed performance), materials (unit conversions, needsSample), contracts (60-day expiry, renew), reports (6 incl. invoice register, CSV with formula-injection guard), Today / Needs attention (owner + deadline per discovery §11.2), Buying overview, global search, demo user switcher, reset demo data.
@@ -8,10 +8,14 @@
 - Tests: 2,441 unit/component (domain 719, ui 357, web 1,365) + 20 Playwright flows, all green. Local gate `--force --concurrency=1`.
 
 ## In flight
-Nothing. Waiting for the user's review/approval of Buying and a decision on the Vercel demo deploy (ADR-019; not deployed yet — needs the user's OK because it publishes a URL).
+User asked for (1) a GitHub Pages demo link (ADR-029) and (2) demo logins, roles, RBAC (ADR-030). Buying is otherwise complete on main.
+- p1-conv-a (dev A): S1.19.2a+b convert PO, receipt, invoice, supplier, material, contract, return routes + links to `?id=` (uncommitted, resumed)
+- p1-conv-c (dev C): S1.19.2c convert requisition, quote, sample routes + attention/search links (uncommitted, resumed)
+- p1-rbac (dev B): S1.20.1–3 access model, demo sign-in, Users/Roles settings — fix round 1 (inactive session clearing, blank passwords, no founder fallback when signed out) (uncommitted, resumed; branch is behind main, rebase before gate)
+Merged on main: S1.19.1 static-export foundation (6f9a70d).
 
 ## Next step
-After approval: deploy demo to Vercel (preview), then Phase 2 = Inventory (Stock) per ADR-014: research Ginesys inventory (sources/ginesys/features.md §2), plan T2.x in docs/plan.md, same pipeline.
+Gate + merge conv-a, conv-c, rbac (rebase each). Then S1.20.4 adopt can()/canSee() in every module (split by module), S1.20.5 + S1.19.3 tests/e2e (sign-in per role, new URLs), then S1.19.4: `GITHUB_PAGES=1 pnpm --filter web build` → push `apps/web/out` (+ .nojekyll) to `gh-pages` branch → enable Pages (`gh api`) → verify https://vjk7989.github.io/enzi-erp-backoffice/ → send the user the link + demo accounts.
 
 ## Resources
 cpu 16 logical | ram 15.4 GB | GTX 1650 4 GB | developers 3 | heavy jobs at once 1
