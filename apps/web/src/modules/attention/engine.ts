@@ -1,5 +1,6 @@
 import type { AttentionItem } from "@enzi/domain/activity";
 import { localToday } from "@enzi/domain/dates";
+import type { UserRole } from "@enzi/domain";
 import {
   attentionKind,
   canRaise,
@@ -60,7 +61,7 @@ export interface Attention extends AttentionItem {
 export interface Person {
   id: string;
   name: string;
-  role: "founder" | "sourcing" | "designer" | "qc" | "finance" | "warehouse";
+  role: UserRole;
 }
 
 export interface AttentionData {
