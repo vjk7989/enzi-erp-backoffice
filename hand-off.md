@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-10 — Buying approved; ERP benchmarks done; Buying v2 + Inventory in flight
+**Updated:** 2026-12-11 — Buying v2 complete and published; waiting for user approval, then Inventory waves 2–3
 
 ## State
 - Module 1 **Buying (Procurement)** done on main: requisitions (approve/reject/convert), quote requests (record quotes, compare in ₹, award → PO prefill), samples (designer + founder two-slot approval, rounds), purchase orders (lifecycle stepper, founder-only price change after send, sample gate, tolerance), receipts (GRN posting updates PO), supplier invoices (3-way match, approve/hold/pay by role), returns & notes (DN/CNR combined shortfall claim, goods returns), suppliers (hold/release, PO-backed performance), materials (unit conversions, needsSample), contracts (60-day expiry, renew), reports (6 incl. invoice register, CSV with formula-injection guard), Today / Needs attention (owner + deadline per discovery §11.2), Buying overview, global search, demo user switcher, reset demo data.
@@ -8,14 +8,17 @@
 - Tests: 2,441 unit/component (domain 719, ui 357, web 1,365) + 20 Playwright flows, all green. Local gate `--force --concurrency=1`.
 
 ## In flight
-User approved Buying (demo live on GitHub Pages). User then asked for: (a) a Ginesys procurement gap audit (docs/procurement-gap-audit.md), (b) deep multi-ERP research for every module (docs/benchmark/, index README.md), (c) Buying v2 to add what others have (work orders, PO templates + approval, approvals, price comparison, multiple quotations, …) BEFORE continuing Inventory.
-- main: Inventory wave 1 merged (styles/SKUs, locations+zones+bins, store role + stock permissions, append-only stock ledger with states/owners/bins/lots — ADR-032 + addenda).
-- pb-quotes: SB1.3 quotations v2 + registers — committed, rebased, Haiku gate running.
-- pb-approvals (dev): SB1.1 approval engine, PO pending-approval/revisions/amendment log, rules page, new actions approvals.manage, po.approve, template.manage, template.approve, priceList.manage.
-- pb-templates (dev): SB1.2 PO templates + supplier price lists (uses the new keys behind local helpers).
+Nothing in flight. Buying v2 (Phase 1b) is merged on main and published to GitHub Pages (https://vjk7989.github.io/enzi-erp-backoffice/):
+SB1.3 quotations v2 + registers, SB1.1 approval engine (ADR-033 addendum 1), SB1.2 templates + price lists, SB2.2 printable PO,
+SB2.3 cancel/discount/attachments, SB2.1 work orders, SB3.1 e2e (56 flows). Inventory wave 1 (S2.1.1–S2.1.3) is also on main.
+SB3.2 = waiting for the user's approval of Buying v2.
 
 ## Next step
-Merge SB1.3, then SB1.1, then SB1.2 (wire template approval into the engine). Then wave B2: SB2.1 work orders, SB2.2 printable PO/WO, SB2.3 cancellation/discount/attachments; SB3 e2e + republish; then Inventory waves 2–3 (docs/plan.md Phase 2). Open client questions are listed in docs/benchmark/README.md.
+On approval: Inventory waves 2–3 (docs/plan.md Phase 2): S2.2.1 stock views, S2.2.2 transfers, S2.2.3 adjustments/counts, then S2.3.1 levels/replenishment,
+S2.3.2 Buying receipt → ledger + QC release + owner change, S2.3.3 stock attention/reports/search; S2.4 e2e + republish.
+Known follow-ups: template approval still uses its own approveTemplate() (wire to the approval engine later); edge tests hard-code `enzi:vN:` storage keys
+(export a key helper when next bumping); material (fabric/trim) stock is not in the ledger — work-order issues are recorded on the WO only.
+Open client questions: approval thresholds, accounting software, barcodes, bins, customer-service role, who releases QC holds.
 
 ## Resources
 cpu 16 logical | ram 15.4 GB | GTX 1650 4 GB | developers 3 | heavy jobs at once 1
