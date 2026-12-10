@@ -1,4 +1,4 @@
-import { skusOf, type Style } from "@enzi/domain/product/style";
+import { STYLE_SIZES, skusOf, type Style } from "@enzi/domain/product/style";
 import { can } from "@enzi/domain/access";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -100,7 +100,7 @@ describe("Style detail edges", () => {
       for (const sku of skus) expect(screen.getByText(sku.code)).toBeInTheDocument();
       expect(screen.getAllByText("—")).toHaveLength(s.colours.length * new Set(s.sizes).size);
       const headers = screen.getAllByRole("columnheader").map((h) => h.textContent?.trim());
-      for (const size of ["XS", "S", "M", "L", "XL", "XXL"]) {
+      for (const size of STYLE_SIZES) {
         expect(headers.includes(size)).toBe(s.sizes.includes(size));
       }
     },
@@ -114,7 +114,8 @@ describe("Style detail edges", () => {
   });
 
   it("a created style with a hyphen-rich code shows its grid", async () => {
-    const row = await styleRepo.create({ ...byCode("pace-tee"), id: undefined as never, code: "a-b-c-tee", name: "ABC Tee", sizes: ["M"] });
+    const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = byCode("pace-tee");
+    const row = await styleRepo.create({ ...rest, code: "a-b-c-tee", name: "ABC Tee", sizes: ["M"] });
     ui(<StyleDetail id={row.id} />);
     await screen.findByRole("heading", { name: "ABC Tee" });
     expect(screen.getByText("ENZ-SS27-A-B-C-TEE-EMBER-M")).toBeInTheDocument();

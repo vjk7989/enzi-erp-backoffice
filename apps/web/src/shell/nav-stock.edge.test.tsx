@@ -17,8 +17,8 @@ const stock = () => nav.find((i) => i.label === "Stock")!;
 describe("Stock nav edges", () => {
   beforeEach(() => localStorage.clear());
 
-  it("Stock has exactly Overview and Styles and sizes, Overview sharing the Stock href", () => {
-    expect(stock().children!.map((c) => c.label)).toEqual(["Overview", "Styles and sizes"]);
+  it("Stock has exactly Overview, Styles and sizes and Locations, Overview sharing the Stock href", () => {
+    expect(stock().children!.map((c) => c.label)).toEqual(["Overview", "Styles and sizes", "Locations"]);
     expect(stock().children![0].href).toBe(stock().href);
     expect(stock().href).toBe("/stock");
   });
