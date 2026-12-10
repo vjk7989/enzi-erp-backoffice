@@ -2,6 +2,7 @@ import * as React from "react";
 import { ChevronRight } from "lucide-react";
 
 import { cn } from "../lib/utils";
+import { useLinkComponent } from "./link-context";
 
 /** Whole row is the link when `href` is given. Pill, title, meta line, optional leading avatar and trailing value. */
 function ListRow({
@@ -21,6 +22,7 @@ function ListRow({
   trailing?: React.ReactNode;
   className?: string;
 }) {
+  const Link = useLinkComponent();
   const cls = cn(
     "flex min-h-[72px] items-center gap-3 rounded-lg bg-card px-4 py-3 text-card-foreground shadow-card transition-shadow duration-150 motion-reduce:transition-none",
     href && "hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
@@ -39,9 +41,9 @@ function ListRow({
     </>
   );
   return href ? (
-    <a data-slot="list-row" href={href} className={cls}>
+    <Link data-slot="list-row" href={href} className={cls}>
       {body}
-    </a>
+    </Link>
   ) : (
     <div data-slot="list-row" className={cls}>
       {body}

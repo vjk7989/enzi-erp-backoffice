@@ -1,5 +1,7 @@
 "use client";
 
+import { LinkProvider, type LinkComponent } from "@enzi/ui";
+import Link from "next/link";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { resetAll } from "./local-store";
@@ -14,7 +16,9 @@ export function AppProviders({ children, strictSession = false }: { children: Re
   const [client] = useState(makeQueryClient);
   return (
     <QueryClientProvider client={client}>
-      <SessionProvider strict={strictSession}>{children}</SessionProvider>
+      <LinkProvider component={Link as LinkComponent}>
+        <SessionProvider strict={strictSession}>{children}</SessionProvider>
+      </LinkProvider>
     </QueryClientProvider>
   );
 }

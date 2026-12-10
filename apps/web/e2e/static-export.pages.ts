@@ -15,9 +15,6 @@ test("static export: sign in, open a seeded PO from the list, and reload a recor
   // A seeded PO, opened from the list.
   const sidebar = page.getByRole("navigation", { name: "Main" });
   await sidebar.getByRole("link", { name: "Buying" }).click();
-  // Let the overview finish before the next click (see the report: a second navigation started while the first is
-  // still loading sometimes left an empty page on the static export).
-  await expect(main.getByRole("region", { name: "Where the orders are" })).toBeVisible();
   await sidebar.getByRole("link", { name: "Purchase orders" }).click();
   await expect(page).toHaveURL(/\/enzi-erp-backoffice\/buying\/purchase-orders\/?(\?.*)?$/);
   await page.getByRole("searchbox", { name: "Search purchase orders" }).fill("PO-IN-000212");

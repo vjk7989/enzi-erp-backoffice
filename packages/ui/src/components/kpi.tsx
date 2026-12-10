@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../lib/utils";
+import { useLinkComponent } from "./link-context";
 
 const META_TONES = {
   muted: "text-muted-foreground",
@@ -98,6 +99,7 @@ function KpiStripItem({
   href,
   className,
 }: KpiProps & { tone?: StripTone; href?: string; className?: string }) {
+  const Link = useLinkComponent();
   const cls = cn(
     "flex flex-col gap-1 rounded-lg border-t-[3px] p-4 shadow-card",
     pick(STRIP_TONES, tone, "info"),
@@ -107,9 +109,9 @@ function KpiStripItem({
   );
   const body = <KpiBody label={label} value={value} meta={meta} metaTone={metaTone} warn={warn} />;
   return href ? (
-    <a data-slot="kpi-strip-item" href={href} className={cls}>
+    <Link data-slot="kpi-strip-item" href={href} className={cls}>
       {body}
-    </a>
+    </Link>
   ) : (
     <div data-slot="kpi-strip-item" className={cls}>
       {body}

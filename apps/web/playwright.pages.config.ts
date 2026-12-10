@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Smoke for the GitHub Pages static export (ADR-029): `pnpm e2e:pages`. Builds `out/` with GITHUB_PAGES=1 and
+// Smoke for the GitHub Pages static export (ADR-029): `pnpm e2e:pages`. Builds `out/` with `pnpm build:pages` (GITHUB_PAGES=1 and the flattened segment files, ADR-031) and
 // serves it under /enzi-erp-backoffice/ with a tiny Pages-like server (e2e/static-server.mjs, no dependency).
 // The export build rewrites `.next`, so do not run it while `pnpm e2e`'s server is up.
 const port = 3200;
@@ -15,8 +15,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${port}/enzi-erp-backoffice/`, trace: "on-first-retry" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `pnpm build && node e2e/static-server.mjs out ${port} /enzi-erp-backoffice`,
-    env: { GITHUB_PAGES: "1" },
+    command: `pnpm build:pages && node e2e/static-server.mjs out ${port} /enzi-erp-backoffice`,
     url: `http://localhost:${port}/enzi-erp-backoffice/`,
     reuseExistingServer: true,
     timeout: 600_000,
