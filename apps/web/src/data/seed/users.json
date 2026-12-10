@@ -2,31 +2,57 @@
   {
     "id": "usr-sujith",
     "name": "Sujith",
-    "role": "founder"
+    "role": "founder",
+    "email": "sujith@enzi.example",
+    "password": "founder-demo",
+    "status": "active"
   },
   {
     "id": "usr-aditi",
     "name": "Aditi Rao",
-    "role": "sourcing"
+    "role": "sourcing",
+    "email": "aditi@enzi.example",
+    "password": "sourcing-demo",
+    "status": "active"
   },
   {
     "id": "usr-kabir",
     "name": "Kabir Menon",
-    "role": "designer"
+    "role": "designer",
+    "email": "kabir@enzi.example",
+    "password": "design-demo",
+    "status": "active"
   },
   {
     "id": "usr-meera",
     "name": "Meera Iyer",
-    "role": "qc"
+    "role": "qc",
+    "email": "meera@enzi.example",
+    "password": "quality-demo",
+    "status": "active"
   },
   {
     "id": "usr-farah",
     "name": "Farah Khan",
-    "role": "finance"
+    "role": "finance",
+    "email": "farah@enzi.example",
+    "password": "finance-demo",
+    "status": "active"
   },
   {
     "id": "usr-rajesh",
     "name": "Rajesh Patil",
-    "role": "warehouse"
+    "role": "warehouse",
+    "email": "rajesh@enzi.example",
+    "password": "warehouse-demo",
+    "status": "active"
+  },
+  {
+    "id": "usr-anil",
+    "name": "Anil Mehta",
+    "role": "auditor",
+    "email": "anil@enzi.example",
+    "password": "auditor-demo",
+    "status": "active"
   }
 ]

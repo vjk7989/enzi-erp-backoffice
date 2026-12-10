@@ -1,3 +1,4 @@
+import { AccountSchema } from "@enzi/domain/access";
 import {
   CompanySchema,
   FxRateSchema,
@@ -32,6 +33,7 @@ describe("master seed", () => {
     check(suppliers, SupplierSchema);
     check(materials, MaterialSchema);
     check(users, UserSchema);
+    check(users, AccountSchema);
     check(fx, FxRateSchema);
   });
 
@@ -46,7 +48,7 @@ describe("master seed", () => {
     expect(materials.length).toBe(40);
     expect(new Set(suppliers.filter((s) => s.kind === "mill" || s.kind === "factory").map((s) => s.country)).size).toBe(8);
     expect(users.map((u) => u.role).sort()).toEqual(
-      ["designer", "finance", "founder", "qc", "sourcing", "warehouse"],
+      ["auditor", "designer", "finance", "founder", "qc", "sourcing", "warehouse"],
     );
   });
 });

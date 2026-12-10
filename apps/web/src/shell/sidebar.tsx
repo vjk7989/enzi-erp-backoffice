@@ -1,16 +1,16 @@
 "use client";
 
 import type { UserRole } from "@enzi/domain";
+import { canSee } from "@enzi/domain/access";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
   cn,
   toast,
 } from "@enzi/ui";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -26,6 +26,7 @@ const roleLine: Record<UserRole, string> = {
   qc: "Quality",
   finance: "Finance",
   warehouse: "Warehouse",
+  auditor: "Audit, read only",
 };
 
 const initials = (name: string) =>
@@ -37,11 +38,11 @@ const initials = (name: string) =>
     .toUpperCase();
 
 function UserCard() {
-  const { user, users, setUser } = useSession();
+  const { user, signOut } = useSession();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`Signed in as ${user.name}. Switch the demo user`}
+        aria-label={`Signed in as ${user.name}. Switch the demo user or sign out`}
         className="flex w-full items-center gap-2.5 rounded-lg bg-sidebar-card p-2.5 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
       >
         <span className="flex size-7 items-center justify-center rounded-full bg-sidebar-accent text-[11px] font-bold text-sidebar-accent-foreground">
@@ -54,22 +55,17 @@ function UserCard() {
         <ChevronsUpDown className="size-4 text-sidebar-muted-foreground" strokeWidth={1.75} aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-48">
-        <DropdownMenuLabel>Use the console as</DropdownMenuLabel>
-        {users.map((u) => (
-          <DropdownMenuItem
-            key={u.id}
-            onSelect={() => {
-              setUser(u.id);
-              toast(`You are now using the console as ${u.name}.`);
-            }}
-          >
-            <span className="flex-1">
-              <span className="block font-medium">{u.name}</span>
-              <span className="block text-xs text-muted-foreground">{roleLine[u.role]}</span>
-            </span>
-            {u.id === user.id && <Check strokeWidth={1.75} aria-label="Current user" />}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuItem asChild>
+          <Link href="/sign-in">Switch demo account</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            signOut();
+            toast("You are signed out.");
+          }}
+        >
+          Sign out
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -125,6 +121,8 @@ function Item({ item, path, count }: { item: NavItem; path: string; count?: numb
 export function Sidebar() {
   const path = usePathname();
   const { toGo } = useTodayQueue();
+  const { user } = useSession();
+  const visible = nav.filter((i) => canSee(user, i.area));
   return (
     <nav aria-label="Main" className="flex h-full flex-col bg-sidebar px-3 text-sidebar-foreground">
       <div className="flex h-15 items-center justify-between">
@@ -135,7 +133,7 @@ export function Sidebar() {
       </div>
       <UserCard />
       <div className="mt-4 flex flex-1 flex-col overflow-y-auto">
-        {groupOrder.map((g) => (
+        {groupOrder.filter((g) => visible.some((i) => i.group === g)).map((g) => (
           <div key={g} className={g === "top" ? undefined : "mt-5"}>
             {groupLabels[g] && (
               <p className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-muted-foreground">
@@ -143,7 +141,7 @@ export function Sidebar() {
               </p>
             )}
             <ul className="space-y-0.5">
-              {nav
+              {visible
                 .filter((i) => i.group === g)
                 .map((i) => (
                   <Item key={i.href} item={i} path={path} count={i.href === "/today" ? toGo : undefined} />
@@ -152,7 +150,7 @@ export function Sidebar() {
           </div>
         ))}
         <ul className="mt-auto pt-4 pb-3">
-          {nav
+          {visible
             .filter((i) => i.group === "settings")
             .map((i) => (
               <Item key={i.href} item={i} path={path} />

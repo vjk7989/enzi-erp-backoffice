@@ -3,8 +3,7 @@ import { usePathname } from "next/navigation";
 import { beforeEach } from "vitest";
 
 import { AppProviders } from "@/src/data/providers";
-import { can } from "@/src/data/permissions";
-import { useSession } from "@/src/data/session";
+import { SESSION_KEY } from "@/src/data/session";
 
 import { Sidebar } from "./sidebar";
 
@@ -14,11 +13,6 @@ const at = (path: string) => {
   vi.mocked(usePathname).mockReturnValue(path);
   return render(<Sidebar />, { wrapper: AppProviders });
 };
-
-function CanSample() {
-  const { user, can: canDo } = useSession();
-  return <p>{`${user.name}: ${canDo("sample.approve") ? "can approve samples" : "cannot approve samples"}`}</p>;
-}
 
 const current = () =>
   screen.queryAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
@@ -45,29 +39,31 @@ describe("Sidebar", () => {
     expect(screen.getByText("Founder")).toBeInTheDocument();
   });
 
-  it("switching the demo user updates the card and what the UI allows", async () => {
-    vi.mocked(usePathname).mockReturnValue("/today");
-    render(
-      <>
-        <Sidebar />
-        <CanSample />
-      </>,
-      { wrapper: AppProviders },
-    );
-    expect(screen.getByText("Sujith: can approve samples")).toBeInTheDocument();
-    expect(can({ role: "sourcing" }, "sample.approve")).toBe(false);
-
-    const open = () => fireEvent.keyDown(screen.getByRole("button", { name: /Switch the demo user/ }), { key: "Enter" });
-    open();
-    fireEvent.click(await screen.findByRole("menuitem", { name: /Aditi Rao/ }));
-
-    await waitFor(() => expect(screen.getByText("Aditi Rao: cannot approve samples")).toBeInTheDocument());
-    expect(screen.getByText("AR")).toBeInTheDocument();
+  it("the account menu offers Switch demo account (to sign-in) and Sign out, which ends the session", async () => {
+    localStorage.setItem(SESSION_KEY, "usr-aditi");
+    at("/today");
     expect(screen.getByText("Buying and sourcing")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("button", { name: /Switch the demo user/ }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "Switch demo account" })).toHaveAttribute("href", "/sign-in");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    await waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBeNull());
+  });
 
-    open();
-    fireEvent.click(await screen.findByRole("menuitem", { name: /Kabir Menon/ }));
-    await waitFor(() => expect(screen.getByText("Kabir Menon: can approve samples")).toBeInTheDocument());
+  it("an auditor sees Today, Needs attention, Buying, Stock, Money, Reports and Settings only", () => {
+    localStorage.setItem(SESSION_KEY, "usr-anil");
+    at("/today");
+    const names = screen.getAllByRole("link").map((a) => a.textContent?.replace(/\d+$/, ""));
+    expect(names).toEqual(["Today", "Needs attention", "Buying", "Stock", "Money", "Reports", "Settings"]);
+    expect(screen.queryByText("Selling", { selector: "p" })).toBeNull();
+  });
+
+  it("a designer does not see Money or Reports; the group label goes with its last item", () => {
+    localStorage.setItem(SESSION_KEY, "usr-kabir");
+    at("/today");
+    expect(screen.queryByRole("link", { name: "Money" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Reports" })).toBeNull();
+    expect(screen.queryByText("Company", { selector: "p" })).toBeNull();
+    expect(screen.queryByText("Selling", { selector: "p" })).toBeNull();
   });
 
   it("shows group labels styled uppercase, no label for top/settings", () => {

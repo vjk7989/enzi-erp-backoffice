@@ -1,3 +1,4 @@
+import type { AreaId } from "@enzi/domain/access";
 import {
   Box,
   ChartColumn,
@@ -18,6 +19,8 @@ export type NavChild = { label: string; href: string };
 
 export type NavItem = {
   label: string;
+  /** The part of the console this belongs to; who sees it is decided in `@enzi/domain/access`. */
+  area: AreaId;
   href: string;
   icon: LucideIcon;
   group: NavGroup;
@@ -33,11 +36,12 @@ export const groupLabels: Record<NavGroup, string | null> = {
 };
 
 export const nav: NavItem[] = [
-  { label: "Today", href: "/today", icon: Sun, group: "top" },
-  { label: "Needs attention", href: "/needs-attention", icon: TriangleAlert, group: "top" },
+  { label: "Today", href: "/today", area: "today", icon: Sun, group: "top" },
+  { label: "Needs attention", href: "/needs-attention", area: "attention", icon: TriangleAlert, group: "top" },
   {
     label: "Buying",
     href: "/buying",
+    area: "buying",
     icon: FileText,
     group: "operations",
     children: [
@@ -55,13 +59,13 @@ export const nav: NavItem[] = [
       { label: "Reports", href: "/buying/reports" },
     ],
   },
-  { label: "Stock", href: "/stock", icon: Box, group: "operations" },
-  { label: "Warehouse", href: "/warehouse", icon: Warehouse, group: "operations" },
-  { label: "Making", href: "/making", icon: Shirt, group: "operations" },
-  { label: "Selling", href: "/selling", icon: ShoppingBag, group: "selling" },
-  { label: "Money", href: "/money", icon: IndianRupee, group: "company" },
-  { label: "Reports", href: "/reports", icon: ChartColumn, group: "company" },
-  { label: "Settings", href: "/settings", icon: SlidersHorizontal, group: "settings" },
+  { label: "Stock", href: "/stock", area: "stock", icon: Box, group: "operations" },
+  { label: "Warehouse", href: "/warehouse", area: "warehouse", icon: Warehouse, group: "operations" },
+  { label: "Making", href: "/making", area: "making", icon: Shirt, group: "operations" },
+  { label: "Selling", href: "/selling", area: "selling", icon: ShoppingBag, group: "selling" },
+  { label: "Money", href: "/money", area: "money", icon: IndianRupee, group: "company" },
+  { label: "Reports", href: "/reports", area: "reports", icon: ChartColumn, group: "company" },
+  { label: "Settings", href: "/settings", area: "settings", icon: SlidersHorizontal, group: "settings" },
 ];
 
 export type NavMatch = { item: NavItem; child?: NavChild };

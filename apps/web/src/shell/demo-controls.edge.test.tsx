@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { usePathname } from "next/navigation";
 
 import SettingsPage from "@/app/(console)/settings/page";
+import SignInPage from "@/app/sign-in/page";
 import { AppProviders } from "@/src/data/providers";
 import { SESSION_KEY, useSession } from "@/src/data/session";
 import { requisitionRepo } from "@/src/modules/buying/requisitions/data";
@@ -10,7 +11,8 @@ import { RequisitionList } from "@/src/modules/buying/requisitions/list";
 import { Sidebar } from "./sidebar";
 
 const toast = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ usePathname: vi.fn(() => "/settings"), useRouter: () => ({ push: vi.fn() }) }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ usePathname: vi.fn(() => "/settings"), useRouter: () => ({ push: vi.fn(), replace }) }));
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast }));
 
 function Can() {
@@ -31,56 +33,78 @@ const App = () => (
   </>
 );
 
-const pick = async (name: RegExp) => {
+const openMenu = async () => {
   fireEvent.keyDown(screen.getByRole("button", { name: /Switch the demo user/ }), { key: "Enter" });
-  fireEvent.click(await screen.findByRole("menuitem", { name }));
+  return screen.findAllByRole("menuitem");
 };
+
+/** Sign in as another demo account the way a person does: the one-click button on the sign-in page. */
+const signInAs = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
   localStorage.clear();
   toast.mockClear();
+  replace.mockClear();
   vi.mocked(usePathname).mockReturnValue("/settings");
 });
 
 describe("demo user switcher (S1.3.3)", () => {
-  it("switching updates the greeting, the role line and can() at once, with a toast", async () => {
-    render(<App />, { wrapper: AppProviders });
+  it("signing in as another demo account updates the greeting, the role line and can() at once", async () => {
+    localStorage.setItem(SESSION_KEY, "usr-sujith");
+    render(
+      <>
+        <AppProviders>
+          <App />
+        </AppProviders>
+        <SignInPage />
+      </>,
+    );
     expect(screen.getByText(/You are using the console as Sujith\./)).toBeInTheDocument();
     expect(screen.getByTestId("can")).toHaveTextContent("usr-sujith:approve:raise");
 
-    await pick(/Meera Iyer/);
+    signInAs(/^Sign in as Meera Iyer,/);
     await waitFor(() => expect(screen.getByText(/You are using the console as Meera Iyer\./)).toBeInTheDocument());
     expect(screen.getByText("Quality")).toBeInTheDocument();
     expect(screen.getByText("MI")).toBeInTheDocument();
     expect(screen.getByTestId("can")).toHaveTextContent("usr-meera:no:no");
-    expect(toast).toHaveBeenCalledWith("You are now using the console as Meera Iyer.");
+    expect(replace).toHaveBeenLastCalledWith("/today");
 
-    await pick(/Kabir Menon/);
+    signInAs(/^Sign in as Kabir Menon,/);
     await waitFor(() => expect(screen.getByTestId("can")).toHaveTextContent("usr-kabir:approve:no"));
     expect(screen.getByText("Design")).toBeInTheDocument();
   });
 
-  it("the chosen user survives a remount", async () => {
-    const first = render(<App />, { wrapper: AppProviders });
-    await pick(/Aditi Rao/);
-    await waitFor(() => expect(screen.getByTestId("can")).toHaveTextContent("usr-aditi"));
+  it("the signed-in user survives a remount (a reload)", async () => {
+    const first = render(<SignInPage />);
+    signInAs(/^Sign in as Aditi Rao,/);
+    await waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBe("usr-aditi"));
     first.unmount();
 
     render(<App />, { wrapper: AppProviders });
     expect(screen.getByTestId("can")).toHaveTextContent("usr-aditi:no:raise");
     expect(screen.getByText(/You are using the console as Aditi Rao\./)).toBeInTheDocument();
-    expect(localStorage.getItem(SESSION_KEY)).toBe("usr-aditi");
+    expect(screen.getByRole("button", { name: /Signed in as Aditi Rao/ })).toBeInTheDocument();
   });
 
-  it("the menu lists every demo user and marks the current one", async () => {
+  it("the menu offers Switch demo account and Sign out; the sign-in page lists every demo account", async () => {
     localStorage.setItem(SESSION_KEY, "usr-farah");
-    render(<App />, { wrapper: AppProviders });
-    fireEvent.keyDown(screen.getByRole("button", { name: /Signed in as Farah Khan/ }), { key: "Enter" });
-    const items = await screen.findAllByRole("menuitem");
-    expect(items).toHaveLength(6);
-    const current = items.filter((i) => within(i).queryByLabelText("Current user"));
-    expect(current).toHaveLength(1);
-    expect(current[0]).toHaveTextContent("Farah Khan");
+    const first = render(<App />, { wrapper: AppProviders });
+    expect(screen.getByRole("button", { name: /Signed in as Farah Khan/ })).toBeInTheDocument();
+    const items = await openMenu();
+    expect(items.map((i) => i.textContent)).toEqual(["Switch demo account", "Sign out"]);
+    expect(screen.getByRole("menuitem", { name: "Switch demo account" })).toHaveAttribute("href", "/sign-in");
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    await waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBeNull());
+    expect(toast).toHaveBeenCalledWith("You are signed out.");
+    first.unmount();
+
+    render(<SignInPage />);
+    const accounts = screen.getAllByRole("button", { name: /^Sign in as / });
+    expect(accounts).toHaveLength(7);
+    for (const name of ["Sujith", "Aditi Rao", "Kabir Menon", "Meera Iyer", "Farah Khan", "Rajesh Patil", "Anil Mehta"]) {
+      expect(screen.getByRole("button", { name: new RegExp(`^Sign in as ${name},`) })).toBeInTheDocument();
+    }
   });
 
   it("an unknown saved user falls back to the default user", () => {

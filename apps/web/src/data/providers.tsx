@@ -9,11 +9,12 @@ export function makeQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
 }
 
-export function AppProviders({ children }: { children: ReactNode }) {
+/** `strictSession` is for the real console: nobody is assumed to be signed in. */
+export function AppProviders({ children, strictSession = false }: { children: ReactNode; strictSession?: boolean }) {
   const [client] = useState(makeQueryClient);
   return (
     <QueryClientProvider client={client}>
-      <SessionProvider>{children}</SessionProvider>
+      <SessionProvider strict={strictSession}>{children}</SessionProvider>
     </QueryClientProvider>
   );
 }

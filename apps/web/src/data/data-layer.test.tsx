@@ -1,6 +1,6 @@
 import type { Repository } from "@enzi/domain";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createEntityHooks } from "./entity-hooks";
@@ -94,5 +94,25 @@ describe("session", () => {
     act(() => result.current.reset());
     await waitFor(() => expect(result.current.s.user.role).toBe("founder"));
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+});
+
+describe("session: strict mode and stale sign-ins", () => {
+  const Probe = () => {
+    const s = useSession();
+    return <p>{`user:${s.user?.name ?? "nobody"} signedIn:${s.signedIn} can:${s.can("po.raise")}`}</p>;
+  };
+
+  it("a strict session has nobody and can() says no when nobody is signed in", async () => {
+    localStorage.clear();
+    render(<Probe />, { wrapper: ({ children }) => <AppProviders strictSession>{children}</AppProviders> });
+    expect(await screen.findByText("user:nobody signedIn:false can:false")).toBeInTheDocument();
+  });
+
+  it("a saved sign-in for a switched-off or missing account is cleared", async () => {
+    localStorage.clear();
+    localStorage.setItem(SESSION_KEY, "usr-ghost");
+    render(<Probe />, { wrapper: AppProviders });
+    await waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBeNull());
   });
 });
