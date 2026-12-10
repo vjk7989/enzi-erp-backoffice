@@ -35,6 +35,11 @@ const as = (userId: string, extra = false) => {
   );
 };
 
+/** Finance's items are invoice differences and unacknowledged notes; with those stores empty, Farah has nothing. */
+const noInvoiceOrNoteItems = () => {
+  for (const name of ["supplier-invoices", "returns"]) localStorage.setItem(`enzi:v1:${name}`, "[]");
+};
+
 const progress = () => {
   const text = screen.getByText(/^\d+ done · \d+ for later · \d+ to go$/).textContent!;
   const [done, later, toGo] = text.match(/\d+/g)!.map(Number);
@@ -160,6 +165,7 @@ describe("the queue follows the user", () => {
   });
 
   it("an empty queue shows the empty state 'Nothing needs you right now.'", async () => {
+    noInvoiceOrNoteItems();
     as("usr-farah");
     expect(await screen.findByRole("heading", { level: 2, name: "Nothing needs you right now." })).toBeInTheDocument();
     expect(screen.queryByLabelText("Needs you now")).toBeNull();
@@ -232,6 +238,7 @@ describe("the sidebar badge", () => {
   });
 
   it("is hidden when nothing is to go", async () => {
+    noInvoiceOrNoteItems();
     as("usr-farah", true);
     await screen.findByRole("heading", { level: 2, name: "Nothing needs you right now." });
     expect(badge()).toBe("");

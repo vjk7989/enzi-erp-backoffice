@@ -2,6 +2,7 @@ import type { AttentionItem } from "@enzi/domain/activity";
 import { contractAttention, type Contract } from "@enzi/domain/procurement/contract";
 import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
+import { canRaiseReturn } from "@enzi/domain/procurement/return-note";
 import type { Rfq } from "@enzi/domain/procurement/quote-request";
 import type { Sample } from "@enzi/domain/procurement/sample";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -297,9 +298,28 @@ describe("actions are filtered by permission", () => {
   const late = po({ id: "late", line: { dueDate: "2026-12-01" } });
   const runsOf = (d: AttentionData, u: Person) => buildAttention(d, u, TODAY).flatMap((i) => i.actions.map((a) => a.run).filter(Boolean));
 
-  it("short delivery: only sourcing and founder may ask for a credit note or accept it", () => {
-    for (const u of [founder, aditi]) expect(runsOf(data({ pos: [short] }), u)).toEqual(["credit-note", "accept-short"]);
+  it("short delivery: only sourcing and founder may accept it; asking for a credit note is a link, not a run", () => {
+    for (const u of [founder, aditi]) expect(runsOf(data({ pos: [short] }), u)).toEqual(["accept-short"]);
     for (const u of [kabir, meera, farah, rajesh]) expect(runsOf(data({ pos: [short] }), u)).toEqual([]);
+    for (const u of users) for (const i of buildAttention(data({ pos: [short] }), u, TODAY)) expect(i.actions.map((a) => a.run)).not.toContain("credit-note");
+  });
+
+  it("short delivery: the credit note link to the returns form is offered exactly to users who can raise notes", () => {
+    const link = "/buying/returns/new?po=po1&kind=short";
+    for (const u of users) {
+      const [i] = buildAttention(data({ pos: [short] }), u, TODAY);
+      const credit = i.actions.filter((a) => a.href === link);
+      if (canRaiseReturn(u)) {
+        expect(credit, u.role).toEqual([expect.objectContaining({ label: "Ask Shree Textiles for a credit note", variant: "primary" })]);
+        expect(credit[0].run, u.role).toBeUndefined();
+      } else {
+        expect(credit, u.role).toEqual([]);
+      }
+    }
+  });
+
+  it("short delivery: qc and design never get the credit note link", () => {
+    for (const u of [kabir, meera]) expect(buildAttention(data({ pos: [short] }), u, TODAY)[0].actions.map((a) => a.href)).not.toContain("/buying/returns/new?po=po1&kind=short");
   });
 
   it("the warehouse may record a delivery; qc, finance and design may not", () => {

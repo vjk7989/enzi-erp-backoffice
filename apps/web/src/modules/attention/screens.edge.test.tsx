@@ -34,7 +34,7 @@ const choose = async (label: string, option: string) => {
 
 /** Empty every buying store, so the screens see no records at all. */
 const emptyBook = () => {
-  for (const name of ["purchase-orders", "quote-requests", "samples", "requisitions", "contracts", "receipts"]) localStorage.setItem(`enzi:v1:${name}`, "[]");
+  for (const name of ["purchase-orders", "quote-requests", "samples", "requisitions", "contracts", "receipts", "supplier-invoices", "returns"]) localStorage.setItem(`enzi:v1:${name}`, "[]");
 };
 
 /** 0 overdue, 1 today, 2 weekday this week, 3 a later date. */

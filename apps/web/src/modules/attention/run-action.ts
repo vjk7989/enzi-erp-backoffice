@@ -1,6 +1,6 @@
 "use client";
 
-import { addHistory, applyTransition } from "@enzi/domain/procurement/purchase-order";
+import { applyTransition } from "@enzi/domain/procurement/purchase-order";
 import { transitionRequisition } from "@enzi/domain/procurement/requisition";
 import { approveSample, awaitingSlot } from "@enzi/domain/procurement/sample";
 import { toast } from "@enzi/ui";
@@ -48,13 +48,10 @@ export function useRunAction(): (item: Attention, action: AttentionAction) => Pr
       return message;
     };
     try {
-      if (action.run === "credit-note" || action.run === "accept-short") {
+      if (action.run === "accept-short") {
         const po = await poRepo.get(item.recordId);
         if (!po) return refuse("That purchase order is no longer there.");
-        const next =
-          action.run === "accept-short"
-            ? applyTransition(po, "closed", user, ctx.at, action.history)
-            : addHistory(po, user.name, action.history ?? "Asked for a credit note", ctx.at);
+        const next = applyTransition(po, "closed", user, ctx.at, action.history);
         await updatePo.mutateAsync({ id: po.id, patch: { status: next.status, history: next.history } });
         return done(action.message ?? "Done.");
       }

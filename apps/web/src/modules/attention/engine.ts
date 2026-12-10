@@ -3,11 +3,14 @@ import { localToday } from "@enzi/domain/dates";
 import {
   attentionKind,
   canRaise,
+  isLate,
   canReceive,
   canTransition,
   lineRemaining,
   type PurchaseOrder,
 } from "@enzi/domain/procurement/purchase-order";
+import { availableQty, canRaiseReturn, type ReturnNote } from "@enzi/domain/procurement/return-note";
+import { matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
 import { isBuyer, type Requisition } from "@enzi/domain/procurement/requisition";
 import type { Rfq } from "@enzi/domain/procurement/quote-request";
 import { awaitingSlot, canActOnSlot, type Sample } from "@enzi/domain/procurement/sample";
@@ -15,7 +18,7 @@ import { supplierPerformance } from "@enzi/domain/procurement/supplier-performan
 import { formatDate, formatMoney, formatQty } from "@enzi/ui";
 
 /** The mutations the Today card can run in place; anything else is a link to the record. */
-export type ActionId = "credit-note" | "accept-short" | "approve-requisition" | "approve-sample";
+export type ActionId = "accept-short" | "approve-requisition" | "approve-sample";
 
 export interface AttentionAction {
   label: string;
@@ -66,8 +69,11 @@ export interface AttentionData {
   requisitions: Requisition[];
   /** From `useContractAttention()`. */
   contractItems: AttentionItem[];
-  /** Typed slot for the supplier-invoice branch; nothing fills it yet. */
+  /** Extra items from elsewhere, added as they are. */
   invoiceItems?: Attention[];
+  /** Debit notes, credit note requests and goods returns; they take claimed shortfalls off Today. */
+  returns?: ReturnNote[];
+  invoices?: SupplierInvoice[];
   users: Person[];
   supplierName: (id: string) => string;
   /** "Single jersey 180 gsm" */
@@ -112,7 +118,16 @@ function make(base: Omit<Attention, "deadline" | "hint" | "facts" | "actions"> &
 function poItems(d: AttentionData, user: Person, today: string): Attention[] {
   const out: Attention[] = [];
   for (const po of d.pos) {
-    const kind = attentionKind(po, today);
+    let kind = attentionKind(po, today);
+    // What is still unclaimed after debit notes and credit note requests on this order.
+    const poReturns = (d.returns ?? []).filter((r) => r.poId === po.id);
+    const left = (l: PurchaseOrder["lines"][number]) => availableQty("credit-note-request", l, undefined, poReturns);
+    const shortLines = po.lines.filter((l) => l.receivedQty > 0 && lineRemaining(l) > 0 && left(l) > 0);
+    // A fully claimed shortfall is no longer a decision, and its own line is not late either (the claim is being chased);
+    // another line of the order can still be late.
+    const claimedLate = kind === "short" && shortLines.length === 0;
+    const lateLines = po.lines.filter((l) => l.dueDate < today && l.receivedQty < l.qty && !(claimedLate && l.receivedQty > 0));
+    if (claimedLate) kind = isLate(po, today) && lateLines.length > 0 ? "late" : null;
     if (!kind) continue;
     const supplier = d.supplierName(po.supplierId);
     const href = `/buying/purchase-orders/${po.id}`;
@@ -121,10 +136,10 @@ function poItems(d: AttentionData, user: Person, today: string): Attention[] {
     const mayReceive = canReceive(po) && (canRaise(user) || user.role === "warehouse");
 
     if (kind === "short") {
-      const shortLines = po.lines.filter((l) => l.receivedQty > 0 && lineRemaining(l) > 0);
       const one = shortLines.length === 1 ? shortLines[0] : undefined;
-      const value = shortLines.reduce((s, l) => s + lineRemaining(l) * l.rate, 0);
-      const tax = shortLines.reduce((s, l) => s + (lineRemaining(l) * l.rate * l.taxPct) / 100, 0);
+      const claimedOne = one ? lineRemaining(one) - left(one) : 0;
+      const value = shortLines.reduce((s, l) => s + left(l) * l.rate, 0);
+      const tax = shortLines.reduce((s, l) => s + (left(l) * l.rate * l.taxPct) / 100, 0);
       const money = formatMoney(Math.round(value + tax), po.currency);
       const history = d.pos.filter((p) => p.supplierId === po.supplierId && ["partly-received", "received", "closed"].includes(p.status));
       const perf = supplierPerformance(history.flatMap((p) => p.lines.map((l) => ({ dueDate: l.dueDate, receivedAt: null, orderedQty: l.qty, receivedQty: l.receivedQty, valueInr: 0 }))));
@@ -133,7 +148,7 @@ function poItems(d: AttentionData, user: Person, today: string): Attention[] {
           {
             id: `po-${po.id}-short`,
             kind: "short-delivery",
-            title: one ? `The ${d.materialName(one.materialId)} from ${supplier} arrived ${formatQty(lineRemaining(one), one.uom)} short` : `${supplier} delivered ${shortLines.length} lines short`,
+            title: one ? `The ${d.materialName(one.materialId)} from ${supplier} arrived ${formatQty(left(one), one.uom)} short` : `${supplier} delivered ${shortLines.length} lines short`,
             detail: `${po.number} · ${po.purpose}`,
             recordHref: href,
             ownerId: resolveOwner(po.ownerId, "sourcing", d.users),
@@ -149,18 +164,17 @@ function poItems(d: AttentionData, user: Person, today: string): Attention[] {
               ? [
                   { label: "Ordered", value: formatQty(one.qty, one.uom) },
                   { label: "Received", value: formatQty(one.receivedQty, one.uom) },
-                  { label: "Short by", value: formatQty(lineRemaining(one), one.uom), sub: formatMoney(Math.round(value), po.currency), highlight: true },
+                  {
+                    label: "Short by",
+                    value: formatQty(left(one), one.uom),
+                    sub: claimedOne > 0 ? `${formatQty(claimedOne, one.uom)} already claimed` : formatMoney(Math.round(value), po.currency),
+                    highlight: true,
+                  },
                 ]
               : [],
             hint: history.length >= 2 && perf.shortPct !== null ? `${supplier} has delivered ${perf.shortPct}% short across ${history.length} orders.` : "",
             actions: [
-              ...(canRaise(user) ? [{
-                    label: `Ask ${supplier} for a credit note`,
-                    variant: "primary" as const,
-                    run: "credit-note" as const,
-                    history: `Asked ${supplier} for a credit note of ${money}`,
-                    message: `Credit note requested from ${supplier}.`,
-                  }] : []),
+              ...(canRaiseReturn(user) ? [{ label: `Ask ${supplier} for a credit note`, variant: "primary" as const, href: `/buying/returns/new?po=${po.id}&kind=short` }] : []),
               ...(canTransition(po, "closed", user) ? [{
                     label: "Accept the short delivery",
                     variant: "outline" as const,
@@ -203,7 +217,7 @@ function poItems(d: AttentionData, user: Person, today: string): Attention[] {
         ),
       );
     } else {
-      const overdue = po.lines.filter((l) => l.dueDate < today && l.receivedQty < l.qty);
+      const overdue = lateLines;
       const first = overdue.reduce((a, b) => (a.dueDate <= b.dueDate ? a : b));
       const days = daysBetween(first.dueDate, today);
       out.push(
@@ -322,6 +336,69 @@ function requisitionItems(d: AttentionData, user: Person, today: string): Attent
     });
 }
 
+function invoiceDifferenceItems(d: AttentionData, user: Person, today: string): Attention[] {
+  const invoices = d.invoices ?? [];
+  return invoices
+    .filter((i) => i.status === "difference")
+    .map((inv) => {
+      const po = d.pos.find((p) => p.id === inv.poId);
+      const supplier = d.supplierName(inv.supplierId);
+      const match = po ? matchInvoice(po, inv, invoices.filter((o) => o.poId === inv.poId && o.id !== inv.id)) : undefined;
+      const over = match ? formatMoney(Math.abs(match.difference), po!.currency) : "";
+      const dueAt = inv.dueDate || addDays(inv.invoiceDate, 3);
+      return make(
+        {
+          id: `invoice-${inv.id}`,
+          kind: "invoice-difference",
+          title: `${supplier} invoice ${inv.supplierRef} does not match the order`,
+          detail: `${inv.number} · ${po?.number ?? "order"}`,
+          recordHref: `/buying/invoices/${inv.id}`,
+          ownerId: firstWithRole(d.users, "finance") || firstWithRole(d.users, "founder"),
+          dueAt,
+          severity: dueAt < today ? "critical" : "warning",
+          pill: "Invoice difference",
+          recordId: inv.id,
+          ref: inv.number,
+          body: match
+            ? `${supplier} billed ${over} ${match.difference > 0 ? "more" : "less"} than the order and what arrived allow. Resolve it before the invoice is paid.`
+            : `${supplier} billed something the order and receipts do not support. Resolve it before the invoice is paid.`,
+          actions: [
+            ...(canRaiseReturn(user) ? [{ label: "Ask for a credit note", variant: "primary" as const, href: `/buying/returns/new?po=${inv.poId}&kind=short&invoice=${encodeURIComponent(inv.supplierRef)}` }] : []),
+            { label: "Open the invoice", variant: canRaiseReturn(user) ? ("outline" as const) : ("primary" as const), href: `/buying/invoices/${inv.id}` },
+          ],
+        },
+        today,
+      );
+    });
+}
+
+/** A note raised more than a week ago that the supplier has not acknowledged; the raiser's to chase. */
+function unacknowledgedReturnItems(d: AttentionData, today: string): Attention[] {
+  return (d.returns ?? [])
+    .filter((r) => r.status === "raised" && daysBetween(r.raisedOn, today) > 7)
+    .map((r) => {
+      const raiser = d.users.find((u) => u.name === r.history[0]?.by);
+      return make(
+        {
+          id: `return-${r.id}`,
+          kind: "return-unacknowledged",
+          title: `${d.supplierName(r.supplierId)} has not acknowledged ${r.number} yet`,
+          detail: `${r.number} · raised ${formatDate(r.raisedOn)}`,
+          recordHref: `/buying/returns/${r.id}`,
+          ownerId: raiser?.id ?? firstWithRole(d.users, "sourcing"),
+          dueAt: addDays(r.raisedOn, 7),
+          severity: "info",
+          pill: "Not acknowledged",
+          recordId: r.id,
+          ref: r.number,
+          body: `It was raised on ${formatDate(r.raisedOn)}. Ask ${d.supplierName(r.supplierId)} to confirm they have it.`,
+          actions: [{ label: "Open the note", variant: "primary", href: `/buying/returns/${r.id}` }],
+        },
+        today,
+      );
+    });
+}
+
 function contractItems(d: AttentionData, today: string): Attention[] {
   return d.contractItems.map((c) =>
     make(
@@ -349,6 +426,8 @@ export function buildAttention(d: AttentionData, user: Person, today: string = l
     ...sampleItems(d, user, today),
     ...requisitionItems(d, user, today),
     ...contractItems(d, today),
+    ...invoiceDifferenceItems(d, user, today),
+    ...unacknowledgedReturnItems(d, today),
     ...(d.invoiceItems ?? []),
   ].sort((a, b) => a.dueAt.localeCompare(b.dueAt) || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.id.localeCompare(b.id));
 }

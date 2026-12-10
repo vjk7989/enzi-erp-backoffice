@@ -27,9 +27,9 @@ describe("TodayScreen", () => {
     as("usr-aditi");
     expect(await screen.findByRole("heading", { level: 1, name: "Good afternoon, Aditi" })).toBeInTheDocument();
     expect(screen.getByText("Thursday 10 December")).toBeInTheDocument();
-    expect(screen.getByText(/10 things need you today\. Everything else is running as planned\./)).toBeInTheDocument();
-    expect(screen.getByText("0 done · 0 for later · 10 to go")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "0 done, 0 for later, 10 to go" })).toBeInTheDocument();
+    expect(screen.getByText(/7 things need you today\. Everything else is running as planned\./)).toBeInTheDocument();
+    expect(screen.getByText("0 done · 0 for later · 7 to go")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "0 done, 0 for later, 7 to go" })).toBeInTheDocument();
   });
 
   it("morning and evening greetings", async () => {
@@ -65,9 +65,9 @@ describe("TodayScreen", () => {
     const card = await screen.findByLabelText("Needs you now");
     const first = within(card).getByRole("heading", { level: 2 }).textContent;
     fireEvent.click(within(card).getByRole("button", { name: "Later today" }));
-    await screen.findByText("0 done · 1 for later · 9 to go");
+    await screen.findByText("0 done · 1 for later · 6 to go");
     expect(within(screen.getByLabelText("Needs you now")).getByRole("heading", { level: 2 }).textContent).not.toBe(first);
-    expect(screen.getByText(/9 things need you today/)).toBeInTheDocument();
+    expect(screen.getByText(/6 things need you today/)).toBeInTheDocument();
   });
 
   it("approving from the card runs the requisition rule, lists it under Done today and moves on", async () => {
@@ -78,20 +78,17 @@ describe("TodayScreen", () => {
     const approve = await screen.findByRole("button", { name: "Approve this requisition" });
     fireEvent.click(approve);
     await waitFor(() => expect(toast).toHaveBeenCalledWith("REQ-000002 is approved."));
-    await screen.findByText("1 done · 1 for later · 8 to go");
+    await screen.findByText("1 done · 1 for later · 5 to go");
     expect(within(screen.getByRole("heading", { name: "Done today" }).parentElement!).getByText("REQ-000002 is approved.")).toBeInTheDocument();
   });
 
-  it("asking for a credit note and accepting a short delivery change the order and are remembered", async () => {
+  it("the credit note action opens the returns form, and accepting a short delivery closes the order and is remembered", async () => {
     as("usr-aditi");
     const later = async () => fireEvent.click(within(await screen.findByLabelText("Needs you now")).getByRole("button", { name: "Later today" }));
     await later();
     await later();
-    const credit = await screen.findByRole("button", { name: /for a credit note/ });
-    fireEvent.click(credit);
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/^Credit note requested from /)));
-    const rows = (await poRepo.list({ pageSize: 100 })).items.filter((p) => p.history[0]?.text.startsWith("Asked ") && p.history[0].text.includes("credit note"));
-    expect(rows).toHaveLength(1);
+    const credit = await screen.findByRole("link", { name: /for a credit note/ });
+    expect(credit.getAttribute("href")).toMatch(/^\/buying\/returns\/new\?po=.+&kind=short$/);
 
     fireEvent.click(await screen.findByRole("button", { name: "Accept the short delivery" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/accepted\. PO-.* is closed\./)));

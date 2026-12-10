@@ -45,17 +45,15 @@ export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInput
     return () => document.removeEventListener("mousedown", onDown);
   }, []);
 
-  const results = searchAll(
-    {
-      pos: pos.data?.items ?? [],
-      suppliers: suppliers.data?.items ?? [],
-      materials: materials.data?.items ?? [],
-      requisitions: requisitions.data?.items ?? [],
-      rfqs: rfqs.data?.items ?? [],
-      samples: samples.data?.items ?? [],
-    },
-    query,
-  );
+  const searchData = {
+    pos: pos.data?.items ?? [],
+    suppliers: suppliers.data?.items ?? [],
+    materials: materials.data?.items ?? [],
+    requisitions: requisitions.data?.items ?? [],
+    rfqs: rfqs.data?.items ?? [],
+    samples: samples.data?.items ?? [],
+  };
+  const results = searchAll(searchData, query);
   const showing = open && text.trim() !== "";
   const current = results[Math.min(active, results.length - 1)];
 
@@ -95,9 +93,16 @@ export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInput
             } else if (e.key === "ArrowUp" && results.length > 0) {
               e.preventDefault();
               setActive((a) => Math.max(a - 1, 0));
-            } else if (e.key === "Enter" && showing && current && query === text) {
+            } else if (e.key === "Enter" && open && text.trim() !== "") {
               e.preventDefault();
-              go(current.href);
+              // Before the pause is over, search the typed text now rather than waiting.
+              const target = query === text ? current : searchAll(searchData, text)[0];
+              if (target) {
+                go(target.href);
+              } else {
+                setQuery(text);
+                setOpen(true);
+              }
             }
           }}
           className="h-9 w-full rounded-lg border border-border bg-card pl-9 pr-10 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"

@@ -73,15 +73,6 @@ describe("useRunAction calls the same domain rules as the record screens", () =>
     expect(poDomain.applyTransition).toHaveBeenCalledWith(expect.objectContaining({ id: "po-in-000212" }), "closed", expect.anything(), expect.any(String), "Accepted the short delivery");
     expect((await poRepo.get("po-in-000212"))!.status).toBe("closed");
   });
-
-  it("credit-note goes through addHistory and leaves the status alone", async () => {
-    const run = hookAs("usr-aditi");
-    await act(async () => void (await run.current(item("po-in-000212"), action("credit-note", { history: "Asked for it" }))));
-    expect(poDomain.addHistory).toHaveBeenCalled();
-    const po = (await poRepo.get("po-in-000212"))!;
-    expect(po.status).toBe("partly-received");
-    expect(po.history[0].text).toBe("Asked for it");
-  });
 });
 
 describe("a refused action toasts its reason and is not done", () => {
@@ -131,7 +122,7 @@ describe("a refused action toasts its reason and is not done", () => {
   it("a record that is gone", async () => {
     const run = hookAs("usr-aditi");
     for (const [id, a, why] of [
-      ["no-such-po", "credit-note", "That purchase order is no longer there."],
+      ["no-such-po", "accept-short", "That purchase order is no longer there."],
       ["no-such-req", "approve-requisition", "That requisition is no longer there."],
       ["no-such-sample", "approve-sample", "That sample is not waiting for an approval any more."],
     ] as const) {

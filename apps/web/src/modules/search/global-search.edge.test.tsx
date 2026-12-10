@@ -2,9 +2,31 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 
 import { AppProviders } from "@/src/data/providers";
 import { Topbar } from "@/src/shell/topbar";
+import { materialRepo } from "@/src/modules/buying/materials/data";
+import { poRepo } from "@/src/modules/buying/purchase-orders/data";
+import { quoteRepo } from "@/src/modules/buying/quotes/data";
+import { requisitionRepo } from "@/src/modules/buying/requisitions/data";
+import { sampleRepo } from "@/src/modules/buying/samples/data";
+import { supplierRepo } from "@/src/modules/buying/suppliers/data";
+
+import { searchAll, type SearchData } from "./search";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+/** The same records the box searches, read straight from the stores. */
+const seedSearchData = async (): Promise<SearchData> => {
+  const all = { pageSize: 1000 };
+  const [pos, suppliers, materials, requisitions, rfqs, samples] = await Promise.all([
+    poRepo.list(all),
+    supplierRepo.list(all),
+    materialRepo.list(all),
+    requisitionRepo.list(all),
+    quoteRepo.list(all),
+    sampleRepo.list(all),
+  ]);
+  return { pos: pos.items, suppliers: suppliers.items, materials: materials.items, requisitions: requisitions.items, rfqs: rfqs.items as SearchData["rfqs"], samples: samples.items };
+};
 
 const box = () => screen.getByRole("searchbox", { name: /^Search/ });
 const show = (extra?: React.ReactNode) =>
@@ -50,14 +72,33 @@ describe("debounce", () => {
     expect(screen.getByText("Looking…")).toBeInTheDocument();
   });
 
-  it("Enter while the new query is still waiting does not open a result of the old query", async () => {
+  it("Enter while the new query is still waiting opens the first match of the new text, never the old one", async () => {
     show();
     type("shree");
     await screen.findByRole("listbox");
+    const d = await seedSearchData();
+    const oldHrefs = searchAll(d, "shree").map((r) => r.href);
+    const [first] = searchAll(d, "Metro Trims");
+    expect(first).toBeDefined();
+    expect(oldHrefs).not.toContain(first.href);
     type("Metro Trims");
     expect(screen.getByText("Looking…")).toBeInTheDocument();
     key("Enter");
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith(first.href);
+    for (const h of oldHrefs) expect(push).not.toHaveBeenCalledWith(h);
+  });
+
+  it("Enter while a new query with no match is still waiting navigates nowhere and says nothing matches", async () => {
+    show();
+    type("shree");
+    await screen.findByRole("listbox");
+    type("zzqx-no-such-thing");
+    expect(screen.getByText("Looking…")).toBeInTheDocument();
+    key("Enter");
     expect(push).not.toHaveBeenCalled();
+    expect(await screen.findByText(/^Nothing matches “zzqx-no-such-thing”/)).toBeInTheDocument();
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 });
 

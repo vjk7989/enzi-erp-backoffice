@@ -37,6 +37,7 @@ export const ATTENTION_KINDS = [
   "invoice-difference",
   "contract-expiring",
   "requisition-awaiting",
+  "return-unacknowledged",
 ] as const;
 export const ATTENTION_SEVERITIES = ["info", "warning", "critical"] as const;
 

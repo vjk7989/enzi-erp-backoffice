@@ -66,6 +66,25 @@ describe("top-bar search", () => {
     expect(box()).toHaveValue("shree");
   });
 
+  it("Enter before the results have appeared searches at once and opens the first match", async () => {
+    show();
+    await screen.findByRole("searchbox", { name: /^Search/ });
+    await new Promise((r) => setTimeout(r, 100)); // let the lists load
+    type("PO-IN-000212");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/buying\/purchase-orders\//));
+  });
+
+  it("Enter before the results with no match shows the no-match line", async () => {
+    show();
+    await new Promise((r) => setTimeout(r, 100));
+    type("qqqqq");
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(screen.getByText(/Nothing matches “qqqqq”/)).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("says so when nothing matches, and Enter then does nothing", async () => {
     show();
     type("qqqqq");

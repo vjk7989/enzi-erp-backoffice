@@ -75,8 +75,8 @@ describe("purchase order items", () => {
     expect(i).toMatchObject({ kind: "short-delivery", ownerId: aditi.id, severity: "warning", deadline: "Decide by 18:00 today", recordHref: "/buying/purchase-orders/po1" });
     expect(i.title).toBe("The Core jersey from Shree Textiles arrived 120 m short");
     expect(i.facts.map((f) => f.label)).toEqual(["Ordered", "Received", "Short by"]);
-    expect(i.actions.map((a) => a.run ?? a.href)).toEqual(["credit-note", "accept-short", "/buying/receipts/new?po=po1"]);
-    expect(i.actions[0]).toMatchObject({ variant: "primary", history: expect.stringContaining("credit note of ₹39,312") });
+    expect(i.actions.map((a) => a.run ?? a.href)).toEqual(["/buying/returns/new?po=po1&kind=short", "accept-short", "/buying/receipts/new?po=po1"]);
+    expect(i.actions[0]).toMatchObject({ variant: "primary", label: "Ask Shree Textiles for a credit note" });
   });
 
   it("someone who cannot raise orders only gets a link", () => {
