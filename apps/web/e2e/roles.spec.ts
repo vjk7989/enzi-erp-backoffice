@@ -15,6 +15,7 @@ const VISIBLE: Record<DemoUser, readonly Area[]> = {
   "Meera Iyer": ["Today", "Needs attention", "Buying", "Stock", "Warehouse", "Making", "Settings"],
   "Farah Khan": ["Today", "Needs attention", "Buying", "Stock", "Selling", "Money", "Reports", "Settings"],
   "Rajesh Patil": ["Today", "Needs attention", "Buying", "Stock", "Warehouse", "Settings"],
+  "Priya Nair": ["Today", "Needs attention", "Stock", "Settings"],
   "Anil Mehta": ["Today", "Needs attention", "Buying", "Stock", "Money", "Reports", "Settings"],
 };
 
@@ -88,6 +89,19 @@ const CHECKS: Record<DemoUser, { allowed: (p: Page) => Promise<void>; denied: (p
       await expect(p.getByRole("main").getByRole("button", { name: "Approve and accept the difference" })).toHaveCount(0);
     },
   },
+  "Priya Nair": {
+    // Store managers may reset the demo data (demo.reset), like every working role.
+    allowed: async (p) => {
+      await p.goto("/settings");
+      await expect(p.getByRole("main").getByRole("button", { name: "Reset demo data" })).toBeVisible();
+    },
+    // Buying is not in the store manager's areas.
+    denied: async (p) => {
+      await p.goto("/buying/purchase-orders");
+      await expect(p.getByRole("main").getByText("You don't have access to Buying.")).toBeVisible();
+      await expect(p.getByRole("main").getByRole("searchbox", { name: "Search purchase orders" })).toHaveCount(0);
+    },
+  },
   "Anil Mehta": {
     allowed: async (p) => {
       await p.goto("/buying/reports");
@@ -155,7 +169,7 @@ test("Settings → Roles shows the access matrix", async ({ page }) => {
   await expect(main.getByRole("heading", { level: 1, name: "Roles and permissions" })).toBeVisible();
 
   const matrix = main.getByRole("table", { name: "Which role can do which action" });
-  for (const role of ["Founder", "Sourcing", "Designer", "Quality control", "Finance", "Warehouse", "Auditor"]) {
+  for (const role of ["Founder", "Sourcing", "Designer", "Quality control", "Finance", "Warehouse", "Store manager", "Auditor"]) {
     await expect(matrix.getByRole("columnheader", { name: role, exact: true })).toBeVisible();
   }
   const price = matrix.getByRole("row").filter({ hasText: "Change a price after the order is sent" });
@@ -165,7 +179,7 @@ test("Settings → Roles shows the access matrix", async ({ page }) => {
 
   const receive = matrix.getByRole("row").filter({ hasText: "Record and post a delivery" });
   for (const r of ["Founder", "Sourcing", "Warehouse"]) await expect(receive.getByRole("img", { name: `${r} can` })).toHaveCount(1);
-  for (const r of ["Designer", "Quality control", "Finance", "Auditor"]) await expect(receive.getByText(`${r} cannot`)).toHaveCount(1);
+  for (const r of ["Designer", "Quality control", "Finance", "Store manager", "Auditor"]) await expect(receive.getByText(`${r} cannot`)).toHaveCount(1);
 });
 
 test("the founder adds a person, changes their role, and the new person signs in with that role", async ({ page }) => {
@@ -177,32 +191,32 @@ test("the founder adds a person, changes their role, and the new person signs in
   await main.getByRole("button", { name: "Add a person" }).click();
   const dialog = page.getByRole("dialog", { name: "Add a person" });
   // An email already in use is refused.
-  await dialog.getByLabel("Name").fill("Priya Nair");
+  await dialog.getByLabel("Name").fill("Kiran Rao");
   await dialog.getByLabel("Email").fill("ADITI@enzi.example");
-  await dialog.getByLabel("Demo password").fill("priya-demo");
+  await dialog.getByLabel("Demo password").fill("kiran-demo");
   await dialog.getByRole("button", { name: "Add this person" }).click();
   await expect(dialog.getByText("Someone already uses this email.")).toBeVisible();
 
-  await dialog.getByLabel("Email").fill("priya@enzi.example");
+  await dialog.getByLabel("Email").fill("kiran@enzi.example");
   await pick(page, dialog.getByRole("combobox", { name: "Role" }), "Warehouse");
   await dialog.getByRole("button", { name: "Add this person" }).click();
   await expect(dialog).toBeHidden();
-  const row = main.getByRole("row").filter({ hasText: "Priya Nair" });
-  await expect(row).toContainText("priya@enzi.example");
+  const row = main.getByRole("row").filter({ hasText: "Kiran Rao" });
+  await expect(row).toContainText("kiran@enzi.example");
 
   // Change her role to Finance.
-  await pick(page, main.getByRole("combobox", { name: "Role for Priya Nair" }), "Finance");
-  await expect(page.getByText("Priya Nair is now Finance.")).toBeVisible();
+  await pick(page, main.getByRole("combobox", { name: "Role for Kiran Rao" }), "Finance");
+  await expect(page.getByText("Kiran Rao is now Finance.")).toBeVisible();
   await page.reload();
-  await expect(main.getByRole("combobox", { name: "Role for Priya Nair" })).toHaveText("Finance");
+  await expect(main.getByRole("combobox", { name: "Role for Kiran Rao" })).toHaveText("Finance");
 
   // She signs in with her password and sees what Finance sees.
   await signOut(page);
   await expect(page).toHaveURL(/\/sign-in\/?$/);
-  await expect(page.getByRole("region", { name: "Try a demo account" }).getByRole("button", { name: "Sign in as Priya Nair, Finance" })).toBeVisible();
-  await signInWithPassword(page, "priya@enzi.example", "priya-demo");
+  await expect(page.getByRole("region", { name: "Try a demo account" }).getByRole("button", { name: "Sign in as Kiran Rao, Finance" })).toBeVisible();
+  await signInWithPassword(page, "kiran@enzi.example", "kiran-demo");
   await expect(page).toHaveURL(/\/today\/?$/);
-  await expect(userCard(page)).toHaveAccessibleName(/^Signed in as Priya Nair\./);
+  await expect(userCard(page)).toHaveAccessibleName(/^Signed in as Kiran Rao\./);
   expect(await topLevelAreas(page)).toEqual(VISIBLE["Farah Khan"]);
   await page.goto("/buying/invoices/view?id=inv-000001");
   await expect(main.getByRole("button", { name: "Approve and accept the difference" })).toBeVisible();
