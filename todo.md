@@ -106,7 +106,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - SB1.1 Approval engine + PO approvals + rules page (dev A) af1a498 [x]
 - SB1.2 PO templates + supplier price lists (dev B) 24327a5 [x]
 - SB1.3 Quotations v2 (per-line award, validity, last paid) + registers (dev C) 709a2e1 [x]
-- SB2.1 Work orders (job-work POs, components, issue materials → stock ledger, WO print) (after SB2.3 merges) [ ]
+- SB2.1 Work orders (job-work POs, components, issue materials → stock ledger, WO print) [.]
 - SB2.2 Printable PO (WO print moves to SB2.1; discount column added after SB2.3 merges) 706c43d [x]
 - SB2.3 PO cancellation reasons, line discount, attachments (dev C) 50f40f0 [x]
 - SB3.1 E2E Buying v2 (test writer) [ ]
