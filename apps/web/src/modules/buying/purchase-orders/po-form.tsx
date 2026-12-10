@@ -38,7 +38,7 @@ import { transitionRequisition, type Requisition } from "@enzi/domain/procuremen
 import { prefillFromQuote, prefillFromRequisition, type PoPrefill } from "./prefill";
 import { ALL_ROWS, poHooks, poPrefix } from "./data";
 import { addHistory, applyTransition, canEditPrice, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
-import { materialLabel } from "./format";
+import { holdSentence, materialLabel } from "./format";
 import { useMasters } from "../masters";
 
 type Uom = (typeof UOMS)[number];
@@ -253,7 +253,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
 
   const holdMessage = (supplierId: string) => {
     const s = m.supplier(supplierId) as ((typeof m.suppliers)[number] & { holdReason?: string }) | undefined;
-    return s?.status === "on-hold" ? `${s.name} is on hold${s.holdReason ? `: ${s.holdReason}` : ""}. Release the hold before raising a new order.` : undefined;
+    return s?.status === "on-hold" ? holdSentence(s.name, s.holdReason) : undefined;
   };
   const pickSupplier = (supplierId: string) => {
     if (partyLocked) return;
@@ -375,7 +375,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Supplier" htmlFor="po-supplier" error={err("supplierId")}>
+              <Field label="Supplier" htmlFor="po-supplier" error={err("supplierId") ?? (f.supplierId !== po?.supplierId ? holdMessage(f.supplierId) : undefined)}>
                 <Select value={f.supplierId} onValueChange={pickSupplier}>
                   <SelectTrigger id="po-supplier">
                     <SelectValue placeholder="Choose a supplier" />

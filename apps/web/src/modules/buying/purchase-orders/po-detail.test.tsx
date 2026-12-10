@@ -53,6 +53,14 @@ describe("PurchaseOrderDetail", () => {
     expect(link.parentElement).toHaveTextContent("Difference to resolve");
   });
 
+  it("finance can reach 'Record an invoice' from the More menu, and sees nothing else in it", async () => {
+    renderAs(<PurchaseOrderDetail id={PO_212} />, "usr-farah");
+    await screen.findByRole("heading", { level: 1 });
+    fireEvent.pointerDown(screen.getByRole("button", { name: "More" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    expect(await screen.findByRole("menuitem", { name: "Record an invoice" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Duplicate" })).not.toBeInTheDocument();
+  });
+
   it("closes the order after confirming 'Accept the short delivery'", async () => {
     renderAs(<PurchaseOrderDetail id={PO_212} />);
     fireEvent.click(await screen.findByRole("button", { name: "Accept the short delivery" }));

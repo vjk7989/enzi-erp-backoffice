@@ -34,7 +34,7 @@ import { nextNumber } from "@enzi/domain";
 import { receiptHooks } from "../receipts/data";
 import { invoiceHooks, INVOICE_LABELS } from "../invoices/data";
 import { InvoiceStatusPill } from "../invoices/ui";
-import { invoiceSubtotal } from "@enzi/domain/procurement/supplier-invoice";
+import { canMatchInvoice, invoiceSubtotal } from "@enzi/domain/procurement/supplier-invoice";
 import { sampleHooks } from "../samples/data";
 import { localToday } from "@enzi/domain/dates";
 import { ALL_ROWS, poHooks, poPrefix } from "./data";
@@ -204,6 +204,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const canCancel = canTransition(po, "cancelled", user);
   const showCard = kind !== null;
   const stepAllowed = step && canTransition(po, step.to, user);
+  const canRecordInvoice = canMatchInvoice(user) && po.lines.some((l) => l.receivedQty > 0) && po.status !== "cancelled";
   const receiveAllowed = canReceive(po) && (raiser || user.role === "warehouse");
 
   /* ---------- decision card ---------- */
@@ -366,7 +367,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
                 Cancel the order
               </Button>
             ) : null}
-            {raiser || (receiveAllowed && !["shipped", "partly-received"].includes(po.status)) ? (
+            {raiser || canRecordInvoice || (receiveAllowed && !["shipped", "partly-received"].includes(po.status)) ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost">More</Button>
@@ -380,7 +381,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
                   {po.status === "confirmed" && canTransition(po, "shipped", user) ? (
                     <DropdownMenuItem onSelect={() => void moveTo("shipped", "Marked as shipped.")}>Mark shipped</DropdownMenuItem>
                   ) : null}
-                  {received > 0 && po.status !== "cancelled" ? (
+                  {canRecordInvoice ? (
                     <DropdownMenuItem asChild>
                       <Link href={`/buying/invoices/new?po=${po.id}`}>Record an invoice</Link>
                     </DropdownMenuItem>

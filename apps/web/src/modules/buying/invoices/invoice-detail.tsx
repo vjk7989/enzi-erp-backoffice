@@ -11,7 +11,7 @@ import {
   type LineMatch,
   type SupplierInvoice,
 } from "@enzi/domain/procurement/supplier-invoice";
-import { canRaise } from "@enzi/domain/procurement/purchase-order";
+import { canRaiseReturn } from "@enzi/domain/procurement/return-note";
 import {
   Button,
   Card,
@@ -148,7 +148,7 @@ export function InvoiceDetail({ id }: { id: string }) {
 
   const showCard = invoice.status === "difference";
   const decider = canDecideInvoice(user);
-  const raiser = canRaise(user);
+  const raiser = canRaiseReturn(user);
   const first = match.lines.find((l) => l.difference > 0);
   const overQty = first ? first.invoicedQty - Math.min(first.invoicedQty, first.payableQty) : 0;
 
@@ -200,7 +200,7 @@ export function InvoiceDetail({ id }: { id: string }) {
               <div className="flex flex-wrap items-center gap-2">
                 {over && raiser ? (
                   <Button asChild>
-                    <Link href={`/buying/returns/new?po=${po.id}&kind=short&invoice=${invoice.id}`}>Ask for a credit note</Link>
+                    <Link href={`/buying/returns/new?po=${po.id}&kind=short&invoice=${encodeURIComponent(invoice.supplierRef)}`}>Ask for a credit note</Link>
                   </Button>
                 ) : null}
                 {decider ? (

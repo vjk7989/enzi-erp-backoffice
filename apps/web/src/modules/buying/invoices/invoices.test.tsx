@@ -67,9 +67,24 @@ describe("InvoiceDetail", () => {
     expect(current).toHaveTextContent("Matched");
   });
 
-  it("offers a credit note through the returns form, for this order and invoice", async () => {
+  it("offers a credit note through the returns form, for this order and the supplier's own invoice number", async () => {
     renderAs(<InvoiceDetail id="inv-000001" />);
-    expect(await screen.findByRole("link", { name: "Ask for a credit note" })).toHaveAttribute("href", "/buying/returns/new?po=po-in-000212&kind=short&invoice=inv-000001");
+    expect(await screen.findByRole("link", { name: "Ask for a credit note" })).toHaveAttribute("href", "/buying/returns/new?po=po-in-000212&kind=short&invoice=ST-2291");
+  });
+
+  it("URL-encodes the supplier's invoice number", async () => {
+    await invoiceRepo.update("inv-000001", { supplierRef: "ST 22/91" });
+    renderAs(<InvoiceDetail id="inv-000001" />);
+    expect(await screen.findByRole("link", { name: "Ask for a credit note" })).toHaveAttribute("href", expect.stringContaining("&invoice=ST%2022%2F91"));
+  });
+
+  it("the credit-note link follows who may raise notes: finance yes, designer no", async () => {
+    const { unmount } = renderAs(<InvoiceDetail id="inv-000001" />, FARAH);
+    expect(await screen.findByRole("link", { name: "Ask for a credit note" })).toBeInTheDocument();
+    unmount();
+    renderAs(<InvoiceDetail id="inv-000001" />, "usr-kabir");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("link", { name: "Ask for a credit note" })).not.toBeInTheDocument();
   });
 
   it("a rate-only difference gets its own sentence and still offers the credit note", async () => {

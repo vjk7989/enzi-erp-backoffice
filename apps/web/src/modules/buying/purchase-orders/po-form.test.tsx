@@ -3,6 +3,7 @@ import { toast } from "@enzi/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { localToday } from "@enzi/domain/dates";
 import { requisitionRepo } from "../requisitions/data";
+import { supplierRepo } from "../suppliers/data";
 import { poRepo } from "./data";
 import { addDays } from "./prefill";
 import { PurchaseOrderForm } from "./po-form";
@@ -43,6 +44,18 @@ describe("PurchaseOrderForm", () => {
     fireEvent.click(await screen.findByRole("option", { name: /Padma Garments Dhaka/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(await screen.findByText(/Padma Garments Dhaka is on hold/)).toBeInTheDocument();
+  });
+
+  it("shows the hold sentence as soon as a held supplier is chosen, without a doubled full stop", async () => {
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.scrollIntoView ??= () => {};
+    await supplierRepo.update("sup-padma", { holdReason: "Two late deliveries in a row." });
+    renderAs(<PurchaseOrderForm />);
+    fireEvent.pointerDown(await screen.findByRole("combobox", { name: "Supplier" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("option", { name: /Padma Garments Dhaka/ }));
+    const text = (await screen.findByText(/Padma Garments Dhaka is on hold/)).textContent!;
+    expect(text).toBe("Padma Garments Dhaka is on hold: Two late deliveries in a row. Release the hold before raising a new order.");
+    expect(text).not.toContain("..");
   });
 
   it("fills supplier, currency, lines and rates from the awarded quote", async () => {

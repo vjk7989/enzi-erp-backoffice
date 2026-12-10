@@ -30,3 +30,9 @@ export function formatRate(rate: number, currency: string): string {
   const text = Number.isInteger(rate) ? formatMoney(rate, currency) : `${currency === "INR" ? "₹" : `${currency} `}${rate.toLocaleString(currency === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   return text;
 }
+
+/** Why a supplier cannot get a new order, as one sentence; a reason that already ends in punctuation is not given a second full stop. */
+export function holdSentence(name: string, reason?: string): string {
+  const why = reason?.trim().replace(/[.!?\s]+$/, "");
+  return `${name} is on hold${why ? `: ${why}` : ""}. Release the hold before raising a new order.`;
+}
