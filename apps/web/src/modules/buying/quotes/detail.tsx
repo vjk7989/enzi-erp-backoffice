@@ -27,6 +27,7 @@ import { useMasters } from "../masters";
 import { StateLine, timelineEntries } from "../requisitions/shared";
 import { quoteHooks } from "./data";
 import { RecordQuoteDialog } from "./record-quote";
+import { recordHref, compareHref } from "@/src/shell/links";
 
 const stepsFor = (s: Rfq["status"]): { steps: string[]; current: number } =>
   s === "cancelled"
@@ -108,14 +109,14 @@ export function QuoteDetail({ id }: { id: string }) {
                 <>
                   {recordButton(false)}
                   <Button asChild>
-                    <Link href={`/buying/quotes/${rfq.id}/compare`}>Compare the quotes</Link>
+                    <Link href={compareHref(rfq.id)}>Compare the quotes</Link>
                   </Button>
                 </>
               )}
               {rfq.status === "awarded" && (
                 <>
                   <Button asChild variant="outline">
-                    <Link href={`/buying/quotes/${rfq.id}/compare`}>See the comparison</Link>
+                    <Link href={compareHref(rfq.id)}>See the comparison</Link>
                   </Button>
                   {canDo(user, "po.raise") && (
                     <Button asChild>
@@ -181,7 +182,7 @@ export function QuoteDetail({ id }: { id: string }) {
           items={[
             { label: "Answer by", value: formatDate(rfq.dueDate) },
             { label: "Suppliers", value: n },
-            ...(req.data ? [{ label: "From", value: <Link href={`/buying/requisitions/${req.data.id}`} className="font-mono text-primary-text underline">{req.data.number}</Link> }] : []),
+            ...(req.data ? [{ label: "From", value: <Link href={recordHref("requisitions", req.data.id)} className="font-mono text-primary-text underline">{req.data.number}</Link> }] : []),
             ...(rfq.awardedSupplierId ? [{ label: "Awarded to", value: supplierName(rfq.awardedSupplierId) }] : []),
             ...(rfq.comparisonNote ? [{ label: "Why", value: rfq.comparisonNote }] : []),
           ]}

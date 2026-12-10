@@ -24,6 +24,7 @@ import { useActor } from "../requisitions/ctx";
 import { historyEntry } from "@enzi/domain/procurement/requisition";
 import { useMasters } from "../masters";
 import { sampleHooks, sampleRepo } from "./data";
+import { recordHref } from "@/src/shell/links";
 
 const Ask = z.object({
   materialId: z.string().min(1, "Choose the material"),
@@ -59,7 +60,7 @@ export function SampleForm() {
       history: [historyEntry(c, `${user.name} asked ${supplierName(supplierId)} for a sample.`)],
     });
     toast(`${made.number} is asked for from ${supplierName(supplierId)}.`);
-    router.push(`/buying/samples/${made.id}`);
+    router.push(recordHref("samples", made.id));
   };
 
   return (

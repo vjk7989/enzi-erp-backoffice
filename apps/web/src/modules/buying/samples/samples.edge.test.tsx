@@ -161,7 +161,7 @@ describe("SampleDetail: new round", () => {
   it("the next round shows its round number and links back to the rejected one", async () => {
     as("usr-aditi", <SampleDetail id="smp-006" />);
     expect(await screen.findByRole("heading", { level: 1, name: /round 2$/ })).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "SMP-000005" })).toHaveAttribute("href", "/buying/samples/smp-005");
+    expect(await screen.findByRole("link", { name: "SMP-000005" })).toHaveAttribute("href", "/buying/samples/view?id=smp-005");
   });
 
   it("a new round from a later round increments again and toasts", async () => {
@@ -174,7 +174,7 @@ describe("SampleDetail: new round", () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith("SMP-000007 is asked for as round 3."));
     const made = (await sampleRepo.list({ pageSize: 50 })).items.find((s) => s.number === "SMP-000007");
     expect(made).toMatchObject({ round: 3, previousSampleId: "smp-006", status: "requested", approvals: {} });
-    expect(push).toHaveBeenCalledWith(`/buying/samples/${made!.id}`);
+    expect(push).toHaveBeenCalledWith(`/buying/samples/view?id=${made!.id}`);
   });
 
   it("the designer cannot start a new round", async () => {

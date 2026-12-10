@@ -11,6 +11,7 @@ import { PageHeader } from "@/src/shell/page-header";
 import { RFQ_STATUSES } from "@enzi/domain/procurement/quote-request";
 import { statusLabel } from "@enzi/domain/procurement/requisition";
 import { quoteHooks } from "./data";
+import { recordHref } from "@/src/shell/links";
 
 const GROUPS = [{ value: "all", label: "All" }, ...RFQ_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))];
 
@@ -54,13 +55,13 @@ export function QuoteList() {
             loading={q.isPending}
             searchable
             emptyText="No quote request matches."
-            onRowClick={(r) => router.push(`/buying/quotes/${r.id}`)}
+            onRowClick={(r) => router.push(recordHref("quotes", r.id))}
             columns={[
               {
                 accessorKey: "number",
                 header: "Number",
                 cell: ({ row }) => (
-                  <Link href={`/buying/quotes/${row.original.id}`} className="font-mono font-semibold text-primary-text underline">
+                  <Link href={recordHref("quotes", row.original.id)} className="font-mono font-semibold text-primary-text underline">
                     {row.original.number}
                   </Link>
                 ),

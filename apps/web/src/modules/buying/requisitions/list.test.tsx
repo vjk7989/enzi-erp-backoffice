@@ -18,7 +18,7 @@ describe("RequisitionList", () => {
   it("says in a sentence how many are waiting, and lists the seeded requisitions", async () => {
     show();
     expect(await screen.findByRole("heading", { level: 1, name: "2 requisitions are waiting for approval" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "REQ-000002" })).toHaveAttribute("href", "/buying/requisitions/req-002");
+    expect(screen.getByRole("link", { name: "REQ-000002" })).toHaveAttribute("href", "/buying/requisitions/view?id=req-002");
     expect(screen.getByRole("link", { name: "New requisition" })).toHaveAttribute("href", "/buying/requisitions/new");
   });
 
@@ -36,6 +36,6 @@ describe("RequisitionList", () => {
   it("opens a requisition when its row is clicked", async () => {
     show();
     fireEvent.click((await screen.findByRole("link", { name: "REQ-000003" })).closest("tr")!);
-    expect(push).toHaveBeenCalledWith("/buying/requisitions/req-003");
+    expect(push).toHaveBeenCalledWith("/buying/requisitions/view?id=req-003");
   });
 });

@@ -52,7 +52,7 @@ describe("NeedsAttention", () => {
     await choose("Who", "Everyone");
     await choose("What", "Quotes to award");
     await waitFor(() => expect(screen.getAllByRole("link")).toHaveLength(1));
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/buying/quotes/rfq-001/compare");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/buying/quotes/compare?id=rfq-001");
 
     await choose("What", "Everything");
     await choose("How urgent", "Urgent");

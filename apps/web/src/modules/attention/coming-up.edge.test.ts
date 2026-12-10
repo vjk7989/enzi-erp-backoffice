@@ -74,6 +74,6 @@ describe("Coming up this week covers exactly seven days", () => {
   it("partly received lines say how much is still to come, with the unit", () => {
     const [r] = run([po("p", "2026-12-12", { status: "partly-received", received: 40 })]);
     expect(r.text).toMatch(/^60 m of Jersey due from Shree$/);
-    expect(r.href).toBe("/buying/purchase-orders/p");
+    expect(r.href).toBe("/buying/purchase-orders/view?id=p");
   });
 });

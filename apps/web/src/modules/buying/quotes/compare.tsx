@@ -25,6 +25,7 @@ import { awardRfq, compareQuotes, type Rfq } from "@enzi/domain/procurement/quot
 import { isBuyer } from "@enzi/domain/procurement/requisition";
 import { useMasters } from "../masters";
 import { quoteHooks } from "./data";
+import { recordHref } from "@/src/shell/links";
 
 type Row = { id: string; kind: "line" | "total" | "lead" | "valid"; label: string; sub?: string; lineId?: string };
 
@@ -97,7 +98,7 @@ function Loaded({ rfq }: { rfq: Rfq }) {
         eyebrow="Buying"
         title={headline}
         subtitle={`${rfq.title} · ${rfq.number} · every price is shown in rupees so the suppliers can be compared`}
-        back={{ label: rfq.number, href: `/buying/quotes/${rfq.id}` }}
+        back={{ label: rfq.number, href: recordHref("quotes", rfq.id) }}
       />
       <div className="mt-6 flex flex-col gap-6">
         <DataTable<Row>

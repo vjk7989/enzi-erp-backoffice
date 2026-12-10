@@ -295,7 +295,7 @@ describe("invoice differences: who, when and how urgent", () => {
 
   it("an invoice whose order is not loaded still becomes an item and does not crash", () => {
     const [i] = inv({ poId: "po-gone" }, { pos: [] });
-    expect(i).toMatchObject({ id: "invoice-i1", recordHref: "/buying/invoices/i1" });
+    expect(i).toMatchObject({ id: "invoice-i1", recordHref: "/buying/invoices/view?id=i1" });
     expect(i.body).not.toMatch(/undefined|NaN/);
   });
 
@@ -312,7 +312,7 @@ describe("invoice differences: actions", () => {
     for (const u of users.filter((x) => canRaiseReturn(x))) {
       expect(actionsFor(u).map((a) => [a.label, a.href, a.variant]), u.role).toEqual([
         ["Ask for a credit note", "/buying/returns/new?po=po1&kind=short&invoice=ST-2291", "primary"],
-        ["Open the invoice", "/buying/invoices/i1", "outline"],
+        ["Open the invoice", "/buying/invoices/view?id=i1", "outline"],
       ]);
     }
   });
@@ -359,8 +359,8 @@ describe("unacknowledged notes: seven days and the raiser", () => {
 
   it("is an info item, due a week after it was raised, linking to the note", () => {
     const [i] = items([note({ raisedOn: "2026-12-02" })]);
-    expect(i).toMatchObject({ id: "return-n1", severity: "info", dueAt: "2026-12-09", recordHref: "/buying/returns/n1", recordId: "n1" });
-    expect(i.actions.map((a) => [a.label, a.href, a.variant])).toEqual([["Open the note", "/buying/returns/n1", "primary"]]);
+    expect(i).toMatchObject({ id: "return-n1", severity: "info", dueAt: "2026-12-09", recordHref: "/buying/returns/view?id=n1", recordId: "n1" });
+    expect(i.actions.map((a) => [a.label, a.href, a.variant])).toEqual([["Open the note", "/buying/returns/view?id=n1", "primary"]]);
   });
 
   it("raised today or in the future is not an item", () => {

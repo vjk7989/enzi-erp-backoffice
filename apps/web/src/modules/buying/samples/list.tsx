@@ -10,6 +10,7 @@ import { PageHeader } from "@/src/shell/page-header";
 
 import { useMasters } from "../masters";
 import { sampleHooks, sampleState } from "./data";
+import { recordHref } from "@/src/shell/links";
 
 const GROUPS = [
   { value: "all", label: "All" },
@@ -62,13 +63,13 @@ export function SampleList() {
             loading={q.isPending}
             searchable
             emptyText="No sample matches."
-            onRowClick={(s) => router.push(`/buying/samples/${s.id}`)}
+            onRowClick={(s) => router.push(recordHref("samples", s.id))}
             columns={[
               {
                 accessorKey: "number",
                 header: "Number",
                 cell: ({ row }) => (
-                  <Link href={`/buying/samples/${row.original.id}`} className="font-mono font-semibold text-primary-text underline">
+                  <Link href={recordHref("samples", row.original.id)} className="font-mono font-semibold text-primary-text underline">
                     {row.original.number}
                   </Link>
                 ),

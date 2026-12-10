@@ -36,7 +36,7 @@ describe("RequisitionForm", () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith("REQ-000008 is saved as a draft."));
     const saved = (await requisitionRepo.list()).items.find((r) => r.number === "REQ-000008")!;
     expect(saved).toMatchObject({ status: "draft", requestedBy: "usr-kabir", lines: [{ description: "Brass buttons, 15 mm", qty: 500, uom: "m" }] });
-    expect(push).toHaveBeenCalledWith(`/buying/requisitions/${saved.id}`);
+    expect(push).toHaveBeenCalledWith(`/buying/requisitions/view?id=${saved.id}`);
   });
 
   it("an item can be added and removed, but the last one stays", () => {

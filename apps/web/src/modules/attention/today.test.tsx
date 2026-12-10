@@ -48,7 +48,7 @@ describe("TodayScreen", () => {
     expect(within(card).getByRole("heading", { level: 2 })).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Later today" })).toBeInTheDocument();
     expect(screen.getByText(/Up next/)).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /Approve REQ-000007/ })[0]).toHaveAttribute("href", "/buying/requisitions/req-007");
+    expect(screen.getAllByRole("link", { name: /Approve REQ-000007/ })[0]).toHaveAttribute("href", "/buying/requisitions/view?id=req-007");
     expect(screen.getByRole("heading", { name: "Coming up this week" })).toBeInTheDocument();
     expect(screen.getByText(/Rib 1x1 220 gsm due from Shree Textiles Surat/)).toBeInTheDocument();
   });

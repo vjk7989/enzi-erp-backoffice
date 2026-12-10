@@ -72,7 +72,7 @@ describe("purchase order items", () => {
 
   it("a short delivery is a decide-by-18:00 item for the PO owner with a credit note, accept and receive action", () => {
     const [i] = buildAttention(data({ pos: [short] }), aditi, TODAY);
-    expect(i).toMatchObject({ kind: "short-delivery", ownerId: aditi.id, severity: "warning", deadline: "Decide by 18:00 today", recordHref: "/buying/purchase-orders/po1" });
+    expect(i).toMatchObject({ kind: "short-delivery", ownerId: aditi.id, severity: "warning", deadline: "Decide by 18:00 today", recordHref: "/buying/purchase-orders/view?id=po1" });
     expect(i.title).toBe("The Core jersey from Shree Textiles arrived 120 m short");
     expect(i.facts.map((f) => f.label)).toEqual(["Ordered", "Received", "Short by"]);
     expect(i.actions.map((a) => a.run ?? a.href)).toEqual(["/buying/returns/new?po=po1&kind=short", "accept-short", "/buying/receipts/new?po=po1"]);
@@ -82,7 +82,7 @@ describe("purchase order items", () => {
   it("someone who cannot raise orders only gets a link", () => {
     const [i] = buildAttention(data({ pos: [short] }), meera, TODAY);
     expect(i.actions.map((a) => a.run)).toEqual([undefined]);
-    expect(i.actions[0].href).toBe("/buying/purchase-orders/po1");
+    expect(i.actions[0].href).toBe("/buying/purchase-orders/view?id=po1");
   });
 
   it("a late order carries its oldest due date and turns critical after a week", () => {
@@ -122,14 +122,14 @@ describe("other sources", () => {
     expect(items.map((i) => i.kind).sort()).toEqual(["quotes-to-award", "requisition-awaiting"]);
     expect(items.every((i) => i.ownerId === aditi.id)).toBe(true);
     expect(items.find((i) => i.kind === "requisition-awaiting")!.actions[0].run).toBe("approve-requisition");
-    expect(items.find((i) => i.kind === "quotes-to-award")!.actions[0].href).toBe("/buying/quotes/q1/compare");
+    expect(items.find((i) => i.kind === "quotes-to-award")!.actions[0].href).toBe("/buying/quotes/compare?id=q1");
   });
 
   it("contract items pass through with a link", () => {
-    const c: AttentionItem = { id: "contract-c1", kind: "contract-expiring", title: "T", detail: "D", recordHref: "/buying/contracts/c1", ownerId: aditi.id, dueAt: "2026-12-20", severity: "warning" };
+    const c: AttentionItem = { id: "contract-c1", kind: "contract-expiring", title: "T", detail: "D", recordHref: "/buying/contracts/view?id=c1", ownerId: aditi.id, dueAt: "2026-12-20", severity: "warning" };
     const [i] = buildAttention(data({ contractItems: [c] }), aditi, TODAY);
     expect(i).toMatchObject({ pill: "Contract", recordId: "c1", deadline: "Due 20 Dec" });
-    expect(i.actions[0].href).toBe("/buying/contracts/c1");
+    expect(i.actions[0].href).toBe("/buying/contracts/view?id=c1");
   });
 });
 

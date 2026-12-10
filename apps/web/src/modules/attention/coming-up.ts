@@ -4,6 +4,7 @@ import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { formatQty } from "@enzi/ui";
 
 import { addDays, type Person } from "./engine";
+import { recordHref } from "@/src/shell/links";
 
 export interface ComingUp {
   id: string;
@@ -37,11 +38,11 @@ export function comingUp(
           id: `${po.id}-${l.id}`,
           date: l.dueDate,
           text: `${formatQty(l.qty - l.receivedQty, l.uom)} of ${d.materialName(l.materialId)} due from ${d.supplierName(po.supplierId)}`,
-          href: `/buying/purchase-orders/${po.id}`,
+          href: recordHref("purchase-orders", po.id),
         })),
     );
   const ends = d.contracts
     .filter((c) => !c.renewedToId && mine(c.ownerId) && c.endDate >= today && c.endDate <= last && daysLeft(c, today) >= 0)
-    .map((c) => ({ id: `contract-${c.id}`, date: c.endDate, text: `${d.supplierName(c.supplierId)} contract ends`, href: `/buying/contracts/${c.id}` }));
+    .map((c) => ({ id: `contract-${c.id}`, date: c.endDate, text: `${d.supplierName(c.supplierId)} contract ends`, href: recordHref("contracts", c.id) }));
   return [...lines, ...ends].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }

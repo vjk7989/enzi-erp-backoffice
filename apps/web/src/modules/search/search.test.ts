@@ -27,7 +27,7 @@ describe("searchAll", () => {
     expect(ids("000212")).toEqual(["po-p1"]);
     expect(ids("metro")).toContain("po-p2");
     expect(ids("ember")).toContain("po-p1");
-    expect(searchAll(d, "000212")[0]).toMatchObject({ group: "Orders", href: "/buying/purchase-orders/p1", sub: "Shree Textiles Surat · Single jersey 180 gsm in Ember" });
+    expect(searchAll(d, "000212")[0]).toMatchObject({ group: "Orders", href: "/buying/purchase-orders/view?id=p1", sub: "Shree Textiles Surat · Single jersey 180 gsm in Ember" });
   });
 
   it("finds across every kind of record, grouped in a fixed order", () => {

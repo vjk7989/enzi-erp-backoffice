@@ -27,6 +27,7 @@ import { isBuyer } from "@enzi/domain/procurement/requisition";
 import { roleName, useMasters } from "../masters";
 import { ReasonDialog, StateLine, timelineEntries } from "../requisitions/shared";
 import { sampleHooks, sampleRepo, sampleState } from "./data";
+import { recordHref } from "@/src/shell/links";
 
 const stepsFor = (s: Sample): { steps: string[]; current: number } => {
   if (s.status === "rejected") return { steps: ["Requested", "Received", "Rejected"], current: 2 };
@@ -110,7 +111,7 @@ export function SampleDetail({ id }: { id: string }) {
     }
     const made = await create.mutateAsync(r.patch);
     toast(`${made.number} is asked for as round ${made.round}.`);
-    router.push(`/buying/samples/${made.id}`);
+    router.push(recordHref("samples", made.id));
   };
 
   const nextRound = everyone.data?.items.find((x) => x.previousSampleId === s.id);
@@ -190,10 +191,10 @@ export function SampleDetail({ id }: { id: string }) {
             { label: "Round", value: s.round },
             { label: "Asked for", value: formatDate(s.requestedAt) },
             ...(nextRound
-              ? [{ label: "Next round", value: <Link href={`/buying/samples/${nextRound.id}`} className="font-mono text-primary-text underline">{nextRound.number}</Link> }]
+              ? [{ label: "Next round", value: <Link href={recordHref("samples", nextRound.id)} className="font-mono text-primary-text underline">{nextRound.number}</Link> }]
               : []),
             ...(previous.data
-              ? [{ label: "Earlier round", value: <Link href={`/buying/samples/${previous.data.id}`} className="font-mono text-primary-text underline">{previous.data.number}</Link> }]
+              ? [{ label: "Earlier round", value: <Link href={recordHref("samples", previous.data.id)} className="font-mono text-primary-text underline">{previous.data.number}</Link> }]
               : []),
             ...(s.note ? [{ label: "Note", value: s.note }] : []),
           ]}

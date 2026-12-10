@@ -85,10 +85,10 @@ describe("short deliveries and claims", () => {
 describe("invoice differences", () => {
   it("become items for the finance user, due on the invoice due date, with a credit note link", () => {
     const [i] = build({ invoices: [invoice(), invoice({ id: "i2", status: "approved" })] }, farah).filter((x) => x.kind === "invoice-difference");
-    expect(i).toMatchObject({ id: "invoice-i1", ownerId: farah.id, dueAt: "2026-12-30", recordHref: "/buying/invoices/i1", pill: "Invoice difference" });
+    expect(i).toMatchObject({ id: "invoice-i1", ownerId: farah.id, dueAt: "2026-12-30", recordHref: "/buying/invoices/view?id=i1", pill: "Invoice difference" });
     expect(i.actions.map((a) => [a.label, a.href])).toEqual([
       ["Ask for a credit note", "/buying/returns/new?po=po1&kind=short&invoice=ST-2291"],
-      ["Open the invoice", "/buying/invoices/i1"],
+      ["Open the invoice", "/buying/invoices/view?id=i1"],
     ]);
   });
 
@@ -116,7 +116,7 @@ describe("notes nobody has acknowledged", () => {
 
   it("raised more than seven days ago: an info item for whoever raised it", () => {
     const [i] = items([note({ raisedOn: "2026-12-02" })]);
-    expect(i).toMatchObject({ severity: "info", ownerId: aditi.id, title: "Shree Textiles has not acknowledged CNR-000001 yet", recordHref: "/buying/returns/n1", dueAt: "2026-12-09" });
+    expect(i).toMatchObject({ severity: "info", ownerId: aditi.id, title: "Shree Textiles has not acknowledged CNR-000001 yet", recordHref: "/buying/returns/view?id=n1", dueAt: "2026-12-09" });
   });
 
   it("exactly seven days, acknowledged or settled notes are left alone", () => {

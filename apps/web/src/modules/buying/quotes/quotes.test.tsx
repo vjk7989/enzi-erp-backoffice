@@ -41,7 +41,7 @@ describe("QuoteDetail", () => {
     as("usr-aditi", <QuoteDetail id="rfq-001" />);
     expect(await screen.findByRole("heading", { level: 1, name: "French terry for the hoodie run" })).toBeInTheDocument();
     expect(screen.getByText("Not every line")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Compare the quotes" })).toHaveAttribute("href", "/buying/quotes/rfq-001/compare");
+    expect(screen.getByRole("link", { name: "Compare the quotes" })).toHaveAttribute("href", "/buying/quotes/compare?id=rfq-001");
     expect(await screen.findByRole("link", { name: "REQ-000006" })).toBeInTheDocument();
   });
 

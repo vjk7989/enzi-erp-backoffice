@@ -26,6 +26,7 @@ import { requisitionHooks, requisitionRepo } from "./data";
 import { historyEntry, RequisitionSchema, type RequisitionLine } from "@enzi/domain/procurement/requisition";
 import { localToday } from "@enzi/domain/dates";
 import { useMasters } from "../masters";
+import { recordHref } from "@/src/shell/links";
 
 const FREE_TEXT = "free-text";
 type Row = { key: number; material: string; text: string; qty: string; uom: RequisitionLine["uom"] };
@@ -78,7 +79,7 @@ export function RequisitionForm() {
     try {
       const made = await create.mutateAsync(draft);
       toast(submit ? `${made.number} is with sourcing for approval.` : `${made.number} is saved as a draft.`);
-      router.push(`/buying/requisitions/${made.id}`);
+      router.push(recordHref("requisitions", made.id));
     } catch (e) {
       setErrors({ form: e instanceof ValidationError ? Object.values(e.fieldErrors).flat().join(" · ") : "That could not be saved. Try again." });
     }

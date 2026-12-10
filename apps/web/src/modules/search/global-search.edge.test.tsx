@@ -164,7 +164,7 @@ describe("keyboard", () => {
     const id = options()[2].textContent!.match(/PO-IN-\d+/)![0].toLowerCase();
     key("Enter");
     expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith(`/buying/purchase-orders/${id}`);
+    expect(push).toHaveBeenCalledWith(`/buying/purchase-orders/view?id=${id}`);
   });
 
   it("Esc closes without navigating, and a following Enter does not navigate either", async () => {

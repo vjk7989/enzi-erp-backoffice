@@ -179,7 +179,7 @@ describe("buildAttention: sort by deadline, then severity, ties", () => {
 
   it("same deadline: critical before warning before info", () => {
     const due = "2026-12-01";
-    const c = { id: "contract-x", kind: "contract-expiring", title: "T", detail: "D", recordHref: "/buying/contracts/x", ownerId: aditi.id, dueAt: due, severity: "info" } as AttentionItem;
+    const c = { id: "contract-x", kind: "contract-expiring", title: "T", detail: "D", recordHref: "/buying/contracts/view?id=x", ownerId: aditi.id, dueAt: due, severity: "info" } as AttentionItem;
     const items = buildAttention(
       data({
         pos: [po({ id: "crit", line: { dueDate: due } })], // 9 days late: critical

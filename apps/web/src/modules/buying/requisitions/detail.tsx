@@ -24,6 +24,7 @@ import { requisitionHooks } from "./data";
 import { transitionRequisition, type Requisition, type RequisitionStatus } from "@enzi/domain/procurement/requisition";
 import { userName } from "../masters";
 import { ReasonDialog, StateLine, timelineEntries } from "./shared";
+import { recordHref } from "@/src/shell/links";
 
 const stepsFor = (s: RequisitionStatus): { steps: string[]; current: number } => {
   if (s === "rejected" || s === "withdrawn") return { steps: ["Draft", "Submitted", s === "rejected" ? "Rejected" : "Withdrawn"], current: 2 };
@@ -157,7 +158,7 @@ export function RequisitionDetail({ id }: { id: string }) {
             { label: "Needed by", value: formatDate(req.neededBy) },
             { label: "Lines", value: req.lines.length },
             ...(rfq
-              ? [{ label: "Quote request", value: <Link href={`/buying/quotes/${rfq.id}`} className="font-mono text-primary-text underline">{rfq.number}</Link> }]
+              ? [{ label: "Quote request", value: <Link href={recordHref("quotes", rfq.id)} className="font-mono text-primary-text underline">{rfq.number}</Link> }]
               : []),
           ]}
         />

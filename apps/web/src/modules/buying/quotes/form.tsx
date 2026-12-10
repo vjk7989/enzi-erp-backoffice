@@ -29,6 +29,7 @@ import { RfqSchema, sendRfq, type Rfq } from "@enzi/domain/procurement/quote-req
 import { localToday } from "@enzi/domain/dates";
 import { useMasters } from "../masters";
 import { quoteHooks, quoteRepo } from "./data";
+import { recordHref } from "@/src/shell/links";
 
 const FREE_TEXT = "free-text";
 type Row = { key: number; material: string; text: string; qty: string; uom: (typeof UOMS)[number] };
@@ -116,7 +117,7 @@ function Inner({ requisition }: { requisition?: Requisition }) {
       else toast(moved.error);
     }
     toast(send ? `${made.number} is sent to ${picked.length} ${picked.length === 1 ? "supplier" : "suppliers"}.` : `${made.number} is saved as a draft.`);
-    router.push(`/buying/quotes/${made.id}`);
+    router.push(recordHref("quotes", made.id));
   };
 
   return (

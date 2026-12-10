@@ -11,6 +11,7 @@ import { PageHeader } from "@/src/shell/page-header";
 import { requisitionHooks } from "./data";
 import { statusLabel, type RequisitionStatus } from "@enzi/domain/procurement/requisition";
 import { userName } from "../masters";
+import { recordHref } from "@/src/shell/links";
 
 const GROUPS: { value: string; label: string; statuses?: RequisitionStatus[] }[] = [
   { value: "all", label: "All" },
@@ -66,13 +67,13 @@ export function RequisitionList() {
             loading={q.isPending}
             searchable
             emptyText="No requisition matches. Start one with New requisition."
-            onRowClick={(r) => router.push(`/buying/requisitions/${r.id}`)}
+            onRowClick={(r) => router.push(recordHref("requisitions", r.id))}
             columns={[
               {
                 accessorKey: "number",
                 header: "Number",
                 cell: ({ row }) => (
-                  <Link href={`/buying/requisitions/${row.original.id}`} className="font-mono font-semibold text-primary-text underline">
+                  <Link href={recordHref("requisitions", row.original.id)} className="font-mono font-semibold text-primary-text underline">
                     {row.original.number}
                   </Link>
                 ),

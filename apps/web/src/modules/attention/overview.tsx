@@ -23,6 +23,7 @@ import { requisitionHooks } from "@/src/modules/buying/requisitions/data";
 
 import { buyingOverview, type LatePo, type SupplierSpend } from "./buying-numbers";
 import { useAttention } from "./use-attention";
+import { recordHref } from "@/src/shell/links";
 
 export function BuyingOverview() {
   const router = useRouter();
@@ -107,14 +108,14 @@ export function BuyingOverview() {
             caption="Oldest first"
             data={o.late}
             emptyText="No order is late."
-            onRowClick={(l) => router.push(`/buying/purchase-orders/${l.po.id}`)}
+            onRowClick={(l) => router.push(recordHref("purchase-orders", l.po.id))}
             columns={[
               {
                 id: "number",
                 header: "Order",
                 accessorFn: (l) => l.po.number,
                 cell: ({ row }) => (
-                  <Link href={`/buying/purchase-orders/${row.original.po.id}`} className="font-mono font-semibold text-primary-text underline">
+                  <Link href={recordHref("purchase-orders", row.original.po.id)} className="font-mono font-semibold text-primary-text underline">
                     {row.original.po.number}
                   </Link>
                 ),
@@ -131,7 +132,7 @@ export function BuyingOverview() {
             caption="Top suppliers by spend, in rupees"
             data={o.topSuppliers}
             emptyText="No orders placed yet."
-            onRowClick={(s) => router.push(`/buying/suppliers/${s.supplierId}`)}
+            onRowClick={(s) => router.push(recordHref("suppliers", s.supplierId))}
             columns={[
               {
                 id: "supplier",

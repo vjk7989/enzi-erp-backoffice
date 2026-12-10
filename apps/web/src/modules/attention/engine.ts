@@ -16,6 +16,7 @@ import type { Rfq } from "@enzi/domain/procurement/quote-request";
 import { awaitingSlot, canActOnSlot, type Sample } from "@enzi/domain/procurement/sample";
 import { supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
 import { formatDate, formatMoney, formatQty } from "@enzi/ui";
+import { recordHref, compareHref } from "@/src/shell/links";
 
 /** The mutations the Today card can run in place; anything else is a link to the record. */
 export type ActionId = "accept-short" | "approve-requisition" | "approve-sample";
@@ -130,7 +131,7 @@ function poItems(d: AttentionData, user: Person, today: string): Attention[] {
     if (claimedLate) kind = isLate(po, today) && lateLines.length > 0 ? "late" : null;
     if (!kind) continue;
     const supplier = d.supplierName(po.supplierId);
-    const href = `/buying/purchase-orders/${po.id}`;
+    const href = recordHref("purchase-orders", po.id);
     const open: AttentionAction = { label: "Open the order", variant: "outline", href };
     const receive: AttentionAction = { label: "Record a delivery", variant: "ghost", href: `/buying/receipts/new?po=${po.id}` };
     const mayReceive = canReceive(po) && (canRaise(user) || user.role === "warehouse");
@@ -260,7 +261,7 @@ function quoteItems(d: AttentionData, user: Person, today: string): Attention[] 
           kind: "quotes-to-award",
           title: `Choose a supplier for ${r.title}`,
           detail: `${r.number} · ${r.quotes.length} of ${r.supplierIds.length} quotes in`,
-          recordHref: `/buying/quotes/${r.id}/compare`,
+          recordHref: compareHref(r.id),
           ownerId: firstWithRole(d.users, "sourcing"),
           dueAt: r.dueDate,
           severity: r.dueDate < today ? "warning" : "info",
@@ -268,7 +269,7 @@ function quoteItems(d: AttentionData, user: Person, today: string): Attention[] 
           recordId: r.id,
           ref: r.number,
           body: `${r.quotes.length} of ${r.supplierIds.length} suppliers have answered. Put the quotes side by side and award the order.`,
-          actions: isBuyer(user) ? [{ label: "Compare the quotes", variant: "primary", href: `/buying/quotes/${r.id}/compare` }] : [{ label: "Open the request", variant: "outline", href: `/buying/quotes/${r.id}` }],
+          actions: isBuyer(user) ? [{ label: "Compare the quotes", variant: "primary", href: compareHref(r.id) }] : [{ label: "Open the request", variant: "outline", href: recordHref("quotes", r.id) }],
         },
         today,
       ),
@@ -288,7 +289,7 @@ function sampleItems(d: AttentionData, user: Person, today: string): Attention[]
           kind: "sample-awaiting",
           title: `Approve the ${what}`,
           detail: `${s.number} · round ${s.round} · waiting for the ${slot}`,
-          recordHref: `/buying/samples/${s.id}`,
+          recordHref: recordHref("samples", s.id),
           ownerId: firstWithRole(d.users, slot),
           dueAt: addDays(lastDate(s.history, today), 3),
           severity: "info",
@@ -298,7 +299,7 @@ function sampleItems(d: AttentionData, user: Person, today: string): Attention[]
           body: slot === "designer" ? "The sample has arrived and needs the designer's look first." : "The designer has approved it. The founder's approval is the last step before bulk.",
           actions: [
             ...(mine ? [{ label: `Approve as ${slot}`, variant: "primary" as const, run: "approve-sample" as const }] : []),
-            { label: "Open the sample", variant: mine ? ("outline" as const) : ("primary" as const), href: `/buying/samples/${s.id}` },
+            { label: "Open the sample", variant: mine ? ("outline" as const) : ("primary" as const), href: recordHref("samples", s.id) },
           ],
         },
         today,
@@ -318,7 +319,7 @@ function requisitionItems(d: AttentionData, user: Person, today: string): Attent
           kind: "requisition-awaiting",
           title: `Approve ${r.number}: ${r.reason}`,
           detail: `${who} · ${r.lines.length} ${r.lines.length === 1 ? "line" : "lines"}`,
-          recordHref: `/buying/requisitions/${r.id}`,
+          recordHref: recordHref("requisitions", r.id),
           ownerId: firstWithRole(d.users, "sourcing"),
           dueAt: addDays(lastDate(r.history, today), 2),
           severity: "info",
@@ -328,7 +329,7 @@ function requisitionItems(d: AttentionData, user: Person, today: string): Attent
           body: `${who} needs ${r.lines.length === 1 ? "one item" : `${r.lines.length} items`} by ${formatDate(r.neededBy)}.`,
           actions: [
             ...(isBuyer(user) ? [{ label: "Approve this requisition", variant: "primary" as const, run: "approve-requisition" as const }] : []),
-            { label: "Open the requisition", variant: isBuyer(user) ? ("outline" as const) : ("primary" as const), href: `/buying/requisitions/${r.id}` },
+            { label: "Open the requisition", variant: isBuyer(user) ? ("outline" as const) : ("primary" as const), href: recordHref("requisitions", r.id) },
           ],
         },
         today,
@@ -352,7 +353,7 @@ function invoiceDifferenceItems(d: AttentionData, user: Person, today: string): 
           kind: "invoice-difference",
           title: `${supplier} invoice ${inv.supplierRef} does not match the order`,
           detail: `${inv.number} · ${po?.number ?? "order"}`,
-          recordHref: `/buying/invoices/${inv.id}`,
+          recordHref: recordHref("invoices", inv.id),
           ownerId: firstWithRole(d.users, "finance") || firstWithRole(d.users, "founder"),
           dueAt,
           severity: dueAt < today ? "critical" : "warning",
@@ -364,7 +365,7 @@ function invoiceDifferenceItems(d: AttentionData, user: Person, today: string): 
             : `${supplier} billed something the order and receipts do not support. Resolve it before the invoice is paid.`,
           actions: [
             ...(canRaiseReturn(user) ? [{ label: "Ask for a credit note", variant: "primary" as const, href: `/buying/returns/new?po=${inv.poId}&kind=short&invoice=${encodeURIComponent(inv.supplierRef)}` }] : []),
-            { label: "Open the invoice", variant: canRaiseReturn(user) ? ("outline" as const) : ("primary" as const), href: `/buying/invoices/${inv.id}` },
+            { label: "Open the invoice", variant: canRaiseReturn(user) ? ("outline" as const) : ("primary" as const), href: recordHref("invoices", inv.id) },
           ],
         },
         today,
@@ -384,7 +385,7 @@ function unacknowledgedReturnItems(d: AttentionData, today: string): Attention[]
           kind: "return-unacknowledged",
           title: `${d.supplierName(r.supplierId)} has not acknowledged ${r.number} yet`,
           detail: `${r.number} · raised ${formatDate(r.raisedOn)}`,
-          recordHref: `/buying/returns/${r.id}`,
+          recordHref: recordHref("returns", r.id),
           ownerId: raiser?.id ?? firstWithRole(d.users, "sourcing"),
           dueAt: addDays(r.raisedOn, 7),
           severity: "info",
@@ -392,7 +393,7 @@ function unacknowledgedReturnItems(d: AttentionData, today: string): Attention[]
           recordId: r.id,
           ref: r.number,
           body: `It was raised on ${formatDate(r.raisedOn)}. Ask ${d.supplierName(r.supplierId)} to confirm they have it.`,
-          actions: [{ label: "Open the note", variant: "primary", href: `/buying/returns/${r.id}` }],
+          actions: [{ label: "Open the note", variant: "primary", href: recordHref("returns", r.id) }],
         },
         today,
       );
