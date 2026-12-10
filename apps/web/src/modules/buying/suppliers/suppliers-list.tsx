@@ -4,6 +4,7 @@ import type { Supplier } from "@enzi/domain";
 import { Button, DataTable, FilterChips, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@enzi/ui";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
+import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "./data";
 import { SupplierStatusPill } from "./status-pill";
@@ -41,6 +42,7 @@ const columns: ComponentProps<typeof DataTable<Supplier>>["columns"] = [
 ];
 
 export function SuppliersList() {
+  const { can } = useSession();
   const { data, isPending } = supplierHooks.useList(ALL);
   const [kind, setKind] = useState("all");
   const [status, setStatus] = useState("all");
@@ -59,9 +61,11 @@ export function SuppliersList() {
         title="Suppliers"
         subtitle="Everyone we buy cloth, trims, packaging and freight from."
         actions={
-          <Button asChild>
-            <Link href="/buying/suppliers/new">New supplier</Link>
-          </Button>
+          can("supplier.manage") && (
+            <Button asChild>
+              <Link href="/buying/suppliers/new">New supplier</Link>
+            </Button>
+          )
         }
       />
       <div className="flex flex-wrap items-center gap-4">

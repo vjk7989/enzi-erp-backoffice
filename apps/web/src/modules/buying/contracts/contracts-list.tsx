@@ -4,6 +4,7 @@ import { contractStatus, dayCount, daysLeft, type Contract } from "@enzi/domain/
 import { Button, DataTable, FilterChips, formatINR } from "@enzi/ui";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
+import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "../suppliers/data";
 import { contractHooks, today } from "./data";
@@ -19,6 +20,7 @@ const CHIPS = [
 ];
 
 export function ContractsList() {
+  const { can } = useSession();
   const { data, isPending } = contractHooks.useList(ALL);
   const { data: suppliers } = supplierHooks.useList(ALL);
   const [chip, setChip] = useState("all");
@@ -72,9 +74,11 @@ export function ContractsList() {
             : `${expiring} ${expiring === 1 ? "contract ends" : "contracts end"} within 60 days. Renew them before they lapse.`
         }
         actions={
-          <Button asChild>
-            <Link href="/buying/contracts/new">New contract</Link>
-          </Button>
+          can("contract.manage") && (
+            <Button asChild>
+              <Link href="/buying/contracts/new">New contract</Link>
+            </Button>
+          )
         }
       />
       <FilterChips aria-label="Contract status" options={CHIPS} value={chip} onValueChange={setChip} />

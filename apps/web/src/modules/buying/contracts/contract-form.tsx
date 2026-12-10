@@ -8,6 +8,7 @@ import { useState, type FormEvent } from "react";
 import { useLogActivity } from "@/src/data/activity";
 import users from "@/src/data/seed/users.json";
 import { useSession } from "@/src/data/session";
+import { ReadOnlyNotice } from "../read-only";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "../suppliers/data";
 import { contractHooks } from "./data";
@@ -15,6 +16,8 @@ import { recordHref } from "@/src/shell/links";
 
 export function ContractForm({ id }: { id?: string }) {
   const { data: existing, isPending } = contractHooks.useOne(id);
+  const { can } = useSession();
+  if (!can("contract.manage")) return <ReadOnlyNotice back={{ label: "Back to contracts", href: "/buying/contracts" }} />;
   if (id && isPending) return <PageHeader eyebrow="Buying" title="Edit contract" />;
   if (id && !existing) {
     return <EmptyState title="We could not find this contract." action={<Link href="/buying/contracts" className="text-sm font-medium text-primary-text underline">Back to contracts</Link>} />;

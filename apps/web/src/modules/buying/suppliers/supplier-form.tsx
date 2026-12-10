@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLogActivity } from "@/src/data/activity";
 import { useSession } from "@/src/data/session";
+import { ReadOnlyNotice } from "../read-only";
 import { PageHeader } from "@/src/shell/page-header";
 import { supplierHooks } from "./data";
 import { recordHref } from "@/src/shell/links";
@@ -15,6 +16,8 @@ const FormSchema = SupplierSchema.omit({ id: true, createdAt: true, updatedAt: t
 
 export function SupplierForm({ id }: { id?: string }) {
   const { data: existing, isPending } = supplierHooks.useOne(id);
+  const { can } = useSession();
+  if (!can("supplier.manage")) return <ReadOnlyNotice back={{ label: "Back to suppliers", href: "/buying/suppliers" }} />;
   if (id && isPending) return <PageHeader eyebrow="Buying" title="Edit supplier" />;
   if (id && !existing) {
     return <EmptyState title="We could not find this supplier." action={<Link href="/buying/suppliers" className="text-sm font-medium text-primary-text underline">Back to suppliers</Link>} />;

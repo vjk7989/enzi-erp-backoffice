@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLogActivity } from "@/src/data/activity";
 import { useSession } from "@/src/data/session";
+import { ReadOnlyNotice } from "../read-only";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "../suppliers/data";
 import { materialHooks, materialRepo } from "./data";
@@ -32,6 +33,8 @@ const text = (v: string) => v.trim() || undefined;
 
 export function MaterialForm({ id }: { id?: string }) {
   const { data: existing, isPending } = materialHooks.useOne(id);
+  const { can } = useSession();
+  if (!can("material.manage")) return <ReadOnlyNotice back={{ label: "Back to materials", href: "/buying/materials" }} />;
   if (id && isPending) return <PageHeader eyebrow="Buying" title="Edit material" />;
   if (id && !existing) {
     return <EmptyState title="We could not find this material." action={<Link href="/buying/materials" className="text-sm font-medium text-primary-text underline">Back to materials</Link>} />;

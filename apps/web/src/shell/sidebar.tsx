@@ -81,6 +81,7 @@ function itemClass(active: boolean) {
 }
 
 function Item({ item, path, count }: { item: NavItem; path: string; count?: number }) {
+  const { user } = useSession();
   const Icon = item.icon;
   const inModule = path === item.href || path.startsWith(`${item.href}/`);
   const active = inModule && !item.children;
@@ -101,7 +102,7 @@ function Item({ item, path, count }: { item: NavItem; path: string; count?: numb
       </Link>
       {item.children && inModule && (
         <ul className="mt-1 ml-4 space-y-0.5 border-l border-sidebar-border pl-2">
-          {item.children.map((c) => (
+          {item.children.filter((c) => !c.area || canSee(user, c.area)).map((c) => (
             <li key={c.href}>
               <Link
                 href={c.href}

@@ -1,5 +1,6 @@
 "use client";
 
+import { canSee } from "@enzi/domain/access";
 import { localToday } from "@enzi/domain/dates";
 import { PO_STATUS_LABELS, poTotals } from "@enzi/domain/procurement/purchase-order";
 import {
@@ -17,6 +18,8 @@ import {
   formatINR,
 } from "@enzi/ui";
 import { useMemo, useState, type ComponentProps } from "react";
+import { useSession } from "@/src/data/session";
+import { AccessDenied } from "@/src/shell/access-denied";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL_ROWS, poHooks } from "../purchase-orders/data";
 import { useMasters, userName } from "../masters";
@@ -62,6 +65,7 @@ const pct = (v: CsvCell) => (v === "" ? "–" : `${v}%`);
 const date = (v: CsvCell) => formatDate(String(v));
 
 export function ReportsPage() {
+  const { user } = useSession();
   const m = useMasters();
   const { data: poData, isLoading: poLoading } = poHooks.useList(ALL_ROWS);
   const { data: rcData, isLoading: rcLoading } = receiptHooks.useList(ALL_ROWS);
@@ -203,6 +207,9 @@ export function ReportsPage() {
     if (!table) return;
     downloadCsv(`${report}-${from}-to-${to}.csv`, toCsv(table.cols.map((c) => c.header), table.rows));
   };
+
+  // Reports (and their CSV) are for the roles whose menu includes Reports.
+  if (!canSee(user, "reports")) return <AccessDenied area="Reports" />;
 
   return (
     <div className="flex flex-col gap-6">

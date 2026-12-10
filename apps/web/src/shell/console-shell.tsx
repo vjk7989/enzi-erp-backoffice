@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { AreaGuard } from "./area-guard";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 
@@ -29,7 +30,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       </aside>
       <div className="lg:pl-52">
         <Topbar onMenu={() => setOpenFor(path)} />
-        <main className="px-6 pb-12 pt-6">{children}</main>
+        <main className="px-6 pb-12 pt-6">
+          <AreaGuard>{children}</AreaGuard>
+        </main>
       </div>
     </div>
   );

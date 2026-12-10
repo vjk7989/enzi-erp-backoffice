@@ -12,12 +12,14 @@ import { PageHeader } from "@/src/shell/page-header";
 import { supplierHooks } from "../suppliers/data";
 import { contractHooks, today } from "./data";
 import { formatDay } from "./format";
+import { READ_ONLY } from "../read-only";
 import { ContractStatusPill } from "./status-pill";
 import { editHref, recordHref } from "@/src/shell/links";
 
 export function ContractDetail({ id }: { id: string }) {
   const router = useRouter();
-  const { user } = useSession();
+  const { user, can } = useSession();
+  const manage = can("contract.manage");
   const { data: contract, isPending } = contractHooks.useOne(id);
   const { data: supplier } = supplierHooks.useOne(contract?.supplierId);
   const create = contractHooks.useCreate();
@@ -44,6 +46,7 @@ export function ContractDetail({ id }: { id: string }) {
   const canRenew = status === "expiring" || status === "expired";
 
   const renew = async () => {
+    if (!manage) return void toast(READ_ONLY);
     if (renewStarted.current || contract.renewedToId) return;
     renewStarted.current = true;
     setRenewing(true);
@@ -61,6 +64,7 @@ export function ContractDetail({ id }: { id: string }) {
     }
   };
   const destroy = async () => {
+    if (!manage) return void toast(READ_ONLY);
     await remove.mutateAsync(id);
     await log({ recordType: "contract", recordId: id, by: user.name, text: `Deleted ${contract.title}` });
     toast("The contract is deleted.");
@@ -85,7 +89,7 @@ export function ContractDetail({ id }: { id: string }) {
         actions={
           <>
             <ContractStatusPill status={status} />
-            {canRenew ? (
+            {!manage ? null : canRenew ? (
               <>
                 <Button onClick={renew} loading={renewing}>Renew for the next period</Button>
                 <Button variant="outline" asChild>
@@ -97,14 +101,16 @@ export function ContractDetail({ id }: { id: string }) {
                 <Link href={editHref("contracts", id)}>Edit contract</Link>
               </Button>
             )}
-            <ConfirmDialog
-              trigger={<Button variant="destructive">Delete contract</Button>}
-              title="Delete this contract?"
-              description="It disappears from the supplier and from the expiry reminders. It cannot be undone."
-              confirmLabel="Delete contract"
-              destructive
-              onConfirm={destroy}
-            />
+            {manage && (
+              <ConfirmDialog
+                trigger={<Button variant="destructive">Delete contract</Button>}
+                title="Delete this contract?"
+                description="It disappears from the supplier and from the expiry reminders. It cannot be undone."
+                confirmLabel="Delete contract"
+                destructive
+                onConfirm={destroy}
+              />
+            )}
           </>
         }
       />

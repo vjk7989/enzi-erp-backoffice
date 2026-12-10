@@ -41,13 +41,15 @@ import { receiptHooks } from "../receipts/data";
 import { formatDay } from "../contracts/format";
 import { ALL, supplierHooks } from "./data";
 import { SupplierStatusPill } from "./status-pill";
+import { READ_ONLY } from "../read-only";
 import { editHref, recordHref } from "@/src/shell/links";
 
 const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
 
 export function SupplierDetail({ id }: { id: string }) {
   const router = useRouter();
-  const { user } = useSession();
+  const { user, can } = useSession();
+  const manage = can("supplier.manage");
   const { data: supplier, isPending } = supplierHooks.useOne(id);
   const update = supplierHooks.useUpdate();
   const remove = supplierHooks.useRemove();
@@ -84,6 +86,7 @@ export function SupplierDetail({ id }: { id: string }) {
   const open = live.filter((p) => !finished.includes(p));
 
   const hold = async () => {
+    if (!manage) return void toast(READ_ONLY);
     const why = reason.trim();
     await update.mutateAsync({ id, patch: { status: "on-hold", holdReason: why } });
     await log({ recordType: "supplier", recordId: id, by: user.name, text: `Put on hold: ${why}` });
@@ -92,11 +95,13 @@ export function SupplierDetail({ id }: { id: string }) {
     toast(`${supplier.name} is on hold. No new purchase orders can be raised for them.`);
   };
   const release = async () => {
+    if (!manage) return void toast(READ_ONLY);
     await update.mutateAsync({ id, patch: { status: "active", holdReason: undefined } });
     await log({ recordType: "supplier", recordId: id, by: user.name, text: "Released from hold" });
     toast(`${supplier.name} is released and can get new purchase orders.`);
   };
   const destroy = async () => {
+    if (!manage) return void toast(READ_ONLY);
     await remove.mutateAsync(id);
     await log({ recordType: "supplier", recordId: id, by: user.name, text: `Deleted ${supplier.name}` });
     toast(`${supplier.name} is deleted.`);
@@ -111,6 +116,7 @@ export function SupplierDetail({ id }: { id: string }) {
         subtitle={`Based in ${supplier.country}. Pays in ${supplier.currency}, ${supplier.paymentTerms}.`}
         back={{ label: "Buying · Suppliers", href: "/buying/suppliers" }}
         actions={
+          manage && (
           <>
             <Button asChild>
               <Link href={editHref("suppliers", id)}>Edit supplier</Link>
@@ -139,6 +145,7 @@ export function SupplierDetail({ id }: { id: string }) {
               />
             )}
           </>
+          )
         }
       />
 

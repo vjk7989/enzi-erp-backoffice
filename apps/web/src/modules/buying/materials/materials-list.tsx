@@ -4,6 +4,7 @@ import type { Material } from "@enzi/domain";
 import { Button, DataTable, FilterChips, StatusPill, Swatch, statusTone } from "@enzi/ui";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
+import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "../suppliers/data";
 import { materialHooks } from "./data";
@@ -18,6 +19,8 @@ const KIND_CHIPS = [
 ];
 
 export function MaterialsList() {
+  const { can } = useSession();
+  const manage = can("material.manage");
   const { data, isPending } = materialHooks.useList({ ...ALL });
   const { data: suppliers } = supplierHooks.useList(ALL);
   const [kind, setKind] = useState("all");
@@ -30,13 +33,22 @@ export function MaterialsList() {
     {
       accessorKey: "name",
       header: "Material",
-      cell: ({ row: { original: m } }) => (
-        <Link href={editHref("materials", m.id)} className="inline-flex items-center gap-2 font-semibold text-primary-text underline">
-          {m.colour && <Swatch color={m.colour.toLowerCase()} />}
-          {m.name}
-          {m.colour ? ` · ${m.colour}` : ""}
-        </Link>
-      ),
+      cell: ({ row: { original: m } }) => {
+        const label = (
+          <>
+            {m.colour && <Swatch color={m.colour.toLowerCase()} />}
+            {m.name}
+            {m.colour ? ` · ${m.colour}` : ""}
+          </>
+        );
+        return manage ? (
+          <Link href={editHref("materials", m.id)} className="inline-flex items-center gap-2 font-semibold text-primary-text underline">
+            {label}
+          </Link>
+        ) : (
+          <span className="inline-flex items-center gap-2 font-semibold">{label}</span>
+        );
+      },
     },
     { accessorKey: "code", header: "Code", cell: ({ getValue }) => <span className="font-mono text-[13px]">{getValue<string>()}</span> },
     { accessorKey: "kind", header: "Kind", cell: ({ getValue }) => <span className="capitalize">{getValue<string>()}</span> },
@@ -56,9 +68,11 @@ export function MaterialsList() {
         title="Materials"
         subtitle="Fabrics, trims and packaging we order, with their units and sample rules."
         actions={
-          <Button asChild>
-            <Link href="/buying/materials/new">New material</Link>
-          </Button>
+          manage && (
+            <Button asChild>
+              <Link href="/buying/materials/new">New material</Link>
+            </Button>
+          )
         }
       />
       <FilterChips aria-label="Kind of material" options={KIND_CHIPS} value={kind} onValueChange={setKind} />

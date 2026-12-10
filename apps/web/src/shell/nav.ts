@@ -1,4 +1,4 @@
-import type { AreaId } from "@enzi/domain/access";
+import { AREAS, type AreaId } from "@enzi/domain/access";
 import {
   Box,
   ChartColumn,
@@ -15,7 +15,12 @@ import {
 
 export type NavGroup = "top" | "operations" | "selling" | "company" | "settings";
 
-export type NavChild = { label: string; href: string };
+export type NavChild = {
+  label: string;
+  href: string;
+  /** Set when the page belongs to a different area than the item it sits under. */
+  area?: AreaId;
+};
 
 export type NavItem = {
   label: string;
@@ -56,7 +61,7 @@ export const nav: NavItem[] = [
       { label: "Suppliers", href: "/buying/suppliers" },
       { label: "Materials", href: "/buying/materials" },
       { label: "Contracts", href: "/buying/contracts" },
-      { label: "Reports", href: "/buying/reports" },
+      { label: "Reports", href: "/buying/reports", area: "reports" },
     ],
   },
   { label: "Stock", href: "/stock", area: "stock", icon: Box, group: "operations" },
@@ -68,6 +73,8 @@ export const nav: NavItem[] = [
   { label: "Settings", href: "/settings", area: "settings", icon: SlidersHorizontal, group: "settings" },
 ];
 
+const AREAS_LABEL = Object.fromEntries(AREAS.map((a) => [a.id, a.label])) as Record<AreaId, string>;
+
 export type NavMatch = { item: NavItem; child?: NavChild };
 
 /** Resolve a path to its nav item (and Buying sub-page), or undefined. */
@@ -78,4 +85,20 @@ export function findNav(path: string): NavMatch | undefined {
     if (item.href === path) return { item };
   }
   return undefined;
+}
+
+/**
+ * The area a path belongs to, with its label, or undefined for paths outside the menu (sign-in, not found).
+ * A Buying sub-page can name its own area (Buying reports are in Reports); otherwise the item's area applies.
+ */
+export function areaForPath(path: string): { area: AreaId; label: string } | undefined {
+  const clean = path.split(/[?#]/)[0].replace(/\/{2,}/g, "/");
+  const p = clean.length > 1 ? clean.replace(/\/+$/, "") : clean;
+  const under = (href: string) => p === href || p.startsWith(`${href}/`);
+  for (const item of nav) {
+    const child = item.children?.find((c) => c.area && under(c.href));
+    if (child?.area) return { area: child.area, label: AREAS_LABEL[child.area] };
+  }
+  const item = nav.find((i) => under(i.href));
+  return item ? { area: item.area, label: AREAS_LABEL[item.area] } : undefined;
 }
