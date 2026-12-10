@@ -59,3 +59,21 @@ describe("Reports page", () => {
     click.mockRestore();
   });
 });
+
+describe("PO tracking and returns register chips", () => {
+  it("show their tables and export CSV", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    renderAs(<ReportsPage />);
+    await screen.findByRole("heading", { name: "Purchase orders by status" });
+    fireEvent.click(screen.getByRole("radio", { name: "PO tracking" }));
+    expect(await screen.findByRole("heading", { name: "PO tracking" })).toBeInTheDocument();
+    expect(await screen.findByRole("columnheader", { name: "Pending" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Download as CSV" }));
+    expect(click).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("radio", { name: "Returns register" }));
+    expect(await screen.findByRole("heading", { name: "Returns register" })).toBeInTheDocument();
+    expect(await screen.findByRole("columnheader", { name: "Age in days" })).toBeInTheDocument();
+  });
+});

@@ -110,17 +110,17 @@ describe("direct new URLs without the action show the view-only page", () => {
     await screen.findByRole("heading", { level: 1 });
     if (allows(role, "quote.award")) {
       expect(screen.queryByText(VIEW_ONLY)).toBeNull();
-      expect(screen.getAllByRole("button", { name: /^Award to/ }).length).toBeGreaterThan(0);
+      expect(screen.getAllByRole("button", { name: /^Award everything to/ }).length).toBeGreaterThan(0);
     } else {
       expect(screen.getByText(VIEW_ONLY)).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /^Award to/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Award everything to/ })).toBeNull();
     }
   });
 
   it("an awarded request shows no award button and no view-only line to anyone (nothing left to change)", async () => {
     as("qc", <QuoteCompare id="rfq-004" />);
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByRole("button", { name: /^Award to/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Award everything to/ })).toBeNull();
     expect(screen.queryByText(VIEW_ONLY)).toBeNull();
   });
 });
@@ -235,6 +235,6 @@ describe("a role change mid-session re-gates the screen", () => {
     expect(await screen.findByText(VIEW_ONLY)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "switch" }));
     await waitFor(() => expect(screen.queryByText(VIEW_ONLY)).toBeNull());
-    expect(screen.getAllByRole("button", { name: /^Award to/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Award everything to/ }).length).toBeGreaterThan(0);
   });
 });

@@ -8,6 +8,7 @@ import {
   type PoStatus,
   type PurchaseOrder,
 } from "@enzi/domain/procurement/purchase-order";
+import { returnTotals, type ReturnNote } from "@enzi/domain/procurement/return-note";
 import type { Receipt } from "@enzi/domain/procurement/receipt";
 import { invoiceSubtotal, matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
 import { supplierPerformance, type SupplierOrderLine } from "@enzi/domain/procurement/supplier-performance";
@@ -194,3 +195,49 @@ export function spendByKind(pos: readonly PurchaseOrder[], material: (id: string
 
 const sorted = (sums: Map<string, number>): SpendRow[] =>
   [...sums.entries()].map(([key, spendInr]) => ({ key, spendInr })).sort((a, b) => b.spendInr - a.spendInr || a.key.localeCompare(b.key));
+
+/* ---------- PO tracking ---------- */
+
+export interface TrackingRow {
+  po: PurchaseOrder;
+  lineId: string;
+  materialId: string;
+  ordered: number;
+  received: number;
+  /** Zero until orders can be cancelled by line. */
+  cancelled: number;
+  pending: number;
+  dueDate: string;
+  late: boolean;
+}
+
+/** One row per line of every order placed in the range that is not a draft or cancelled; late = something pending past its due date. */
+export function poTracking(pos: readonly PurchaseOrder[], today: string, f: ReportFilter): TrackingRow[] {
+  return filterPos(pos, f)
+    .filter(committed)
+    .sort((a, b) => a.number.localeCompare(b.number))
+    .flatMap((po) =>
+      po.lines.map((l) => {
+        const pending = Math.max(0, l.qty - l.receivedQty);
+        return { po, lineId: l.id, materialId: l.materialId, ordered: l.qty, received: l.receivedQty, cancelled: 0, pending, dueDate: l.dueDate, late: pending > 0 && l.dueDate < today };
+      }),
+    );
+}
+
+/* ---------- returns register ---------- */
+
+export interface ReturnRow {
+  note: ReturnNote;
+  po: PurchaseOrder | undefined;
+  amountInr: number;
+  ageDays: number;
+}
+
+/** Return notes raised in the range; the company comes from the note's order. Newest first. */
+export function returnsRegister(notes: readonly ReturnNote[], pos: readonly PurchaseOrder[], today: string, f: ReportFilter): ReturnRow[] {
+  return notes
+    .filter((n) => inRange(n.raisedOn, f.from, f.to))
+    .map((note) => ({ note, po: pos.find((p) => p.id === note.poId), amountInr: returnTotals(note).totalInr, ageDays: daysBetween(note.raisedOn, today) }))
+    .filter((r) => !f.companyId || r.po?.companyId === f.companyId)
+    .sort((a, b) => b.note.raisedOn.localeCompare(a.note.raisedOn) || b.note.number.localeCompare(a.note.number));
+}

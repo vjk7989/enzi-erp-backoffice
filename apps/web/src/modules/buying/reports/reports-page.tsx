@@ -25,11 +25,16 @@ import { ALL_ROWS, poHooks } from "../purchase-orders/data";
 import { useMasters, userName } from "../masters";
 import { INVOICE_LABELS, invoiceHooks } from "../invoices/data";
 import { receiptHooks } from "../receipts/data";
+import { RETURN_TYPE_LABELS } from "@enzi/domain/procurement/return-note";
+import { statusLabel as returnStatusLabel } from "../returns/ui";
+import { returnHooks } from "../returns/data";
 import {
   filterPos,
   invoiceRegister,
   latePos,
   poStatusSummary,
+  poTracking,
+  returnsRegister,
   receiptRegister,
   spendByKind,
   spendBySupplier,
@@ -45,6 +50,8 @@ const REPORTS = [
   { value: "invoices", label: "Supplier invoices" },
   { value: "performance", label: "Supplier performance" },
   { value: "spend", label: "Spend" },
+  { value: "tracking", label: "PO tracking" },
+  { value: "returns", label: "Returns register" },
 ];
 
 interface Col {
@@ -70,6 +77,7 @@ export function ReportsPage() {
   const { data: poData, isLoading: poLoading } = poHooks.useList(ALL_ROWS);
   const { data: rcData, isLoading: rcLoading } = receiptHooks.useList(ALL_ROWS);
   const { data: invData, isLoading: invLoading } = invoiceHooks.useList(ALL_ROWS);
+  const { data: retData, isLoading: retLoading } = returnHooks.useList(ALL_ROWS);
 
   const today = localToday();
   const year = today.slice(0, 4);
@@ -187,10 +195,60 @@ export function ReportsPage() {
             ...spendByKind(inPeriod, m.material).map((r) => ["Material kind", r.key, r.spendInr]),
           ],
         };
+      case "tracking":
+        return {
+          title: "PO tracking",
+          note: "Orders placed in the range that are not drafts or cancelled. Cancelled stays 0 until orders can be cancelled by line.",
+          cols: [
+            { header: "Order" },
+            { header: "Supplier" },
+            { header: "Material" },
+            { header: "Ordered", numeric: true },
+            { header: "Received", numeric: true },
+            { header: "Cancelled", numeric: true },
+            { header: "Pending", numeric: true },
+            { header: "Due", show: date },
+            { header: "Late" },
+          ],
+          rows: poTracking(pos, today, f).map((r) => [
+            r.po.number,
+            supplier(r.po.supplierId),
+            m.materialLabel(r.materialId),
+            r.ordered,
+            r.received,
+            r.cancelled,
+            r.pending,
+            r.dueDate,
+            r.late ? "Late" : "",
+          ]),
+        };
+      case "returns":
+        return {
+          title: "Returns register",
+          note: "Debit notes, credit note requests and goods returns raised in the range. Age is days since raised.",
+          cols: [
+            { header: "Note" },
+            { header: "Type" },
+            { header: "Supplier" },
+            { header: "Order" },
+            { header: "Amount", numeric: true, show: inr },
+            { header: "Status" },
+            { header: "Age in days", numeric: true },
+          ],
+          rows: returnsRegister(retData?.items ?? [], pos, today, f).map(({ note, po, amountInr, ageDays }) => [
+            note.number,
+            RETURN_TYPE_LABELS[note.type],
+            supplier(note.supplierId),
+            po?.number ?? "",
+            amountInr,
+            returnStatusLabel(note.status),
+            ageDays,
+          ]),
+        };
       default:
         return null;
     }
-  }, [report, rangeInvalid, from, to, companyId, poData, rcData, invData, m.suppliers, m.materials, m.locations, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [report, rangeInvalid, from, to, companyId, poData, rcData, invData, retData, m.suppliers, m.materials, m.locations, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const columns: ComponentProps<typeof DataTable<CsvCell[]>>["columns"] = (table?.cols ?? []).map((c, i) => ({
     id: `c${i}`,
@@ -259,7 +317,7 @@ export function ReportsPage() {
             data={table.rows}
             columns={columns}
             caption={`${table.rows.length} ${table.rows.length === 1 ? "row" : "rows"}`}
-            loading={poLoading || rcLoading || invLoading || m.loading}
+            loading={poLoading || rcLoading || invLoading || retLoading || m.loading}
             emptyText="Nothing matches this period and company."
           />
         </section>

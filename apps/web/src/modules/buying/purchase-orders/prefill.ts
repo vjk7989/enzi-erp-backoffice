@@ -20,18 +20,26 @@ export function addDays(date: string, days: number): string {
   return localToday(new Date(y, m - 1, d + days));
 }
 
-/** The awarded supplier's quote becomes the order: their currency and rate, the quoted rates per line, due on the lead time. */
-export function prefillFromQuote(rfq: Rfq, today: string, paymentTerms?: string): PoPrefill | undefined {
-  const quote = rfq.quotes.find((q) => q.supplierId === rfq.awardedSupplierId);
+/**
+ * The awarded supplier's quote becomes the order: their currency and rate, the quoted rates per line, due on the lead time.
+ * `part` limits it to one supplier's share of a per-line award, with its "why this supplier" sentence in the notes.
+ */
+export function prefillFromQuote(
+  rfq: Rfq,
+  today: string,
+  paymentTerms?: string,
+  part?: { supplierId: string; lineIds: string[]; why: string },
+): PoPrefill | undefined {
+  const quote = rfq.quotes.find((q) => q.supplierId === (part?.supplierId ?? rfq.awardedSupplierId));
   if (!quote) return undefined;
-  const lines = rfq.lines.filter((l) => l.materialId);
+  const lines = rfq.lines.filter((l) => l.materialId && (!part || part.lineIds.includes(l.id)));
   return {
     supplierId: quote.supplierId,
     currency: quote.currency,
     fxRate: quote.fxToInr,
     paymentTerms,
     purpose: rfq.title,
-    notes: `Raised from quote ${rfq.number}.`,
+    notes: `Raised from quote ${rfq.number}.${part ? ` ${part.why}` : ""}`,
     lines: lines.map((l) => ({
       materialId: l.materialId!,
       qty: l.qty,
@@ -39,7 +47,7 @@ export function prefillFromQuote(rfq: Rfq, today: string, paymentTerms?: string)
       rate: quote.rates[l.id],
       dueDate: addDays(today, quote.leadTimeDays),
     })),
-    skipped: rfq.lines.length - lines.length,
+    skipped: (part ? part.lineIds.length : rfq.lines.length) - lines.length,
   };
 }
 

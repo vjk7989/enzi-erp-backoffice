@@ -89,8 +89,8 @@ describe("QuoteCompare", () => {
   it("awards after a confirm, keeps the note and opens the purchase order draft", async () => {
     as("usr-aditi", <QuoteCompare id="rfq-001" />);
     fireEvent.change(await screen.findByLabelText(/Why this supplier/), { target: { value: "Best total" } });
-    fireEvent.click(screen.getByRole("button", { name: "Award to Bursa Dokuma Mills" }));
-    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Award to Bursa Dokuma Mills" }));
+    fireEvent.click(screen.getByRole("button", { name: "Award everything to Bursa Dokuma Mills" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Award everything to Bursa Dokuma Mills" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/purchase-orders/new?fromQuote=rfq-001"));
     expect(toast).toHaveBeenCalledWith(expect.stringContaining("awarded to Bursa Dokuma Mills"));
     const saved = await quoteRepo.get("rfq-001");
@@ -100,13 +100,13 @@ describe("QuoteCompare", () => {
   it("a quote that skips a line cannot be awarded", async () => {
     as("usr-aditi", <QuoteCompare id="rfq-001" />);
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByRole("button", { name: /Award to Kavya/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Award everything to Kavya/ })).toBeNull();
   });
 
   it("the designer can look but not award", async () => {
     as("usr-kabir", <QuoteCompare id="rfq-001" />);
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByRole("button", { name: /Award to/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Award everything to/ })).toBeNull();
     expect(screen.getByText("Only sourcing or the founder can award a request.")).toBeInTheDocument();
   });
 

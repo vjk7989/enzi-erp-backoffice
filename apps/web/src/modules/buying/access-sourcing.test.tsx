@@ -65,7 +65,7 @@ describe("the auditor reads and changes nothing", () => {
   it("the comparison can be read but not awarded", async () => {
     as(AUDITOR, <QuoteCompare id="rfq-001" />);
     expect(await screen.findByText(VIEW_ONLY)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Award to/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Award everything to/ })).toBeNull();
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 });
@@ -99,7 +99,7 @@ describe("a role without the action", () => {
   it("sourcing keeps every action", async () => {
     as("usr-aditi", <QuoteCompare id="rfq-001" />);
     fireEvent.change(await screen.findByLabelText(/Why this supplier/), { target: { value: "x" } });
-    expect(screen.getByRole("button", { name: "Award to Bursa Dokuma Mills" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Award everything to Bursa Dokuma Mills" })).toBeInTheDocument();
   });
 });
 

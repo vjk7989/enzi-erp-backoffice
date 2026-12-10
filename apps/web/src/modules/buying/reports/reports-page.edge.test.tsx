@@ -77,11 +77,11 @@ describe("edge: default period", () => {
   });
 });
 
-describe("edge: six reports", () => {
-  it("offers exactly six reports", async () => {
+describe("edge: eight reports", () => {
+  it("offers exactly eight reports", async () => {
     renderAs(<ReportsPage />);
     await ready();
-    expect(within(screen.getByRole("radiogroup", { name: "Report" })).getAllByRole("radio")).toHaveLength(6);
+    expect(within(screen.getByRole("radiogroup", { name: "Report" })).getAllByRole("radio")).toHaveLength(8);
   });
 
   it("the invoice register is a real table now, not the old placeholder", async () => {

@@ -117,7 +117,7 @@ export function QuoteDetail({ id }: { id: string }) {
                   <Button asChild variant="outline">
                     <Link href={compareHref(rfq.id)}>See the comparison</Link>
                   </Button>
-                  {canDo(user, "po.raise") && (
+                  {canDo(user, "po.raise") && !rfq.poIds?.length && (
                     <Button asChild>
                       <Link href={`/buying/purchase-orders/new?fromQuote=${rfq.id}`}>Raise the purchase order</Link>
                     </Button>

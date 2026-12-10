@@ -15,18 +15,34 @@ import {
 } from "@enzi/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { can as canDo } from "@/src/data/permissions";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { useActor } from "../requisitions/ctx";
-import { awardRfq, compareQuotes, type Rfq } from "@enzi/domain/procurement/quote-request";
+import { localToday } from "@enzi/domain/dates";
+import { nextNumber } from "@enzi/domain";
+import {
+  awardByLine,
+  awardRfq,
+  compareQuotes,
+  defaultPicks,
+  isExpired,
+  isLateQuote,
+  lastPaid,
+  pctVsLastPaid,
+  type Rfq,
+} from "@enzi/domain/procurement/quote-request";
 import { useMasters } from "../masters";
-import { quoteHooks } from "./data";
+import { ALL_ROWS, poHooks, poPrefix } from "../purchase-orders/data";
+import { prefillFromQuote } from "../purchase-orders/prefill";
+import { quoteHooks, quoteRepo } from "./data";
 import { recordHref } from "@/src/shell/links";
 
-type Row = { id: string; kind: "line" | "total" | "lead" | "valid"; label: string; sub?: string; lineId?: string };
+type Row = { id: string; kind: "line" | "total" | "lead" | "terms" | "valid" | "received"; label: string; sub?: string; lineId?: string };
+
+const vsLast = (pct: number) => (pct === 0 ? "same as last" : `${pct > 0 ? "+" : "−"}${Math.abs(pct)}% vs last paid`);
 
 const rate = (currency: string, value: number) =>
   `${currency === "INR" ? "₹" : `${currency} `}${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -50,14 +66,87 @@ export function QuoteCompare({ id }: { id: string }) {
 }
 
 function Loaded({ rfq }: { rfq: Rfq }) {
-  const { supplierName } = useMasters();
+  const m = useMasters();
+  const { supplierName } = m;
   const names = (ids: string[]) => ids.map(supplierName).join(" and ");
   const router = useRouter();
   const { user, ctx } = useActor();
   const update = quoteHooks.useUpdate();
+  const createPo = poHooks.useCreate();
+  const { data: poData } = poHooks.useList(ALL_ROWS);
+  const pos = poData?.items ?? [];
+  const today = localToday();
   const [note, setNote] = useState(rfq.comparisonNote ?? "");
-  const cmp = compareQuotes(rfq);
+  const [picks, setPicks] = useState<Record<string, string>>(() => defaultPicks(rfq, today));
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const cmp = compareQuotes(rfq, today);
   const mayAward = canDo(user, "quote.award") && rfq.status === "quotes-in";
+  const losers = rfq.quotes.filter((q) => !Object.values(picks).includes(q.supplierId));
+
+  /** One draft order per awarded supplier, with only that supplier's lines. */
+  const busy = useRef(false);
+  const awardLines = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const latest = await quoteRepo.get(rfq.id);
+      if (!latest || latest.status !== "quotes-in") {
+        toast("This request has already been awarded.");
+        return;
+      }
+      await awardLinesOnce();
+    } finally {
+      busy.current = false;
+    }
+  };
+  const awardLinesOnce = async () => {
+    const r = awardByLine(rfq, picks, reasons, supplierName, ctx(), note, today);
+    if (!r.ok) {
+      toast(r.error);
+      return;
+    }
+    const { groups, ...patch } = r.patch;
+    const numbers = pos.map((p) => p.number);
+    const now = new Date().toISOString();
+    const poIds: string[] = [];
+    for (const g of groups) {
+      const prefill = prefillFromQuote(rfq, today, m.supplier(g.supplierId)?.paymentTerms, g);
+      if (!prefill || prefill.lines.length === 0) continue;
+      const number = nextNumber(poPrefix("co-in"), numbers);
+      numbers.push(number);
+      const created = await createPo.mutateAsync({
+        number,
+        status: "draft",
+        companyId: "co-in",
+        supplierId: g.supplierId,
+        deliverToId: (m.locations.find((l) => l.kind === "warehouse") ?? m.locations[0])?.id ?? "",
+        currency: prefill.currency ?? "INR",
+        fxRate: prefill.fxRate ?? 1,
+        paymentTerms: prefill.paymentTerms ?? "",
+        purpose: prefill.purpose,
+        ownerId: user.id,
+        orderDate: today,
+        lines: prefill.lines.map((l) => ({
+          id: crypto.randomUUID(),
+          materialId: l.materialId,
+          qty: l.qty,
+          uom: l.uom,
+          rate: l.rate ?? 0,
+          taxPct: 5,
+          tolerancePct: 5,
+          dueDate: l.dueDate,
+          receivedQty: 0,
+          invoicedQty: 0,
+        })),
+        charges: { freight: 0, insurance: 0, duty: 0, other: 0 },
+        notes: prefill.notes,
+        history: [{ at: now, by: user.name, text: "Created the order from a quote award" }],
+      });
+      poIds.push(created.id);
+    }
+    await update.mutateAsync({ id: rfq.id, patch: { ...patch, poIds } });
+    toast(`${rfq.number} is awarded. ${poIds.length} draft ${poIds.length === 1 ? "purchase order is" : "purchase orders are"} ready.`);
+  };
 
   const award = async (supplierId: string) => {
     const r = awardRfq(rfq, supplierId, supplierName(supplierId), ctx(), note);
@@ -78,7 +167,9 @@ function Loaded({ rfq }: { rfq: Rfq }) {
     ...rfq.lines.map((l) => ({ id: l.id, kind: "line" as const, label: l.description, sub: formatQty(l.qty, l.uom), lineId: l.id })),
     { id: "total", kind: "total", label: "Total in rupees" },
     { id: "lead", kind: "lead", label: "Lead time" },
+    { id: "terms", kind: "terms", label: "Payment terms" },
     { id: "valid", kind: "valid", label: "Prices hold until" },
+    { id: "received", kind: "received", label: "Quote received" },
   ];
 
   const complete = cmp.totals.filter((t) => t.totalInr !== null);
@@ -131,7 +222,23 @@ function Loaded({ rfq }: { rfq: Rfq }) {
                 const r = row.original;
                 const totals = cmp.totals.find((t) => t.supplierId === quote.supplierId)!;
                 if (r.kind === "lead") return `${quote.leadTimeDays} days`;
-                if (r.kind === "valid") return formatDate(quote.validUntil);
+                if (r.kind === "terms") return m.supplier(quote.supplierId)?.paymentTerms ?? "Not recorded";
+                if (r.kind === "received") {
+                  return (
+                    <div>
+                      {formatDate(quote.receivedAt)}
+                      {isLateQuote(rfq, quote) && <p className="text-xs">Late (answer was due {formatDate(rfq.dueDate)})</p>}
+                    </div>
+                  );
+                }
+                if (r.kind === "valid") {
+                  return (
+                    <div>
+                      {formatDate(quote.validUntil)}
+                      {isExpired(quote, today) && <p className="text-xs font-semibold">Expired</p>}
+                    </div>
+                  );
+                }
                 if (r.kind === "total") {
                   if (totals.totalInr === null) return "Not every line quoted";
                   return (
@@ -143,36 +250,69 @@ function Loaded({ rfq }: { rfq: Rfq }) {
                 }
                 const unit = quote.rates[r.lineId!];
                 if (unit === undefined) return <span className="font-sans font-normal text-muted-foreground">Not quoted</span>;
+                const line = rfq.lines.find((l) => l.id === r.lineId)!;
+                const paid = line.materialId ? lastPaid(pos, line.materialId) : undefined;
+                const unitInr = unit * quote.fxToInr;
+                const expired = isExpired(quote, today);
                 return (
                   <div>
                     {rate(quote.currency, unit)} each · {formatINR(totals.lineInr[r.lineId!])}
                     {cmp.cheapestByLine[r.lineId!]?.includes(quote.supplierId) && <p className="text-xs">Lowest on this line</p>}
+                    {paid && (
+                      <p className="text-xs">
+                        Last paid {formatINR(paid.rateInr)} · {vsLast(pctVsLastPaid(unitInr, paid.rateInr))}
+                      </p>
+                    )}
+                    {mayAward && (
+                      <label className="mt-1 flex items-center justify-end gap-2 font-sans text-xs font-normal">
+                        <input
+                          type="radio"
+                          name={`pick-${r.lineId}`}
+                          checked={picks[r.lineId!] === quote.supplierId}
+                          disabled={expired}
+                          onChange={() => setPicks((p) => ({ ...p, [r.lineId!]: quote.supplierId }))}
+                          aria-label={`Award ${line.description} to ${supplierName(quote.supplierId)}`}
+                        />
+                        {expired ? "Expired" : "Award"}
+                      </label>
+                    )}
                   </div>
                 );
               },
             })),
           ]}
         />
-        {mayAward && complete.length > 0 && (
+        {mayAward && rfq.quotes.length > 0 && (
           <section className="flex max-w-2xl flex-col gap-4">
-            <Field label="Why this supplier? (kept with the request)" htmlFor="compare-note">
+            <Field label="Why this supplier? (kept with the request and on each order)" htmlFor="compare-note">
               <Textarea id="compare-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
             </Field>
-            <div className="flex flex-wrap gap-2">
-              {complete.map((t) => (
-                <ConfirmDialog
-                  key={t.supplierId}
-                  trigger={
-                    <Button variant={t.supplierId === cmp.cheapestOverall[0] ? "primary" : "outline"}>
-                      Award to {supplierName(t.supplierId)}
-                    </Button>
-                  }
-                  title={`Award ${rfq.number} to ${supplierName(t.supplierId)}?`}
-                  description={`Their quote of ${formatINR(t.totalInr!)} is chosen and the other suppliers are not asked again.${canDo(user, "po.raise") ? " A purchase order draft opens next." : ""}`}
-                  confirmLabel={`Award to ${supplierName(t.supplierId)}`}
-                  onConfirm={() => void award(t.supplierId)}
+            {losers.map((q) => (
+              <Field key={q.supplierId} label={`Why not ${supplierName(q.supplierId)}? (optional)`} htmlFor={`reject-${q.supplierId}`}>
+                <Textarea
+                  id={`reject-${q.supplierId}`}
+                  rows={2}
+                  value={reasons[q.supplierId] ?? ""}
+                  onChange={(e) => setReasons((r) => ({ ...r, [q.supplierId]: e.target.value }))}
                 />
-              ))}
+              </Field>
+            ))}
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" loading={update.isPending || createPo.isPending} onClick={() => void awardLines()}>
+                Award
+              </Button>
+              {complete
+                .filter((t) => !isExpired(rfq.quotes.find((q) => q.supplierId === t.supplierId)!, today))
+                .map((t) => (
+                  <ConfirmDialog
+                    key={t.supplierId}
+                    trigger={<Button variant="outline">Award everything to {supplierName(t.supplierId)}</Button>}
+                    title={`Award ${rfq.number} to ${supplierName(t.supplierId)}?`}
+                    description={`Their quote of ${formatINR(t.totalInr!)} is chosen and the other suppliers are not asked again.${canDo(user, "po.raise") ? " A purchase order draft opens next." : ""}`}
+                    confirmLabel={`Award everything to ${supplierName(t.supplierId)}`}
+                    onConfirm={() => void award(t.supplierId)}
+                  />
+                ))}
             </div>
           </section>
         )}
@@ -180,6 +320,31 @@ function Loaded({ rfq }: { rfq: Rfq }) {
           <p className="rounded-lg bg-muted p-4 text-sm">
             Awarded to <strong>{supplierName(rfq.awardedSupplierId)}</strong>.{rfq.comparisonNote ? ` ${rfq.comparisonNote}` : ""}
           </p>
+        )}
+        {rfq.status === "awarded" && rfq.awards && !rfq.awardedSupplierId && (
+          <p className="rounded-lg bg-muted p-4 text-sm">
+            Awarded line by line to {names([...new Set(Object.values(rfq.awards))])}.{rfq.comparisonNote ? ` ${rfq.comparisonNote}` : ""}
+          </p>
+        )}
+        {rfq.poIds && rfq.poIds.length > 0 && (
+          <ul className="flex flex-col gap-1 text-sm">
+            {rfq.poIds.map((id) => (
+              <li key={id}>
+                <Link href={recordHref("purchase-orders", id)} className="text-primary-text underline">
+                  {pos.find((p) => p.id === id)?.number ?? "Purchase order"}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {rfq.status === "awarded" && rfq.quotes.some((q) => q.rejectReason) && (
+          <ul className="text-sm text-muted-foreground">
+            {rfq.quotes.filter((q) => q.rejectReason).map((q) => (
+              <li key={q.supplierId}>
+                {supplierName(q.supplierId)} was not chosen: {q.rejectReason}
+              </li>
+            ))}
+          </ul>
         )}
         {!mayAward && rfq.status === "quotes-in" && (
           <div className="flex flex-col gap-1 text-sm text-muted-foreground">

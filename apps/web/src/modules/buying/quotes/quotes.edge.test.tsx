@@ -191,7 +191,7 @@ describe("QuoteCompare", () => {
       await screen.findByRole("heading", { level: 1, name: "No supplier has priced every line, so there is no overall winner yet." }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Lowest total")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Award to/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Award everything to/ })).toBeNull();
   });
 
   it("a USD quote is compared in rupees through its fx rate", async () => {
@@ -203,7 +203,7 @@ describe("QuoteCompare", () => {
 
   it("award is confirmed first; Keep it awards nothing and does not navigate", async () => {
     as("usr-aditi", <QuoteCompare id="rfq-001" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Award to Shree Textiles Surat" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Award everything to Shree Textiles Surat" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Keep it" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(push).not.toHaveBeenCalled();
@@ -212,25 +212,25 @@ describe("QuoteCompare", () => {
 
   it("the founder may award a dearer complete quote; it navigates to the PO draft ?fromQuote=", async () => {
     as("usr-sujith", <QuoteCompare id="rfq-001" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Award to Shree Textiles Surat" }));
-    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Award to Shree Textiles Surat" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Award everything to Shree Textiles Surat" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Award everything to Shree Textiles Surat" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/purchase-orders/new?fromQuote=rfq-001"));
     expect(await quoteRepo.get("rfq-001")).toMatchObject({ status: "awarded", awardedSupplierId: "sup-shree" });
   });
 
   it("awarding twice is refused: once awarded, no award button remains", async () => {
     as("usr-aditi", <QuoteCompare id="rfq-001" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Award to Bursa Dokuma Mills" }));
-    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Award to Bursa Dokuma Mills" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Award everything to Bursa Dokuma Mills" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Award everything to Bursa Dokuma Mills" }));
     await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.queryAllByRole("button", { name: /Award to/ })).toHaveLength(0));
+    await waitFor(() => expect(screen.queryAllByRole("button", { name: /Award everything to/ })).toHaveLength(0));
     expect(screen.getByText(/Awarded to/)).toBeInTheDocument();
   });
 
   it("an already awarded request shows who won and offers no award", async () => {
     as("usr-sujith", <QuoteCompare id="rfq-004" />);
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryAllByRole("button", { name: /Award to/ })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: /Award everything to/ })).toHaveLength(0);
     expect(await screen.findByText("Kavya Apparels Tiruppur", { selector: "strong" })).toBeInTheDocument();
   });
 
@@ -238,7 +238,7 @@ describe("QuoteCompare", () => {
     await quoteRepo.update("rfq-001", { status: "cancelled" });
     as("usr-sujith", <QuoteCompare id="rfq-001" />);
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryAllByRole("button", { name: /Award to/ })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: /Award everything to/ })).toHaveLength(0);
   });
 });
 
