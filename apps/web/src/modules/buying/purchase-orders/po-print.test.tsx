@@ -79,3 +79,24 @@ describe("printHref", () => {
     expect(new URL(printHref("a&b=c/1"), "http://x").searchParams.get("id")).toBe("a&b=c/1");
   });
 });
+
+describe("PurchaseOrderPrint discount column", () => {
+  it("adds a Discount column when a line is discounted, with net amounts", async () => {
+    const po = (await poRepo.get(PO_212))!;
+    await poRepo.update(po.id, { lines: po.lines.map((l) => ({ ...l, discountPct: 10 })) });
+    renderAs(<PurchaseOrderPrint id={PO_212} />);
+    expect(await screen.findByRole("columnheader", { name: "Discount" })).toBeInTheDocument();
+    expect(screen.getByText("10%")).toBeInTheDocument();
+    const net = po.lines.reduce((s, l) => s + Math.round(l.qty * l.rate * 0.9 * 100) / 100, 0);
+    const cells = screen.getAllByRole("cell").map((c) => c.textContent ?? "");
+    const rows = po.lines.map((l) => `₹${(Math.round(l.qty * l.rate * 0.9 * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+    for (const r of rows) expect(cells).toContain(r);
+    expect(net).toBeGreaterThan(0);
+  });
+
+  it("has no Discount column when no line is discounted", async () => {
+    renderAs(<PurchaseOrderPrint id={PO_212} />);
+    await screen.findByRole("heading", { level: 1, name: "Purchase order" });
+    expect(screen.queryByRole("columnheader", { name: "Discount" })).not.toBeInTheDocument();
+  });
+});

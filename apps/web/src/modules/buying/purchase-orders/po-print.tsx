@@ -71,6 +71,7 @@ export function PurchaseOrderPrint({ id }: { id: string }) {
   const draft = isUnapproved(po);
   const rev = po.revision ?? 0;
   const dues = [...new Set(po.lines.map((l) => l.dueDate))].sort();
+  const discounted = po.lines.some((l) => (l.discountPct ?? 0) > 0);
   const cur = (n: number) => money2(n, po.currency);
 
   return (
@@ -124,6 +125,7 @@ export function PurchaseOrderPrint({ id }: { id: string }) {
               <th className="px-2 py-1.5">Material</th>
               <th className="px-2 py-1.5 text-right">Quantity</th>
               <th className="px-2 py-1.5 text-right">Rate</th>
+              {discounted ? <th className="px-2 py-1.5 text-right">Discount</th> : null}
               <th className="px-2 py-1.5 text-right">Amount</th>
               <th className="px-2 py-1.5 text-right">Tax</th>
             </tr>
@@ -135,6 +137,7 @@ export function PurchaseOrderPrint({ id }: { id: string }) {
                 <td className="px-2 py-1.5">{materialLabel(m.material(l.materialId))}</td>
                 <td className="px-2 py-1.5 text-right font-mono">{formatQty(l.qty, l.uom)}</td>
                 <td className="px-2 py-1.5 text-right font-mono">{formatRate(l.rate, po.currency)}</td>
+                {discounted ? <td className="px-2 py-1.5 text-right font-mono">{l.discountPct ? `${l.discountPct}%` : "—"}</td> : null}
                 <LineAmount line={l} currency={po.currency} />
                 <td className="px-2 py-1.5 text-right font-mono">{l.taxPct}%</td>
               </tr>
