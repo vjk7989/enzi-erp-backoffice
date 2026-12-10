@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "web", "dev"], "port": 3000 }
+    { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "web", "dev"], "port": 3000 },
+    { "name": "web-prod", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "web", "start", "-p", "3200"], "port": 3200 }
   ]
 }

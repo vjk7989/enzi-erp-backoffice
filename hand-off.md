@@ -1,21 +1,17 @@
 # Hand-off
 
-**Updated:** 2026-12-10 — wave 1 merged; wave 2 in flight
+**Updated:** 2026-12-10 — Phase 1 (Buying / Procurement) complete, awaiting user approval
 
 ## State
-- Rules frozen in `CLAUDE.md` (R1–R10). Plan `docs/plan.md`. ADR-001..011.
-- `main` @ GitHub `vjk7989/enzi-erp-backoffice` (public): pnpm + turbo monorepo, `apps/web` (Next.js 16.5, React 19), `packages/ui` (`@enzi/ui`: shadcn new-york on Tailwind v4, OKLCH tokens light/dark, Button/Input/Card/Badge), `.github/workflows/ci.yml` (affected-only, frozen).
-- Local gate green: 131 tests (126 ui + 5 web), `turbo run lint typecheck test build --force` 7/7. CI invariant script 67/67.
+- Module 1 **Buying (Procurement)** done on main: requisitions (approve/reject/convert), quote requests (record quotes, compare in ₹, award → PO prefill), samples (designer + founder two-slot approval, rounds), purchase orders (lifecycle stepper, founder-only price change after send, sample gate, tolerance), receipts (GRN posting updates PO), supplier invoices (3-way match, approve/hold/pay by role), returns & notes (DN/CNR combined shortfall claim, goods returns), suppliers (hold/release, PO-backed performance), materials (unit conversions, needsSample), contracts (60-day expiry, renew), reports (6 incl. invoice register, CSV with formula-injection guard), Today / Needs attention (owner + deadline per discovery §11.2), Buying overview, global search, demo user switcher, reset demo data.
+- Data: browser localStorage via repository port (ADR-015); seed JSON in apps/web/src/data/seed.
+- Tests: 2,441 unit/component (domain 719, ui 357, web 1,365) + 20 Playwright flows, all green. Local gate `--force --concurrency=1`.
 
 ## In flight
-Wave 1 merged to main (1,667 tests green): POs, receipts, suppliers, materials, contracts, requisitions, quotes (compare/award), samples (2-slot approval), demo user switcher, reset demo data.
-Wave 2 worktrees (same developer agents continued via SendMessage):
-- p1-inv (dev A): S1.17.1 integration (shared master hooks, subpath imports, localToday everywhere, PO-backed supplier performance, sample gate, PO prefill from quote/requisition) → S1.12 invoices (3-way match) → S1.13 returns & notes
-- p1-rep (dev B): S1.14.1 Buying reports + CSV export
-- p1-today (dev C): S1.15 attention engine, Today, Needs attention, Buying overview, global search
+Nothing. Waiting for the user's review/approval of Buying and a decision on the Vercel demo deploy (ADR-019; not deployed yet — needs the user's OK because it publishes a URL).
 
 ## Next step
-Per sub-task: Opus edge tests → Haiku gate (--concurrency=1) → commit per sub-task → rebase → gate → wt merge --no-squash → push. Then wave 2 (invoices, returns, reports, Today/attention/overview/search), Playwright flows, Vercel preview, report to user for approval.
+After approval: deploy demo to Vercel (preview), then Phase 2 = Inventory (Stock) per ADR-014: research Ginesys inventory (sources/ginesys/features.md §2), plan T2.x in docs/plan.md, same pipeline.
 
 ## Resources
 cpu 16 logical | ram 15.4 GB | GTX 1650 4 GB | developers 3 | heavy jobs at once 1
@@ -29,6 +25,7 @@ missing: graft (fallback: trail), firecrawl (fallback: `npx -y firecrawl-cli@lat
 - `wt` lives in `G:/cargo/bin` (not on PATH by default): `export PATH="/g/cargo/bin:$PATH"` in Git Bash.
 - No low-priority wrapper in repo; Haiku runner uses `nice -n 19`.
 - CI invariants: `python scripts/check_ci_workflow.py` must pass after any approved CI change.
+- e2e: `cd apps/web && pnpm e2e` (builds + starts on :3100; workers 1; seed reset once per tab)
 - Old merged worktree folders (p1-ui, p1-data, p1-shell, s0-foundation…) were not removed by wt on Windows; clean with `git worktree prune` after checking `git worktree list`.
 - Merge CI-affecting branches after the lockfile exists on main (pnpm/action-setup reads `packageManager`).
 - `@enzi/ui` is source-only; apps consume it via `transpilePackages`.

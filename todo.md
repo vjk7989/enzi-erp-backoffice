@@ -79,7 +79,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - S1.17.3 Attention: claimed shortfalls drop out, invoice differences + unacknowledged returns become items, credit-note action links to returns form (1 fix round) cda4a0f [x]
 - S1.17.2 PO list `status=` filter so overview pipeline tiles open exactly what they count (1 fix round) b1d128f [x]
 - S1.16.0 Playwright harness + smoke spec 285d2ee [x]
-- S1.16.1 Playwright flows: 9 specs, 16/20 pass, 4 app bugs found (test writer; commit after S1.18 fixes) [.]
+- S1.16.1 Playwright flows: 10 specs, 20/20 pass after S1.18 fixes 84c952f [x]
 - S1.18.1 E2E fixes: invoice credit-note link uses supplier number + returns permission, finance can record invoices, hold reason punctuation + shown on select 09e2586 [x]
 - S1.18.2 E2E fixes: invoice register report, returns reason prefill, RFQ answer-by default ad1e381 [x]
 - S1.18.3 E2E fixes: attention invoice link number, fixtures keep state on reload, search Enter before results cda4a0f [x]
