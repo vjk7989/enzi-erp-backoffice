@@ -118,3 +118,12 @@ Addendum 3 (2026-12-10): movement kind bin-move (paired, within one location) an
 
 ## ADR-033 Buying v2: approvals, templates, work orders, line awards — 2026-12-10 — Accepted
 User request after reviewing Buying: match leading ERPs. One approval engine (rules by value/supplier/category/company, up to 3 role levels, submit/approve/reject/return/withdraw, history) used by POs, PO templates and work orders; POs gain `pending-approval`, revisions and an amendment log; re-approval on a founder price/qty change. Work orders are POs of kind `job-work` with components and a material-issue step (SAP/Odoo/Ginesys pattern). PO templates are approved saved line sets (Odoo pattern + ENZI approval). Quotation awards go per line → one draft PO per supplier; quote validity enforced. Printing uses a print-styled page + browser "save as PDF" (no PDF library, YAGNI). Demo approval thresholds are placeholders for ENZI to confirm.
+
+### ADR-033 addendum 1 — Approval engine decisions (2026-12-10)
+- Rule value = PO grand total in ₹ incl. tax and charges (`poTotals().totalInr`, whole rupees). `maxValueInr` inclusive. Matching rules: most levels wins; tie → first listed.
+- A rule's level roles must hold the document's approve action (`po.approve`; `template.approve`; work orders use `po.approve`); the schema refuses others.
+- Levels approve in order; reject needs a note, return needs a comment, withdraw is the submitter's; all three send the PO back to draft. Founder self-approval is allowed (small team).
+- Sent PO: any saved edit bumps `revision`; it re-enters `pending-approval` only if a rule applies AND the new total exceeds `approvedTotalInr` (set when it became sent). Cuts never re-approve. Confirmed-or-later: revision only. Amendment log records line rate/qty only.
+- `pending-approval` is not committed: excluded from spend, live orders, PO tracking and "last paid".
+- Today item for a waiting approval goes to the first active user holding the level's role; the founder sees all.
+- Demo thresholds (₹2 lakh founder; ₹10 lakh founder + finance; templates founder; work orders ≥ ₹1 lakh founder) await ENZI's confirmation.
