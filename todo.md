@@ -104,7 +104,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - ERP benchmark for all six modules → docs/benchmark/ (index README.md; ~200 pages, ~100 screenshots) [x]
 - Buying v2 plan (Phase 1b) + ADR-033 [x]
 - SB1.1 Approval engine + PO approvals + rules page (dev A) af1a498 [x]
-- SB1.2 PO templates + supplier price lists (dev B) (1 fix round; committed, merges after SB1.1) [.]
+- SB1.2 PO templates + supplier price lists (dev B) 24327a5 [x]
 - SB1.3 Quotations v2 (per-line award, validity, last paid) + registers (dev C) 709a2e1 [x]
 - SB2.1 Work orders (job-work POs, components, issue materials) (dev A) [ ]
 - SB2.2 Printable PO and work order (dev B) [ ]
