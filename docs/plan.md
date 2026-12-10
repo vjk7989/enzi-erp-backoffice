@@ -171,3 +171,60 @@ routes `apps/web/app/(console)/buying/<route>/`.
 
 ## Phase 2+ — Inventory, Sales & Distribution, Warehouse, Production, Finance
 One module per phase, each after the user's approval of the previous one (ADR-014).
+
+## Phase 2 — Module 2 Inventory ("Stock")
+
+Sources: `sources/ginesys/inventory/features.md` (baseline), `sources/discovery-answers.md` §5.2, §6, §7.4, §8.8, §8.10, §9.1–9.3, §11.1–11.2,
+Selvedge p4, p8 (stock ledger), p14 (Stock tabs), p15 (stores/zones), Console p3 (Stock lookbook), p4, p13 (transfer "Resolve the difference").
+Done = every Stock screen works on seed data with the ledger as the only source of quantities, RBAC applied, Opus tests + e2e green,
+demo republished to GitHub Pages, user approves.
+
+Principles (ADR-032): one append-only stock ledger; quantities are never stored on SKUs/locations, always summed from movements;
+a correction is a new reversing movement; each piece has one place, one owner (company), one state; owner changes without moving.
+States: on-the-way · awaiting-inspection · ready · reserved · held · rejected · rework. Sellable = ready − reserved; online channel keeps a
+2-unit buffer per SKU per location (7.4). Same price everywhere (6.7).
+
+### Wave 1 (parallel)
+- **S2.1.1 Styles and sizes (dev A)** — `packages/domain/src/product/style.ts`; seed ~24 styles from ENZI categories (men's/women's/others,
+  intro p12) × 2–4 colours (Ember/Bone/Charcoal/Sage/Navy/Stone…) × XS–XXL; SKU id `sku-<style>-<colour>-<size>`, code
+  `ENZ-SS27-<STYLE>-<CLR>-<SIZE>`; fields: name, category (tops/bottoms/layers/accessories), season, MRP ₹ (same everywhere), cost ₹, HSN,
+  status active|discontinued, min/max per size default. Screens `/stock/styles` list (search, category chips), detail (colour×size grid
+  of SKUs), form. Permission `style.manage`.
+- **S2.1.2 Locations, zones, bins + roles (dev B)** — extend Location: zones (floor, backroom, returns, take-back) and bins (rack-bin codes
+  for the warehouse, 6.3). Screens `/stock/locations` list/detail/form. Access: new role `store` (store manager; demo user Priya Nair,
+  Mumbai · Bandra), new actions `style.manage`, `location.manage`, `transfer.request`, `transfer.dispatch`, `transfer.receive`,
+  `transfer.resolve`, `stock.adjust` (exists: head office 6.8), `stock.count`, `stock.release` (qc), `stockLevels.manage`;
+  areas: stock visible to founder, sourcing, qc, finance, warehouse, store, auditor. Roles page + tests updated.
+- **S2.1.3 Stock ledger (dev C)** — `packages/domain/src/stock/ledger.ts`: Movement {id, at, skuId, locationId, binId?, state, ownerId
+  (company), qty ±, kind (receipt, transfer-out, transfer-in, state-change, owner-change, adjustment, count-correction, reversal, opening),
+  reason, refType, refId, by}; pure fns: balances(movements, filters) by sku×location×state×owner, sellable(), lowOrOut(min), reverse(),
+  stateChange() as a paired movement, ownerChange() at customs; append-only repository wrapper (create only; update/remove throw).
+  Seed opening movements giving realistic balances over Bhiwandi warehouse + 4 stores + on-the-way + awaiting inspection, consistent with
+  the Console p3 figures (Pace Tee Ember: XS 12, S 22, M 20, L 16, XL 13, XXL out; Hyderabad out; 240 arriving Friday).
+
+### Wave 2 (parallel, after wave 1)
+- **S2.2.1 Stock views (dev C)** — `/stock` with SegmentedControl: Lookbook (Console p3: cards with SizeGrid, place chips, category filter,
+  side panel "Ready to sell, by place", "Not ready to sell yet" pills, actions Send to a store / Reorder / Trace), By style and size
+  (Selvedge p14 grid, running-low amber + "Out"), Where it is (SKU × location × state table, filters), By state, What can be sold
+  (sellable incl. online buffer), Accounting view (qty × cost, by location and owner). SKU page `/stock/sku/view?id=`: balances + movement
+  history newest first.
+- **S2.2.2 Transfers (dev A)** — `/stock/transfers` list/view/new: Requested → Picked → Dispatched (stock moves to on-the-way at
+  destination) → Received / Received short → Resolve the difference sheet (Console p13: Found / Claim from the courier / Write off with
+  reason; must account for every missing piece) → Closed. Store staff receive and report differences (8.10); warehouse dispatches
+  (9.3). Every step writes ledger movements. Attention item: received short → owner + deadline.
+- **S2.2.3 Adjustments and counts (dev B)** — `/stock/adjustments` (head office only, reason picklist: damaged, found, theft/loss,
+  sample, data correction; note; posts movements) and `/stock/counts` (plan: weekly section count per store / quarterly full count (6.6);
+  count sheet by bin/section; variance vs ledger at freeze; approve → count-correction movements). Attention: "Stock difference at
+  count" with owner + deadline (11.2).
+### Wave 3
+- **S2.3.1 Stock levels + replenishment (dev A)** — min/max per SKU per store (9.1); suggestions when below min: quantity to max, from the
+  warehouse's sellable stock; scarce stock goes to the best-selling store first (9.2, seed 4-week sales per store-SKU as a stand-in until
+  Selling exists); "Create transfers" turns suggestions into requested transfers. Similar-item suggestion when the warehouse is out (9.12).
+- **S2.3.2 Buying → Stock integration (dev B)** — posting a Buying receipt of garments writes receipt movements (awaiting-inspection,
+  owner = buying company); QC release (`stock.release`): pass → ready, hold → held, reject → rejected (simple action until the Making
+  module adds inspections); owner change at Indian customs action (Singapore → India) on stock (5.2, 1.3).
+- **S2.3.3 Stock home, reports, search (dev C)** — Today/attention: stock-outs, received-short transfers, count differences; Stock reports
+  (on hand, movements register, stock-outs, valuation, transfer register) with CSV; search includes styles/SKUs/transfers.
+### Verify + ship
+- **S2.4.1 E2E** (test writer): per-role Stock flows; transfer received short → resolve; count → variance → approve; QC release.
+- **S2.4.2 Republish to GitHub Pages** and report for approval.
