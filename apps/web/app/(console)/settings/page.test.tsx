@@ -14,7 +14,7 @@ describe("Settings page", () => {
     toast.mockClear();
   });
 
-  it("asks before resetting, and resets the demo user and data after the confirm", async () => {
+  it("asks before resetting, and resets the data and signs out after the confirm", async () => {
     localStorage.setItem(SESSION_KEY, "usr-aditi");
     localStorage.setItem("enzi:v1:requisitions", "[]");
     render(<SettingsPage />, { wrapper: AppProviders });
@@ -25,7 +25,7 @@ describe("Settings page", () => {
     expect(localStorage.getItem("enzi:v1:requisitions")).toBe("[]");
 
     fireEvent.click(screen.getByRole("button", { name: "Reset the demo data" }));
-    await waitFor(() => expect(screen.getByText(/You are using the console as Sujith/)).toBeInTheDocument());
+    await waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBeNull());
     expect(localStorage.getItem("enzi:v1:requisitions")).toBeNull();
     expect(toast).toHaveBeenCalledWith("The demo data is back to its starting point.");
   });

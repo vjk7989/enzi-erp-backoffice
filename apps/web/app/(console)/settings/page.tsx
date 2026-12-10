@@ -1,6 +1,8 @@
 "use client";
 
+import { can } from "@enzi/domain/access";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, ConfirmDialog, toast } from "@enzi/ui";
+import Link from "next/link";
 
 import { useResetDemoData } from "@/src/data/providers";
 import { useSession } from "@/src/data/session";
@@ -17,6 +19,32 @@ export default function SettingsPage() {
         title="Settings for this demo"
         subtitle={`You are using the console as ${user.name}. Everything you change is saved in this browser only.`}
       />
+      <div className="mt-6 grid max-w-xl gap-4 sm:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>
+                <Link href="/settings/users" className="text-primary-text underline">
+                  Users
+                </Link>
+              </h2>
+            </CardTitle>
+            <CardDescription>Who can sign in, and their role.</CardDescription>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>
+                <Link href="/settings/roles" className="text-primary-text underline">
+                  Roles and permissions
+                </Link>
+              </h2>
+            </CardTitle>
+            <CardDescription>What each role can do.</CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
       <Card className="mt-6 max-w-xl">
         <CardHeader>
           <CardTitle>
@@ -24,10 +52,13 @@ export default function SettingsPage() {
           </CardTitle>
           <CardDescription>
             Put every requisition, quote, sample and order back to how it was when the demo started. You will be
-            using the console as the first person in the list again.
+            signed out and taken to the sign-in page.
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {!can(user, "demo.reset") ? (
+            <p className="text-sm text-muted-foreground">Your role cannot reset the demo data.</p>
+          ) : (
           <ConfirmDialog
             trigger={<Button variant="outline">Reset demo data</Button>}
             title="Reset the demo data?"
@@ -39,6 +70,7 @@ export default function SettingsPage() {
               toast("The demo data is back to its starting point.");
             }}
           />
+          )}
         </CardContent>
       </Card>
     </>
