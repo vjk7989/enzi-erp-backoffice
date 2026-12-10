@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { awardRfq, cancelRfq, compareQuotes, quoteTotals, recordQuote, RfqSchema, sendRfq, type Rfq, type SupplierQuote } from "./quote-request";
+import { awardRfq, cancelRfq, compareQuotes, lastPaid, quoteTotals, recordQuote, RfqSchema, sendRfq, type Rfq, type SupplierQuote } from "./quote-request";
 import type { Actor } from "./requisition";
 
 const user = (role: Actor["role"]): Actor => ({ id: `u-${role}`, name: role, role });
@@ -138,5 +138,14 @@ describe("schema", () => {
     expect(RfqSchema.safeParse(rfq()).success).toBe(true);
     expect(RfqSchema.safeParse(rfq({ lines: [] })).success).toBe(false);
     expect(RfqSchema.safeParse(rfq({ title: " " })).success).toBe(false);
+  });
+});
+
+describe("lastPaid", () => {
+  it("a newer order that is waiting for approval never counts as last paid", () => {
+    const po = (status: "sent" | "pending-approval", orderDate: string, rate: number, number: string) =>
+      ({ status, orderDate, fxRate: 1, number, lines: [{ materialId: "m1", rate }] }) as unknown as Parameters<typeof lastPaid>[0][number];
+    const got = lastPaid([po("sent", "2026-11-01", 100, "PO-1"), po("pending-approval", "2026-12-01", 500, "PO-2")], "m1");
+    expect(got).toMatchObject({ rateInr: 100, poNumber: "PO-1" });
   });
 });

@@ -11,7 +11,7 @@ import {
   type Ctx,
   type Result,
 } from "./requisition";
-import { round2, type PurchaseOrder } from "./purchase-order";
+import { isCommitted, round2, type PurchaseOrder } from "./purchase-order";
 
 export const RFQ_STATUSES = ["draft", "sent", "quotes-in", "awarded", "cancelled"] as const;
 export type RfqStatus = (typeof RFQ_STATUSES)[number];
@@ -251,14 +251,14 @@ export function awardByLine(
   };
 }
 
-/** The latest rate paid for a material, in rupees, from orders that are not drafts or cancelled. */
+/** The latest rate paid for a material, in rupees, from orders that are placed (not drafts, waiting for approval or cancelled). */
 export function lastPaid(
   pos: readonly Pick<PurchaseOrder, "status" | "orderDate" | "fxRate" | "number" | "lines">[],
   materialId: string,
 ): { rateInr: number; poNumber: string; date: string } | undefined {
   let best: { rateInr: number; poNumber: string; date: string } | undefined;
   for (const p of pos) {
-    if (p.status === "draft" || p.status === "cancelled") continue;
+    if (!isCommitted(p)) continue;
     const line = p.lines.find((l) => l.materialId === materialId);
     if (!line || line.rate <= 0 || (best && best.date > p.orderDate)) continue;
     best = { rateInr: round2(line.rate * p.fxRate), poNumber: p.number, date: p.orderDate };

@@ -16,6 +16,16 @@ test("a PO for a material that needs a sample cannot be confirmed until designer
   await main.getByRole("button", { name: "Save and send" }).click();
   await expect(page).toHaveURL(/\/buying\/purchase-orders\/view\?id=[^&]+$/);
   const poUrl = page.url();
+
+  // About ₹2.6 lakh with tax (300 m × EUR 9.5): at or over ₹2,00,000 the order waits for the founder (SB1.1).
+  const approval = main.getByLabel("Approval");
+  await expect(main.getByText("Waiting for approval", { exact: true }).first()).toBeVisible();
+  await expect(approval).toContainText("Level 1 · Founder");
+  await expect(main.getByRole("button", { name: "Mark confirmed" })).toHaveCount(0);
+  await switchTo(page, "Sujith");
+  await approval.getByRole("button", { name: "Approve" }).click();
+  await expect(currentStep(page)).toHaveText("Sent");
+  await switchTo(page, "Aditi Rao");
   await expect(currentStep(page)).toHaveText("Sent");
 
   // Blocked.

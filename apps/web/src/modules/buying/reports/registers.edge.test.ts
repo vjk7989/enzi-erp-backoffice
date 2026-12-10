@@ -44,10 +44,10 @@ describe("edge: poTracking", () => {
     ]);
   });
 
-  it("every committed status is listed; draft and cancelled orders are not", () => {
+  it("every committed status is listed; draft, pending-approval and cancelled orders are not", () => {
     const pos = PO_STATUSES.map((s, i) => po(`po-${i}-${s}`, s, [line("a", 1, 0)]));
     const listed = new Set(poTracking(pos, TODAY, f).map((r) => r.po.status));
-    expect([...listed].sort()).toEqual(PO_STATUSES.filter((s) => s !== "draft" && s !== "cancelled").sort());
+    expect([...listed].sort()).toEqual(PO_STATUSES.filter((s) => !["draft", "pending-approval", "cancelled"].includes(s)).sort());
   });
 
   it("order date on the range bounds is inside; a day outside is not", () => {

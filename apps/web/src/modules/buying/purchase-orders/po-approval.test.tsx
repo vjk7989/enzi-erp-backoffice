@@ -88,3 +88,11 @@ describe("PO list", () => {
     expect(screen.getByText("PO-SG-000009")).toBeInTheDocument();
   });
 });
+
+describe("PO form on an order waiting for approval", () => {
+  it("says it in words, not with the status slug", async () => {
+    const { PurchaseOrderForm } = await import("./po-form");
+    renderAs(<PurchaseOrderForm id={LEVEL1} />, "usr-aditi");
+    expect(await screen.findByText("PO-SG-000009 is waiting for approval, so it can't be changed.")).toBeInTheDocument();
+  });
+});

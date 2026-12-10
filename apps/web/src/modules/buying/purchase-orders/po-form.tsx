@@ -37,7 +37,7 @@ import { requisitionHooks } from "../requisitions/data";
 import { transitionRequisition, type Requisition } from "@enzi/domain/procurement/requisition";
 import { prefillFromQuote, prefillFromRequisition, type PoPrefill } from "./prefill";
 import { ALL_ROWS, poHooks, poPrefix } from "./data";
-import { amendOrder, canEditPrice, submitOrSend, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { PO_STATUS_LABELS, amendOrder, canEditPrice, submitOrSend, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { holdSentence, materialLabel } from "./format";
 import { useMasters } from "../masters";
 import { approvalRuleRepo } from "../../approvals/data";
@@ -174,7 +174,7 @@ export function PurchaseOrderForm({ id }: { id?: string }) {
   if (po && !isEditable(po)) {
     return (
       <EmptyState
-        title={`${po.number} is ${po.status}, so it can't be changed.`}
+        title={`${po.number} is ${PO_STATUS_LABELS[po.status].toLowerCase()}, so it can't be changed.`}
         action={
           <Button asChild variant="outline">
             <Link href={recordHref("purchase-orders", po.id)}>Back to the order</Link>
