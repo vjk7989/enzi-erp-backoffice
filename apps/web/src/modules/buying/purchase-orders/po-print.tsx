@@ -1,7 +1,8 @@
 "use client";
 
 import { ROLES } from "@enzi/domain/access";
-import { lineSubtotal, PO_STATUS_LABELS, poTotals, type PoLine, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { issuedQty, requiredQty } from "@enzi/domain/procurement/work-order";
+import { isJobWork, lineSubtotal, poStatusLabel, poTotals, type PoLine, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { Button, EmptyState, formatDate, formatQty, Skeleton } from "@enzi/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -70,6 +71,7 @@ export function PurchaseOrderPrint({ id }: { id: string }) {
   const stamps = approvalLines(po);
   const draft = isUnapproved(po);
   const rev = po.revision ?? 0;
+  const jobWork = isJobWork(po);
   const dues = [...new Set(po.lines.map((l) => l.dueDate))].sort();
   const discounted = po.lines.some((l) => (l.discountPct ?? 0) > 0);
   const cur = (n: number) => money2(n, po.currency);
@@ -96,13 +98,13 @@ export function PurchaseOrderPrint({ id }: { id: string }) {
             {company ? <p>{company.country}</p> : null}
           </div>
           <div className="text-right text-sm">
-            <h1 className="font-display text-2xl font-semibold">Purchase order</h1>
+            <h1 className="font-display text-2xl font-semibold">{jobWork ? "Work order" : "Purchase order"}</h1>
             <p className="font-mono">
               {po.number}
               {rev > 0 ? ` · Rev ${rev}` : ""}
             </p>
             <p>Order date {formatDate(po.orderDate)}</p>
-            <p>Status: {PO_STATUS_LABELS[po.status]}</p>
+            <p>Status: {poStatusLabel(po)}</p>
           </div>
         </header>
 
@@ -122,7 +124,7 @@ export function PurchaseOrderPrint({ id }: { id: string }) {
           <thead>
             <tr className="border-y border-border text-left">
               <th className="px-2 py-1.5">#</th>
-              <th className="px-2 py-1.5">Material</th>
+              <th className="px-2 py-1.5">{jobWork ? "Item to make" : "Material"}</th>
               <th className="px-2 py-1.5 text-right">Quantity</th>
               <th className="px-2 py-1.5 text-right">Rate</th>
               {discounted ? <th className="px-2 py-1.5 text-right">Discount</th> : null}
@@ -144,6 +146,32 @@ export function PurchaseOrderPrint({ id }: { id: string }) {
             ))}
           </tbody>
         </table>
+
+        {jobWork && po.components?.length ? (
+          <section className="mt-6 flex flex-col gap-1 break-inside-avoid">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-black">Materials supplied by ENZI</h2>
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-y border-border text-left">
+                  <th className="px-2 py-1.5">Material</th>
+                  <th className="px-2 py-1.5 text-right">Per unit</th>
+                  <th className="px-2 py-1.5 text-right">Required</th>
+                  <th className="px-2 py-1.5 text-right">Issued</th>
+                </tr>
+              </thead>
+              <tbody>
+                {po.components.map((c) => (
+                  <tr key={c.materialId} className="border-b border-border">
+                    <td className="px-2 py-1.5">{materialLabel(m.material(c.materialId))}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{formatQty(c.qtyPerUnit, c.uom)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{formatQty(requiredQty(po, c), c.uom)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{formatQty(issuedQty(po, c.materialId), c.uom)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ) : null}
 
         <dl className="ml-auto mt-4 grid w-72 grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm break-inside-avoid">
           <dt>Subtotal</dt>

@@ -157,7 +157,7 @@ describe("edge: latePos", () => {
       "2026-07-10",
       "",
     );
-    expect(rows.map((r) => r.po.status).sort()).toEqual(["confirmed", "in-production", "partly-received", "sent", "shipped"]);
+    expect(rows.map((r) => r.po.status).sort()).toEqual(["confirmed", "in-production", "materials-issued", "partly-received", "sent", "shipped"]);
   });
 
   it("ties on days late are broken by order number ascending", () => {
@@ -313,7 +313,9 @@ describe("edge: spend", () => {
         .map(([, k]) => k)
         .sort(),
     );
-    expect(spendByKind(pos, kindOf)).toEqual([{ key: "fabric", spendInr: 7000 }]);
+    // Eight committed statuses (materials-issued is committed) at ₹1,000 each.
+    expect(spendByKind(pos, kindOf)).toEqual([{ key: "fabric", spendInr: 8000 }]);
+    expect(spendBySupplier(pos).map((r) => r.key)).toContain(`s${PO_STATUSES.indexOf("materials-issued")}`);
   });
 
   it("only draft and cancelled orders gives no spend at all", () => {

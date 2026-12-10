@@ -1955,5 +1955,244 @@
         "text": "Created the order"
       }
     ]
+  },
+  {
+    "companyId": "co-in",
+    "currency": "INR",
+    "fxRate": 1,
+    "ownerId": "usr-aditi",
+    "charges": {
+      "freight": 0,
+      "insurance": 0,
+      "duty": 0,
+      "other": 0
+    },
+    "notes": "",
+    "id": "po-in-000222",
+    "number": "PO-IN-000222",
+    "status": "sent",
+    "kind": "job-work",
+    "supplierId": "sup-kavya",
+    "deliverToId": "loc-bhiwandi",
+    "paymentTerms": "Net 45 days",
+    "purpose": "Pace Tee · Ember, stitching",
+    "orderDate": "2026-12-04",
+    "components": [
+      {
+        "materialId": "mat-jer-ember",
+        "qtyPerUnit": 0.22,
+        "uom": "kg"
+      },
+      {
+        "materialId": "mat-rib-ember",
+        "qtyPerUnit": 0.03,
+        "uom": "kg"
+      },
+      {
+        "materialId": "mat-lbl-wov-main",
+        "qtyPerUnit": 1,
+        "uom": "pcs"
+      }
+    ],
+    "lines": [
+      {
+        "id": "po-in-000222-l1",
+        "materialId": "mat-gar-pace-tee",
+        "qty": 1200,
+        "uom": "pcs",
+        "rate": 68,
+        "taxPct": 12,
+        "tolerancePct": 5,
+        "dueDate": "2027-01-05",
+        "receivedQty": 0,
+        "invoicedQty": 0
+      }
+    ],
+    "approvedTotalInr": 91392,
+    "history": [
+      {
+        "at": "2026-12-05T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Released to the job worker"
+      },
+      {
+        "at": "2026-12-04T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Created the order"
+      }
+    ]
+  },
+  {
+    "companyId": "co-in",
+    "currency": "INR",
+    "fxRate": 1,
+    "ownerId": "usr-aditi",
+    "charges": {
+      "freight": 0,
+      "insurance": 0,
+      "duty": 0,
+      "other": 0
+    },
+    "notes": "",
+    "id": "po-in-000223",
+    "number": "PO-IN-000223",
+    "status": "in-production",
+    "kind": "job-work",
+    "supplierId": "sup-kavya",
+    "deliverToId": "loc-bhiwandi",
+    "paymentTerms": "Net 45 days",
+    "purpose": "Drift Jogger · Charcoal, stitching",
+    "orderDate": "2026-11-25",
+    "components": [
+      {
+        "materialId": "mat-try-charcoal",
+        "qtyPerUnit": 0.45,
+        "uom": "kg"
+      },
+      {
+        "materialId": "mat-drw-cot-140",
+        "qtyPerUnit": 1,
+        "uom": "pcs"
+      }
+    ],
+    "lines": [
+      {
+        "id": "po-in-000223-l1",
+        "materialId": "mat-gar-drift-jogger",
+        "qty": 800,
+        "uom": "pcs",
+        "rate": 95,
+        "taxPct": 12,
+        "tolerancePct": 5,
+        "dueDate": "2026-12-28",
+        "receivedQty": 0,
+        "invoicedQty": 0
+      }
+    ],
+    "approvedTotalInr": 85120,
+    "issues": [
+      {
+        "id": "iss-000223-1",
+        "lines": [
+          {
+            "materialId": "mat-try-charcoal",
+            "qty": 200
+          },
+          {
+            "materialId": "mat-drw-cot-140",
+            "qty": 800
+          }
+        ],
+        "by": "Rajesh Patil",
+        "at": "2026-12-02T09:00:00.000Z",
+        "note": "First lot of fabric and all drawcords"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-12-03T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Started work"
+      },
+      {
+        "at": "2026-12-02T09:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Issued materials (2 lines)"
+      },
+      {
+        "at": "2026-11-27T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Released to the job worker"
+      },
+      {
+        "at": "2026-11-25T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Created the order"
+      }
+    ]
+  },
+  {
+    "id": "po-in-000224",
+    "number": "PO-IN-000224",
+    "status": "materials-issued",
+    "kind": "job-work",
+    "companyId": "co-in",
+    "currency": "INR",
+    "fxRate": 1,
+    "ownerId": "usr-aditi",
+    "charges": {
+      "freight": 0,
+      "insurance": 0,
+      "duty": 0,
+      "other": 0
+    },
+    "notes": "",
+    "supplierId": "sup-kavya",
+    "deliverToId": "loc-bhiwandi",
+    "paymentTerms": "Net 45 days",
+    "purpose": "Pace Tee · Ember, second run",
+    "orderDate": "2026-12-06",
+    "components": [
+      {
+        "materialId": "mat-jer-ember",
+        "qtyPerUnit": 0.22,
+        "uom": "kg"
+      },
+      {
+        "materialId": "mat-lbl-wov-main",
+        "qtyPerUnit": 1,
+        "uom": "pcs"
+      }
+    ],
+    "lines": [
+      {
+        "id": "po-in-000224-l1",
+        "materialId": "mat-gar-pace-tee",
+        "qty": 500,
+        "uom": "pcs",
+        "rate": 68,
+        "taxPct": 12,
+        "tolerancePct": 5,
+        "dueDate": "2027-01-12",
+        "receivedQty": 0,
+        "invoicedQty": 0
+      }
+    ],
+    "approvedTotalInr": 38080,
+    "issues": [
+      {
+        "id": "iss-000224-1",
+        "lines": [
+          {
+            "materialId": "mat-jer-ember",
+            "qty": 60
+          },
+          {
+            "materialId": "mat-lbl-wov-main",
+            "qty": 500
+          }
+        ],
+        "by": "Rajesh Patil",
+        "at": "2026-12-08T09:00:00.000Z",
+        "note": "Labels in full, fabric in part"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-12-08T09:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Issued materials (2 lines)"
+      },
+      {
+        "at": "2026-12-07T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Released to the job worker"
+      },
+      {
+        "at": "2026-12-06T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Created the order"
+      }
+    ]
   }
 ]

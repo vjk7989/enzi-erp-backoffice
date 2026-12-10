@@ -524,5 +524,25 @@
     "hsn": "4819",
     "preferredSupplierId": "sup-packcraft",
     "needsSample": false
+  },
+  {
+    "id": "mat-gar-pace-tee",
+    "kind": "garment",
+    "code": "GAR-PACE-TEE",
+    "name": "Pace Tee, stitched",
+    "colour": "Ember",
+    "uom": "pcs",
+    "hsn": "6109",
+    "needsSample": false
+  },
+  {
+    "id": "mat-gar-drift-jogger",
+    "kind": "garment",
+    "code": "GAR-DRIFT-JOG",
+    "name": "Drift Jogger, stitched",
+    "colour": "Charcoal",
+    "uom": "pcs",
+    "hsn": "6103",
+    "needsSample": false
   }
 ]

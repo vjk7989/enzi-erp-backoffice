@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { localToday } from "@enzi/domain/dates";
 import { ALL_ROWS, poHooks } from "./data";
-import { PO_STATUSES, PO_STATUS_LABELS, type PoStatus, isLate, lineRemaining, poTotals, receivedPct, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { PO_STATUSES, PO_STATUS_LABELS, type PoStatus, isJobWork, isLate, lineRemaining, poTotals, receivedPct, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { useMasters } from "../masters";
 import { FilterSelect, PoStatusPill, type Columns } from "./ui";
 import { recordHref } from "@/src/shell/links";
@@ -20,11 +20,12 @@ export const GROUPS = [
   { value: "approval", label: "Waiting for approval" },
   { value: "draft", label: "Draft" },
   { value: "closed", label: "Closed" },
+  { value: "work-orders", label: "Work orders" },
   { value: "all", label: "All" },
 ] as const;
 type Group = (typeof GROUPS)[number]["value"];
 
-const OPEN = ["sent", "confirmed", "in-production", "shipped", "partly-received"];
+const OPEN = ["sent", "materials-issued", "confirmed", "in-production", "shipped", "partly-received"];
 const AWAITING = ["confirmed", "in-production", "shipped", "partly-received"];
 
 export function inGroup(po: PurchaseOrder, group: string, today: string): boolean {
@@ -41,6 +42,8 @@ export function inGroup(po: PurchaseOrder, group: string, today: string): boolea
       return po.status === "draft";
     case "closed":
       return ["received", "closed", "cancelled"].includes(po.status);
+    case "work-orders":
+      return isJobWork(po);
     default:
       return true;
   }
@@ -97,7 +100,12 @@ export function PurchaseOrderList() {
       id: "number",
       header: "Order",
       accessorFn: (po) => po.number,
-      cell: ({ row }) => <span className="font-mono text-[13px] font-semibold">{row.original.number}</span>,
+      cell: ({ row }) => (
+        <span className="flex items-center gap-1.5">
+          <span className="font-mono text-[13px] font-semibold">{row.original.number}</span>
+          {isJobWork(row.original) ? <StatusPill tone="neutral">Work order</StatusPill> : null}
+        </span>
+      ),
     },
     { id: "supplier", header: "Supplier", accessorFn: (po) => supplierName(po.supplierId) },
     { id: "for", header: "For", accessorFn: (po) => po.purpose },
@@ -120,7 +128,7 @@ export function PurchaseOrderList() {
       accessorFn: (po) => po.status,
       cell: ({ row }) => (
         <span className="flex items-center gap-1.5">
-          <PoStatusPill status={row.original.status} />
+          <PoStatusPill status={row.original.status} kind={row.original.kind} />
           {isLate(row.original, today) ? <StatusPill tone="red">Late</StatusPill> : null}
         </span>
       ),
@@ -142,11 +150,18 @@ export function PurchaseOrderList() {
         subtitle="Every order we have placed with a mill, factory or trims supplier."
         actions={
           can("po.raise") ? (
-            <Button asChild>
-              <Link href="/buying/purchase-orders/new">
-                <Plus aria-hidden /> New purchase order
-              </Link>
-            </Button>
+            <>
+              <Button variant="outline" asChild>
+                <Link href="/buying/purchase-orders/new?kind=job-work">
+                  <Plus aria-hidden /> New work order
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link href="/buying/purchase-orders/new">
+                  <Plus aria-hidden /> New purchase order
+                </Link>
+              </Button>
+            </>
           ) : undefined
         }
       />

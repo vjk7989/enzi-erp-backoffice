@@ -8,6 +8,7 @@ export const PO_STATUSES = [
   "draft",
   "pending-approval",
   "sent",
+  "materials-issued",
   "confirmed",
   "in-production",
   "shipped",
@@ -19,12 +20,16 @@ export const PO_STATUSES = [
 export type PoStatus = (typeof PO_STATUSES)[number];
 
 /** Lifecycle shown as the stepper; a cancelled order is off the line. */
-export const PO_LIFECYCLE: readonly PoStatus[] = PO_STATUSES.filter((s) => s !== "cancelled" && s !== "pending-approval");
+export const PO_LIFECYCLE: readonly PoStatus[] = PO_STATUSES.filter((s) => s !== "cancelled" && s !== "pending-approval" && s !== "materials-issued");
+
+/** A work order skips confirmed and shipped; "sent" is its release and "in-production" its work in progress. */
+export const WORK_ORDER_LIFECYCLE: readonly PoStatus[] = ["draft", "sent", "materials-issued", "in-production", "partly-received", "received", "closed"];
 
 export const PO_STATUS_LABELS: Record<PoStatus, string> = {
   draft: "Draft",
   "pending-approval": "Waiting for approval",
   sent: "Sent",
+  "materials-issued": "Materials issued",
   confirmed: "Confirmed",
   "in-production": "In production",
   shipped: "Shipped",
@@ -33,6 +38,10 @@ export const PO_STATUS_LABELS: Record<PoStatus, string> = {
   closed: "Closed",
   cancelled: "Cancelled",
 };
+
+/** Goods order (default) or job-work: a work order where ENZI supplies the materials. */
+export const PO_KINDS = ["goods", "job-work"] as const;
+export type PoKind = (typeof PO_KINDS)[number];
 
 const money = z.number().min(0);
 
@@ -62,6 +71,24 @@ export const PoChargesSchema = z.object({
 });
 export type PoCharges = z.infer<typeof PoChargesSchema>;
 
+/** A material ENZI supplies to the job worker: per finished unit. */
+export const WorkOrderComponentSchema = z.object({
+  materialId: z.string().min(1, "Choose a material"),
+  qtyPerUnit: z.number().positive("Enter a quantity above zero"),
+  uom: z.enum(["m", "kg", "roll", "pcs"]),
+});
+export type WorkOrderComponent = z.infer<typeof WorkOrderComponentSchema>;
+
+/** One recorded hand-over of materials to the job worker. No stock ledger write: fabric and trims are not in the ledger yet. */
+export const MaterialIssueSchema = z.object({
+  id: z.string().min(1),
+  lines: z.array(z.object({ materialId: z.string().min(1), qty: z.number().positive() })).min(1),
+  by: z.string(),
+  at: z.string(),
+  note: z.string().optional(),
+});
+export type MaterialIssue = z.infer<typeof MaterialIssueSchema>;
+
 export const PoHistorySchema = z.object({ at: z.string(), by: z.string(), text: z.string() });
 export type PoHistoryEntry = z.infer<typeof PoHistorySchema>;
 
@@ -86,6 +113,12 @@ export const PurchaseOrderSchema = z.object({
   updatedAt: z.string(),
   number: z.string().min(1),
   status: z.enum(PO_STATUSES),
+  /** Missing means "goods". */
+  kind: z.enum(PO_KINDS).optional(),
+  /** Job-work only: the materials ENZI supplies. */
+  components: z.array(WorkOrderComponentSchema).optional(),
+  /** Job-work only: materials handed over so far, newest first. */
+  issues: z.array(MaterialIssueSchema).optional(),
   companyId: z.string().min(1, "Choose the buying company"),
   supplierId: z.string().min(1, "Choose a supplier"),
   deliverToId: z.string().min(1, "Choose where it is delivered"),
@@ -113,6 +146,19 @@ export const PurchaseOrderSchema = z.object({
   attachments: z.array(AttachmentSchema).optional(),
 });
 export type PurchaseOrder = z.infer<typeof PurchaseOrderSchema>;
+
+export const isJobWork = (po: Pick<PurchaseOrder, "kind">) => po.kind === "job-work";
+
+/** The status as people say it for this kind of order. */
+export function poStatusLabel(po: Pick<PurchaseOrder, "kind" | "status">): string {
+  if (isJobWork(po)) {
+    if (po.status === "sent") return "Released";
+    if (po.status === "in-production") return "In progress";
+  }
+  return PO_STATUS_LABELS[po.status];
+}
+
+export const poLifecycle = (po: Pick<PurchaseOrder, "kind">): readonly PoStatus[] => (isJobWork(po) ? WORK_ORDER_LIFECYCLE : PO_LIFECYCLE);
 
 export type Actor = { id: string; name: string; role: UserRole };
 
@@ -198,7 +244,7 @@ export const canReceive = (po: Pick<PurchaseOrder, "status">) => RECEIVABLE.incl
 /** Placed with the supplier: not a draft, not waiting for approval, not cancelled. */
 export const isCommitted = (po: Pick<PurchaseOrder, "status">) => !["draft", "pending-approval", "cancelled"].includes(po.status);
 
-const LIVE: readonly PoStatus[] = ["sent", "confirmed", "in-production", "shipped", "partly-received"];
+const LIVE: readonly PoStatus[] = ["sent", "materials-issued", "confirmed", "in-production", "shipped", "partly-received"];
 
 /** Late = a line's due date has passed and it is not fully received. `today` is YYYY-MM-DD. */
 export function isLate(po: Pick<PurchaseOrder, "status" | "lines">, today: string): boolean {
@@ -237,6 +283,7 @@ const NEXT: Record<PoStatus, readonly PoStatus[]> = {
   // Leaves only through the approval actions below, or by cancelling.
   "pending-approval": ["cancelled"],
   sent: ["confirmed", "cancelled"],
+  "materials-issued": [],
   confirmed: ["in-production", "shipped", "cancelled"],
   "in-production": ["shipped"],
   shipped: [],
@@ -246,8 +293,21 @@ const NEXT: Record<PoStatus, readonly PoStatus[]> = {
   cancelled: [],
 };
 
-export function canTransition(po: Pick<PurchaseOrder, "status" | "lines">, to: PoStatus, user: Pick<Actor, "role"> | null | undefined): boolean {
-  if (!can(user, "po.transition") || !NEXT[po.status].includes(to)) return false;
+/** Work orders: released work waits for materials, which move it on through issueMaterials; then "Start work". */
+const NEXT_WORK_ORDER: Record<PoStatus, readonly PoStatus[]> = {
+  ...NEXT,
+  sent: ["cancelled"],
+  "materials-issued": ["in-production", "cancelled"],
+  "in-production": [],
+  confirmed: [],
+  shipped: [],
+};
+
+/** Statuses a PO of this kind can move to from its current one (before permission and line checks). */
+export const nextStatuses = (po: Pick<PurchaseOrder, "status" | "kind">): readonly PoStatus[] => (isJobWork(po) ? NEXT_WORK_ORDER : NEXT)[po.status];
+
+export function canTransition(po: Pick<PurchaseOrder, "status" | "lines" | "kind">, to: PoStatus, user: Pick<Actor, "role"> | null | undefined): boolean {
+  if (!can(user, "po.transition") || !nextStatuses(po).includes(to)) return false;
   return to !== "sent" || po.lines.length > 0;
 }
 
@@ -303,17 +363,21 @@ export function cancelOrder(po: PurchaseOrder, input: CancelInput, user: Actor, 
 /** Returns the PO moved to `to` with a history entry; throws when the move is not allowed. */
 export function applyTransition(po: PurchaseOrder, to: PoStatus, user: Actor, at: string, text?: string): PurchaseOrder {
   if (!canTransition(po, to, user)) throw new Error(`Cannot move ${po.number} from ${po.status} to ${to}`);
-  return addHistory({ ...po, status: to }, user.name, text ?? TRANSITION_TEXT[to] ?? `Moved to ${to}`, at);
+  const said = text ?? (isJobWork(po) && to === "in-production" ? "Started work" : TRANSITION_TEXT[to]) ?? `Moved to ${to}`;
+  return addHistory({ ...po, status: to }, user.name, said, at);
 }
 
 /* ---------- approvals and amendments ---------- */
 
+/** Which approval rules apply: work orders have their own. */
+export const approvalDocument = (po: Pick<PurchaseOrder, "kind">) => (isJobWork(po) ? "work-order" : "po") as "po" | "work-order";
+
 type Kinds = (materialId: string) => string | undefined;
 
 /** The levels this order needs under the rules; empty when it can go straight out. The value is the grand total in rupees. */
-export function poRequiredLevels(po: Pick<PurchaseOrder, "lines" | "charges" | "fxRate" | "supplierId" | "companyId">, rules: readonly ApprovalRule[], kindOf?: Kinds): UserRole[] {
+export function poRequiredLevels(po: Pick<PurchaseOrder, "lines" | "charges" | "fxRate" | "supplierId" | "companyId" | "kind">, rules: readonly ApprovalRule[], kindOf?: Kinds): UserRole[] {
   const materialKinds = kindOf ? [...new Set(po.lines.map((l) => kindOf(l.materialId)).filter((k): k is string => !!k))] : undefined;
-  return requiredLevels(rules, { document: "po", valueInr: poTotals(po).totalInr, supplierId: po.supplierId, companyId: po.companyId, materialKinds });
+  return requiredLevels(rules, { document: approvalDocument(po), valueInr: poTotals(po).totalInr, supplierId: po.supplierId, companyId: po.companyId, materialKinds });
 }
 
 const levelNames = (levels: readonly UserRole[]) => levels.join(" then ");
@@ -336,10 +400,11 @@ function startApproval(po: PurchaseOrder, levels: readonly UserRole[], user: Act
 export function decideApproval(po: PurchaseOrder, action: ApprovalAction, user: Actor, at: string): PurchaseOrder {
   if (po.status !== "pending-approval" || !po.approval) throw new Error(`${po.number} is not waiting for approval`);
   const a: ApprovalState = po.approval;
+  const doc = approvalDocument(po);
   const r =
-    action.type === "approve" ? approve(a, "po", user, at)
-    : action.type === "reject" ? reject(a, "po", user, at, action.note)
-    : action.type === "return" ? returnForChanges(a, "po", user, at, action.comment)
+    action.type === "approve" ? approve(a, doc, user, at)
+    : action.type === "reject" ? reject(a, doc, user, at, action.note)
+    : action.type === "return" ? returnForChanges(a, doc, user, at, action.comment)
     : withdraw(a, user, at);
   if (!r.ok) throw new Error(r.error);
   const withState = { ...po, approval: r.state };

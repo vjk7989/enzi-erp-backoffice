@@ -94,12 +94,12 @@ describe("edge: eight reports", () => {
     expect(csvButton()).toBeInTheDocument();
   });
 
-  it("the status report keeps all ten status rows even for a period with no orders", async () => {
+  it("the status report keeps all eleven status rows (materials-issued included) even for a period with no orders", async () => {
     renderAs(<ReportsPage />);
     await ready();
     setDate(fromInput(), "2020-01-01");
     setDate(toInput(), "2020-12-31");
-    expect(await screen.findByText("10 rows")).toBeInTheDocument();
+    expect(await screen.findByText("11 rows")).toBeInTheDocument();
   });
 });
 
@@ -123,7 +123,7 @@ describe("edge: a company or period with no data", () => {
   it("a company with no orders shows the empty state and no usable CSV button", async () => {
     // Keep only India's orders and no receipts, so Singapore has nothing.
     const stamp = { createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" };
-    localStorage.setItem("enzi:v1:purchase-orders", JSON.stringify(pos.filter((p) => p.companyId === "co-in").map((p) => ({ ...p, ...stamp }))));
+    localStorage.setItem("enzi:v2:purchase-orders", JSON.stringify(pos.filter((p) => p.companyId === "co-in").map((p) => ({ ...p, ...stamp }))));
     localStorage.setItem("enzi:v1:receipts", JSON.stringify([]));
     renderAs(<ReportsPage />);
     await ready();
@@ -200,7 +200,7 @@ describe("edge: CSV from the page", () => {
     expect(dl.names[0]).toContain("2026-12-31");
   });
 
-  it("status CSV has a header, ten rows and plain numbers (no ₹, no grouping)", async () => {
+  it("status CSV has a header, eleven rows and plain numbers (no ₹, no grouping)", async () => {
     const dl = spyDownload();
     renderAs(<ReportsPage />);
     await ready();
@@ -208,7 +208,8 @@ describe("edge: CSV from the page", () => {
     await waitFor(() => expect(dl.names).toHaveLength(1));
     const rows = (await dl.text()).split("\r\n");
     expect(rows[0]).toBe("Status,Orders,Value");
-    expect(rows).toHaveLength(11);
+    expect(rows).toHaveLength(12);
+    expect(rows.some((r) => r.startsWith("Materials issued,"))).toBe(true);
     for (const r of rows.slice(1)) {
       expect(r).not.toContain("₹");
       expect(r).toMatch(/^[^,]+,\d+,-?\d+(\.\d+)?$/);

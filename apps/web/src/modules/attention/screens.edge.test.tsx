@@ -32,9 +32,12 @@ const choose = async (label: string, option: string) => {
   fireEvent.click(await screen.findByRole("option", { name: option }));
 };
 
+/** Storage key of a demo store; purchase orders moved to v2 with work orders (SB2.1). */
+const storeKey = (name: string) => `enzi:v${name === "purchase-orders" ? 2 : 1}:${name}`;
+
 /** Empty every buying store, so the screens see no records at all. */
 const emptyBook = () => {
-  for (const name of ["purchase-orders", "quote-requests", "samples", "requisitions", "contracts", "receipts", "supplier-invoices", "returns"]) localStorage.setItem(`enzi:v1:${name}`, "[]");
+  for (const name of ["purchase-orders", "quote-requests", "samples", "requisitions", "contracts", "receipts", "supplier-invoices", "returns"]) localStorage.setItem(storeKey(name), "[]");
 };
 
 /** 0 overdue, 1 today, 2 weekday this week, 3 a later date. */
@@ -128,7 +131,7 @@ describe("BuyingOverview edges", () => {
   it("the subtitle reads singular for one open order", async () => {
     emptyBook();
     const one = { id: "p1", createdAt: "t", updatedAt: "t", number: "PO-IN-000001", status: "sent", companyId: "co-in", supplierId: "sup-shree", deliverToId: "loc-hq", currency: "INR", fxRate: 1, paymentTerms: "", purpose: "x", ownerId: "usr-aditi", orderDate: "2026-12-01", lines: [{ id: "l", materialId: "m", qty: 10, uom: "m", rate: 10, taxPct: 0, tolerancePct: 0, dueDate: "2027-01-01", receivedQty: 0, invoicedQty: 0 }], charges: { freight: 0, insurance: 0, duty: 0, other: 0 }, notes: "", history: [] };
-    localStorage.setItem("enzi:v1:purchase-orders", JSON.stringify([one]));
+    localStorage.setItem(storeKey("purchase-orders"), JSON.stringify([one]));
     render(<BuyingOverview />, { wrapper: AppProviders });
     expect(await screen.findByText(/out on 1 open order,/)).toBeInTheDocument();
   });

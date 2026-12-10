@@ -27,7 +27,7 @@ describe("Materials list", () => {
     expect(screen.getByRole("link", { name: "New material" })).toHaveAttribute("href", "/buying/materials/new");
     fireEvent.click(screen.getByRole("radio", { name: "Packaging" }));
     await waitFor(() => expect(screen.queryByText("Needs approval")).not.toBeInTheDocument());
-    expect(screen.getByText(/of 40 materials/)).toBeInTheDocument();
+    expect(screen.getByText(/of 42 materials/)).toBeInTheDocument();
   });
 });
 

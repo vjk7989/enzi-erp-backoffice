@@ -501,7 +501,7 @@ describe("edge: suggested reason", () => {
         { ...l1, id: "po-in-999001-l2", materialId: "mat-jer-bone", qty: 500, receivedQty: 450, invoicedQty: 0 },
       ],
     };
-    localStorage.setItem("enzi:v1:purchase-orders", JSON.stringify([...pos, extra].map((p) => ({ ...p, ...stamp }))));
+    localStorage.setItem("enzi:v2:purchase-orders", JSON.stringify([...pos, extra].map((p) => ({ ...p, ...stamp }))));
     search = "po=po-in-999001&kind=short";
   };
 

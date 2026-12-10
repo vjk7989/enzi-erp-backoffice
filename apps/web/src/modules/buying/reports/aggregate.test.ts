@@ -48,7 +48,7 @@ describe("inRange and filterPos", () => {
 describe("poStatusSummary", () => {
   it("has a zero row for every status when empty", () => {
     const rows = poStatusSummary([]);
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(11);
     expect(rows.every((r) => r.count === 0 && r.valueInr === 0)).toBe(true);
   });
   it("counts and values by status in rupees using the order's rate", () => {

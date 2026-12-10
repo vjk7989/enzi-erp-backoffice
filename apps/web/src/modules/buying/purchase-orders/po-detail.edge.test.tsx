@@ -1,7 +1,7 @@
 import { configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { toast } from "@enzi/ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import materials from "@/src/data/seed/materials.json";
+import { materialRepo } from "../materials/data";
 import { sampleRepo } from "../samples/data";
 import { poRepo } from "./data";
 import { PurchaseOrderDetail } from "./po-detail";
@@ -297,11 +297,7 @@ describe("PO detail: decision card for late and over", () => {
 
 describe("PO detail: sample gate", () => {
   it("refuses Mark confirmed while a material needs a sample and none is approved", async () => {
-    const stamp = "2026-01-01T00:00:00.000Z";
-    localStorage.setItem(
-      "enzi:v1:materials",
-      JSON.stringify(materials.map((m) => ({ ...m, createdAt: stamp, updatedAt: stamp, ...(m.id === "mat-jer-ember" ? { needsSample: true } : {}) }))),
-    );
+    await materialRepo.update("mat-jer-ember", { needsSample: true });
     await sampleRepo.update("smp-004", { status: "rejected" }); // the only approved sample is for this material
     renderAs(<PurchaseOrderDetail id="po-in-000218" />); // sent, Single jersey in Ember
     fireEvent.click(await screen.findByRole("button", { name: "Mark confirmed" }, { timeout: 5000 }));
@@ -311,11 +307,7 @@ describe("PO detail: sample gate", () => {
   });
 
   it("confirms once the samples module has an approved sample for the material", async () => {
-    const stamp = "2026-01-01T00:00:00.000Z";
-    localStorage.setItem(
-      "enzi:v1:materials",
-      JSON.stringify(materials.map((m) => ({ ...m, createdAt: stamp, updatedAt: stamp, ...(m.id === "mat-jer-ember" ? { needsSample: true } : {}) }))),
-    );
+    await materialRepo.update("mat-jer-ember", { needsSample: true });
     renderAs(<PurchaseOrderDetail id="po-in-000218" />);
     fireEvent.click(await screen.findByRole("button", { name: "Mark confirmed" }, { timeout: 5000 }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/Marked as confirmed/)));

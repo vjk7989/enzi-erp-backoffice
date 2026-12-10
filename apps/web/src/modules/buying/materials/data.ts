@@ -9,7 +9,7 @@ export const materialRepo = createLocalRepository<Material>({
   name: "materials",
   schema: MaterialSchema,
   seed: seed as Array<Omit<Material, "createdAt" | "updatedAt">>,
-  version: 1,
+  version: 2,
 });
 
 export const materialHooks = createEntityHooks("materials", materialRepo);

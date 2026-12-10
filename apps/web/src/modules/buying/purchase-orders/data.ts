@@ -7,7 +7,7 @@ export const poRepo = createLocalRepository<PurchaseOrder>({
   name: "purchase-orders",
   schema: PurchaseOrderSchema,
   seed: seed as never,
-  version: 1,
+  version: 2,
 });
 export const poHooks = createEntityHooks("purchase-orders", poRepo);
 

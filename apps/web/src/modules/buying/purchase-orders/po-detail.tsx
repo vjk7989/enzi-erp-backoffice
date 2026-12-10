@@ -40,7 +40,7 @@ import { canMatchInvoice, invoiceSubtotal } from "@enzi/domain/procurement/suppl
 import { sampleHooks } from "../samples/data";
 import { localToday } from "@enzi/domain/dates";
 import { ALL_ROWS, poHooks, poPrefix } from "./data";
-import { applyTransition, attentionKind, cancelOrder, netRate, CANCEL_REASON_LABELS, lineSubtotal, type CancelInput, decideApproval, submitOrSend, canReceive, canRaise, canTransition, isEditable, isLate, lineDifference, lineDifferenceValue, lineRemaining, PO_LIFECYCLE, PO_STATUS_LABELS, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { applyTransition, attentionKind, cancelOrder, netRate, CANCEL_REASON_LABELS, lineSubtotal, type CancelInput, decideApproval, submitOrSend, canReceive, canRaise, canTransition, isEditable, isLate, lineDifference, lineDifferenceValue, lineRemaining, poStatusLabel, approvalDocument, isJobWork, poLifecycle, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { formatRate, materialLabel, moneyText, poTitle, UNIT_WORD } from "./format";
 import { useMasters, userName } from "../masters";
 import { Money, PoStatusPill, swatchOf, type Columns } from "./ui";
@@ -48,10 +48,21 @@ import { editHref, printHref, recordHref } from "@/src/shell/links";
 import type { ApprovalAction } from "@enzi/domain/procurement/approvals";
 import { Attachments } from "../attachments";
 import { CancelOrderDialog } from "./cancel-dialog";
+import { IssueMaterialsDialog, WorkOrderComponents } from "./work-order-panel";
+import { canIssueMaterials, issueMaterials } from "@enzi/domain/procurement/work-order";
 import { ApprovalPanel } from "../../approvals/approval-panel";
 import { useApprovalRules } from "../../approvals/data";
 
-const NEXT_STEP: Partial<Record<PoStatus, { to: PoStatus; label: (supplier: string) => string; done: (supplier: string) => string }>> = {
+type Step = { to: PoStatus; label: (supplier: string) => string; done: (supplier: string) => string };
+
+/** Work orders: release, then (after the first issue) start work; confirmed and shipped do not apply. */
+const NEXT_STEP_WORK_ORDER: Partial<Record<PoStatus, Step>> = {
+  draft: { to: "sent", label: (s) => `Release to ${s}`, done: (s) => `Released to ${s}.` },
+  "materials-issued": { to: "in-production", label: () => "Start work", done: () => "Work started." },
+  received: { to: "closed", label: () => "Close the order", done: () => "Order closed." },
+};
+
+const NEXT_STEP: Partial<Record<PoStatus, Step>> = {
   draft: { to: "sent", label: (s) => `Send to ${s}`, done: (s) => `Sent to ${s}.` },
   sent: { to: "confirmed", label: () => "Mark confirmed", done: (s) => `Marked as confirmed by ${s}.` },
   confirmed: { to: "in-production", label: () => "Mark in production", done: () => "Moved into production." },
@@ -76,6 +87,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const { rules, loading: rulesLoading } = useApprovalRules();
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [issuing, setIssuing] = useState(false);
 
   const back = { label: "Buying · Purchase orders", href: "/buying/purchase-orders" };
 
@@ -117,7 +129,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
 
   const save = async (next: PurchaseOrder, message: string) => {
     try {
-      await update.mutateAsync({ id: po.id, patch: { status: next.status, history: next.history, approval: next.approval, ...(next.cancellation !== po.cancellation ? { lines: next.lines, cancellation: next.cancellation } : {}) } });
+      await update.mutateAsync({ id: po.id, patch: { status: next.status, history: next.history, approval: next.approval, ...(next.cancellation !== po.cancellation ? { lines: next.lines, cancellation: next.cancellation } : {}), ...(next.issues !== po.issues ? { issues: next.issues } : {}) } });
       toast(message);
     } catch (e) {
       toast(e instanceof Error ? e.message : "That did not save. Try again.");
@@ -135,7 +147,17 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
 
   const moveTo = (to: PoStatus, message: string, text?: string) => save(applyTransition(po, to, user, stamp(), text), message);
 
-  const step = NEXT_STEP[po.status];
+  const issue = (lines: { materialId: string; qty: number }[], note: string) => {
+    setIssuing(false);
+    try {
+      void save(issueMaterials(po, lines, user, stamp(), note), "Materials issued.");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+    }
+  };
+
+  const jobWork = isJobWork(po);
+  const step = (jobWork ? NEXT_STEP_WORK_ORDER : NEXT_STEP)[po.status];
   const runStep = () => {
     if (!step) return;
     if (step.to === "confirmed") {
@@ -163,7 +185,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const act = (action: ApprovalAction) => {
     try {
       const next = decideApproval(po, action, user, stamp());
-      const said = { approve: next.status === "sent" ? `Approved and sent to ${supplierName}.` : "Approved. It moves to the next level.", reject: "Rejected. The order is back to draft.", return: "Returned. The order is back to draft.", withdraw: "Withdrawn. The order is back to draft." }[action.type];
+      const said = { approve: next.status === "sent" ? `Approved and ${jobWork ? "released" : "sent"} to ${supplierName}.` : "Approved. It moves to the next level.", reject: "Rejected. The order is back to draft.", return: "Returned. The order is back to draft.", withdraw: "Withdrawn. The order is back to draft." }[action.type];
       void save(next, said);
     } catch (e) {
       toast(e instanceof Error ? e.message : "That did not save. Try again.");
@@ -178,6 +200,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
     const copy = await create.mutateAsync({
       number: nextNumber(poPrefix(po.companyId), (allPos?.items ?? []).map((p) => p.number)),
       status: "draft",
+      ...(jobWork ? { kind: "job-work" as const, components: po.components } : {}),
       companyId: po.companyId,
       supplierId: po.supplierId,
       deliverToId: po.deliverToId,
@@ -363,7 +386,8 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const uom = po.lines[0].uom;
   const dueFirst = po.lines.map((l) => l.dueDate).sort()[0];
 
-  const stepIndex = PO_LIFECYCLE.indexOf(po.status === "pending-approval" ? "draft" : po.status);
+  const lifecycle = poLifecycle(po);
+  const stepIndex = lifecycle.indexOf(po.status === "pending-approval" ? "draft" : po.status);
   const showApproval = !!po.approval && (po.status === "pending-approval" || (po.status === "draft" && ["rejected", "returned"].includes(po.approval.outcome)));
   const amendments = po.amendments ?? [];
 
@@ -380,7 +404,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
                 {step.label(supplierName)}
               </Button>
             ) : null}
-            {po.status === "shipped" && receiveAllowed ? (
+            {(po.status === "shipped" || (jobWork && po.status === "in-production")) && receiveAllowed ? (
               <Button variant={showCard ? "outline" : "primary"} asChild>
                 <Link href={receiveHref}>Record a delivery</Link>
               </Button>
@@ -402,13 +426,13 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
                 Cancel the order
               </Button>
             ) : null}
-            {raiser || canRecordInvoice || (receiveAllowed && !["shipped", "partly-received"].includes(po.status)) ? (
+            {raiser || canRecordInvoice || (receiveAllowed && !["shipped", "partly-received"].includes(po.status) && !(jobWork && po.status === "in-production")) ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost">More</Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  {receiveAllowed && !["shipped", "partly-received"].includes(po.status) ? (
+                  {receiveAllowed && !["shipped", "partly-received"].includes(po.status) && !(jobWork && po.status === "in-production") ? (
                     <DropdownMenuItem asChild>
                       <Link href={receiveHref}>Record a delivery</Link>
                     </DropdownMenuItem>
@@ -434,13 +458,14 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <PoStatusPill status={po.status} />
+          <PoStatusPill status={po.status} kind={po.kind} />
+          {jobWork ? <StatusPill tone="neutral">Work order</StatusPill> : null}
           {late ? <StatusPill tone="red">Late</StatusPill> : null}
         </div>
         {po.status === "cancelled" ? (
           <p className="text-sm text-muted-foreground">This order was cancelled, so it has no lifecycle left to follow.</p>
         ) : (
-          <Stepper steps={PO_LIFECYCLE.map((s) => PO_STATUS_LABELS[s])} current={stepIndex} attention={showCard || po.status === "pending-approval"} />
+          <Stepper steps={lifecycle.map((s) => poStatusLabel({ status: s, kind: po.kind }))} current={stepIndex} attention={showCard || po.status === "pending-approval"} />
         )}
       </div>
 
@@ -484,6 +509,8 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
               </p>
             </Card>
           ) : null}
+
+          {jobWork ? <WorkOrderComponents po={po} m={m} onIssue={canIssueMaterials(po, user) ? () => setIssuing(true) : undefined} /> : null}
 
           <DataTable
             data={po.lines}
@@ -553,7 +580,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
         </div>
 
         <div className="flex flex-col gap-6">
-          {showApproval && po.approval ? <ApprovalPanel state={po.approval} document="po" user={user} onAct={act} /> : null}
+          {showApproval && po.approval ? <ApprovalPanel state={po.approval} document={approvalDocument(po)} user={user} onAct={act} /> : null}
           <DetailPanel
             items={[
               {
@@ -579,6 +606,8 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
           <HistoryTimeline entries={po.history.map((h) => ({ at: formatDateTime(h.at), text: `${h.text} · ${h.by}` }))} />
         </div>
       </div>
+
+      {issuing ? <IssueMaterialsDialog po={po} m={m} onConfirm={issue} onClose={() => setIssuing(false)} /> : null}
 
       {cancelling ? (
         <CancelOrderDialog

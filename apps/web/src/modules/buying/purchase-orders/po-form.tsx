@@ -43,7 +43,7 @@ import { templateHooks } from "../templates/data";
 import { priceListHooks } from "../price-lists/data";
 import { prefillFromQuote, prefillFromRequisition, prefillFromTemplate, type PoPrefill } from "./prefill";
 import { ALL_ROWS, poHooks, poPrefix } from "./data";
-import { PO_STATUS_LABELS, amendOrder, canEditPrice, submitOrSend, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { PO_STATUS_LABELS, amendOrder, isJobWork, canEditPrice, submitOrSend, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { formatRate, holdSentence, materialLabel } from "./format";
 import { useMasters } from "../masters";
 import { approvalRuleRepo } from "../../approvals/data";
@@ -51,6 +51,7 @@ import { recordHref } from "@/src/shell/links";
 
 type Uom = (typeof UOMS)[number];
 type LineForm = { id: string; materialId: string; qty: string; uom: Uom; rate: string; taxPct: string; discountPct: string; tolerancePct: string; dueDate: string };
+type ComponentForm = { materialId: string; qtyPerUnit: string; uom: Uom };
 type FormState = {
   companyId: string;
   supplierId: string;
@@ -61,6 +62,7 @@ type FormState = {
   purpose: string;
   orderDate: string;
   lines: LineForm[];
+  components: ComponentForm[];
   freight: string;
   insurance: string;
   duty: string;
@@ -79,6 +81,8 @@ const blankLine = (): LineForm => ({
   tolerancePct: "5",
   dueDate: "",
 });
+
+const blankComponent = (): ComponentForm => ({ materialId: "", qtyPerUnit: "", uom: "m" });
 
 const toForm = (po: PurchaseOrder): FormState => ({
   companyId: po.companyId,
@@ -100,6 +104,7 @@ const toForm = (po: PurchaseOrder): FormState => ({
     tolerancePct: String(l.tolerancePct),
     dueDate: l.dueDate,
   })),
+  components: (po.components ?? []).map((c) => ({ materialId: c.materialId, qtyPerUnit: String(c.qtyPerUnit), uom: c.uom })),
   freight: String(po.charges.freight),
   insurance: String(po.charges.insurance),
   duty: String(po.charges.duty),
@@ -110,8 +115,9 @@ const toForm = (po: PurchaseOrder): FormState => ({
 const num = (s: string) => (s.trim() === "" ? NaN : Number(s));
 
 /** The editable fields as the schema will see them; received and invoiced quantities carry over from the saved order. */
-function toFields(f: FormState, po?: PurchaseOrder) {
+function toFields(f: FormState, po?: PurchaseOrder, jobWork = false) {
   return {
+    ...(jobWork ? { kind: "job-work" as const, components: f.components.map((c) => ({ materialId: c.materialId, qtyPerUnit: num(c.qtyPerUnit), uom: c.uom })) } : {}),
     companyId: f.companyId,
     supplierId: f.supplierId,
     deliverToId: f.deliverToId,
@@ -259,6 +265,9 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
   const update = poHooks.useUpdate();
   const { data: priceData } = priceListHooks.useList(ALL_ROWS);
   const prices = priceData?.items ?? [];
+  const kindParam = useSearchParams().get("kind");
+  const jobWork = po ? isJobWork(po) : kindParam === "job-work";
+  const thing = jobWork ? "work order" : "purchase order";
 
   const [f, setF] = useState<FormState>(() =>
     po
@@ -278,6 +287,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
               return { ...blankLine(), materialId: l.materialId, qty: String(l.qty), uom: l.uom, rate: String(l.rate ?? agreed?.rate ?? ""), dueDate: l.dueDate };
             })
             : [blankLine()],
+          components: [blankComponent()],
           freight: "0",
           insurance: "0",
           duty: "0",
@@ -325,7 +335,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
     setLine(i, { materialId, ...(mat ? { uom: mat.uom } : {}), ...(agreed ? { rate: String(agreed.rate) } : {}) });
   };
 
-  const fields = toFields(f, po);
+  const fields = toFields(f, po, jobWork);
   const totals = poTotals({
     lines: fields.lines.map((l) => ({ ...l, qty: l.qty || 0, rate: l.rate || 0, taxPct: l.taxPct || 0, discountPct: l.discountPct !== undefined && l.discountPct >= 0 && l.discountPct <= 100 ? l.discountPct : 0 })),
     charges: { freight: fields.charges.freight || 0, insurance: fields.charges.insurance || 0, duty: fields.charges.duty || 0, other: fields.charges.other || 0 },
@@ -342,8 +352,10 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
     };
     const parsed = InputSchema.safeParse({ ...fields, ...base });
     const held = f.supplierId !== po?.supplierId ? holdMessage(f.supplierId) : undefined;
-    if (!parsed.success || held) {
+    const noComponents = jobWork && f.components.length === 0;
+    if (!parsed.success || held || noComponents) {
       const next: Record<string, string> = {};
+      if (noComponents) next.components = "Add at least one material ENZI supplies";
       if (held) next.supplierId = held;
       if (!parsed.success) {
         for (const issue of parsed.error.issues) {
@@ -399,8 +411,8 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow={po ? po.number : "Buying"}
-        title={po ? "Change this order" : "New purchase order"}
-        subtitle={po ? "Quantities and dates can change; prices stay with the founder once the order is sent." : "Choose the supplier and the lines. Nothing goes out until you send it."}
+        title={po ? "Change this order" : `New ${thing}`}
+        subtitle={po ? "Quantities and dates can change; prices stay with the founder once the order is sent." : jobWork ? "Choose the job worker, what they make and the materials ENZI supplies. Nothing goes out until you release it." : "Choose the supplier and the lines. Nothing goes out until you send it."}
         back={{ label: po ? "Back to the order" : "Buying · Purchase orders", href: cancelHref }}
       />
       {Object.keys(errors).length > 0 ? (
@@ -495,7 +507,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
           <Card>
             <CardHeader>
               <CardTitle>
-                <h2>What we are buying</h2>
+                <h2>{jobWork ? "What is to be made" : "What we are buying"}</h2>
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -523,10 +535,10 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
                       <div>
                         <Select value={l.materialId} onValueChange={(v) => pickMaterial(i, v)}>
                           <SelectTrigger aria-label={`Material, line ${i + 1}`}>
-                            <SelectValue placeholder="Choose a material" />
+                            <SelectValue placeholder={jobWork ? "Choose a garment" : "Choose a material"} />
                           </SelectTrigger>
                           <SelectContent>
-                            {m.materials.map((x) => (
+                            {m.materials.filter((x) => (x.kind === "garment") === jobWork).map((x) => (
                               <SelectItem key={x.id} value={x.id}>
                                 {x.code} · {materialLabel(x)}
                               </SelectItem>
@@ -611,6 +623,61 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
             </CardContent>
           </Card>
 
+          {jobWork ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <h2>What ENZI supplies</h2>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <FieldHint>Materials ENZI hands to the job worker, per finished unit. The total needed is this times the order quantity.</FieldHint>
+                {err("components") ? <FieldError>{err("components")}</FieldError> : null}
+                {f.components.map((c, i) => (
+                  <div key={i} className="grid gap-2 md:grid-cols-[2fr_1fr_5rem_auto]">
+                    <div>
+                      <Select
+                        value={c.materialId}
+                        onValueChange={(v) => setF((s) => ({ ...s, components: s.components.map((x, j) => (j === i ? { ...x, materialId: v, uom: m.material(v)?.uom ?? x.uom } : x)) }))}
+                      >
+                        <SelectTrigger aria-label={`Supplied material, row ${i + 1}`}>
+                          <SelectValue placeholder="Choose a material" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {m.materials.filter((x) => x.kind !== "garment").map((x) => (
+                            <SelectItem key={x.id} value={x.id}>
+                              {x.code} · {materialLabel(x)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {err(`components.${i}.materialId`) ? <FieldError>{err(`components.${i}.materialId`)}</FieldError> : null}
+                    </div>
+                    <div>
+                      <Input
+                        aria-label={`Quantity per unit, row ${i + 1}`}
+                        placeholder="Per unit"
+                        inputMode="decimal"
+                        value={c.qtyPerUnit}
+                        onChange={(e) => setF((s) => ({ ...s, components: s.components.map((x, j) => (j === i ? { ...x, qtyPerUnit: e.target.value } : x)) }))}
+                      />
+                      {err(`components.${i}.qtyPerUnit`) ? <FieldError>{err(`components.${i}.qtyPerUnit`)}</FieldError> : null}
+                    </div>
+                    <span className="self-center text-sm text-muted-foreground">{c.uom}</span>
+                    <Button variant="destructive" size="sm" onClick={() => setF((s) => ({ ...s, components: s.components.filter((_, j) => j !== i) }))}>
+                      <Trash2 aria-hidden /> Remove material {i + 1}
+                    </Button>
+                  </div>
+                ))}
+                <div>
+                  <Button variant="outline" onClick={() => setF((s) => ({ ...s, components: [...s.components, blankComponent()] }))}>
+                    <Plus aria-hidden /> Add a material
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+
           <Card>
             <CardHeader>
               <CardTitle>
@@ -666,7 +733,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
             ) : (
               <>
                 <Button loading={saving} onClick={() => void submit(true)}>
-                  Save and send
+                  {jobWork ? "Save and release" : "Save and send"}
                 </Button>
                 <Button variant="outline" loading={saving} onClick={() => void submit(false)}>
                   Save draft

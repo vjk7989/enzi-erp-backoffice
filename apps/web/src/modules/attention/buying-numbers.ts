@@ -4,8 +4,8 @@ import type { Rfq } from "@enzi/domain/procurement/quote-request";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
 import { supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
 
-const OPEN = ["sent", "confirmed", "in-production", "shipped", "partly-received"];
-const COMMITTED = ["sent", "confirmed", "in-production", "shipped", "partly-received", "received", "closed"];
+const OPEN = ["sent", "materials-issued", "confirmed", "in-production", "shipped", "partly-received"];
+const COMMITTED = ["sent", "materials-issued", "confirmed", "in-production", "shipped", "partly-received", "received", "closed"];
 
 /** First day of the current buying season: autumn–winter starts 1 Oct, spring–summer 1 Apr. */
 export function seasonStart(today: string): string {
@@ -77,8 +77,8 @@ export function buyingOverview(
       requisitionsApproved: d.requisitions.filter((r) => r.status === "approved").length,
       quotesOut: d.rfqs.filter((r) => r.status === "sent").length,
       quotesIn: d.rfqs.filter((r) => r.status === "quotes-in").length,
-      sentOrConfirmed: count(d.pos, "sent", "confirmed").length,
-      sentOrConfirmedInr: sum(count(d.pos, "sent", "confirmed")),
+      sentOrConfirmed: count(d.pos, "sent", "materials-issued", "confirmed").length,
+      sentOrConfirmedInr: sum(count(d.pos, "sent", "materials-issued", "confirmed")),
       inProduction: count(d.pos, "in-production").length,
       shipped: count(d.pos, "shipped").length,
       partlyReceived: count(d.pos, "partly-received").length,

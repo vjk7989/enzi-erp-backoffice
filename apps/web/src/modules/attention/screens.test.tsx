@@ -79,7 +79,7 @@ describe("BuyingOverview", () => {
     const href = (name: RegExp) => within(strip).getByRole("link", { name }).getAttribute("href");
     expect(href(/Requisitions/)).toBe("/buying/requisitions");
     expect(href(/Quotes/)).toBe("/buying/quotes");
-    expect(href(/Sent or confirmed/)).toBe("/buying/purchase-orders?status=sent,confirmed");
+    expect(href(/Sent or confirmed/)).toBe("/buying/purchase-orders?status=sent,materials-issued,confirmed");
     expect(href(/In production/)).toBe("/buying/purchase-orders?status=in-production");
     expect(href(/Shipped/)).toBe("/buying/purchase-orders?status=shipped");
     expect(href(/Received/)).toBe("/buying/purchase-orders?status=partly-received,received");

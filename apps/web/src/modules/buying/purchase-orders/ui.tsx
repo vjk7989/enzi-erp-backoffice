@@ -13,12 +13,13 @@ import {
   type StatusTone,
 } from "@enzi/ui";
 import type { ComponentProps } from "react";
-import { PO_STATUS_LABELS, type PoStatus } from "@enzi/domain/procurement/purchase-order";
+import { poStatusLabel, type PoKind, type PoStatus } from "@enzi/domain/procurement/purchase-order";
 
 const TONES: Record<PoStatus, StatusTone> = {
   draft: "neutral",
   "pending-approval": "amber",
   sent: "blue",
+  "materials-issued": "blue",
   confirmed: "blue",
   "in-production": "blue",
   shipped: "blue",
@@ -28,8 +29,8 @@ const TONES: Record<PoStatus, StatusTone> = {
   cancelled: "red",
 };
 
-export function PoStatusPill({ status }: { status: PoStatus }) {
-  return <StatusPill tone={TONES[status]}>{PO_STATUS_LABELS[status]}</StatusPill>;
+export function PoStatusPill({ status, kind }: { status: PoStatus; kind?: PoKind }) {
+  return <StatusPill tone={TONES[status]}>{poStatusLabel({ status, kind })}</StatusPill>;
 }
 
 /** An amount in the order's currency, with its rupee equivalent when it is not rupees. */

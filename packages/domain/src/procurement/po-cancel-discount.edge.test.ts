@@ -196,7 +196,8 @@ describe("edge: net rate values shortfalls and overs", () => {
 
 describe("edge: cancelling at every status", () => {
   const cancelsWhole: PoStatus[] = ["draft", "pending-approval", "sent", "confirmed"];
-  const refused: PoStatus[] = ["in-production", "shipped", "received", "closed", "cancelled"];
+  // A goods order never reaches materials-issued, and its table gives it no way out: cancelling there is refused.
+  const refused: PoStatus[] = ["materials-issued", "in-production", "shipped", "received", "closed", "cancelled"];
 
   it("every status is covered by one of the lists", () => {
     expect([...cancelsWhole, "partly-received", ...refused].sort()).toEqual([...PO_STATUSES].sort());

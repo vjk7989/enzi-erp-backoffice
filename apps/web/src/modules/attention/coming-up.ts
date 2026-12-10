@@ -14,7 +14,7 @@ export interface ComingUp {
   href: string;
 }
 
-const LIVE = ["sent", "confirmed", "in-production", "shipped", "partly-received"];
+const LIVE = ["sent", "materials-issued", "confirmed", "in-production", "shipped", "partly-received"];
 
 /** Order lines falling due and contracts ending in the next seven days, that are this person's (all of them for the founder). */
 export function comingUp(

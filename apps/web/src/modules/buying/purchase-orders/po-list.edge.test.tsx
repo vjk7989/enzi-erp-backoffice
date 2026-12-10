@@ -65,7 +65,8 @@ describe("PO list: status-group chips", () => {
     renderAs(<PurchaseOrderList />);
     await ready();
     expect(chip(/^Open/)).toBeChecked();
-    expect(numbers()).toEqual(byStatus(["sent", "confirmed", "in-production", "shipped", "partly-received"]));
+    expect(numbers()).toEqual(byStatus(["sent", "materials-issued", "confirmed", "in-production", "shipped", "partly-received"]));
+    expect(numbers()).toContain("PO-IN-000224"); // the seeded materials-issued work order is open
   });
 
   it("Late on 10 Dec: past due and not fully in; a line due today is not late", async () => {

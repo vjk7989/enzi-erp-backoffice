@@ -32,7 +32,7 @@ describe("PurchaseOrderForm", () => {
     const said = screen.getAllByRole("alert").map((a) => a.textContent).join(" | ");
     for (const msg of ["Choose a supplier", "Choose where it is delivered", "Choose a material", "Choose a due date"]) expect(said).toContain(msg);
     expect(toast).toHaveBeenCalled();
-    expect((await poRepo.list({ pageSize: 500 })).total).toBe(31);
+    expect((await poRepo.list({ pageSize: 500 })).total).toBe(34);
     expect(push).not.toHaveBeenCalled();
   });
 
