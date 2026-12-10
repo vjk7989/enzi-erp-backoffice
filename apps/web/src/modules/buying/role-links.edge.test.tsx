@@ -33,16 +33,23 @@ describe("Who gets the converted links", () => {
     expect(await screen.findByRole("link", { name: "Raise a purchase order" })).toHaveAttribute("href", "/buying/purchase-orders/new?fromRequisition=req-003");
   });
 
-  it("warehouse gets no 'Ask for a credit note' link on the short card (was po-detail.edge.test.tsx:181)", async () => {
+  // ADR-030: the credit-note link follows return.raise (sourcing, founder, finance, warehouse).
+  it("warehouse gets the 'Ask for a credit note' link on the short card (return.raise)", async () => {
     renderAs(<PurchaseOrderDetail id={PO_212} />, "usr-rajesh");
+    await screen.findByText("120 m did not arrive");
+    expect(screen.getByRole("link", { name: "Ask for a credit note" })).toHaveAttribute("href", `/buying/returns/new?po=${PO_212}&kind=short`);
+  });
+
+  it("finance gets the 'Ask for a credit note' link on the order too (return.raise)", async () => {
+    renderAs(<PurchaseOrderDetail id={PO_212} />, "usr-farah");
+    await screen.findByText("120 m did not arrive");
+    expect(screen.getByRole("link", { name: "Ask for a credit note" })).toBeInTheDocument();
+  });
+
+  it.each(["usr-kabir", "usr-meera", "usr-anil"])("%s (designer, qc, auditor: no return.raise) gets no 'Ask for a credit note' link or button", async (id) => {
+    renderAs(<PurchaseOrderDetail id={PO_212} />, id);
     await screen.findByText("120 m did not arrive");
     expect(screen.queryByRole("link", { name: "Ask for a credit note" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Ask for a credit note" })).toBeNull();
-  });
-
-  it("finance gets no 'Ask for a credit note' link on the order either", async () => {
-    renderAs(<PurchaseOrderDetail id={PO_212} />, "usr-farah");
-    await screen.findByText("120 m did not arrive");
-    expect(screen.queryByRole("link", { name: "Ask for a credit note" })).toBeNull();
   });
 });

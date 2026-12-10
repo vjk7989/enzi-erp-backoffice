@@ -34,6 +34,8 @@ import { nextNumber } from "@enzi/domain";
 import { receiptHooks } from "../receipts/data";
 import { invoiceHooks, INVOICE_LABELS } from "../invoices/data";
 import { InvoiceStatusPill } from "../invoices/ui";
+import { canPostReceipt } from "@enzi/domain/procurement/receipt";
+import { canRaiseReturn } from "@enzi/domain/procurement/return-note";
 import { canMatchInvoice, invoiceSubtotal } from "@enzi/domain/procurement/supplier-invoice";
 import { sampleHooks } from "../samples/data";
 import { localToday } from "@enzi/domain/dates";
@@ -206,7 +208,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const showCard = kind !== null;
   const stepAllowed = step && canTransition(po, step.to, user);
   const canRecordInvoice = canMatchInvoice(user) && po.lines.some((l) => l.receivedQty > 0) && po.status !== "cancelled";
-  const receiveAllowed = canReceive(po) && (raiser || user.role === "warehouse");
+  const receiveAllowed = canReceive(po) && canPostReceipt(user);
 
   /* ---------- decision card ---------- */
   const first = shortLines[0];
@@ -229,7 +231,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
         ) : null,
         actions: (
           <>
-            {raiser ? (
+            {canRaiseReturn(user) ? (
               <Button asChild>
                 <Link href={`/buying/returns/new?po=${po.id}&kind=short`}>Ask for a credit note</Link>
               </Button>

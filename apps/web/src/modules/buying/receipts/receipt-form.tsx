@@ -47,7 +47,8 @@ export function ReceiptForm() {
   if (!canPostReceipt(user)) {
     return (
       <EmptyState
-        title="Only warehouse, sourcing or the founder can record a delivery."
+        title="You can view this but not change it."
+        description="Only warehouse, sourcing or the founder can record a delivery."
         action={
           <Button asChild variant="outline">
             <Link href={back.href}>Back to receipts</Link>

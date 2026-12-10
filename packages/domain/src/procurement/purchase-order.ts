@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { can } from "../access";
 import type { FxRate, Material, UserRole } from "../masters";
 
 export const PO_STATUSES = [
@@ -176,14 +177,14 @@ export function statusAfterReceipt(lines: readonly PoLine[]): PoStatus {
 
 /* ---------- permissions and transitions ---------- */
 
-const RAISERS: readonly UserRole[] = ["sourcing", "founder"];
+// Who may do what comes only from the access matrix (ADR-030); what a record's status allows stays here.
 
-/** Sourcing or founder raises and moves a PO. */
-export const canRaise = (user: Pick<Actor, "role">) => RAISERS.includes(user.role);
+/** Raise and edit purchase orders. */
+export const canRaise = (user: Pick<Actor, "role"> | null | undefined) => can(user, "po.raise");
 
-/** Price is open to a raiser while the order is a draft; after that only the founder changes it. */
-export function canEditPrice(po: Pick<PurchaseOrder, "status">, user: Pick<Actor, "role">): boolean {
-  return po.status === "draft" ? canRaise(user) : user.role === "founder";
+/** Price is open to a raiser while the order is a draft; after that only whoever may change prices. */
+export function canEditPrice(po: Pick<PurchaseOrder, "status">, user: Pick<Actor, "role"> | null | undefined): boolean {
+  return po.status === "draft" ? can(user, "po.raise") : can(user, "po.changePrice");
 }
 
 /** "Change this order" is open until the goods are all in. */
@@ -201,8 +202,8 @@ const NEXT: Record<PoStatus, readonly PoStatus[]> = {
   cancelled: [],
 };
 
-export function canTransition(po: Pick<PurchaseOrder, "status" | "lines">, to: PoStatus, user: Pick<Actor, "role">): boolean {
-  if (!canRaise(user) || !NEXT[po.status].includes(to)) return false;
+export function canTransition(po: Pick<PurchaseOrder, "status" | "lines">, to: PoStatus, user: Pick<Actor, "role"> | null | undefined): boolean {
+  if (!can(user, "po.transition") || !NEXT[po.status].includes(to)) return false;
   return to !== "sent" || po.lines.length > 0;
 }
 

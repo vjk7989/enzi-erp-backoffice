@@ -23,11 +23,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { poHooks } from "../purchase-orders/data";
-import { canRaise, lineMaxReceivable } from "@enzi/domain/procurement/purchase-order";
+import { lineMaxReceivable } from "@enzi/domain/procurement/purchase-order";
 import { materialLabel } from "../purchase-orders/format";
 import { useMasters } from "../masters";
 import { swatchOf, type Columns } from "../purchase-orders/ui";
 import { receiptHooks, usePostReceipt } from "./data";
+import { canRaiseReturn } from "@enzi/domain/procurement/return-note";
 import { canPostReceipt, receiptProblems, type ReceiptLine } from "@enzi/domain/procurement/receipt";
 import { QC_LABEL, QC_TONE, ReceiptStatusPill } from "./ui";
 import { recordHref } from "@/src/shell/links";
@@ -146,7 +147,7 @@ export function ReceiptDetail({ id }: { id: string }) {
                 </Button>
               </>
             ) : null}
-            {receipt.status === "posted" && canRaise(user) ? (
+            {receipt.status === "posted" && canRaiseReturn(user) ? (
               <Button variant="outline" asChild>
                 <Link href={`/buying/returns/new?receipt=${receipt.id}`}>Send goods back</Link>
               </Button>

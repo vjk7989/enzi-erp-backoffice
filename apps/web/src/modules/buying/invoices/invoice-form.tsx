@@ -59,7 +59,8 @@ export function InvoiceForm() {
   if (!canMatchInvoice(user)) {
     return (
       <EmptyState
-        title="Only sourcing, finance or the founder can record an invoice."
+        title="You can view this but not change it."
+        description="Only sourcing, finance or the founder can record an invoice."
         action={
           <Button asChild variant="outline">
             <Link href={back.href}>Back to supplier invoices</Link>

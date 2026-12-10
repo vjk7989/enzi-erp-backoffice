@@ -1,9 +1,9 @@
 import { z } from "zod";
+import { can } from "../access";
 import type { SupplierOrderLine } from "./supplier-performance";
 import {
   addHistory,
   canReceive,
-  canRaise,
   lineMaxReceivable,
   round2,
   statusAfterReceipt,
@@ -55,10 +55,10 @@ export function receiptLinesFromPo(po: Pick<PurchaseOrder, "lines">): ReceiptLin
 }
 
 /** Warehouse, sourcing and the founder record and post deliveries. */
-export const canPostReceipt = (user: Pick<Actor, "role">) => canRaise(user) || user.role === "warehouse";
+export const canPostReceipt = (user: Pick<Actor, "role"> | null | undefined) => can(user, "receipt.post");
 
 /** Plain-language reasons a receipt cannot be posted; empty when it can. */
-export function receiptProblems(receipt: Pick<Receipt, "status" | "lines">, po: PurchaseOrder, user: Pick<Actor, "role">): string[] {
+export function receiptProblems(receipt: Pick<Receipt, "status" | "lines">, po: PurchaseOrder, user: Pick<Actor, "role"> | null | undefined): string[] {
   if (receipt.status !== "draft") return ["This receipt is already posted."];
   if (!canPostReceipt(user)) return ["Only warehouse, sourcing or the founder can post a receipt."];
   if (!canReceive(po)) return [`${po.number} is ${po.status.replace("-", " ")}, so it cannot take a delivery.`];

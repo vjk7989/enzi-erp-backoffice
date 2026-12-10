@@ -62,7 +62,8 @@ export function ReturnForm() {
   if (!canRaiseReturn(user)) {
     return (
       <EmptyState
-        title="Only sourcing, finance, the warehouse or the founder can raise a return or note."
+        title="You can view this but not change it."
+        description="Only sourcing, finance, the warehouse or the founder can raise a return or note."
         action={
           <Button asChild variant="outline">
             <Link href={back.href}>Back to returns and notes</Link>

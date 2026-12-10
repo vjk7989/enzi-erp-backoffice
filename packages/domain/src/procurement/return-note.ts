@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { nextNumber, UOMS, type UserRole } from "../masters";
+import { can } from "../access";
+import { nextNumber, UOMS } from "../masters";
 import type { PoLine, PurchaseOrder } from "./purchase-order";
 import type { Receipt } from "./receipt";
-import { BUYER_ROLES, HistoryEntrySchema, historyEntry, isoDate, recordFields, type Actor, type Ctx, type Result } from "./requisition";
+import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Actor, type Ctx, type Result } from "./requisition";
 
 export const RETURN_TYPES = ["debit-note", "credit-note-request", "goods-return"] as const;
 export type ReturnType = (typeof RETURN_TYPES)[number];
@@ -144,11 +145,10 @@ export function returnProblems(
 
 /* ---------- who and what next ---------- */
 
-const SETTLERS: readonly UserRole[] = [...BUYER_ROLES, "finance"];
-/** Sourcing, the founder, finance and the warehouse can raise one. */
-export const canRaiseReturn = (user: Pick<Actor, "role">) => SETTLERS.includes(user.role) || user.role === "warehouse";
-/** Sourcing, the founder and finance acknowledge and settle. */
-export const canSettleReturn = (user: Pick<Actor, "role">) => SETTLERS.includes(user.role);
+/** Who may raise a note, from the access matrix. */
+export const canRaiseReturn = (user: Pick<Actor, "role"> | null | undefined) => can(user, "return.raise");
+/** Who may acknowledge and settle one. */
+export const canSettleReturn = (user: Pick<Actor, "role"> | null | undefined) => can(user, "return.settle");
 
 export const raisedHistory = (ctx: Ctx, n: Pick<ReturnNote, "type" | "number">) =>
   historyEntry(ctx, `${ctx.user.name} raised ${RETURN_TYPE_LABELS[n.type].toLowerCase()} ${n.number}.`);

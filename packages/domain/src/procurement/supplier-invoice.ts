@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { UOMS } from "../masters";
+import { can } from "../access";
+import { UOMS, type UserRole } from "../masters";
 import { round2, type PurchaseOrder } from "./purchase-order";
 import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Ctx, type Result } from "./requisition";
 
@@ -134,13 +135,10 @@ export function invoicedByLine(invoices: readonly Pick<SupplierInvoice, "lines">
   return out;
 }
 
-const MATCHERS = ["sourcing", "finance", "founder"] as const;
-const PAYERS = ["finance", "founder"] as const;
-const roleIn = (list: readonly string[], role: string) => list.includes(role);
 
-export const canMatchInvoice = (user: { role: string }) => roleIn(MATCHERS, user.role);
+export const canMatchInvoice = (user: { role: string } | null | undefined) => can(user as { role: UserRole } | null | undefined, "invoice.match");
 /** Finance and the founder approve, hold, release and pay. */
-export const canDecideInvoice = (user: { role: string }) => roleIn(PAYERS, user.role);
+export const canDecideInvoice = (user: { role: string } | null | undefined) => can(user as { role: UserRole } | null | undefined, "invoice.decide");
 
 /** Draft → matched or difference, from the three-way match. */
 export function runMatch(invoice: SupplierInvoice, match: InvoiceMatch, ctx: Ctx): Result<InvoicePatch> {

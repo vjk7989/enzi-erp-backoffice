@@ -146,7 +146,8 @@ export function PurchaseOrderForm({ id }: { id?: string }) {
   if (!canRaise(user)) {
     return (
       <EmptyState
-        title="Only sourcing or the founder can raise or change purchase orders."
+        title="You can view this but not change it."
+        description="Only sourcing or the founder can raise or change purchase orders."
         action={
           <Button asChild variant="outline">
             <Link href={back.href}>Back to purchase orders</Link>
