@@ -228,3 +228,44 @@ States: on-the-way · awaiting-inspection · ready · reserved · held · reject
 ### Verify + ship
 - **S2.4.1 E2E** (test writer): per-role Stock flows; transfer received short → resolve; count → variance → approve; QC release.
 - **S2.4.2 Republish to GitHub Pages** and report for approval.
+
+## Phase 1b — Buying v2 (user request: match and beat other ERPs before Inventory continues)
+
+Sources: `docs/procurement-gap-audit.md` (Ginesys, 91 features), `docs/benchmark/procurement.md` (Odoo, SAP/Ariba, NetSuite,
+Dynamics 365, Zoho; designs for work orders, PO templates, approvals, price comparison, multiple quotations). ADR-033.
+Done = every item below works on seed data with RBAC, Opus tests + e2e green, republished, user approves.
+
+### Wave B1 (parallel, disjoint files)
+- **SB1.1 Approval engine + PO approvals (dev A)** — `packages/domain/src/procurement/approvals.ts`: rules {document (po|template|work-order),
+  minValueInr, maxValueInr?, supplierIds?, categories?, companyIds?, levels: role[] (1–3)}; evaluate(doc) → required levels; actions submit,
+  approve, reject (reason), return (comment), withdraw; history; delegation not now. PO gets `pending-approval` between draft and sent;
+  Send = submit when a rule applies; a founder price/qty change on a sent PO sets `revision+1` and re-submits when the new value needs it;
+  PO amendment log (version, who, what changed). Settings → Approval rules page (founder: `approvals.manage`), seeded demo rules
+  (PO ≥ ₹2,00,000 → founder; ≥ ₹10,00,000 → founder then finance) clearly labelled "demo thresholds — ENZI to confirm".
+  ApprovalPanel component on the PO page (levels, who acted, buttons by permission `po.approve` per level role). Today/attention:
+  "Waiting for your approval".
+- **SB1.2 PO templates + supplier price lists (dev B)** — `templates/` module: template {name, supplier?, company, currency, lines
+  (material, qty, unit, rate?), notes, status draft→pending-approval→approved→archived; editing approved → draft}; list (status chips,
+  search), detail, form; approval via the SB1.1 engine contract (`document: "template"`; until merged, submit marks approved for founder
+  only — keep behind one helper); "Start a PO from this template" → PO form prefill (extend `purchase-orders/prefill.ts`). Price lists:
+  supplier × material × rate × currency × valid from/to; PO form fills the rate from the active price list and shows "Agreed rate" chip;
+  rate above the agreed rate shows an amber note.
+- **SB1.3 Quotations v2 + registers (dev C)** — quote request: response deadline, enforce `validUntil` (expired quotes cannot win), reject
+  reason per losing quote, award PER LINE (each line to any supplier that quoted it) → one draft PO per awarded supplier with the
+  "why this supplier" note; compare grid adds lead time, terms, validity rows and a "last paid / % vs last paid" chip from past POs.
+  Reports: PO tracking register (ordered / received / cancelled / pending per line) and returns register (open notes, amounts).
+### Wave B2 (after B1 merges)
+- **SB2.1 Work orders (dev A)** — PO `kind: "job-work"` with components (materials ENZI supplies, qty per garment × order qty) and
+  issue-materials step (warehouse; writes a stock movement when Stock is merged — until then a recorded issue); statuses draft →
+  pending-approval → released → materials-issued → in-progress → part-received → received → closed / cancelled; goes through approvals;
+  list filter "Work orders".
+- **SB2.2 Printable PO and work order (dev B)** — print view (`/buying/purchase-orders/print?id=`): company letterhead block, supplier
+  address, PO number/date/revision, lines with tax and discount, charges, totals in currency and ₹, terms, approval stamp, signature lines;
+  print CSS; "Print or save as PDF" button (browser print). Same for work orders.
+- **SB2.3 PO cancellation, line discount, attachments (dev C)** — cancel with reason and cancelled qty per line (pending qty released);
+  line `discountPct` in totals; attachments (name, size, type; images ≤ 300 KB kept as data URL in the browser demo) on PO, receipt,
+  invoice.
+### Verify + ship
+- **SB3.1 E2E (test writer)**: approvals per threshold and role, template → approve → PO, per-line award → two POs, work order
+  issue → receive, print view, cancellation.
+- **SB3.2 Republish to GitHub Pages**, report to the user, then continue Phase 2 waves 2–3.
