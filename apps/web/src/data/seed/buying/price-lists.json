@@ -1,0 +1,14 @@
+[
+  { "id": "pl-shree-jer-ember-2025", "supplierId": "sup-shree", "materialId": "mat-jer-ember", "rate": 295, "currency": "INR", "validFrom": "2025-01-01", "validTo": "2025-12-31" },
+  { "id": "pl-shree-jer-ember", "supplierId": "sup-shree", "materialId": "mat-jer-ember", "rate": 312, "currency": "INR", "validFrom": "2026-01-01" },
+  { "id": "pl-shree-jer-ember-1000", "supplierId": "sup-shree", "materialId": "mat-jer-ember", "rate": 298, "currency": "INR", "validFrom": "2026-01-01", "minQty": 1000 },
+  { "id": "pl-shree-jer-bone", "supplierId": "sup-shree", "materialId": "mat-jer-bone", "rate": 312, "currency": "INR", "validFrom": "2026-01-01" },
+  { "id": "pl-shree-rib-ember", "supplierId": "sup-shree", "materialId": "mat-rib-ember", "rate": 340, "currency": "INR", "validFrom": "2026-01-01" },
+  { "id": "pl-valbiella-lin-ember", "supplierId": "sup-valbiella", "materialId": "mat-lin-ember", "rate": 7.8, "currency": "EUR", "validFrom": "2026-03-01" },
+  { "id": "pl-bursa-twl-ember", "supplierId": "sup-bursa", "materialId": "mat-twl-ember", "rate": 4.9, "currency": "USD", "validFrom": "2026-01-15" },
+  { "id": "pl-metro-btn-coro", "supplierId": "sup-metro", "materialId": "mat-btn-coro-15", "rate": 3.5, "currency": "INR", "validFrom": "2026-04-01" },
+  { "id": "pl-metro-lbl-wov", "supplierId": "sup-metro", "materialId": "mat-lbl-wov-main", "rate": 2.8, "currency": "INR", "validFrom": "2026-04-01" },
+  { "id": "pl-metro-lbl-care", "supplierId": "sup-metro", "materialId": "mat-lbl-care", "rate": 1.2, "currency": "INR", "validFrom": "2026-04-01" },
+  { "id": "pl-packcraft-polymailer", "supplierId": "sup-packcraft", "materialId": "mat-pkg-polymailer", "rate": 9, "currency": "INR", "validFrom": "2026-02-01" },
+  { "id": "pl-packcraft-carton", "supplierId": "sup-packcraft", "materialId": "mat-pkg-carton", "rate": 38, "currency": "INR", "validFrom": "2026-02-01" }
+]

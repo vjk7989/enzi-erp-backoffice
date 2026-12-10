@@ -1,0 +1,51 @@
+[
+  {
+    "id": "tpl-pace-trims", "name": "Pace Tee trims — every run", "supplierId": "sup-metro", "companyId": "co-in", "currency": "INR",
+    "lines": [
+      { "id": "tpl-pace-trims-l1", "materialId": "mat-lbl-wov-main", "qty": 5000, "uom": "pcs", "rate": 2.8 },
+      { "id": "tpl-pace-trims-l2", "materialId": "mat-lbl-care", "qty": 5000, "uom": "pcs", "rate": 1.2 },
+      { "id": "tpl-pace-trims-l3", "materialId": "mat-btn-coro-15", "qty": 10000, "uom": "pcs" }
+    ],
+    "notes": "Same trims every Pace Tee run. Check the quantity against the cutting plan.", "status": "approved",
+    "history": [
+      { "at": "2026-11-20T10:00:00.000Z", "by": "Sujith", "text": "Approved" },
+      { "at": "2026-11-19T15:00:00.000Z", "by": "Aditi Rao", "text": "Sent for approval" }
+    ]
+  },
+  {
+    "id": "tpl-jersey-shree", "name": "Jersey restock — Shree", "supplierId": "sup-shree", "companyId": "co-in", "currency": "INR",
+    "lines": [
+      { "id": "tpl-jersey-shree-l1", "materialId": "mat-jer-ember", "qty": 1200, "uom": "kg" },
+      { "id": "tpl-jersey-shree-l2", "materialId": "mat-jer-bone", "qty": 800, "uom": "kg" }
+    ],
+    "notes": "Rates come from the agreed price list.", "status": "approved",
+    "history": [
+      { "at": "2026-11-12T10:00:00.000Z", "by": "Sujith", "text": "Approved" },
+      { "at": "2026-11-11T15:00:00.000Z", "by": "Aditi Rao", "text": "Sent for approval" }
+    ]
+  },
+  {
+    "id": "tpl-packaging", "name": "Packaging monthly — Packcraft", "supplierId": "sup-packcraft", "companyId": "co-in", "currency": "INR",
+    "lines": [
+      { "id": "tpl-packaging-l1", "materialId": "mat-pkg-polymailer", "qty": 3000, "uom": "pcs" },
+      { "id": "tpl-packaging-l2", "materialId": "mat-pkg-carton", "qty": 400, "uom": "pcs" }
+    ],
+    "notes": "", "status": "approved",
+    "history": [
+      { "at": "2026-10-05T10:00:00.000Z", "by": "Sujith", "text": "Approved" },
+      { "at": "2026-10-04T15:00:00.000Z", "by": "Aditi Rao", "text": "Sent for approval" }
+    ]
+  },
+  {
+    "id": "tpl-rib-shree", "name": "Rib restock — Shree", "supplierId": "sup-shree", "companyId": "co-in", "currency": "INR",
+    "lines": [{ "id": "tpl-rib-shree-l1", "materialId": "mat-rib-ember", "qty": 300, "uom": "kg" }],
+    "notes": "", "status": "pending-approval",
+    "history": [{ "at": "2026-12-09T11:00:00.000Z", "by": "Aditi Rao", "text": "Sent for approval" }]
+  },
+  {
+    "id": "tpl-linen-draft", "name": "Linen season order", "supplierId": "sup-valbiella", "companyId": "co-in", "currency": "EUR",
+    "lines": [{ "id": "tpl-linen-draft-l1", "materialId": "mat-lin-ember", "qty": 2000, "uom": "m" }],
+    "notes": "Draft: quantities not agreed yet.", "status": "draft",
+    "history": [{ "at": "2026-12-08T09:00:00.000Z", "by": "Aditi Rao", "text": "Created the template" }]
+  }
+]

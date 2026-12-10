@@ -26,9 +26,9 @@ describe("nav config", () => {
     });
   });
 
-  it("Buying has exactly 11 sub-pages under /buying/", () => {
+  it("Buying has exactly 13 sub-pages under /buying/", () => {
     const sub = buying().children!.filter((c) => c.href.startsWith("/buying/"));
-    expect(sub).toHaveLength(11);
+    expect(sub).toHaveLength(13);
     expect(sub.map((c) => c.href)).toEqual([
       "/buying/requisitions",
       "/buying/quotes",
@@ -40,6 +40,8 @@ describe("nav config", () => {
       "/buying/suppliers",
       "/buying/materials",
       "/buying/contracts",
+      "/buying/templates",
+      "/buying/price-lists",
       "/buying/reports",
     ]);
   });

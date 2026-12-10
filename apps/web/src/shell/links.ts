@@ -9,6 +9,8 @@ export type RecordKind =
   | "suppliers"
   | "materials"
   | "contracts"
+  | "templates"
+  | "price-lists"
   | "requisitions"
   | "quotes"
   | "samples"

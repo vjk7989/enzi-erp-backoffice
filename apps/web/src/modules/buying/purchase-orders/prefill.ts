@@ -1,8 +1,10 @@
 import { localToday } from "@enzi/domain/dates";
 import type { Rfq } from "@enzi/domain/procurement/quote-request";
+import type { PoTemplate } from "@enzi/domain/procurement/po-template";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
 
 export type PoPrefill = {
+  companyId?: string;
   supplierId?: string;
   currency?: string;
   fxRate?: number;
@@ -58,5 +60,20 @@ export function prefillFromRequisition(req: Requisition): PoPrefill {
     notes: `Raised from requisition ${req.number}.`,
     lines: lines.map((l) => ({ materialId: l.materialId!, qty: l.qty, uom: l.uom, dueDate: req.neededBy })),
     skipped: req.lines.length - lines.length,
+  };
+}
+
+/** An approved template becomes the order: its supplier, company, currency, lines and any rates it carries. Due dates are left for the buyer. */
+export function prefillFromTemplate(t: PoTemplate, opts: { fxRate?: number; paymentTerms?: string } = {}): PoPrefill {
+  return {
+    companyId: t.companyId,
+    supplierId: t.supplierId,
+    currency: t.currency,
+    fxRate: opts.fxRate,
+    paymentTerms: opts.paymentTerms,
+    purpose: t.name,
+    notes: t.notes,
+    lines: t.lines.map((l) => ({ materialId: l.materialId, qty: l.qty, uom: l.uom, rate: l.rate, dueDate: "" })),
+    skipped: 0,
   };
 }

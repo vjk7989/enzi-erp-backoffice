@@ -61,6 +61,8 @@ export const nav: NavItem[] = [
       { label: "Suppliers", href: "/buying/suppliers" },
       { label: "Materials", href: "/buying/materials" },
       { label: "Contracts", href: "/buying/contracts" },
+      { label: "PO templates", href: "/buying/templates" },
+      { label: "Price lists", href: "/buying/price-lists" },
       { label: "Reports", href: "/buying/reports", area: "reports" },
     ],
   },

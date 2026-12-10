@@ -20,10 +20,12 @@ import {
   SelectTrigger,
   SelectValue,
   Skeleton,
+  StatusPill,
   Textarea,
   formatINR,
   formatMoney,
   formatQty,
+  statusTone,
   toast,
 } from "@enzi/ui";
 import { Copy, Plus, Trash2 } from "lucide-react";
@@ -35,10 +37,14 @@ import { quoteHooks } from "../quotes/data";
 import { useActor } from "../requisitions/ctx";
 import { requisitionHooks } from "../requisitions/data";
 import { transitionRequisition, type Requisition } from "@enzi/domain/procurement/requisition";
-import { prefillFromQuote, prefillFromRequisition, type PoPrefill } from "./prefill";
+import { isTemplateUsable } from "@enzi/domain/procurement/po-template";
+import { agreedRate, type PriceListEntry } from "@enzi/domain/procurement/price-list";
+import { templateHooks } from "../templates/data";
+import { priceListHooks } from "../price-lists/data";
+import { prefillFromQuote, prefillFromRequisition, prefillFromTemplate, type PoPrefill } from "./prefill";
 import { ALL_ROWS, poHooks, poPrefix } from "./data";
 import { PO_STATUS_LABELS, amendOrder, canEditPrice, submitOrSend, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
-import { holdSentence, materialLabel } from "./format";
+import { formatRate, holdSentence, materialLabel } from "./format";
 import { useMasters } from "../masters";
 import { approvalRuleRepo } from "../../approvals/data";
 import { recordHref } from "@/src/shell/links";
@@ -129,6 +135,13 @@ function toFields(f: FormState, po?: PurchaseOrder) {
   };
 }
 
+/** The agreed price list entry for this supplier and material on the order date, in the order's own currency. */
+function findAgreed(items: PriceListEntry[], supplierId: string, materialId: string, date: string, qty: number, currency: string) {
+  if (!supplierId || !materialId) return null;
+  const e = agreedRate(items, supplierId, materialId, date, Number.isFinite(qty) ? qty : undefined);
+  return e && e.currency === currency ? e : null;
+}
+
 const InputSchema = PurchaseOrderSchema.omit({ id: true, createdAt: true, updatedAt: true });
 
 const CURRENCIES = ["INR", "USD", "EUR", "CNY", "SGD"];
@@ -136,9 +149,12 @@ const CURRENCIES = ["INR", "USD", "EUR", "CNY", "SGD"];
 export function PurchaseOrderForm({ id }: { id?: string }) {
   const params = useSearchParams();
   const fromQuote = params.get("fromQuote") ?? undefined;
+  const fromTemplate = params.get("fromTemplate") ?? undefined;
+  const template = templateHooks.useOne(fromTemplate);
+  const prices = priceListHooks.useList(ALL_ROWS);
   const { data: po, isLoading } = poHooks.useOne(id);
   const rfq = quoteHooks.useOne(fromQuote);
-  const reqId = params.get("fromRequisition") ?? rfq.data?.requisitionId ?? undefined;
+  const reqId = fromTemplate ? undefined : (params.get("fromRequisition") ?? rfq.data?.requisitionId ?? undefined);
   const requisition = requisitionHooks.useOne(reqId);
   const { user } = useSession();
   const m = useMasters();
@@ -157,7 +173,7 @@ export function PurchaseOrderForm({ id }: { id?: string }) {
       />
     );
   }
-  if (isLoading || m.loading || (fromQuote && rfq.isPending) || (reqId && requisition.isPending)) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (isLoading || m.loading || prices.isLoading || (fromTemplate && template.isPending) || (fromQuote && rfq.isPending) || (reqId && requisition.isPending)) return <Skeleton className="h-64 w-full" aria-busy />;
   if (id && !po) {
     return (
       <EmptyState
@@ -187,7 +203,19 @@ export function PurchaseOrderForm({ id }: { id?: string }) {
   const prefill = po
     ? undefined
     : (rfq.data ? prefillFromQuote(rfq.data, localToday(), m.supplier(rfq.data.awardedSupplierId ?? "")?.paymentTerms) : undefined) ??
-      (!fromQuote && fromReq ? prefillFromRequisition(fromReq) : undefined);
+      (fromTemplate && template.data && isTemplateUsable(template.data)
+        ? prefillFromTemplate(template.data, {
+            fxRate: latestRateToInr(m.fx, template.data.currency),
+            paymentTerms: m.supplier(template.data.supplierId ?? "")?.paymentTerms,
+          })
+        : undefined) ??
+      (!fromQuote && !fromTemplate && fromReq ? prefillFromRequisition(fromReq) : undefined);
+  const templateProblem =
+    !po && fromTemplate && !prefill
+      ? !template.data
+        ? "This template could not be found."
+        : "Only an approved template can start an order."
+      : undefined;
   const quote = rfq.data;
   const quoteProblem =
     !po && fromQuote
@@ -201,6 +229,11 @@ export function PurchaseOrderForm({ id }: { id?: string }) {
       : undefined;
   return (
     <div className="flex flex-col gap-6">
+      {templateProblem ? (
+        <p role="status" className="rounded-md bg-highlight p-3 text-sm text-status-amber-foreground">
+          {templateProblem} Nothing was filled in from it.
+        </p>
+      ) : null}
       {quoteProblem ? (
         <p role="status" className="rounded-md bg-highlight p-3 text-sm text-status-amber-foreground">
           {quoteProblem} Nothing was filled in from it.
@@ -220,12 +253,14 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
   const { data: all } = poHooks.useList(ALL_ROWS);
   const create = poHooks.useCreate();
   const update = poHooks.useUpdate();
+  const { data: priceData } = priceListHooks.useList(ALL_ROWS);
+  const prices = priceData?.items ?? [];
 
   const [f, setF] = useState<FormState>(() =>
     po
       ? toForm(po)
       : {
-          companyId: "co-in",
+          companyId: prefill?.companyId ?? "co-in",
           supplierId: prefill?.supplierId ?? "",
           deliverToId: "",
           currency: prefill?.currency ?? "INR",
@@ -234,7 +269,10 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
           purpose: prefill?.purpose ?? "",
           orderDate: localToday(),
           lines: prefill && prefill.lines.length > 0
-            ? prefill.lines.map((l) => ({ ...blankLine(), materialId: l.materialId, qty: String(l.qty), uom: l.uom, rate: l.rate === undefined ? "" : String(l.rate), dueDate: l.dueDate }))
+            ? prefill.lines.map((l) => {
+              const agreed = l.rate === undefined ? findAgreed(prices, prefill.supplierId ?? "", l.materialId, localToday(), l.qty, prefill.currency ?? "INR") : null;
+              return { ...blankLine(), materialId: l.materialId, qty: String(l.qty), uom: l.uom, rate: String(l.rate ?? agreed?.rate ?? ""), dueDate: l.dueDate };
+            })
             : [blankLine()],
           freight: "0",
           insurance: "0",
@@ -264,6 +302,10 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
     if (!s) return set("supplierId", supplierId);
     setF((x) => ({
       ...x,
+      lines: x.lines.map((l) => {
+        const agreed = l.rate.trim() === "" ? findAgreed(prices, supplierId, l.materialId, x.orderDate, num(l.qty), s.currency) : null;
+        return agreed ? { ...l, rate: String(agreed.rate) } : l;
+      }),
       supplierId,
       currency: s.currency,
       paymentTerms: s.paymentTerms,
@@ -274,7 +316,9 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
     setF((x) => ({ ...x, currency, fxRate: String(latestRateToInr(m.fx, currency) ?? "") }));
   const pickMaterial = (i: number, materialId: string) => {
     const mat = m.material(materialId);
-    setLine(i, { materialId, ...(mat ? { uom: mat.uom } : {}) });
+    const line = f.lines[i];
+    const agreed = line.rate.trim() === "" ? findAgreed(prices, f.supplierId, materialId, f.orderDate, num(line.qty), f.currency) : null;
+    setLine(i, { materialId, ...(mat ? { uom: mat.uom } : {}), ...(agreed ? { rate: String(agreed.rate) } : {}) });
   };
 
   const fields = toFields(f, po);
@@ -460,6 +504,9 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
               {f.lines.map((l, i) => {
                 const mat = m.material(l.materialId);
                 const qty = num(l.qty);
+                const agreed = findAgreed(prices, f.supplierId, l.materialId, f.orderDate, qty, f.currency);
+                const typed = num(l.rate);
+                const above = agreed && Number.isFinite(typed) && typed > agreed.rate ? Math.round((typed - agreed.rate) * 100) / 100 : 0;
                 const hints = mat && Number.isFinite(qty)
                   ? (["m", "kg", "roll"] as const)
                       .filter((u) => u !== l.uom)
@@ -503,6 +550,16 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
                       <div>
                         <Input aria-label={`Rate, line ${i + 1}`} placeholder={`Rate per ${l.uom}`} inputMode="decimal" value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })} disabled={priceLocked} />
                         {err(`lines.${i}.rate`) ? <FieldError>{err(`lines.${i}.rate`)}</FieldError> : null}
+                        {agreed ? (
+                          <div className="mt-1 flex flex-col items-start gap-1">
+                            <StatusPill tone={statusTone("agreed")}>Agreed rate {formatRate(agreed.rate, agreed.currency)}</StatusPill>
+                            {above > 0 ? (
+                              <p role="status" className="m-0 text-xs text-status-amber-foreground">
+                                {formatRate(above, agreed.currency)} above the agreed rate
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
                       <Input aria-label={`Tax percent, line ${i + 1}`} placeholder="Tax %" inputMode="decimal" value={l.taxPct} onChange={(e) => setLine(i, { taxPct: e.target.value })} disabled={priceLocked} />
                       <Input aria-label={`Tolerance percent, line ${i + 1}`} placeholder="Tolerance %" inputMode="decimal" value={l.tolerancePct} onChange={(e) => setLine(i, { tolerancePct: e.target.value })} />
