@@ -90,3 +90,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - S1.19.2c Convert requisition, quote, sample routes + links, attention + search links (dev C) [ ]
 - S1.19.3 Update e2e specs to new URLs; static-export build smoke (test writer) [ ]
 - S1.19.4 Publish out/ to gh-pages, enable Pages, verify live link (orchestrator) [ ]
+- S1.20.1 Access model: roles incl. auditor, action catalogue, areas, matrix, can/canSee; seed users with emails, demo passwords, status (dev B) [.]
+- S1.20.2 Demo sign-in: email+password + one-click demo accounts, session, console guard, sign out, inactive refused (dev B) [ ]
+- S1.20.3 Settings: Users admin (founder) + Roles and permissions matrix page (dev B) [ ]
+- S1.20.4 Adopt can()/canSee() in every module, nav and route guard; auditor read-only everywhere (devs A/B/C by module, after S1.19.2) [ ]
+- S1.20.5 Edge tests + e2e: sign-in per role, menu/page/button visibility per role (test writer) [ ]

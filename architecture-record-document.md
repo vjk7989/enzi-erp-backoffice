@@ -94,3 +94,10 @@ A broad `.gitignore` pattern (`reports/`) hid a feature folder; turbo excludes i
 
 ## ADR-029 Demo hosted on GitHub Pages; record pages use ?id= URLs — 2026-12-10 — Accepted
 Supersedes ADR-019 (Vercel). User's choice. GitHub Pages is static, so the app builds with `output: "export"` when `GITHUB_PAGES=1`, with `basePath`/`assetPrefix` `/enzi-erp-backoffice`, `trailingSlash: true`, unoptimised images. Dynamic `[id]` routes cannot serve records created in the browser, so every record page becomes a static route reading the id from the query string: `/buying/<collection>/view?id=<id>`, `/buying/<collection>/edit?id=<id>`, `/buying/quotes/compare?id=<id>`. All record links go through one helper (`apps/web/src/shell/links.ts`). Publishing pushes the exported `out/` to a `gh-pages` branch from the workstation, so the frozen CI workflow is untouched (R7). When the real backend arrives, the same helper can switch back to path ids.
+
+## ADR-030 Demo sign-in and central RBAC — 2026-12-10 — Accepted
+Supersedes the role-switcher-only part of ADR-020. User request: demo users, roles, logins, RBAC.
+- One access model in `packages/domain/src/access.ts`: roles (founder, sourcing, designer, qc, finance, warehouse, auditor = read-only), an action catalogue (`<area>.<verb>` keys with descriptions), areas for navigation, and one role → actions matrix. `can(user, action)` and `canSee(user, area)` are the only checks; module code never tests roles directly.
+- Demo sign-in: email + password checked in the browser against seed users (status active|inactive); one-click demo accounts listed on the sign-in page with their passwords (intentional: public demo, fictional data). Session in localStorage; console routes redirect to /sign-in when signed out; sign out in the user menu. Inactive users are refused.
+- Settings → Users (founder only: add, change role, deactivate) and Settings → Roles and permissions (read-only matrix view).
+- Not security: everything runs client-side in a static demo. Real auth (two-step, server-enforced permissions, row-level security) comes with the backend; the action catalogue is designed to become the API permission list.
