@@ -44,6 +44,18 @@ export default function SettingsPage() {
             <CardDescription>What each role can do.</CardDescription>
           </CardHeader>
         </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>
+                <Link href="/settings/approvals" className="text-primary-text underline">
+                  Approval rules
+                </Link>
+              </h2>
+            </CardTitle>
+            <CardDescription>Which orders need approval, and who decides.</CardDescription>
+          </CardHeader>
+        </Card>
       </div>
       <Card className="mt-6 max-w-xl">
         <CardHeader>

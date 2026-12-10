@@ -75,6 +75,11 @@ export const ACTIONS = [
   { key: "stock.release", area: "stock", label: "Release held or inspected stock", description: "Move goods from awaiting inspection or held to ready to sell.", roles: ["founder", "qc"] },
   { key: "stockLevels.manage", area: "stock", label: "Set minimum and maximum stock", description: "Keep the stock levels that trigger reorder warnings.", roles: BUYERS },
   { key: "users.manage", area: "settings", label: "Manage who can use the console", description: "Add people, change roles, switch accounts off and reset demo passwords.", roles: ["founder"] },
+  { key: "approvals.manage", area: "settings", label: "Manage approval rules", description: "Set which orders, templates and work orders need approval, how many levels, and who approves each.", roles: ["founder"] },
+  { key: "po.approve", area: "buying", label: "Approve purchase orders", description: "Decide on an order at your level. The level's role must also hold this.", roles: ["founder", "finance"] },
+  { key: "template.manage", area: "buying", label: "Add and edit PO templates", description: "Keep the purchase order templates.", roles: ["founder", "sourcing"] },
+  { key: "template.approve", area: "buying", label: "Approve PO templates", description: "Decide on a template that is waiting for approval.", roles: ["founder"] },
+  { key: "priceList.manage", area: "buying", label: "Manage supplier price lists", description: "Keep the agreed rates per supplier and material.", roles: ["founder", "sourcing"] },
   { key: "demo.reset", area: "settings", label: "Reset the demo data", description: "Put every record back to how the demo started.", roles: EVERY_WORKING_ROLE },
 ] as const satisfies readonly { key: string; area: string; label: string; description: string; roles: readonly UserRole[] }[];
 export type ActionKey = (typeof ACTIONS)[number]["key"];

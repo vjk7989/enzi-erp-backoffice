@@ -17,6 +17,7 @@ export const GROUPS = [
   { value: "open", label: "Open" },
   { value: "late", label: "Late" },
   { value: "awaiting", label: "Awaiting receipt" },
+  { value: "approval", label: "Waiting for approval" },
   { value: "draft", label: "Draft" },
   { value: "closed", label: "Closed" },
   { value: "all", label: "All" },
@@ -34,6 +35,8 @@ export function inGroup(po: PurchaseOrder, group: string, today: string): boolea
       return isLate(po, today);
     case "awaiting":
       return AWAITING.includes(po.status);
+    case "approval":
+      return po.status === "pending-approval";
     case "draft":
       return po.status === "draft";
     case "closed":

@@ -30,6 +30,7 @@ const KIND_LABEL: Record<(typeof ATTENTION_KINDS)[number], string> = {
   "contract-expiring": "Contracts ending",
   "requisition-awaiting": "Requisitions to approve",
   "return-unacknowledged": "Notes to chase",
+  "approval-waiting": "Waiting for approval",
 };
 const SEVERITY_LABEL = { critical: "Urgent", warning: "Soon", info: "Routine" } as const;
 

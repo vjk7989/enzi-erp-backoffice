@@ -2,6 +2,7 @@
 
 import { localToday } from "@enzi/domain/dates";
 import { supplierOrderLines } from "@enzi/domain/procurement/receipt";
+import { isCommitted } from "@enzi/domain/procurement/purchase-order";
 import { supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
 import { contractStatus } from "@enzi/domain/procurement/contract";
 import {
@@ -79,7 +80,7 @@ export function SupplierDetail({ id }: { id: string }) {
   const blockedBy = contracts.items.length;
   const orderCount = orders.items.length;
   const thisYear = localToday().slice(0, 4);
-  const live = orders.items.filter((p) => p.status !== "draft" && p.status !== "cancelled");
+  const live = orders.items.filter(isCommitted);
   const finished = live.filter((p) => p.status === "received" || p.status === "closed");
   const perf = supplierPerformance(supplierOrderLines(finished, receipts.items));
   const spend = supplierPerformance(supplierOrderLines(live.filter((p) => p.orderDate.startsWith(thisYear)), receipts.items)).spendInr;

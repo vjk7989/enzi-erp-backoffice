@@ -35,9 +35,9 @@ const as = (userId: string, extra = false) => {
   );
 };
 
-/** Finance's items are invoice differences and unacknowledged notes; with those stores empty, Farah has nothing. */
+/** Finance's items are invoice differences, unacknowledged notes and orders waiting for their approval; with those stores empty, Farah has nothing. */
 const noInvoiceOrNoteItems = () => {
-  for (const name of ["supplier-invoices", "returns"]) localStorage.setItem(`enzi:v1:${name}`, "[]");
+  for (const name of ["supplier-invoices", "returns", "purchase-orders"]) localStorage.setItem(`enzi:v1:${name}`, "[]");
 };
 
 const progress = () => {

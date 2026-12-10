@@ -40,11 +40,14 @@ import { canMatchInvoice, invoiceSubtotal } from "@enzi/domain/procurement/suppl
 import { sampleHooks } from "../samples/data";
 import { localToday } from "@enzi/domain/dates";
 import { ALL_ROWS, poHooks, poPrefix } from "./data";
-import { applyTransition, attentionKind, canReceive, canRaise, canTransition, isEditable, isLate, lineDifference, lineDifferenceValue, lineRemaining, PO_LIFECYCLE, PO_STATUS_LABELS, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { applyTransition, attentionKind, decideApproval, submitOrSend, canReceive, canRaise, canTransition, isEditable, isLate, lineDifference, lineDifferenceValue, lineRemaining, PO_LIFECYCLE, PO_STATUS_LABELS, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { formatRate, materialLabel, moneyText, poTitle, UNIT_WORD } from "./format";
 import { useMasters, userName } from "../masters";
 import { Money, PoStatusPill, swatchOf, type Columns } from "./ui";
 import { editHref, recordHref } from "@/src/shell/links";
+import type { ApprovalAction } from "@enzi/domain/procurement/approvals";
+import { ApprovalPanel } from "../../approvals/approval-panel";
+import { useApprovalRules } from "../../approvals/data";
 
 const NEXT_STEP: Partial<Record<PoStatus, { to: PoStatus; label: (supplier: string) => string; done: (supplier: string) => string }>> = {
   draft: { to: "sent", label: (s) => `Send to ${s}`, done: (s) => `Sent to ${s}.` },
@@ -68,11 +71,12 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const update = poHooks.useUpdate();
   const create = poHooks.useCreate();
   const remove = poHooks.useRemove();
+  const { rules, loading: rulesLoading } = useApprovalRules();
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
   const back = { label: "Buying · Purchase orders", href: "/buying/purchase-orders" };
 
-  if (isLoading || m.loading) {
+  if (isLoading || m.loading || rulesLoading) {
     return (
       <div className="flex flex-col gap-4" aria-busy>
         <Skeleton className="h-10 w-2/3" />
@@ -110,7 +114,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
 
   const save = async (next: PurchaseOrder, message: string) => {
     try {
-      await update.mutateAsync({ id: po.id, patch: { status: next.status, history: next.history } });
+      await update.mutateAsync({ id: po.id, patch: { status: next.status, history: next.history, approval: next.approval } });
       toast(message);
     } catch (e) {
       toast(e instanceof Error ? e.message : "That did not save. Try again.");
@@ -135,7 +139,23 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
         return;
       }
     }
+    if (po.status === "draft") {
+      // A rule may turn "send" into "ask for approval first".
+      const next = submitOrSend(po, rules, user, stamp(), (mid) => m.material(mid)?.kind);
+      void save(next, next.status === "sent" ? step.done(supplierName) : `${po.number} is waiting for approval.`);
+      return;
+    }
     void moveTo(step.to, step.done(supplierName));
+  };
+
+  const act = (action: ApprovalAction) => {
+    try {
+      const next = decideApproval(po, action, user, stamp());
+      const said = { approve: next.status === "sent" ? `Approved and sent to ${supplierName}.` : "Approved. It moves to the next level.", reject: "Rejected. The order is back to draft.", return: "Returned. The order is back to draft.", withdraw: "Withdrawn. The order is back to draft." }[action.type];
+      void save(next, said);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+    }
   };
 
   const shortLines = po.lines.filter((l) => l.receivedQty > 0 && lineRemaining(l) > 0);
@@ -336,7 +356,9 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const uom = po.lines[0].uom;
   const dueFirst = po.lines.map((l) => l.dueDate).sort()[0];
 
-  const stepIndex = PO_LIFECYCLE.indexOf(po.status);
+  const stepIndex = PO_LIFECYCLE.indexOf(po.status === "pending-approval" ? "draft" : po.status);
+  const showApproval = !!po.approval && (po.status === "pending-approval" || (po.status === "draft" && ["rejected", "returned"].includes(po.approval.outcome)));
+  const amendments = po.amendments ?? [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -408,7 +430,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
         {po.status === "cancelled" ? (
           <p className="text-sm text-muted-foreground">This order was cancelled, so it has no lifecycle left to follow.</p>
         ) : (
-          <Stepper steps={PO_LIFECYCLE.map((s) => PO_STATUS_LABELS[s])} current={stepIndex} attention={showCard} />
+          <Stepper steps={PO_LIFECYCLE.map((s) => PO_STATUS_LABELS[s])} current={stepIndex} attention={showCard || po.status === "pending-approval"} />
         )}
       </div>
 
@@ -427,6 +449,19 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
               <p className="max-w-prose text-[14.5px]">{card.body}</p>
               {card.facts}
               <div className="flex flex-wrap items-center gap-2">{card.actions}</div>
+            </Card>
+          ) : null}
+
+          {amendments.length > 0 ? (
+            <Card className="gap-2 px-5 py-4" aria-label="Amendments">
+              <h3 className="text-[13px] text-muted-foreground">Amendments · revision {po.revision ?? 0}</h3>
+              <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13.5px]">
+                {amendments.map((a, i) => (
+                  <li key={i}>
+                    <span className="font-semibold">Revision {a.version}</span> · {a.field} {a.from} → {a.to} · {a.by} · {formatDateTime(a.at)}
+                  </li>
+                ))}
+              </ul>
             </Card>
           ) : null}
 
@@ -498,6 +533,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
         </div>
 
         <div className="flex flex-col gap-6">
+          {showApproval && po.approval ? <ApprovalPanel state={po.approval} document="po" user={user} onAct={act} /> : null}
           <DetailPanel
             items={[
               {

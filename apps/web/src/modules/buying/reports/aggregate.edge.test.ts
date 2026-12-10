@@ -305,11 +305,11 @@ describe("edge: supplierRows", () => {
 /* ---------------- spend ---------------- */
 
 describe("edge: spend", () => {
-  it("every committed status counts; only draft and cancelled are left out", () => {
+  it("every committed status counts; only draft, waiting for approval and cancelled are left out", () => {
     const pos = PO_STATUSES.map((status, i) => po({ id: status, supplierId: `s${i}`, status }));
     expect(spendBySupplier(pos).map((r) => r.key).sort()).toEqual(
       PO_STATUSES.map((s, i) => [s, `s${i}`] as const)
-        .filter(([s]) => s !== "draft" && s !== "cancelled")
+        .filter(([s]) => s !== "draft" && s !== "pending-approval" && s !== "cancelled")
         .map(([, k]) => k)
         .sort(),
     );

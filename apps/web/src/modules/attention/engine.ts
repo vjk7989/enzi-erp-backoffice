@@ -8,16 +8,18 @@ import {
   canReceive,
   canTransition,
   lineRemaining,
+  poTotals,
   type PurchaseOrder,
 } from "@enzi/domain/procurement/purchase-order";
 import { availableQty, canRaiseReturn, type ReturnNote } from "@enzi/domain/procurement/return-note";
 import { matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
-import { can } from "@enzi/domain/access";
+import { can, ROLES } from "@enzi/domain/access";
+import { canDecide, currentLevel } from "@enzi/domain/procurement/approvals";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
 import type { Rfq } from "@enzi/domain/procurement/quote-request";
 import { awaitingSlot, canActOnSlot, type Sample } from "@enzi/domain/procurement/sample";
 import { supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
-import { formatDate, formatMoney, formatQty } from "@enzi/ui";
+import { formatDate, formatINR, formatMoney, formatQty } from "@enzi/ui";
 import { recordHref, compareHref } from "@/src/shell/links";
 
 /** The mutations the Today card can run in place; anything else is a link to the record. */
@@ -253,6 +255,40 @@ function poItems(d: AttentionData, user: Person, today: string): Attention[] {
   return out;
 }
 
+/** An order whose current approval level has not decided yet. It is the level's person's to act on. */
+function approvalItems(d: AttentionData, user: Person, today: string): Attention[] {
+  return d.pos.flatMap((po) => {
+    const a = po.status === "pending-approval" ? po.approval : undefined;
+    const i = a ? currentLevel(a) : -1;
+    if (!a || i < 0) return [];
+    const role = a.levels[i].role;
+    const mine = canDecide(a, "po", user);
+    const value = formatINR(poTotals(po).totalInr);
+    const label = ROLES.find((r) => r.id === role)?.label ?? role;
+    const href = recordHref("purchase-orders", po.id);
+    return [
+      make(
+        {
+          id: `approval-${po.id}-${i}`,
+          kind: "approval-waiting",
+          title: mine ? `Waiting for your approval: ${po.number} ${value}` : `Waiting for ${label.toLowerCase()} approval: ${po.number} ${value}`,
+          detail: `${d.supplierName(po.supplierId)} · level ${i + 1} of ${a.levels.length}`,
+          recordHref: href,
+          ownerId: firstWithRole(d.users, role),
+          dueAt: addDays(a.submittedAt, 2),
+          severity: "info",
+          pill: "Needs approval",
+          recordId: po.id,
+          ref: po.number,
+          body: `${po.purpose || po.number} is ${value} and cannot go to ${d.supplierName(po.supplierId)} until it is approved.`,
+          actions: [{ label: mine ? "Review and approve" : "Open the order", variant: "primary", href }],
+        },
+        today,
+      ),
+    ];
+  });
+}
+
 function quoteItems(d: AttentionData, user: Person, today: string): Attention[] {
   return d.rfqs
     .filter((r) => r.status === "quotes-in")
@@ -425,6 +461,7 @@ const SEVERITY_RANK = { critical: 0, warning: 1, info: 2 } as const;
 export function buildAttention(d: AttentionData, user: Person, today: string = localToday()): Attention[] {
   return [
     ...poItems(d, user, today),
+    ...approvalItems(d, user, today),
     ...quoteItems(d, user, today),
     ...sampleItems(d, user, today),
     ...requisitionItems(d, user, today),

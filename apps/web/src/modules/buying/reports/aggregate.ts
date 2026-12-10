@@ -1,6 +1,7 @@
 import type { Material } from "@enzi/domain";
 import {
   PO_STATUSES,
+  isCommitted,
   isLate,
   lineSubtotal,
   lineTax,
@@ -34,8 +35,8 @@ export function filterPos(pos: readonly PurchaseOrder[], f: ReportFilter): Purch
   return pos.filter((p) => forCompany(p, f.companyId) && inRange(p.orderDate, f.from, f.to));
 }
 
-/** Orders that count as spend: not a draft, not cancelled. */
-const committed = (p: Pick<PurchaseOrder, "status">) => p.status !== "draft" && p.status !== "cancelled";
+/** Orders that count as spend: not a draft, not waiting for approval, not cancelled. */
+const committed = isCommitted;
 
 /* ---------- PO status ---------- */
 

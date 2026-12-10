@@ -1216,21 +1216,21 @@
   {
     "id": "po-in-000220",
     "number": "PO-IN-000220",
-    "status": "draft",
+    "status": "pending-approval",
     "companyId": "co-in",
     "supplierId": "sup-metro",
     "deliverToId": "loc-kavya",
     "currency": "INR",
     "fxRate": 1,
     "paymentTerms": "Net 30 days",
-    "purpose": "Nylon zips, Alpine shell",
+    "purpose": "Nylon zips, Alpine shell, season run",
     "ownerId": "usr-aditi",
     "orderDate": "2026-12-10",
     "lines": [
       {
         "id": "po-in-000220-l1",
         "materialId": "mat-zip-nyl-55",
-        "qty": 1500,
+        "qty": 30000,
         "uom": "pcs",
         "rate": 32,
         "taxPct": 12,
@@ -1249,11 +1249,51 @@
     "notes": "",
     "history": [
       {
+        "at": "2026-12-10T11:00:00.000Z",
+        "by": "Sujith",
+        "text": "Approved at level 1 of 2"
+      },
+      {
+        "at": "2026-12-10T10:45:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Sent for approval (founder then finance)"
+      },
+      {
         "at": "2026-12-10T10:00:00.000Z",
         "by": "Aditi Rao",
         "text": "Created the order"
       }
-    ]
+    ],
+    "approval": {
+      "levels": [
+        {
+          "role": "founder",
+          "status": "approved",
+          "by": "Sujith",
+          "at": "2026-12-10T11:00:00.000Z"
+        },
+        {
+          "role": "finance",
+          "status": "pending"
+        }
+      ],
+      "outcome": "pending",
+      "submittedBy": "usr-aditi",
+      "submittedAt": "2026-12-10T10:45:00.000Z",
+      "revision": 0,
+      "history": [
+        {
+          "at": "2026-12-10T11:00:00.000Z",
+          "by": "Sujith",
+          "text": "Approved at level 1 of 2"
+        },
+        {
+          "at": "2026-12-10T10:45:00.000Z",
+          "by": "Aditi Rao",
+          "text": "Sent for approval · 2 levels"
+        }
+      ]
+    }
   },
   {
     "id": "po-in-000221",
@@ -1786,7 +1826,7 @@
   {
     "id": "po-sg-000009",
     "number": "PO-SG-000009",
-    "status": "draft",
+    "status": "pending-approval",
     "companyId": "co-sg",
     "supplierId": "sup-saigon",
     "deliverToId": "loc-bhiwandi",
@@ -1819,11 +1859,35 @@
     "notes": "",
     "history": [
       {
+        "at": "2026-12-10T10:30:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Sent for approval (founder)"
+      },
+      {
         "at": "2026-12-10T10:00:00.000Z",
         "by": "Aditi Rao",
         "text": "Created the order"
       }
-    ]
+    ],
+    "approval": {
+      "levels": [
+        {
+          "role": "founder",
+          "status": "pending"
+        }
+      ],
+      "outcome": "pending",
+      "submittedBy": "usr-aditi",
+      "submittedAt": "2026-12-10T10:30:00.000Z",
+      "revision": 0,
+      "history": [
+        {
+          "at": "2026-12-10T10:30:00.000Z",
+          "by": "Aditi Rao",
+          "text": "Sent for approval · 1 level"
+        }
+      ]
+    }
   },
   {
     "id": "po-sg-000010",

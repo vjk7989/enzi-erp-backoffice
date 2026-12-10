@@ -79,6 +79,8 @@ const ALLOWED: Array<[PoStatus, PoStatus]> = [
   ["received", "closed"],
   ["partly-received", "closed"], // cancel the remainder
   ["draft", "cancelled"],
+  ["draft", "pending-approval"], // the engine decides between sent and pending-approval
+  ["pending-approval", "cancelled"],
   ["sent", "cancelled"],
   ["confirmed", "cancelled"],
 ];

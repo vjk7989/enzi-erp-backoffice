@@ -81,9 +81,9 @@ describe("new actions exist as the plan lists them", () => {
     expect(who("stock.adjust")).toEqual(["finance", "founder", "sourcing"]);
   });
 
-  it("only stockLevels.manage breaks the lower-case '<area>.<verb>' key form; every other key keeps it", () => {
+  it("only stockLevels.manage and priceList.manage break the lower-case '<area>.<verb>' key form; every other key keeps it", () => {
     const odd = ACTIONS.filter((a) => !/^[a-z]+\.[a-zA-Z]+$/.test(a.key)).map((a) => a.key);
-    expect(odd).toEqual(["stockLevels.manage"]);
+    expect(odd).toEqual(["stockLevels.manage", "priceList.manage"]);
   });
 
   it("no key has spaces, dashes, digits, a leading capital or more than one dot", () => {

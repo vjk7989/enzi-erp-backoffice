@@ -71,6 +71,8 @@ describe("PurchaseOrderDetail", () => {
   });
 
   it("sends a draft with a toast, and asks first before deleting it", async () => {
+    // Under the first approval threshold (₹2,00,000 with tax) an order goes straight out.
+    await poRepo.update("po-in-000219", { lines: [{ ...(await poRepo.get("po-in-000219"))!.lines[0], qty: 100 }] });
     renderAs(<PurchaseOrderDetail id="po-in-000219" />);
     fireEvent.click(await screen.findByRole("button", { name: /^Send to Shree Textiles Surat/ }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Sent to Shree Textiles Surat."));

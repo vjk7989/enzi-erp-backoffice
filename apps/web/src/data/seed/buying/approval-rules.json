@@ -1,0 +1,43 @@
+[
+  {
+    "id": "rule-po-200000",
+    "document": "po",
+    "name": "Orders from ₹2,00,000",
+    "minValueInr": 200000,
+    "levels": [
+      "founder"
+    ],
+    "active": true
+  },
+  {
+    "id": "rule-po-1000000",
+    "document": "po",
+    "name": "Orders from ₹10,00,000",
+    "minValueInr": 1000000,
+    "levels": [
+      "founder",
+      "finance"
+    ],
+    "active": true
+  },
+  {
+    "id": "rule-template",
+    "document": "template",
+    "name": "Every template",
+    "minValueInr": 0,
+    "levels": [
+      "founder"
+    ],
+    "active": true
+  },
+  {
+    "id": "rule-wo-100000",
+    "document": "work-order",
+    "name": "Work orders from ₹1,00,000",
+    "minValueInr": 100000,
+    "levels": [
+      "founder"
+    ],
+    "active": true
+  }
+]

@@ -94,12 +94,12 @@ describe("edge: eight reports", () => {
     expect(csvButton()).toBeInTheDocument();
   });
 
-  it("the status report keeps all nine status rows even for a period with no orders", async () => {
+  it("the status report keeps all ten status rows even for a period with no orders", async () => {
     renderAs(<ReportsPage />);
     await ready();
     setDate(fromInput(), "2020-01-01");
     setDate(toInput(), "2020-12-31");
-    expect(await screen.findByText("9 rows")).toBeInTheDocument();
+    expect(await screen.findByText("10 rows")).toBeInTheDocument();
   });
 });
 
@@ -200,7 +200,7 @@ describe("edge: CSV from the page", () => {
     expect(dl.names[0]).toContain("2026-12-31");
   });
 
-  it("status CSV has a header, nine rows and plain numbers (no ₹, no grouping)", async () => {
+  it("status CSV has a header, ten rows and plain numbers (no ₹, no grouping)", async () => {
     const dl = spyDownload();
     renderAs(<ReportsPage />);
     await ready();
@@ -208,7 +208,7 @@ describe("edge: CSV from the page", () => {
     await waitFor(() => expect(dl.names).toHaveLength(1));
     const rows = (await dl.text()).split("\r\n");
     expect(rows[0]).toBe("Status,Orders,Value");
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(11);
     for (const r of rows.slice(1)) {
       expect(r).not.toContain("₹");
       expect(r).toMatch(/^[^,]+,\d+,-?\d+(\.\d+)?$/);

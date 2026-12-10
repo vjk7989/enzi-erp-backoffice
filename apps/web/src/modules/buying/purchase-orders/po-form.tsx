@@ -37,9 +37,10 @@ import { requisitionHooks } from "../requisitions/data";
 import { transitionRequisition, type Requisition } from "@enzi/domain/procurement/requisition";
 import { prefillFromQuote, prefillFromRequisition, type PoPrefill } from "./prefill";
 import { ALL_ROWS, poHooks, poPrefix } from "./data";
-import { addHistory, applyTransition, canEditPrice, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { amendOrder, canEditPrice, submitOrSend, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { holdSentence, materialLabel } from "./format";
 import { useMasters } from "../masters";
+import { approvalRuleRepo } from "../../approvals/data";
 import { recordHref } from "@/src/shell/links";
 
 type Uom = (typeof UOMS)[number];
@@ -311,9 +312,11 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
     try {
       const input = parsed.data;
       if (po) {
-        const changed = addHistory(po, user.name, "Changed the order", now);
-        await update.mutateAsync({ id: po.id, patch: { ...input, history: changed.history } });
-        toast(`${po.number} saved.`);
+        const { items: rules } = await approvalRuleRepo.list(ALL_ROWS);
+        const changed = amendOrder(po, input, user, now, rules, (mid) => m.material(mid)?.kind);
+        const wait = changed.status === "pending-approval";
+        await update.mutateAsync({ id: po.id, patch: { ...input, status: changed.status, history: changed.history, revision: changed.revision, amendments: changed.amendments, approval: changed.approval } });
+        toast(wait ? `${po.number} saved and is waiting for approval.` : `${po.number} saved.`);
         router.push(recordHref("purchase-orders", po.id));
         return;
       }
@@ -326,9 +329,10 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
         if (moved.ok) await updateReq.mutateAsync({ id: requisition.id, patch: moved.patch });
       }
       if (send) {
-        const sent = applyTransition(created, "sent", user, now);
-        await update.mutateAsync({ id: created.id, patch: { status: sent.status, history: sent.history } });
-        toast(`${created.number} sent to ${m.supplier(created.supplierId)?.name ?? "the supplier"}.`);
+        const { items: rules } = await approvalRuleRepo.list(ALL_ROWS);
+        const sent = submitOrSend(created, rules, user, now, (mid) => m.material(mid)?.kind);
+        await update.mutateAsync({ id: created.id, patch: { status: sent.status, history: sent.history, approval: sent.approval } });
+        toast(sent.status === "sent" ? `${created.number} sent to ${m.supplier(created.supplierId)?.name ?? "the supplier"}.` : `${created.number} is waiting for approval.`);
       } else {
         toast(`${created.number} saved as a draft.`);
       }

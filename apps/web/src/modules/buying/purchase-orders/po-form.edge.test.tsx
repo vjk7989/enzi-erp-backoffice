@@ -251,7 +251,10 @@ describe("PO form: price edit permissions", () => {
     await waitFor(() => expect(push).toHaveBeenCalled());
     const saved = (await poRepo.get("po-in-000218"))!;
     expect(saved.lines[0]).toMatchObject({ qty: 900, rate: 340, taxPct: 5 });
-    expect(saved.status).toBe("sent");
+    // The new value is over the first approval threshold, so the change is logged and the order waits for approval.
+    expect(saved.status).toBe("pending-approval");
+    expect(saved.revision).toBe(1);
+    expect(saved.amendments?.map((x) => [x.field, x.from, x.to])).toEqual([["Line 1 quantity", "800", "900"]]);
   });
 
   it("after sending, sourcing cannot change the price indirectly by picking another supplier", async () => {

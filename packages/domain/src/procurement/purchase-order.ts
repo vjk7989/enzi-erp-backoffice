@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { can } from "../access";
 import type { FxRate, Material, UserRole } from "../masters";
+import { ApprovalStateSchema, approve, reject, requiredLevels, returnForChanges, submit, withdraw, type ApprovalAction, type ApprovalRule, type ApprovalState } from "./approvals";
 
 export const PO_STATUSES = [
   "draft",
+  "pending-approval",
   "sent",
   "confirmed",
   "in-production",
@@ -16,10 +18,11 @@ export const PO_STATUSES = [
 export type PoStatus = (typeof PO_STATUSES)[number];
 
 /** Lifecycle shown as the stepper; a cancelled order is off the line. */
-export const PO_LIFECYCLE: readonly PoStatus[] = PO_STATUSES.filter((s) => s !== "cancelled");
+export const PO_LIFECYCLE: readonly PoStatus[] = PO_STATUSES.filter((s) => s !== "cancelled" && s !== "pending-approval");
 
 export const PO_STATUS_LABELS: Record<PoStatus, string> = {
   draft: "Draft",
+  "pending-approval": "Waiting for approval",
   sent: "Sent",
   confirmed: "Confirmed",
   "in-production": "In production",
@@ -57,6 +60,9 @@ export type PoCharges = z.infer<typeof PoChargesSchema>;
 export const PoHistorySchema = z.object({ at: z.string(), by: z.string(), text: z.string() });
 export type PoHistoryEntry = z.infer<typeof PoHistorySchema>;
 
+export const AmendmentSchema = z.object({ version: z.number().int().min(1), at: z.string(), by: z.string(), field: z.string(), from: z.string(), to: z.string() });
+export type Amendment = z.infer<typeof AmendmentSchema>;
+
 export const PurchaseOrderSchema = z.object({
   id: z.string().min(1),
   createdAt: z.string(),
@@ -78,6 +84,14 @@ export const PurchaseOrderSchema = z.object({
   charges: PoChargesSchema,
   notes: z.string(),
   history: z.array(PoHistorySchema),
+  /** Bumped each time a price or quantity changes after the order is sent. Missing means 0. */
+  revision: z.number().int().min(0).optional(),
+  /** The rupee total when the order last became sent (approved, or sent without approval). A later edit needs approval only above it. */
+  approvedTotalInr: z.number().min(0).optional(),
+  /** The latest approval round, kept after a rejection so its note stays visible. */
+  approval: ApprovalStateSchema.optional(),
+  /** Newest first. */
+  amendments: z.array(AmendmentSchema).optional(),
 });
 export type PurchaseOrder = z.infer<typeof PurchaseOrderSchema>;
 
@@ -156,6 +170,9 @@ export function receivedPct(po: Pick<PurchaseOrder, "lines">): number {
 const RECEIVABLE: readonly PoStatus[] = ["confirmed", "in-production", "shipped", "partly-received"];
 export const canReceive = (po: Pick<PurchaseOrder, "status">) => RECEIVABLE.includes(po.status);
 
+/** Placed with the supplier: not a draft, not waiting for approval, not cancelled. */
+export const isCommitted = (po: Pick<PurchaseOrder, "status">) => !["draft", "pending-approval", "cancelled"].includes(po.status);
+
 const LIVE: readonly PoStatus[] = ["sent", "confirmed", "in-production", "shipped", "partly-received"];
 
 /** Late = a line's due date has passed and it is not fully received. `today` is YYYY-MM-DD. */
@@ -188,10 +205,12 @@ export function canEditPrice(po: Pick<PurchaseOrder, "status">, user: Pick<Actor
 }
 
 /** "Change this order" is open until the goods are all in. */
-export const isEditable = (po: Pick<PurchaseOrder, "status">) => !["received", "closed", "cancelled"].includes(po.status);
+export const isEditable = (po: Pick<PurchaseOrder, "status">) => !["pending-approval", "received", "closed", "cancelled"].includes(po.status);
 
 const NEXT: Record<PoStatus, readonly PoStatus[]> = {
-  draft: ["sent", "cancelled"],
+  draft: ["sent", "pending-approval", "cancelled"],
+  // Leaves only through the approval actions below, or by cancelling.
+  "pending-approval": ["cancelled"],
   sent: ["confirmed", "cancelled"],
   confirmed: ["in-production", "shipped", "cancelled"],
   "in-production": ["shipped"],
@@ -234,4 +253,83 @@ export function addHistory(po: PurchaseOrder, by: string, text: string, at: stri
 export function applyTransition(po: PurchaseOrder, to: PoStatus, user: Actor, at: string, text?: string): PurchaseOrder {
   if (!canTransition(po, to, user)) throw new Error(`Cannot move ${po.number} from ${po.status} to ${to}`);
   return addHistory({ ...po, status: to }, user.name, text ?? TRANSITION_TEXT[to] ?? `Moved to ${to}`, at);
+}
+
+/* ---------- approvals and amendments ---------- */
+
+type Kinds = (materialId: string) => string | undefined;
+
+/** The levels this order needs under the rules; empty when it can go straight out. The value is the grand total in rupees. */
+export function poRequiredLevels(po: Pick<PurchaseOrder, "lines" | "charges" | "fxRate" | "supplierId" | "companyId">, rules: readonly ApprovalRule[], kindOf?: Kinds): UserRole[] {
+  const materialKinds = kindOf ? [...new Set(po.lines.map((l) => kindOf(l.materialId)).filter((k): k is string => !!k))] : undefined;
+  return requiredLevels(rules, { document: "po", valueInr: poTotals(po).totalInr, supplierId: po.supplierId, companyId: po.companyId, materialKinds });
+}
+
+const levelNames = (levels: readonly UserRole[]) => levels.join(" then ");
+
+/** "Send to supplier" on a draft: sent when no rule applies, otherwise waiting for approval. */
+export function submitOrSend(po: PurchaseOrder, rules: readonly ApprovalRule[], user: Actor, at: string, kindOf?: Kinds): PurchaseOrder {
+  if (po.status !== "draft" || !can(user, "po.transition")) throw new Error(`Cannot send ${po.number}`);
+  const levels = poRequiredLevels(po, rules, kindOf);
+  if (levels.length === 0) return { ...applyTransition(po, "sent", user, at), approvedTotalInr: poTotals(po).totalInr };
+  return startApproval(po, levels, user, at);
+}
+
+function startApproval(po: PurchaseOrder, levels: readonly UserRole[], user: Actor, at: string): PurchaseOrder {
+  const r = submit(levels, user, at, po.revision ?? 0);
+  if (!r.ok) throw new Error(r.error);
+  return addHistory({ ...po, status: "pending-approval", approval: r.state }, user.name, `Sent for approval (${levelNames(levels)})`, at);
+}
+
+/** Applies an approval action to an order that is waiting. Last approval sends it; reject, return and withdraw send it back to draft. Throws when not allowed. */
+export function decideApproval(po: PurchaseOrder, action: ApprovalAction, user: Actor, at: string): PurchaseOrder {
+  if (po.status !== "pending-approval" || !po.approval) throw new Error(`${po.number} is not waiting for approval`);
+  const a: ApprovalState = po.approval;
+  const r =
+    action.type === "approve" ? approve(a, "po", user, at)
+    : action.type === "reject" ? reject(a, "po", user, at, action.note)
+    : action.type === "return" ? returnForChanges(a, "po", user, at, action.comment)
+    : withdraw(a, user, at);
+  if (!r.ok) throw new Error(r.error);
+  const withState = { ...po, approval: r.state };
+  const said = r.state.history[0].text;
+  if (r.state.outcome === "pending") return addHistory(withState, user.name, said, at);
+  if (r.state.outcome === "approved") return addHistory(addHistory({ ...withState, status: "sent", approvedTotalInr: poTotals(po).totalInr }, user.name, said, at), user.name, TRANSITION_TEXT.sent!, at);
+  return addHistory({ ...withState, status: "draft" }, user.name, said, at);
+}
+
+/**
+ * Saves an edit of an order that has left draft: revision + 1, and one amendment per changed rate or quantity.
+ * An order that is only sent (the supplier has not confirmed) goes back to approval when a rule applies to the new total
+ * and that total is higher than at the last approval or send. A cut never does.
+ */
+export function amendOrder(po: PurchaseOrder, edited: Partial<PurchaseOrder> & Pick<PurchaseOrder, "lines">, user: Actor, at: string, rules: readonly ApprovalRule[], kindOf?: Kinds): PurchaseOrder {
+  const changes: { field: string; from: string; to: string }[] = [];
+  po.lines.forEach((old, i) => {
+    const next = edited.lines.find((l) => l.id === old.id);
+    if (!next) return;
+    if (next.rate !== old.rate) changes.push({ field: `Line ${i + 1} rate`, from: String(old.rate), to: String(next.rate) });
+    if (next.qty !== old.qty) changes.push({ field: `Line ${i + 1} quantity`, from: String(old.qty), to: String(next.qty) });
+  });
+  const changed: PurchaseOrder = { ...po, ...edited };
+  if (po.status === "draft") return addHistory(changed, user.name, "Changed the order", at);
+  const before = poTotals(po);
+  const after = poTotals(changed);
+  const edit =
+    changes.length > 0 ||
+    after.totalInr !== before.totalInr ||
+    po.fxRate !== changed.fxRate ||
+    po.lines.length !== changed.lines.length ||
+    JSON.stringify(po.charges) !== JSON.stringify(changed.charges) ||
+    po.lines.some((l) => changed.lines.find((x) => x.id === l.id)?.taxPct !== l.taxPct);
+  if (!edit) return addHistory(changed, user.name, "Changed the order", at);
+  const version = (po.revision ?? 0) + 1;
+  const amended: PurchaseOrder = {
+    ...changed,
+    revision: version,
+    ...(changes.length > 0 ? { amendments: [...changes.map((c) => ({ version, at, by: user.name, ...c })), ...(po.amendments ?? [])] } : {}),
+  };
+  const withNote = addHistory(amended, user.name, `Changed the order (revision ${version})`, at);
+  const levels = po.status === "sent" && after.totalInr > (po.approvedTotalInr ?? before.totalInr) ? poRequiredLevels(withNote, rules, kindOf) : [];
+  return levels.length > 0 ? startApproval(withNote, levels, user, at) : withNote;
 }

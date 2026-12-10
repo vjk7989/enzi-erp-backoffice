@@ -17,6 +17,7 @@ import { PO_STATUS_LABELS, type PoStatus } from "@enzi/domain/procurement/purcha
 
 const TONES: Record<PoStatus, StatusTone> = {
   draft: "neutral",
+  "pending-approval": "amber",
   sent: "blue",
   confirmed: "blue",
   "in-production": "blue",
