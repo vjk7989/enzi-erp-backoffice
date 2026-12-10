@@ -59,7 +59,7 @@ describe("Sign-in page", () => {
   it("lists every demo account with its role, email and password, and signs in with one click", async () => {
     render(<SignInPage />);
     expect(screen.getByRole("heading", { level: 2, name: "Try a demo account" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^Sign in as / })).toHaveLength(7);
+    expect(screen.getAllByRole("button", { name: /^Sign in as / })).toHaveLength(8);
     expect(screen.getByText(/anil@enzi.example · auditor-demo/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Sign in as Anil Mehta, Auditor" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/today"));

@@ -19,26 +19,28 @@ export const ROLES: readonly RoleInfo[] = [
   { id: "qc", label: "Quality control", description: "Checks what arrives and can see the buying records." },
   { id: "finance", label: "Finance", description: "Matches, approves and pays supplier invoices and settles notes." },
   { id: "warehouse", label: "Warehouse", description: "Receives deliveries and sends goods back." },
+  { id: "store", label: "Store manager", description: "Runs one store: asks for stock, receives deliveries and counts what is on the shelves." },
   { id: "auditor", label: "Auditor", description: "Reads everything in Buying and Reports and changes nothing." },
 ];
 
 export const AREAS = [
-  { id: "today", label: "Today", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "auditor"] },
-  { id: "attention", label: "Needs attention", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "auditor"] },
+  { id: "today", label: "Today", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "auditor"] },
+  { id: "attention", label: "Needs attention", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "auditor"] },
   { id: "buying", label: "Buying", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "auditor"] },
-  { id: "stock", label: "Stock", roles: ["founder", "sourcing", "qc", "finance", "warehouse", "auditor"] },
+  { id: "stock", label: "Stock", roles: ["founder", "sourcing", "qc", "finance", "warehouse", "store", "auditor"] },
   { id: "warehouse", label: "Warehouse", roles: ["founder", "qc", "warehouse"] },
   { id: "making", label: "Making", roles: ["founder", "sourcing", "designer", "qc"] },
   { id: "selling", label: "Selling", roles: ["founder", "finance"] },
   { id: "money", label: "Money", roles: ["founder", "finance", "auditor"] },
   { id: "reports", label: "Reports", roles: ["founder", "sourcing", "finance", "auditor"] },
-  { id: "settings", label: "Settings", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "auditor"] },
+  { id: "settings", label: "Settings", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "auditor"] },
 ] as const satisfies readonly { id: string; label: string; roles: readonly UserRole[] }[];
 export type AreaId = (typeof AREAS)[number]["id"];
 
 const HEAD_OFFICE = ["founder", "sourcing", "finance"] as const;
 const BUYERS = ["sourcing", "founder"] as const;
 const EVERYONE_BUT_AUDITOR = ["founder", "sourcing", "designer", "qc", "finance", "warehouse"] as const;
+const EVERY_WORKING_ROLE = [...EVERYONE_BUT_AUDITOR, "store"] as const;
 
 export const ACTIONS = [
   { key: "po.raise", area: "buying", label: "Raise and edit purchase orders", description: "Create an order, edit a draft, convert a quote or requisition into one.", roles: BUYERS },
@@ -63,8 +65,17 @@ export const ACTIONS = [
   { key: "contract.manage", area: "buying", label: "Add, edit, renew and delete contracts", description: "Keep supplier contracts and renew them before they end.", roles: BUYERS },
   { key: "attention.seeAll", area: "today", label: "See everyone's items on Today and Needs attention", description: "Founder and auditor see what is waiting on every person, not only on themselves.", roles: ["founder", "auditor"] },
   { key: "stock.adjust", area: "stock", label: "Adjust stock", description: "Head office corrects stock counts; warehouse, quality and design do not.", roles: HEAD_OFFICE },
+  { key: "style.manage", area: "stock", label: "Add and edit styles", description: "Keep the style list, colours, sizes and prices.", roles: BUYERS },
+  { key: "location.manage", area: "stock", label: "Add and edit locations", description: "Keep stores, the warehouse and their zones and bins.", roles: ["founder"] },
+  { key: "transfer.request", area: "stock", label: "Ask for stock to be sent", description: "Request a transfer to a store or the warehouse.", roles: ["founder", "sourcing", "warehouse", "store"] },
+  { key: "transfer.dispatch", area: "stock", label: "Pick and dispatch a transfer", description: "Pack the goods and send them on their way.", roles: ["founder", "warehouse"] },
+  { key: "transfer.receive", area: "stock", label: "Receive a transfer", description: "Count what arrived and report any difference.", roles: ["founder", "warehouse", "store"] },
+  { key: "transfer.resolve", area: "stock", label: "Resolve a transfer difference", description: "Account for every missing piece: found, claimed or written off.", roles: ["founder", "warehouse", "store"] },
+  { key: "stock.count", area: "stock", label: "Count stock", description: "Run a section or full count and enter what is on the shelves.", roles: ["founder", "warehouse", "store"] },
+  { key: "stock.release", area: "stock", label: "Release held or inspected stock", description: "Move goods from awaiting inspection or held to ready to sell.", roles: ["founder", "qc"] },
+  { key: "stockLevels.manage", area: "stock", label: "Set minimum and maximum stock", description: "Keep the stock levels that trigger reorder warnings.", roles: BUYERS },
   { key: "users.manage", area: "settings", label: "Manage who can use the console", description: "Add people, change roles, switch accounts off and reset demo passwords.", roles: ["founder"] },
-  { key: "demo.reset", area: "settings", label: "Reset the demo data", description: "Put every record back to how the demo started.", roles: EVERYONE_BUT_AUDITOR },
+  { key: "demo.reset", area: "settings", label: "Reset the demo data", description: "Put every record back to how the demo started.", roles: EVERY_WORKING_ROLE },
 ] as const satisfies readonly { key: string; area: string; label: string; description: string; roles: readonly UserRole[] }[];
 export type ActionKey = (typeof ACTIONS)[number]["key"];
 
@@ -75,6 +86,8 @@ export const AccountSchema = UserSchema.extend({
   email: z.string().trim().min(1, "Enter an email address").regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email address"),
   password: z.string().refine((v) => v.trim() !== "", "Enter a password"),
   status: z.enum(USER_STATUSES),
+  /** The store or warehouse this person works from. */
+  locationId: z.string().optional(),
 });
 export type Account = z.infer<typeof AccountSchema>;
 

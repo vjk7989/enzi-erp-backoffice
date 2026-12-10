@@ -7,6 +7,11 @@ describe("record links", () => {
     expect(compareHref("rfq-001")).toBe("/buying/quotes/compare?id=rfq-001");
   });
 
+  it("locations live under Stock", () => {
+    expect(recordHref("locations", "loc-bhiwandi")).toBe("/stock/locations/view?id=loc-bhiwandi");
+    expect(editHref("locations", "loc-bhiwandi")).toBe("/stock/locations/edit?id=loc-bhiwandi");
+  });
+
   it("encodes ids that are not URL safe, such as a supplier invoice number", () => {
     expect(recordHref("invoices", "ST 22/91&x=1")).toBe("/buying/invoices/view?id=ST%2022%2F91%26x%3D1");
     expect(new URL(recordHref("invoices", "a&b=c"), "http://x").searchParams.get("id")).toBe("a&b=c");

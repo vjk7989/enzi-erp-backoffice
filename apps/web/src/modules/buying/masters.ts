@@ -17,10 +17,10 @@ import users from "@/src/data/seed/users.json";
 import { materialHooks } from "./materials/data";
 import { supplierHooks } from "./suppliers/data";
 
-// Suppliers and materials are owned by their own modules; locations, companies and exchange rates have no screen yet, so their repositories live here.
-const locationHooks = createEntityHooks(
+// Suppliers and materials are owned by their own modules; the locations repository is shared with Stock (which edits it), and companies and exchange rates have no screen yet, so their repositories live here.
+export const locationHooks = createEntityHooks(
   "locations",
-  createLocalRepository<Location>({ name: "locations", schema: LocationSchema, seed: locations as never, version: 1 }),
+  createLocalRepository<Location>({ name: "locations", schema: LocationSchema, seed: locations as never, version: 2 }),
 );
 const companyHooks = createEntityHooks(
   "companies",

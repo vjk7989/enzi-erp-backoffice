@@ -24,12 +24,48 @@ export const CompanySchema = z.object({
 export type Company = z.infer<typeof CompanySchema>;
 
 export const LOCATION_KINDS = ["mill", "factory", "warehouse", "store", "office"] as const;
-export const LocationSchema = z.object({
+export const ZONE_KINDS = ["floor", "backroom", "returns", "take-back", "storage"] as const;
+export const LOCATION_STATUSES = ["active", "inactive"] as const;
+export const ZoneSchema = z.object({
+  code: z.string().trim().min(1, "Enter a zone code"),
+  name: z.string().trim().min(1, "Enter a zone name"),
+  kind: z.enum(ZONE_KINDS),
+});
+export const BinSchema = z.object({
+  /** Rack-aisle-shelf, for example "A-01-03". */
+  code: z.string().trim().min(1, "Enter a bin code"),
+  zone: z.string().trim().min(1),
+});
+export type Zone = z.infer<typeof ZoneSchema>;
+export type Bin = z.infer<typeof BinSchema>;
+export const LocationBaseSchema = z.object({
   ...record,
   name: z.string().min(1),
   kind: z.enum(LOCATION_KINDS),
   country: z.string().min(1),
+  city: z.string().optional(),
+  status: z.enum(LOCATION_STATUSES).optional(),
+  zones: z.array(ZoneSchema).optional(),
+  bins: z.array(BinSchema).optional(),
 });
+
+/** Zone codes and bin codes are unique within a location, and every bin sits in a zone that exists. */
+export function checkLocationLayout(loc: { zones?: { code: string }[]; bins?: { code: string; zone: string }[] }, ctx: z.RefinementCtx): void {
+  const zones = new Set<string>();
+  const exact = new Set((loc.zones ?? []).map((z0) => z0.code.trim()));
+  const zoneKey = (c: string) => c.trim().toLowerCase();
+  (loc.zones ?? []).forEach((z0, i) => {
+    if (zones.has(zoneKey(z0.code))) ctx.addIssue({ code: "custom", path: ["zones", i, "code"], message: `Zone ${z0.code} is used twice` });
+    zones.add(zoneKey(z0.code));
+  });
+  const bins = new Set<string>();
+  (loc.bins ?? []).forEach((b, i) => {
+    if (bins.has(zoneKey(b.code))) ctx.addIssue({ code: "custom", path: ["bins", i, "code"], message: `Bin ${b.code} is used twice` });
+    bins.add(zoneKey(b.code));
+    if (!exact.has(b.zone.trim())) ctx.addIssue({ code: "custom", path: ["bins", i, "zone"], message: `Bin ${b.code} is in a zone that does not exist` });
+  });
+}
+export const LocationSchema = LocationBaseSchema.superRefine(checkLocationLayout);
 export type Location = z.infer<typeof LocationSchema>;
 
 export const SUPPLIER_KINDS = ["mill", "factory", "trims", "forwarder", "packaging"] as const;
@@ -82,7 +118,7 @@ export const FxRateSchema = z.object({
 });
 export type FxRate = z.infer<typeof FxRateSchema>;
 
-export const USER_ROLES = ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "auditor"] as const;
+export const USER_ROLES = ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "auditor"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 export const UserSchema = z.object({
   ...record,

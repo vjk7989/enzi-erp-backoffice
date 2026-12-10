@@ -61,7 +61,7 @@ describe("Users: add a person", () => {
     await openAdd();
     fillAdd("Dup", email, "pw");
     expect(await screen.findByText("Someone already uses this email.")).toBeInTheDocument();
-    expect(readUsers()).toHaveLength(7);
+    expect(readUsers()).toHaveLength(8);
   });
 
   it("refuses the email of a switched-off person too", async () => {
@@ -70,7 +70,7 @@ describe("Users: add a person", () => {
     await openAdd();
     fillAdd("Dup", "meera@enzi.example", "pw");
     expect(await screen.findByText("Someone already uses this email.")).toBeInTheDocument();
-    expect(readUsers()).toHaveLength(7);
+    expect(readUsers()).toHaveLength(8);
   });
 
   it.each([
@@ -84,7 +84,7 @@ describe("Users: add a person", () => {
     await openAdd();
     fillAdd(name, email, password);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(readUsers()).toHaveLength(7);
+    expect(readUsers()).toHaveLength(8);
     expect(toast).not.toHaveBeenCalled();
   });
 
@@ -93,14 +93,14 @@ describe("Users: add a person", () => {
     await openAdd();
     fillAdd("New", "n@enzi.example", "   ");
     expect(await screen.findByText(/Enter a password/)).toBeInTheDocument();
-    expect(readUsers()).toHaveLength(7);
+    expect(readUsers()).toHaveLength(8);
   });
 
   it("saves the email trimmed and the new person can sign in with any letter case", async () => {
     as("usr-sujith", <UsersPage />);
     await openAdd();
     fillAdd("  New Person ", "  New@Enzi.Example  ", "pw-1");
-    await waitFor(() => expect(readUsers()).toHaveLength(8));
+    await waitFor(() => expect(readUsers()).toHaveLength(9));
     const added = readUsers().find((u) => u.name === "New Person")!;
     expect(added.email).toBe("New@Enzi.Example");
     expect(added.status).toBe("active");
@@ -112,12 +112,12 @@ describe("Users: add a person", () => {
     as("usr-sujith", <UsersPage />);
     await openAdd();
     fillAdd("One", "one@enzi.example", "pw");
-    await waitFor(() => expect(readUsers()).toHaveLength(8));
+    await waitFor(() => expect(readUsers()).toHaveLength(9));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await openAdd();
     fillAdd("Two", "two@enzi.example", "pw");
-    await waitFor(() => expect(readUsers()).toHaveLength(9));
-    expect(new Set(readUsers().map((u) => u.id)).size).toBe(9);
+    await waitFor(() => expect(readUsers()).toHaveLength(10));
+    expect(new Set(readUsers().map((u) => u.id)).size).toBe(10);
   });
 });
 

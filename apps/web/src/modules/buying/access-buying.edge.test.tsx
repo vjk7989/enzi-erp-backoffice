@@ -39,6 +39,7 @@ const USER: Record<UserRole, string> = {
   qc: "usr-meera",
   finance: "usr-farah",
   warehouse: "usr-rajesh",
+  store: "usr-priya",
   auditor: "usr-anil",
 };
 const ROLE_IDS = ROLES.map((r) => r.id);

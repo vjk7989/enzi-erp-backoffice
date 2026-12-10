@@ -48,6 +48,15 @@
     "status": "active"
   },
   {
+    "id": "usr-priya",
+    "name": "Priya Nair",
+    "role": "store",
+    "email": "priya@enzi.example",
+    "password": "store-demo",
+    "status": "active",
+    "locationId": "loc-store-bandra"
+  },
+  {
     "id": "usr-anil",
     "name": "Anil Mehta",
     "role": "auditor",

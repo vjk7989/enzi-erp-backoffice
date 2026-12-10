@@ -3,102 +3,329 @@
     "id": "loc-hq",
     "name": "ENZI head office Mumbai",
     "kind": "office",
-    "country": "India"
+    "country": "India",
+    "city": "Mumbai",
+    "status": "active"
   },
   {
     "id": "loc-sg",
     "name": "ENZI Singapore office",
     "kind": "office",
-    "country": "Singapore"
+    "country": "Singapore",
+    "city": "Singapore",
+    "status": "active"
   },
   {
     "id": "loc-bhiwandi",
     "name": "Bhiwandi warehouse",
     "kind": "warehouse",
-    "country": "India"
+    "country": "India",
+    "city": "Bhiwandi",
+    "status": "active",
+    "zones": [
+      {
+        "code": "A",
+        "name": "Rack A",
+        "kind": "storage"
+      },
+      {
+        "code": "B",
+        "name": "Rack B",
+        "kind": "storage"
+      },
+      {
+        "code": "R",
+        "name": "Returns and inspection",
+        "kind": "returns"
+      }
+    ],
+    "bins": [
+      {
+        "code": "A-01-01",
+        "zone": "A"
+      },
+      {
+        "code": "A-01-02",
+        "zone": "A"
+      },
+      {
+        "code": "A-01-03",
+        "zone": "A"
+      },
+      {
+        "code": "A-01-04",
+        "zone": "A"
+      },
+      {
+        "code": "A-01-05",
+        "zone": "A"
+      },
+      {
+        "code": "A-01-06",
+        "zone": "A"
+      },
+      {
+        "code": "A-02-01",
+        "zone": "A"
+      },
+      {
+        "code": "A-02-02",
+        "zone": "A"
+      },
+      {
+        "code": "A-02-03",
+        "zone": "A"
+      },
+      {
+        "code": "A-02-04",
+        "zone": "A"
+      },
+      {
+        "code": "A-02-05",
+        "zone": "A"
+      },
+      {
+        "code": "A-02-06",
+        "zone": "A"
+      },
+      {
+        "code": "B-01-01",
+        "zone": "B"
+      },
+      {
+        "code": "B-01-02",
+        "zone": "B"
+      },
+      {
+        "code": "B-01-03",
+        "zone": "B"
+      },
+      {
+        "code": "B-01-04",
+        "zone": "B"
+      },
+      {
+        "code": "B-02-01",
+        "zone": "B"
+      },
+      {
+        "code": "B-02-02",
+        "zone": "B"
+      },
+      {
+        "code": "B-02-03",
+        "zone": "B"
+      },
+      {
+        "code": "B-02-04",
+        "zone": "B"
+      },
+      {
+        "code": "R-01-01",
+        "zone": "R"
+      },
+      {
+        "code": "R-01-02",
+        "zone": "R"
+      },
+      {
+        "code": "R-01-03",
+        "zone": "R"
+      },
+      {
+        "code": "R-01-04",
+        "zone": "R"
+      }
+    ]
   },
   {
     "id": "loc-store-bandra",
     "name": "Mumbai Bandra store",
     "kind": "store",
-    "country": "India"
+    "country": "India",
+    "city": "Mumbai",
+    "status": "active",
+    "zones": [
+      {
+        "code": "FLOOR",
+        "name": "Shop floor",
+        "kind": "floor"
+      },
+      {
+        "code": "BACK",
+        "name": "Backroom",
+        "kind": "backroom"
+      },
+      {
+        "code": "RET",
+        "name": "Returns",
+        "kind": "returns"
+      },
+      {
+        "code": "TAKE",
+        "name": "Take-back",
+        "kind": "take-back"
+      }
+    ]
   },
   {
     "id": "loc-store-khan",
     "name": "Delhi Khan Market store",
     "kind": "store",
-    "country": "India"
+    "country": "India",
+    "city": "Delhi",
+    "status": "active",
+    "zones": [
+      {
+        "code": "FLOOR",
+        "name": "Shop floor",
+        "kind": "floor"
+      },
+      {
+        "code": "BACK",
+        "name": "Backroom",
+        "kind": "backroom"
+      },
+      {
+        "code": "RET",
+        "name": "Returns",
+        "kind": "returns"
+      },
+      {
+        "code": "TAKE",
+        "name": "Take-back",
+        "kind": "take-back"
+      }
+    ]
   },
   {
     "id": "loc-store-indira",
     "name": "Bengaluru Indiranagar store",
     "kind": "store",
-    "country": "India"
+    "country": "India",
+    "city": "Bengaluru",
+    "status": "active",
+    "zones": [
+      {
+        "code": "FLOOR",
+        "name": "Shop floor",
+        "kind": "floor"
+      },
+      {
+        "code": "BACK",
+        "name": "Backroom",
+        "kind": "backroom"
+      },
+      {
+        "code": "RET",
+        "name": "Returns",
+        "kind": "returns"
+      },
+      {
+        "code": "TAKE",
+        "name": "Take-back",
+        "kind": "take-back"
+      }
+    ]
   },
   {
     "id": "loc-store-jubilee",
     "name": "Hyderabad Jubilee Hills store",
     "kind": "store",
-    "country": "India"
+    "country": "India",
+    "city": "Hyderabad",
+    "status": "active",
+    "zones": [
+      {
+        "code": "FLOOR",
+        "name": "Shop floor",
+        "kind": "floor"
+      },
+      {
+        "code": "BACK",
+        "name": "Backroom",
+        "kind": "backroom"
+      },
+      {
+        "code": "RET",
+        "name": "Returns",
+        "kind": "returns"
+      },
+      {
+        "code": "TAKE",
+        "name": "Take-back",
+        "kind": "take-back"
+      }
+    ]
   },
   {
     "id": "loc-kavya",
     "name": "Kavya Apparels Tiruppur",
     "kind": "factory",
-    "country": "India"
+    "country": "India",
+    "status": "active"
   },
   {
     "id": "loc-lanka",
     "name": "Lanka Knit Works Colombo",
     "kind": "factory",
-    "country": "Sri Lanka"
+    "country": "Sri Lanka",
+    "status": "active"
   },
   {
     "id": "loc-saigon",
     "name": "Saigon Stitch Co",
     "kind": "factory",
-    "country": "Vietnam"
+    "country": "Vietnam",
+    "status": "active"
   },
   {
     "id": "loc-padma",
     "name": "Padma Garments Dhaka",
     "kind": "factory",
-    "country": "Bangladesh"
+    "country": "Bangladesh",
+    "status": "active"
   },
   {
     "id": "loc-shree",
     "name": "Shree Textiles Surat",
     "kind": "mill",
-    "country": "India"
+    "country": "India",
+    "status": "active"
   },
   {
     "id": "loc-valbiella",
     "name": "Tessitura Valbiella",
     "kind": "mill",
-    "country": "Italy"
+    "country": "Italy",
+    "status": "active"
   },
   {
     "id": "loc-bursa",
     "name": "Bursa Dokuma Mills",
     "kind": "mill",
-    "country": "Turkey"
+    "country": "Turkey",
+    "status": "active"
   },
   {
     "id": "loc-lantern",
     "name": "Shaoxing Lantern Textiles",
     "kind": "mill",
-    "country": "China"
+    "country": "China",
+    "status": "active"
   },
   {
     "id": "loc-douro",
     "name": "Fios do Douro",
     "kind": "mill",
-    "country": "Portugal"
+    "country": "Portugal",
+    "status": "active"
   },
   {
     "id": "loc-meghna",
     "name": "Meghna Knit Fabrics Dhaka",
     "kind": "mill",
-    "country": "Bangladesh"
+    "country": "Bangladesh",
+    "status": "active"
   }
 ]

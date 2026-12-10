@@ -48,7 +48,7 @@ describe("master seed", () => {
     expect(materials.length).toBe(40);
     expect(new Set(suppliers.filter((s) => s.kind === "mill" || s.kind === "factory").map((s) => s.country)).size).toBe(8);
     expect(users.map((u) => u.role).sort()).toEqual(
-      ["auditor", "designer", "finance", "founder", "qc", "sourcing", "warehouse"],
+      ["auditor", "designer", "finance", "founder", "qc", "sourcing", "store", "warehouse"],
     );
   });
 });

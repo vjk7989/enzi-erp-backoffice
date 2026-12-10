@@ -50,8 +50,8 @@ describe("nav config", () => {
     }
   });
 
-  it("only Buying has children", () => {
-    expect(nav.filter((i) => i.children).map((i) => i.label)).toEqual(["Buying"]);
+  it("only Buying and Stock have children", () => {
+    expect(nav.filter((i) => i.children).map((i) => i.label)).toEqual(["Buying", "Stock"]);
   });
 
   it("every href starts with '/' and has no trailing slash or whitespace", () => {

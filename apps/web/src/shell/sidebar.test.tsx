@@ -114,7 +114,7 @@ describe("Sidebar", () => {
     expect(within(screen.getByRole("link", { name: /Today/ })).queryByText(/^\d+$/)).toBeNull();
   });
 
-  it.each(["/today", "/needs-attention", "/stock", "/selling", "/settings"])(
+  it.each(["/today", "/needs-attention", "/making", "/selling", "/settings"])(
     "marks exactly one link aria-current=page at %s",
     (p) => {
       at(p);
@@ -124,11 +124,11 @@ describe("Sidebar", () => {
     },
   );
 
-  it("marks the item for a child path under it (/stock/123)", () => {
-    at("/stock/123");
+  it("marks the item for a child path under it (/making/123)", () => {
+    at("/making/123");
     const cur = current();
     expect(cur).toHaveLength(1);
-    expect(cur[0]).toHaveAttribute("href", "/stock");
+    expect(cur[0]).toHaveAttribute("href", "/making");
   });
 
   it("does not treat a prefix sibling as a child (/stock-take is not /stock)", () => {
