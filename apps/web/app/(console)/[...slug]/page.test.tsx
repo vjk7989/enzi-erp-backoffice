@@ -68,8 +68,8 @@ describe("placeholder catch-all page", () => {
     expect(notFound).not.toHaveBeenCalled();
   });
 
-  it("dynamicParams is true (Buying sub-pages are rendered on demand)", () => {
-    expect(dynamicParams).toBe(true);
+  it("dynamicParams is false: every placeholder is listed up front, as a static export needs", () => {
+    expect(dynamicParams).toBe(false);
   });
 
   it("generateStaticParams covers only the modules still without a route, and no Buying sub-page", () => {

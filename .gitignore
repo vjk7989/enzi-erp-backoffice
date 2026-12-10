@@ -18,3 +18,4 @@ next-env.d.ts
 # Client sources: internal to ENZI, never commit (repo is public)
 sources/
 .firecrawl/
+/apps/web/out/

@@ -1,29 +1,30 @@
-import { redirect } from "next/navigation";
+import { render, screen } from "@testing-library/react";
 
 import Home from "./page";
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn(() => {
-    throw new Error("NEXT_REDIRECT");
-  }),
-}));
+const replace = vi.hoisted(() => vi.fn());
+const router = vi.hoisted(() => ({ replace: undefined as unknown }));
+router.replace = replace;
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 describe("Home page edge cases", () => {
-  afterEach(() => vi.mocked(redirect).mockClear());
+  beforeEach(() => replace.mockClear());
 
-  it("redirects exactly once, to /today, with no redirect type override", () => {
-    expect(() => Home()).toThrow("NEXT_REDIRECT");
-    expect(redirect).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(redirect).mock.calls[0]).toEqual(["/today"]);
+  it("replaces (not pushes) exactly once, to /today", () => {
+    render(<Home />);
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace.mock.calls[0]).toEqual(["/today"]);
   });
 
-  it("renders nothing when redirect throws (control flow stops)", () => {
-    let out: unknown = "unset";
-    try {
-      out = Home();
-    } catch {
-      /* expected */
-    }
-    expect(out).toBe("unset");
+  it("does not hop again when it re-renders", () => {
+    const { rerender } = render(<Home />);
+    rerender(<Home />);
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the fallback link and nothing else", () => {
+    const { container } = render(<Home />);
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(container.textContent).toBe("Open the console");
   });
 });

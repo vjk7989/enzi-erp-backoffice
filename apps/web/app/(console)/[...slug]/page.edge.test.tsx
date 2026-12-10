@@ -23,8 +23,45 @@ describe("catch-all page (orchestrator decision: placeholder for any nav path; r
 
   const buyingKids = nav.find((i) => i.href === "/buying")!.children!.filter((c) => c.href !== "/buying");
 
-  it("renders on demand (dynamicParams is true)", () => {
-    expect(dynamicParams).toBe(true);
+  // Spec update (ADR-029): a static export forbids on-demand params, so every placeholder is listed up front.
+  describe("static params (ADR-029)", () => {
+    const allNav = nav.flatMap((i) => [i.href, ...(i.children ?? []).map((c) => c.href)]);
+    const hasRouteFolder = (href: string) => existsSync(join(consoleDir, ...href.slice(1).split("/"), "page.tsx"));
+    const listed = () => generateStaticParams().map((p) => `/${p.slug.join("/")}`);
+
+    it("dynamicParams is false", () => {
+      expect(dynamicParams).toBe(false);
+    });
+
+    it.each(nav.filter((i) => !hasRouteFolder(i.href)).map((i) => i.href))("lists the placeholder module %s", (href) => {
+      expect(listed()).toContain(href);
+    });
+
+    it("has at least one placeholder module (stock is not built yet)", () => {
+      expect(listed()).toContain("/stock");
+    });
+
+    it.each(["/today", "/needs-attention", "/buying", "/settings"])("leaves out %s, which has its own route", (href) => {
+      expect(hasRouteFolder(href)).toBe(true);
+      expect(listed()).not.toContain(href);
+    });
+
+    it.each(allNav.filter((h) => h.startsWith("/buying/") && hasRouteFolder(h)))("leaves out the built Buying child %s", (href) => {
+      expect(listed()).not.toContain(href);
+    });
+
+    it("lists exactly the nav paths without a route folder, each once", () => {
+      const paths = listed();
+      expect(new Set(paths).size).toBe(paths.length);
+      expect([...paths].sort()).toEqual([...new Set(allNav.filter((h) => !hasRouteFolder(h)))].sort());
+    });
+
+    it("gives each slug as non-empty path segments with no slashes inside", () => {
+      for (const { slug } of generateStaticParams()) {
+        expect(slug.length).toBeGreaterThan(0);
+        for (const s of slug) expect(s).toMatch(/^[^/\\]+$/);
+      }
+    });
   });
 
   it.each(buyingKids.map((c) => [c.href, c.label]))("renders the being-built placeholder for the Buying sub-page %s", async (href, label) => {
