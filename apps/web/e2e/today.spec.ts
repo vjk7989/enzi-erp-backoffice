@@ -1,4 +1,4 @@
-import { expect, reload, test, useConsoleAs } from "./flow";
+import { expect, reload, signInAs, switchTo, test } from "./flow";
 
 // Plan T1.15 S1.15.1 (attention items with owner and deadline), S1.15.2 (Today: one open TaskCard, Up next).
 // The app uses the real clock, so seeded items may be "Overdue since …" ahead of today's "Decide by 18:00 today"
@@ -11,8 +11,7 @@ test("Today shows Aditi a task card with a 'Decide by' deadline; 'Later today' m
   const cardTitle = card.getByRole("heading", { level: 2 });
   const upNext = main.locator("section").filter({ has: page.getByRole("heading", { name: /^Up next/ }) });
 
-  await page.goto("/today");
-  await useConsoleAs(page, "Aditi Rao");
+  await signInAs(page, "Aditi Rao");
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening), Aditi$/);
   await expect(card).toBeVisible();
 
@@ -50,7 +49,7 @@ test("Today shows Aditi a task card with a 'Decide by' deadline; 'Later today' m
   await expect(main.getByText(`0 done · ${later} for later · ${before - later} to go`)).toBeVisible();
 
   // The queue is per user: the founder starts with nothing put off.
-  await useConsoleAs(page, "Sujith");
+  await switchTo(page, "Sujith");
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(/, Sujith$/);
   await expect(main.getByText(/^0 done · 0 for later · \d+ to go$/)).toBeVisible();
 });

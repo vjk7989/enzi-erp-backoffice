@@ -1,11 +1,9 @@
-import { currentStep, expect, reload, test, useConsoleAs } from "./flow";
+import { currentStep, expect, reload, signInAs, test, userCard } from "./flow";
 
 // Plan T1.16 S1.16.1 "reset demo data": changes are saved in this browser; Settings puts the seed back.
 test("resetting the demo data in Settings brings the seed back", async ({ page }) => {
   const main = page.getByRole("main");
-  const userCard = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /Switch the demo user/ });
-  await page.goto("/today");
-  await useConsoleAs(page, "Aditi Rao");
+  await signInAs(page, "Aditi Rao");
 
   // Change 1: PO-IN-000218 goes from sent to confirmed.
   await page.goto("/buying/purchase-orders/view?id=po-in-000218");
@@ -32,13 +30,16 @@ test("resetting the demo data in Settings brings the seed back", async ({ page }
   const confirm = page.getByRole("alertdialog", { name: "Reset the demo data?" });
   await confirm.getByRole("button", { name: "Keep it" }).click();
   await expect(confirm).toBeHidden();
-  await expect(userCard).toHaveAccessibleName("Signed in as Aditi Rao. Switch the demo user");
+  await expect(userCard(page)).toHaveAccessibleName(/^Signed in as Aditi Rao\./);
 
   // Reset, confirmed.
   await main.getByRole("button", { name: "Reset demo data" }).click();
   await confirm.getByRole("button", { name: "Reset the demo data" }).click();
-  await expect(page.getByText("The demo data is back to its starting point.")).toBeVisible();
-  await expect(userCard).toHaveAccessibleName("Signed in as Sujith. Switch the demo user");
+  // The reset signs everyone out and lands on the sign-in page.
+  await expect(page).toHaveURL(/\/sign-in\/?$/);
+  await page.goto("/buying/purchase-orders/view?id=po-in-000218");
+  await expect(page).toHaveURL(/\/sign-in\/?$/);
+  await signInAs(page, "Sujith");
 
   await page.goto("/buying/purchase-orders/view?id=po-in-000218");
   await expect(currentStep(page)).toHaveText("Sent");

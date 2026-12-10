@@ -1,12 +1,10 @@
-import { currentStep, expect, localDate, pick, reload, test, useConsoleAs } from "./flow";
+import { currentStep, expect, localDate, pick, reload, signInAs, switchTo, test } from "./flow";
 
 // Plan T1.9 (S1.9.1, S1.9.2), T1.10 (S1.10.1, S1.10.2), T1.5 S1.5.4 prefill `?fromQuote=`.
 test("a requisition is approved, quoted by two suppliers, awarded to the cheapest and becomes a PO", async ({ page }) => {
   const main = page.getByRole("main");
-  await page.goto("/today");
-
   // The designer raises and submits a requisition.
-  await useConsoleAs(page, "Kabir Menon");
+  await signInAs(page, "Kabir Menon");
   await page.goto("/buying/requisitions/new");
   await pick(page, "Item 1", "Single jersey 180 gsm · Sage"); // first, so the form is hydrated before typing
   await main.getByLabel("What is this for?").fill("E2E sage jersey restock");
@@ -19,14 +17,14 @@ test("a requisition is approved, quoted by two suppliers, awarded to the cheapes
   const reqNumber = (await main.getByText(/^REQ-\d{6}$/).first().textContent())!.trim();
 
   // The founder approves it.
-  await useConsoleAs(page, "Sujith");
+  await switchTo(page, "Sujith");
   await main.getByRole("button", { name: "Approve this requisition" }).click();
   await expect(currentStep(page)).toHaveText("Approved");
   await reload(page);
   await expect(currentStep(page)).toHaveText("Approved");
 
   // Sourcing asks two suppliers for quotes and sends the request.
-  await useConsoleAs(page, "Aditi Rao");
+  await switchTo(page, "Aditi Rao");
   await main.getByRole("link", { name: "Ask suppliers for quotes" }).click();
   await expect(page).toHaveURL(/\/buying\/quotes\/new\?fromRequisition=/);
   await expect(main.getByText(`Filled in from ${reqNumber}.`, { exact: false })).toBeVisible();

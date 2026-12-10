@@ -1,4 +1,4 @@
-import { expect, localDate, pick, reload, test, useConsoleAs } from "./flow";
+import { expect, localDate, pick, reload, signInAs, test } from "./flow";
 
 // Plan T1.7 S1.7.2: put on hold / release (a held supplier cannot get a new PO).
 const REASON = "Two short deliveries in a row; waiting on a call with the owner.";
@@ -16,8 +16,7 @@ async function fillPoFor(page: import("@playwright/test").Page, supplier: RegExp
 
 test("a supplier on hold is refused by the new-PO form with the reason, and accepted again once released", async ({ page }) => {
   const main = page.getByRole("main");
-  await page.goto("/today");
-  await useConsoleAs(page, "Aditi Rao");
+  await signInAs(page, "Aditi Rao");
 
   // Put PackCraft on hold; the reason is required.
   await page.goto("/buying/suppliers/view?id=sup-packcraft");
@@ -58,8 +57,7 @@ test("a supplier on hold is refused by the new-PO form with the reason, and acce
 
 test("the new-PO form's hold message reads as clean sentences when the reason ends with a full stop", async ({ page }) => {
   // Seeded: Padma Garments Dhaka is on hold, reason "... Released once the next order ships on time."
-  await page.goto("/today");
-  await useConsoleAs(page, "Aditi Rao");
+  await signInAs(page, "Aditi Rao");
   await page.goto("/buying/purchase-orders/new");
   await pick(page, "Supplier", /^Padma Garments Dhaka/);
   await page.getByRole("main").getByRole("button", { name: "Save draft" }).click();

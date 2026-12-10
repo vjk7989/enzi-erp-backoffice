@@ -1,10 +1,9 @@
-import { currentStep, expect, localDate, pick, reload, test, useConsoleAs } from "./flow";
+import { currentStep, expect, localDate, pick, reload, signInAs, switchTo, test } from "./flow";
 
 // Plan "Shared rules" (sample gate; designer AND founder approve a sample), T1.11 S1.11.1, T1.5 S1.5.1.
 test("a PO for a material that needs a sample cannot be confirmed until designer and founder approve one", async ({ page }) => {
   const main = page.getByRole("main");
-  await page.goto("/today");
-  await useConsoleAs(page, "Aditi Rao");
+  await signInAs(page, "Aditi Rao");
 
   // Linen poplin in Sage needs a sample; the only one (SMP-000002) has arrived but nobody has approved it.
   await page.goto("/buying/purchase-orders/new");
@@ -26,23 +25,23 @@ test("a PO for a material that needs a sample cannot be confirmed until designer
   await expect(currentStep(page)).toHaveText("Sent");
 
   // Designer approves first; the founder slot was waiting on that.
-  await page.goto("/buying/samples/smp-002");
+  await page.goto("/buying/samples/view?id=smp-002");
   await expect(main.getByText("SMP-000002").first()).toBeVisible();
   await expect(main.getByRole("button", { name: "Approve as founder" })).toHaveCount(0);
-  await useConsoleAs(page, "Kabir Menon");
+  await switchTo(page, "Kabir Menon");
   await main.getByRole("button", { name: "Approve as designer" }).click();
   await expect(main.getByText(/Approved by Kabir Menon on/)).toBeVisible();
 
   // A designer-only approval does not open the gate yet.
-  await useConsoleAs(page, "Aditi Rao");
+  await switchTo(page, "Aditi Rao");
   await page.goto(poUrl);
   await main.getByRole("button", { name: "Mark confirmed" }).click();
   await expect(page.getByText(/needs an approved sample before this order can be confirmed\./)).toBeVisible();
   await expect(currentStep(page)).toHaveText("Sent");
 
   // Founder approves second.
-  await useConsoleAs(page, "Sujith");
-  await page.goto("/buying/samples/smp-002");
+  await switchTo(page, "Sujith");
+  await page.goto("/buying/samples/view?id=smp-002");
   await main.getByRole("button", { name: "Approve as founder" }).click();
   await expect(main.getByText(/Approved by Sujith on/)).toBeVisible();
   await reload(page);
@@ -50,7 +49,7 @@ test("a PO for a material that needs a sample cannot be confirmed until designer
   await expect(main.getByText(/Approved by Sujith on/)).toBeVisible();
 
   // Now confirming works and sticks.
-  await useConsoleAs(page, "Aditi Rao");
+  await switchTo(page, "Aditi Rao");
   await page.goto(poUrl);
   await main.getByRole("button", { name: "Mark confirmed" }).click();
   await expect(currentStep(page)).toHaveText("Confirmed");

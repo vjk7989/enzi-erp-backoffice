@@ -1,9 +1,8 @@
-import { currentStep, expect, localDate, pick, reload, test, useConsoleAs } from "./flow";
+import { currentStep, expect, localDate, pick, reload, signInAs, switchTo, test } from "./flow";
 
 // Plan T1.5 (S1.5.3, S1.5.4), T1.6, T1.13: raise PO → send → confirm → in production → shipped → receive short → credit note.
 test("a new PO goes from sent to partly received, and a credit note is raised for the short quantity", async ({ page }) => {
-  await page.goto("/today");
-  await useConsoleAs(page, "Aditi Rao");
+  await signInAs(page, "Aditi Rao");
 
   // Raise and send.
   await page.goto("/buying/purchase-orders/new");
@@ -39,7 +38,7 @@ test("a new PO goes from sent to partly received, and a credit note is raised fo
   await expect(main.getByRole("link", { name: "Record a delivery" })).toBeVisible();
 
   // Warehouse records a delivery 80 kg short and posts it.
-  await useConsoleAs(page, "Rajesh Patil");
+  await switchTo(page, "Rajesh Patil");
   await main.getByRole("link", { name: "Record a delivery" }).click();
   await expect(page).toHaveURL(/\/buying\/receipts\/new\?po=/);
   await page.getByLabel("Quantity received, line 1").fill("420");
@@ -53,7 +52,7 @@ test("a new PO goes from sent to partly received, and a credit note is raised fo
   await expect(main.getByRole("row", { name: /500 kg 420 kg/ })).toBeVisible();
 
   // Sourcing asks for a credit note: the returns form opens prefilled with the short line.
-  await useConsoleAs(page, "Aditi Rao");
+  await switchTo(page, "Aditi Rao");
   await main.getByRole("link", { name: "Ask for a credit note" }).click();
   await expect(page).toHaveURL(/\/buying\/returns\/new\?po=.+&kind=short/);
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(`New credit note request for ${number}`);

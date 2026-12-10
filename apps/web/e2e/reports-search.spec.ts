@@ -1,11 +1,12 @@
 import { readFile } from "node:fs/promises";
 
-import { expect, reload, test } from "./flow";
+import { expect, reload, signInAs, test } from "./flow";
 
 // Plan T1.14 S1.14.1 (CSV export) and T1.15 S1.15.4 (top-bar search, Enter opens a result).
 
 test("the Reports CSV download is a file named after the report", async ({ page }) => {
   const main = page.getByRole("main");
+  await signInAs(page, "Farah Khan");
   await page.goto("/buying/reports");
   await expect(main.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
   const download = main.getByRole("button", { name: "Download as CSV" });
@@ -29,6 +30,7 @@ test("the Reports CSV download is a file named after the report", async ({ page 
 
 test("the supplier invoice register lists the recorded invoices and downloads", async ({ page }) => {
   const main = page.getByRole("main");
+  await signInAs(page, "Farah Khan");
   await page.goto("/buying/reports");
   await expect(main.getByRole("button", { name: "Download as CSV" })).toBeVisible();
   await main.getByRole("radio", { name: "Supplier invoices" }).click();
@@ -40,6 +42,7 @@ test("the supplier invoice register lists the recorded invoices and downloads", 
 
 test("the Reports date range rejects an end before the start", async ({ page }) => {
   const main = page.getByRole("main");
+  await signInAs(page, "Farah Khan");
   await page.goto("/buying/reports");
   await expect(main.getByRole("button", { name: "Download as CSV" })).toBeVisible();
   await main.getByLabel("From").fill("2026-06-01");
@@ -48,7 +51,7 @@ test("the Reports date range rejects an end before the start", async ({ page }) 
 });
 
 test("top-bar search 'PO-IN-000212' + Enter opens the PO", async ({ page }) => {
-  await page.goto("/today");
+  await signInAs(page, "Sujith");
   const search = page.getByRole("searchbox", { name: /^Search/ });
   await search.fill("PO-IN-000212");
   await expect(page.getByRole("listbox", { name: "Search results" }).getByRole("option").first()).toContainText("PO-IN-000212");
@@ -62,7 +65,7 @@ test("top-bar search 'PO-IN-000212' + Enter opens the PO", async ({ page }) => {
 });
 
 test("top-bar search: '/' focuses the box and a search with no match says so", async ({ page }) => {
-  await page.goto("/today");
+  await signInAs(page, "Sujith");
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
   await page.keyboard.press("/");
   const search = page.getByRole("searchbox", { name: /^Search/ });

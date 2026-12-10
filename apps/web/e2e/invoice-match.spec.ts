@@ -1,11 +1,10 @@
-import { currentStep, expect, reload, test, useConsoleAs } from "./flow";
+import { currentStep, expect, reload, signInAs, switchTo, test } from "./flow";
 
 // Plan T1.12 (S1.12.1 3-way match, S1.12.2 screens), T1.13 (credit-note request prefilled from the invoice).
 
 test("PO-IN-000212: the invoice for the full ordered 1,200 m shows a 120 m, ₹37,440 + GST difference; billing it again is caught", async ({ page }) => {
   const main = page.getByRole("main");
-  await page.goto("/today");
-  await useConsoleAs(page, "Farah Khan");
+  await signInAs(page, "Farah Khan");
 
   // The seeded invoice ST-2291 bills the full 1,200 m against 1,080 m received.
   await page.goto("/buying/purchase-orders/view?id=po-in-000212");
@@ -16,7 +15,7 @@ test("PO-IN-000212: the invoice for the full ordered 1,200 m shows a 120 m, ₹3
   await expect(main.getByRole("row", { name: /1,200 m 1,080 m 1,200 m ₹312 ₹312 ₹37,440/ })).toBeVisible();
 
   // Recording another invoice for the full ordered quantity: everything is already billed, so none of it matches.
-  await useConsoleAs(page, "Aditi Rao");
+  await switchTo(page, "Aditi Rao");
   await page.goto("/buying/purchase-orders/view?id=po-in-000212");
   await main.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Record an invoice" }).click();
@@ -34,8 +33,7 @@ test("PO-IN-000212: the invoice for the full ordered 1,200 m shows a 120 m, ₹3
 
 test("an invoice for the full ordered qty on a part-received PO is a difference; finance must give a note to accept it", async ({ page }) => {
   const main = page.getByRole("main");
-  await page.goto("/today");
-  await useConsoleAs(page, "Farah Khan");
+  await signInAs(page, "Farah Khan");
 
   // PO-IN-000208: 1,000 m ordered at ₹310 + 5% tax, 400 m received, not invoiced yet.
   await page.goto("/buying/invoices/new?po=po-in-000208");
@@ -71,16 +69,14 @@ test("an invoice for the full ordered qty on a part-received PO is a difference;
 });
 
 test("only finance or the founder can accept an invoice difference", async ({ page }) => {
-  await page.goto("/today");
-  await useConsoleAs(page, "Aditi Rao");
+  await signInAs(page, "Aditi Rao");
   await page.goto("/buying/invoices/view?id=inv-000001");
   await expect(page.getByRole("main").getByRole("heading", { level: 2, name: "120 m billed that we cannot match" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("button", { name: "Approve and accept the difference" })).toHaveCount(0);
 });
 
 test("finance, who may raise returns, gets 'Ask for a credit note' on an invoice difference", async ({ page }) => {
-  await page.goto("/today");
-  await useConsoleAs(page, "Farah Khan");
+  await signInAs(page, "Farah Khan");
   await page.goto("/buying/invoices/view?id=inv-000001");
   await expect(page.getByRole("main").getByRole("heading", { level: 2, name: "120 m billed that we cannot match" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Ask for a credit note" })).toBeVisible();
@@ -88,8 +84,7 @@ test("finance, who may raise returns, gets 'Ask for a credit note' on an invoice
 
 test("'Ask for a credit note' on an invoice opens the returns form with the invoice attached", async ({ page }) => {
   const main = page.getByRole("main");
-  await page.goto("/today");
-  await useConsoleAs(page, "Aditi Rao");
+  await signInAs(page, "Aditi Rao");
   await page.goto("/buying/invoices/view?id=inv-000001");
   await main.getByRole("link", { name: "Ask for a credit note" }).click();
 
