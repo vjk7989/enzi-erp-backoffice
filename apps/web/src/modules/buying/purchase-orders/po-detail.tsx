@@ -44,7 +44,7 @@ import { applyTransition, attentionKind, decideApproval, submitOrSend, canReceiv
 import { formatRate, materialLabel, moneyText, poTitle, UNIT_WORD } from "./format";
 import { useMasters, userName } from "../masters";
 import { Money, PoStatusPill, swatchOf, type Columns } from "./ui";
-import { editHref, recordHref } from "@/src/shell/links";
+import { editHref, printHref, recordHref } from "@/src/shell/links";
 import type { ApprovalAction } from "@enzi/domain/procurement/approvals";
 import { ApprovalPanel } from "../../approvals/approval-panel";
 import { useApprovalRules } from "../../approvals/data";
@@ -378,6 +378,9 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
                 <Link href={receiveHref}>Record a delivery</Link>
               </Button>
             ) : null}
+            <Button variant="outline" asChild>
+              <Link href={printHref(po.id)}>Print</Link>
+            </Button>
             {raiser && isEditable(po) ? (
               <Button variant="outline" asChild>
                 <Link href={editHref("purchase-orders", po.id)}>Change this order</Link>

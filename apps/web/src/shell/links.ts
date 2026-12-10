@@ -24,3 +24,4 @@ const base = (kind: RecordKind) => (kind === "styles" || kind === "locations" ? 
 export const recordHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/${kind}/view`, id);
 export const editHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/${kind}/edit`, id);
 export const compareHref = (id: string) => withId("/buying/quotes/compare", id);
+export const printHref = (id: string) => withId("/buying/purchase-orders/print", id);
