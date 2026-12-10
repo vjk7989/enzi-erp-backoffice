@@ -108,7 +108,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - SB1.3 Quotations v2 (per-line award, validity, last paid) + registers (dev C) 709a2e1 [x]
 - SB2.1 Work orders (job-work POs, components, issue materials → stock ledger, WO print) (after SB2.3 merges) [ ]
 - SB2.2 Printable PO (WO print moves to SB2.1; discount column added after SB2.3 merges) 706c43d [x]
-- SB2.3 PO cancellation reasons, line discount, attachments (dev C) (1 fix round; committed, gate after SB2.2) [.]
+- SB2.3 PO cancellation reasons, line discount, attachments (dev C) 50f40f0 [x]
 - SB3.1 E2E Buying v2 (test writer) [ ]
 - SB3.2 Republish + user approval [ ]
 - S2.1.1 Styles and sizes f2a312c [x]
