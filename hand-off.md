@@ -1,24 +1,23 @@
 # Hand-off
 
-**Updated:** 2026-12-11 — Phase 3 Selling: wave 1 merged, wave 2 in flight
+**Updated:** 2026-12-11 — Phase 3 Selling: waves 1–4 merged except S3.4.4 (gating)
 
 ## State
-- Module 1 **Buying (Procurement)** done on main: requisitions (approve/reject/convert), quote requests (record quotes, compare in ₹, award → PO prefill), samples (designer + founder two-slot approval, rounds), purchase orders (lifecycle stepper, founder-only price change after send, sample gate, tolerance), receipts (GRN posting updates PO), supplier invoices (3-way match, approve/hold/pay by role), returns & notes (DN/CNR combined shortfall claim, goods returns), suppliers (hold/release, PO-backed performance), materials (unit conversions, needsSample), contracts (60-day expiry, renew), reports (6 incl. invoice register, CSV with formula-injection guard), Today / Needs attention (owner + deadline per discovery §11.2), Buying overview, global search, demo user switcher, reset demo data.
-- Data: browser localStorage via repository port (ADR-015); seed JSON in apps/web/src/data/seed.
-- Tests: 2,441 unit/component (domain 719, ui 357, web 1,365) + 20 Playwright flows, all green. Local gate `--force --concurrency=1`.
+- Modules done and approved on main: **Buying** (v1, v2) and **Inventory/Stock** (approved 2026-12-11). Demo: https://vjk7989.github.io/enzi-erp-backoffice/
+- Phase 3 **Selling** (ADR-034 + addendum 1) on main: access + `support` role; ledger sale kinds; pricing/GST/invoice numbering; customers, points, store credit, messages; web orders (pay demo, reserve, change size, cancel); shipments (pick, ship, deliver, failed ×3, RTO); tax invoices + credit notes per GSTIN/series; till (sessions, sale, close, review) + till returns; real store sales in replenishment; Selling attention items; customer returns (web + RTO, inspect, refund to credit with credit note, exchange); global search over Selling.
+- Data: browser localStorage via repository port (ADR-015); seed JSON in apps/web/src/data/seed (selling seeds in seed/selling).
+- Last green gate (search, 2026-12-11): web 6,025 · domain 5,173 · ui 372 unit tests; 75 e2e; 2 pages.
 
 ## In flight
-Phase 3 Sales & Distribution (plan in docs/plan.md, ADR-034). User approved Buying v2 and Inventory (2026-12-11).
-Wave 1 merged: S3.1.1 access + `support` role (Neha Kulkarni / support-demo), S3.1.2 ledger sale kinds + web order domain,
-S3.1.3 pricing/GST/invoice numbering, S3.1.4–5 customers/points/store credit/messages.
-Wave 2 building (worktrees): p3-customers-ui (S3.2.1–2), p3-orders-ui (S3.2.3), p3-invoices (S3.2.6), p3-till (S3.2.5 + S3.2.7).
-Fixed seed customer ids cus-001…cus-040 (001–028 members, 001–006 Founding, 029–040 guests). S3.2.4 (order view + demo order) waits for S3.2.2 + S3.2.3.
+- S3.4.4 Selling overview + reports: worktree `G:\enzi-erp-backoffice.p3-overview`, commit 93fd4ea rebased on main, full gate running (fix round 2: UTC slice in addDays, seeded credit note counts). Green → `wt merge main`.
 
 ## Next step
-Edge tests → fixes → gate → merge per sub-task (one heavy job at a time), then S3.2.4, then waves 3–4, S3.5.1 e2e, S3.5.2 republish + approval.
+S3.5.1 E2E Selling flows per role (test writer, plan line 401) → gate → merge; S3.5.2 republish GitHub Pages, share the link, ask the user to approve Selling. Then Phase 4 Warehouse.
 Known follow-ups: template approval still uses its own approveTemplate(); edge tests hard-code `enzi:vN:` storage keys; fabric/trim stock not in the ledger.
 Gotchas: subagents that leave background jobs can't send a final report — check their worktree directly; stop them with TaskStop before gating.
-On this machine the full web suite can hit vitest "Failed to start forks worker" under load — re-run the named files in isolation.
+Full web suite under load can time out a few Buying tests or hit "Failed to start forks worker" — re-run the files in isolation, then the suite.
+Local-date guard (`buying/integration.edge.test.ts`) forbids `toISOString().slice(0,10)` anywhere in src/app — use localToday/localDate or Date.UTC parts.
+Merging a seed change breaks other branches' count-based tests — rebase and re-gate the rest after each merge.
 
 ## Resources
 cpu 16 logical | ram 15.4 GB | GTX 1650 4 GB | developers 3 | heavy jobs at once 1

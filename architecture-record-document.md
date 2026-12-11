@@ -168,3 +168,11 @@ Decisions:
 10. Replenishment ranks stores by real store sales (28 days ending today, fallback to the latest sale); seeded history is net-zero
     opening/sale pairs; `sales-4w.json` is deleted.
 11. Process: empty seed files are pre-registered so parallel developers never share a file (deliberate YAGNI exception).
+
+#### ADR-034 addendum 1 — Selling waves 2–4 decisions (2026-12-11)
+- Orders and shipments: shipped-seed order numbers need not be in date order; "delivered" is stamped at the click; late-shipment attention is per order, SLA 2 days from payment (local date); RTO attention is critical.
+- Invoices: walk-in recipient is "Counter sale, <city>, <state>"; each store has its own till series (BD, KM, IN, JH); a refund's credit note goes against ONE invoice that still has all returned pieces to credit — returns spanning two invoices are refused with a message (no multi-note field). One shared pre-check (`creditNoteProblem`) serves till and web returns.
+- Returns: web returns claim only pieces from delivered shipments; the 15-day window runs from the earliest delivery among the returned SKUs; an RTO can be received once (the RTO list skips shipments that already have a return); receive/inspect follow one location rule (`mayWorkAt`): store users only at their own store, warehouse and founder at Bhiwandi. Exchange may use the whole remaining credit, may repeat while credit remains, and is refused at zero credit.
+- Store credit: the store-credit share of a refunded sale is refunded as credit; Infinity/NaN credit refused.
+- Reports: net = invoices − credit notes, a credit note counts in its original invoice's channel; "not shipped" = nothing shipped yet (partly shipped excluded, same as the orders chip); returns rate (web + RTO, 30 days) may exceed 100% because returns of earlier shipments count; store-sales net may be negative; overview tiles count only what the user's linked list shows (e.g. a store user's till differences).
+- Seeds: the net-zero sales-history seed (~281 KB) is accepted.
