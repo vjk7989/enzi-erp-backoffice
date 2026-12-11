@@ -1,0 +1,176 @@
+[
+  {
+    "id": "tr-seed-1",
+    "number": "TR-000001",
+    "fromLocationId": "loc-bhiwandi",
+    "toLocationId": "loc-store-bandra",
+    "ownerId": "co-in",
+    "lines": [
+      {
+        "skuId": "sku-flex-jogger-charcoal-m",
+        "qty": 10,
+        "pickedQty": 10,
+        "receivedQty": 8
+      }
+    ],
+    "status": "closed",
+    "requestedBy": "usr-priya",
+    "requestedAt": "2026-12-02T09:00:00.000Z",
+    "receivedAt": "2026-12-04T11:00:00.000Z",
+    "resolution": {
+      "lines": [
+        {
+          "skuId": "sku-flex-jogger-charcoal-m",
+          "found": 1,
+          "claimed": 1,
+          "writtenOff": 0
+        }
+      ]
+    },
+    "history": [
+      {
+        "at": "2026-12-02T09:00:00.000Z",
+        "by": "Priya Nair",
+        "text": "Priya Nair asked for TR-000001."
+      },
+      {
+        "at": "2026-12-02T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Rajesh Patil picked 10 pieces."
+      },
+      {
+        "at": "2026-12-03T10:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Rajesh Patil dispatched TR-000001."
+      },
+      {
+        "at": "2026-12-04T11:00:00.000Z",
+        "by": "Priya Nair",
+        "text": "Priya Nair received TR-000001 2 pieces short."
+      },
+      {
+        "at": "2026-12-05T09:30:00.000Z",
+        "by": "Priya Nair",
+        "text": "Priya Nair resolved the difference: 1 found, 1 claimed from the courier, 0 written off."
+      }
+    ]
+  },
+  {
+    "id": "tr-seed-2",
+    "number": "TR-000002",
+    "fromLocationId": "loc-bhiwandi",
+    "toLocationId": "loc-store-bandra",
+    "ownerId": "co-in",
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-bone-m",
+        "qty": 12,
+        "pickedQty": 12,
+        "receivedQty": 9
+      },
+      {
+        "skuId": "sku-pace-tee-bone-l",
+        "qty": 6,
+        "pickedQty": 6,
+        "receivedQty": 6
+      }
+    ],
+    "status": "received-short",
+    "requestedBy": "usr-priya",
+    "requestedAt": "2026-12-05T09:00:00.000Z",
+    "receivedAt": "2026-12-09T10:00:00.000Z",
+    "history": [
+      {
+        "at": "2026-12-05T09:00:00.000Z",
+        "by": "Priya Nair",
+        "text": "Priya Nair asked for TR-000002."
+      },
+      {
+        "at": "2026-12-06T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Rajesh Patil picked 18 pieces."
+      },
+      {
+        "at": "2026-12-07T10:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Rajesh Patil dispatched TR-000002."
+      },
+      {
+        "at": "2026-12-09T10:00:00.000Z",
+        "by": "Priya Nair",
+        "text": "Priya Nair received TR-000002 3 pieces short."
+      }
+    ]
+  },
+  {
+    "id": "tr-seed-3",
+    "number": "TR-000003",
+    "fromLocationId": "loc-bhiwandi",
+    "toLocationId": "loc-store-jubilee",
+    "ownerId": "co-in",
+    "lines": [
+      {
+        "skuId": "sku-flex-jogger-sage-m",
+        "qty": 6,
+        "pickedQty": 6
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-l",
+        "qty": 6,
+        "pickedQty": 6
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-l",
+        "qty": 10,
+        "pickedQty": 10
+      }
+    ],
+    "status": "dispatched",
+    "requestedBy": "usr-rajesh",
+    "requestedAt": "2026-12-08T09:00:00.000Z",
+    "history": [
+      {
+        "at": "2026-12-08T09:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Rajesh Patil asked for TR-000003."
+      },
+      {
+        "at": "2026-12-09T15:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Rajesh Patil picked 22 pieces."
+      },
+      {
+        "at": "2026-12-10T09:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Rajesh Patil dispatched TR-000003."
+      }
+    ]
+  },
+  {
+    "id": "tr-seed-4",
+    "number": "TR-000004",
+    "fromLocationId": "loc-bhiwandi",
+    "toLocationId": "loc-store-bandra",
+    "ownerId": "co-in",
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-charcoal-m",
+        "qty": 15
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-l",
+        "qty": 10
+      }
+    ],
+    "status": "requested",
+    "requestedBy": "usr-priya",
+    "requestedAt": "2026-12-10T14:00:00.000Z",
+    "history": [
+      {
+        "at": "2026-12-10T14:00:00.000Z",
+        "by": "Priya Nair",
+        "text": "Priya Nair asked for TR-000004."
+      }
+    ]
+  }
+]

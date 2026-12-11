@@ -46,12 +46,16 @@ describe("nav config", () => {
     ]);
   });
 
-  it("Stock has Overview, Styles and sizes and Locations", () => {
+  it("Stock has Overview, Styles and sizes, Locations, Transfers, Moves, Adjustments and Counts", () => {
     const stock = nav.find((i) => i.label === "Stock")!;
     expect(stock.children).toEqual([
       { label: "Overview", href: "/stock" },
       { label: "Styles and sizes", href: "/stock/styles" },
       { label: "Locations", href: "/stock/locations" },
+      { label: "Transfers", href: "/stock/transfers" },
+      { label: "Moves within a place", href: "/stock/moves" },
+      { label: "Adjustments", href: "/stock/adjustments" },
+      { label: "Counts", href: "/stock/counts" },
     ]);
   });
 

@@ -15,6 +15,7 @@ import {
 import { availableQty, canRaiseReturn, type ReturnNote } from "@enzi/domain/procurement/return-note";
 import { matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
 import { can, ROLES } from "@enzi/domain/access";
+import { atOwnPlace, totalMissing, type Transfer } from "@enzi/domain/stock/transfer";
 import { canDecide, currentLevel } from "@enzi/domain/procurement/approvals";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
 import type { Rfq } from "@enzi/domain/procurement/quote-request";
@@ -67,6 +68,8 @@ export interface Person {
   id: string;
   name: string;
   role: UserRole;
+  /** The store or warehouse this person works from. */
+  locationId?: string;
 }
 
 export interface AttentionData {
@@ -85,6 +88,9 @@ export interface AttentionData {
   counts?: Count[];
   /** Name of a place, for the sentence on a count. */
   placeName?: (id: string) => string;
+  /** Transfers; one that was received short is a decision for the receiving place. */
+  transfers?: Transfer[];
+  locationName?: (id: string) => string;
   users: Person[];
   supplierName: (id: string) => string;
   /** "Single jersey 180 gsm" */
@@ -522,6 +528,36 @@ function countItems(d: AttentionData, user: Person, today: string): Attention[] 
   });
 }
 
+/** A transfer received short: the receiving store's manager (or the warehouse) resolves it within two days. */
+function transferItems(d: AttentionData, user: Person, today: string): Attention[] {
+  return (d.transfers ?? [])
+    .filter((t) => t.status === "received-short")
+    .map((t) => {
+      const missing = totalMissing(t);
+      const place = d.locationName?.(t.toLocationId) ?? t.toLocationId;
+      const href = recordHref("transfers", t.id);
+      const mine = can(user, "transfer.resolve") && atOwnPlace(t, user);
+      return make(
+        {
+          id: `transfer-${t.id}-short`,
+          kind: "transfer-short",
+          title: `Transfer ${t.number} received ${missing} short: resolve the difference`,
+          detail: `${t.number} · ${place}`,
+          recordHref: href,
+          ownerId: d.users.find((u) => u.role === "store" && u.locationId === t.toLocationId)?.id ?? firstWithRole(d.users, "warehouse"),
+          dueAt: addDays(t.receivedAt ?? t.requestedAt, 2),
+          severity: "warning",
+          pill: "Received short",
+          recordId: t.id,
+          ref: t.number,
+          body: `${place} counted ${missing} ${missing === 1 ? "piece" : "pieces"} fewer than were sent. Say whether they were found, claimed from the courier or written off.`,
+          actions: [{ label: mine ? "Resolve the difference" : "Open the transfer", variant: "primary", href }],
+        },
+        today,
+      );
+    });
+}
+
 const SEVERITY_RANK = { critical: 0, warning: 1, info: 2 } as const;
 
 /** Everything that needs someone, soonest deadline first, with actions that suit `user`. */
@@ -536,6 +572,7 @@ export function buildAttention(d: AttentionData, user: Person, today: string = l
     ...invoiceDifferenceItems(d, user, today),
     ...unacknowledgedReturnItems(d, today),
     ...countItems(d, user, today),
+    ...transferItems(d, user, today),
     ...(d.invoiceItems ?? []),
   ].sort((a, b) => a.dueAt.localeCompare(b.dueAt) || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.id.localeCompare(b.id));
 }

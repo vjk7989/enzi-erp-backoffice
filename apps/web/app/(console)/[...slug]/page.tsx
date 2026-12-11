@@ -32,7 +32,7 @@ export default async function ComingNextPage({ params }: { params: Promise<{ slu
     <PageHeader
       eyebrow={item.label}
       title={child.label}
-      subtitle="This Buying screen is being built."
+      subtitle={`This ${item.label} screen is being built.`}
       back={child.href === item.href ? undefined : { label: `${item.label} · Overview`, href: item.href }}
     />
   ) : (

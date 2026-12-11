@@ -15,11 +15,12 @@ export type RecordKind =
   | "quotes"
   | "samples"
   | "locations"
-  | "styles";
+  | "styles"
+  | "transfers";
 
 const withId = (path: string, id: string) => `${path}?id=${encodeURIComponent(id)}`;
 
-const base = (kind: RecordKind) => (kind === "styles" || kind === "locations" ? "/stock" : "/buying");
+const base = (kind: RecordKind) => (kind === "styles" || kind === "locations" || kind === "transfers" ? "/stock" : "/buying");
 
 export const recordHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/${kind}/view`, id);
 export const editHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/${kind}/edit`, id);

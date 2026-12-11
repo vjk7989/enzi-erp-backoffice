@@ -8,6 +8,7 @@ const MATRIX: Record<string, UserRole[]> = {
   "transfer.dispatch": ["founder", "warehouse"],
   "transfer.receive": ["founder", "warehouse", "store"],
   "transfer.resolve": ["founder", "warehouse", "store"],
+  "stock.move": ["founder", "warehouse", "store"],
   "stock.count": ["founder", "warehouse", "store"],
   "stock.release": ["founder", "qc"],
   "stockLevels.manage": ["founder", "sourcing"],

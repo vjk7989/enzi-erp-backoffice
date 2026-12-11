@@ -37,7 +37,7 @@ const storeKey = (name: string) => `enzi:v${name === "purchase-orders" ? 2 : 1}:
 
 /** Empty every store that feeds attention (buying, and stock counts since S2.2.3), so the screens see no records at all. */
 const emptyBook = () => {
-  for (const name of ["purchase-orders", "quote-requests", "samples", "requisitions", "contracts", "receipts", "supplier-invoices", "returns", "stock-counts"]) localStorage.setItem(storeKey(name), "[]");
+  for (const name of ["purchase-orders", "quote-requests", "samples", "requisitions", "contracts", "receipts", "supplier-invoices", "returns", "stock-counts", "transfers"]) localStorage.setItem(storeKey(name), "[]");
 };
 
 /** 0 overdue, 1 today, 2 weekday this week, 3 a later date. */

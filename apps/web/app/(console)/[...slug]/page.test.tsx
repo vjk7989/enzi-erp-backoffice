@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
 import { render, screen } from "@testing-library/react";
 import { notFound } from "next/navigation";
 
@@ -38,6 +41,11 @@ describe("placeholder catch-all page", () => {
     expect(screen.getByRole("link", { name: "Buying · Overview" })).toHaveAttribute("href", "/buying");
   });
 
+  it("a Stock sub-page names Stock in the being-built subtitle", async () => {
+    await renderAt(["stock", "counts"]);
+    expect(screen.getByText("This Stock screen is being built.")).toBeInTheDocument();
+  });
+
   it("does not serve /settings (it has its own route)", async () => {
     await expect(renderAt(["settings"])).rejects.toThrow("NEXT_NOT_FOUND");
   });
@@ -76,7 +84,9 @@ describe("placeholder catch-all page", () => {
     const params = generateStaticParams();
     const paths = params.map((p) => `/${p.slug.join("/")}`);
     const own = ["/settings", "/today", "/needs-attention", "/buying", "/stock"];
-    expect(new Set(paths)).toEqual(new Set(nav.map((i) => i.href).filter((h) => !own.includes(h))));
+    // A module href, or a sub-page whose route folder does not exist yet (Stock: Adjustments, Counts), is a placeholder.
+    const pending = nav.flatMap((i) => (i.children ?? []).map((c) => c.href)).filter((h) => h !== "/buying" && !h.startsWith("/buying/") && !existsSync(join(process.cwd(), "app", "(console)", ...h.slice(1).split("/"), "page.tsx")));
+    expect(new Set(paths)).toEqual(new Set([...nav.map((i) => i.href).filter((h) => !own.includes(h)), ...pending]));
     expect(paths.some((p) => own.includes(p))).toBe(false);
     expect(paths.some((p) => p.startsWith("/buying/"))).toBe(false);
     for (const p of paths) expect(findNav(p)).toBeDefined();

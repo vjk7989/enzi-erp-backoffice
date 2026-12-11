@@ -71,6 +71,7 @@ export const ACTIONS = [
   { key: "transfer.dispatch", area: "stock", label: "Pick and dispatch a transfer", description: "Pack the goods and send them on their way.", roles: ["founder", "warehouse"] },
   { key: "transfer.receive", area: "stock", label: "Receive a transfer", description: "Count what arrived and report any difference.", roles: ["founder", "warehouse", "store"] },
   { key: "transfer.resolve", area: "stock", label: "Resolve a transfer difference", description: "Account for every missing piece: found, claimed or written off.", roles: ["founder", "warehouse", "store"] },
+  { key: "stock.move", area: "stock", label: "Move stock between bins", description: "Move pieces from one bin to another inside one store or warehouse.", roles: ["founder", "warehouse", "store"] },
   { key: "stock.count", area: "stock", label: "Count stock", description: "Run a section or full count and enter what is on the shelves.", roles: ["founder", "warehouse", "store"] },
   { key: "stock.release", area: "stock", label: "Release held or inspected stock", description: "Move goods from awaiting inspection or held to ready to sell.", roles: ["founder", "qc"] },
   { key: "stockLevels.manage", area: "stock", label: "Set minimum and maximum stock", description: "Keep the stock levels that trigger reorder warnings.", roles: BUYERS },

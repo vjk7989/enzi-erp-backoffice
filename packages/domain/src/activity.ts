@@ -41,6 +41,7 @@ export const ATTENTION_KINDS = [
   "approval-waiting",
   "count-difference",
   "count-due",
+  "transfer-short",
 ] as const;
 export const ATTENTION_SEVERITIES = ["info", "warning", "critical"] as const;
 
