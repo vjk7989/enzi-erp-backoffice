@@ -410,3 +410,171 @@ and benefits (13.8); birthday offer and early access (13.1); GST rates, DL/KA/TG
 8.6); refund route for pre-dispatch cancellation and RTO (9.6 vs 7.8/9.9); return window and non-returnables; support role name and
 powers (9.11); late-shipment SLA (11.2); web ships only from Bhiwandi (6.1, 6.2); courier (9.4); barcodes (6.4); card machine (8.2);
 payment provider shortlist (7.2); store credit/points expiry and channels; expected online volume (11.6).
+
+## Phase 4 — Module 4 Warehouse
+
+Sources: `docs/benchmark/warehouse.md` (§2, §5 P1-1..P1-4, P2-1, P2-3, P2-5, P2-6, P2-7), `sources/discovery-answers.md` §5.5, §5.8,
+§6.2–6.4, §8.1, §9.3, §9.4, §9.8–9.9; ADR-014, ADR-032 + addenda, ADR-033 (print pages), ADR-034 + addenda 1–2, ADR-035.
+Done = every Warehouse screen and handheld flow works on seed data with the stock ledger as the only source of quantities and no new
+movement kind or state; RBAC applied; existing `/stock` and `/selling` routes still work; Opus tests + e2e green; demo republished to
+GitHub Pages; user approves.
+
+Principles (ADR-035):
+- Warehouse is a workflow layer over Stock and Selling. New screens under `/warehouse/...`, handheld under `/m/...` (route group
+  `(handheld)`: signed in, no sidebar). Transfers, moves, counts, locations, inspection stay at `/stock/...`; shipments and customer
+  returns stay at `/selling/...`; Warehouse pages link to them.
+- Ledger: existing kinds only. Putaway = paired `bin-move` from "no bin" (receiving area) into a bin. Transfer pick = paired
+  `state-change` ready→reserved per bin under refType `transfer`; dispatch takes from that reservation; cancel after pick releases it.
+  Online picking writes nothing (reserved at payment). Manifest close = existing `shipShipment` (`sale`). Reserved pieces never move
+  between bins. Ledger first; every multi-step action guarded against double clicks.
+- Storage: chaotic with grouping — suggest (1) a bin already holding the same style-colour with room, then (2) the first empty bin by
+  code; respects bin `maxPieces` and `oneStyleColour`; ready → storage zones, held/rejected/rework → returns zone. One fixed function.
+- Scanning: keyboard-wedge `ScanField` (commit on Enter). Codes: SKU `ENZ-SS27-…`, bin `A-01-03`, carton `TR-000004-C1`, shipment
+  number. No camera or device API. Labels: print-styled pages with large text codes; symbology waits for 6.4 (no barcode/PDF library).
+- External systems (courier handover, AWB) simulated and labelled "(demo)"; couriers Delhivery, Blue Dart, DTDC (demo).
+- No new RBAC actions: `stock.move` (putaway), `transfer.dispatch`/`transfer.receive` (pick, pack, receive), `order.fulfil` (online
+  pick, manifest), `receipt.post` (arrivals), `stock.count`, `location.manage` (bin rules). Area `warehouse` gains `auditor` (read).
+  Store users reach `/m/receive` and `/m/count` by action, not by area.
+- Logic in `packages/domain/src/warehouse/<x>.ts` (`@enzi/domain/warehouse/*`), screens in `apps/web/src/modules/warehouse/<x>/` and
+  `apps/web/src/modules/handheld/`, seeds in `apps/web/src/data/seed/warehouse/`.
+
+Shared-file owners per wave (nobody else edits them in that wave):
+| Wave | access.ts, nav.ts, links.ts | stock/ledger.ts, bin-move.ts, masters.ts, domain package.json, stock/ledger/data.ts | ui index.ts | stock/transfer.ts, modules/stock/transfers/** | stock/locations/** | attention/engine.ts, use-attention.ts | search.ts |
+|---|---|---|---|---|---|---|---|
+| 1 | A | B | A | C | — | — | — |
+| 2 | A (only if a gap) | — (seed file pre-registered in S4.1.3) | — | C | B | — | — |
+| 3 | — | — | — | — | — | — | — |
+| 4 | A (only if a gap) | — | — | — | — | A | C |
+Pre-registered empty seed: S4.1.3 registers `seed/warehouse/putaway-movements.json` (`[]`) in `ledger/data.ts`; S4.2.1 fills it.
+Route files under `app/(console)/warehouse/**` and `app/(handheld)/m/**` are thin wrappers (not counted in the 5-file limit).
+"+ std" = `pnpm --filter web lint && pnpm turbo run typecheck --concurrency=1`. Seed changes break count-based tests: grep tests first;
+any `*.edge.test.*` that needs a change goes to the test writer.
+
+### Wave 1 — foundations
+- **S4.1.1 Warehouse access, nav, links (A)** — M. access.ts, nav.ts, links.ts. AC: 1. area `warehouse` = founder, qc, warehouse,
+  auditor; no new actions. 2. Nav children: Overview, My tasks, Arrivals, Put away, Transfer picks, Online picks, Manifests, Labels,
+  Reports. 3. Link kinds `arrivals`, `transfer-batches`, `manifests` under `/warehouse`; existing kinds unchanged. 4. Roles page shows it.
+  Verify: `cd packages/domain && npx vitest run src/access && cd ../../apps/web && npx vitest run src/shell src/modules/settings` + std
+- **S4.1.2 ScanField + handheld shell (A)** — M. packages/ui scan-field.tsx + index.ts, src/shell/handheld-shell.tsx,
+  app/(handheld)/m/{layout,page}.tsx. AC: 1. ScanField autofocus, Enter commits trimmed value and clears, empty ignored, `tone` error
+  banner. 2. `/m` layout: AppProviders + RequireSignIn, big targets, top bar with user + "Back to console", no sidebar. 3. `/m` home lists
+  Receive transfer, Put away, Pick, Count, each only when the user holds its action (store sees Receive + Count).
+  Verify: `cd packages/ui && npx vitest run src/components/scan-field && cd ../../apps/web && npx vitest run src/shell` + std
+- **S4.1.3 Ledger: putaway from no bin + bin rules (B)** — L. stock/ledger.ts, stock/bin-move.ts, masters.ts, domain package.json
+  (`./warehouse/*`), stock/ledger/data.ts (+ empty seed). AC: 1. `binMove` accepts `fromBin` undefined; still refuses same bin, qty ≤ 0.
+  2. `planBinMove` refuses `reserved` and `on-the-way`. 3. BinSchema optional `maxPieces` (int > 0), `oneStyleColour`; old data parses.
+  4. Seed ledger validates. Verify: `cd packages/domain && npx vitest run src/stock src/masters && cd ../../apps/web && npx vitest run
+  src/modules/stock/ledger src/data && pnpm turbo run typecheck --concurrency=1`
+- **S4.1.4 Putaway domain (B, after S4.1.3)** — M. warehouse/putaway.ts. AC: 1. `putawayQueue` = no-bin pieces in ready/held/rejected/
+  rework per SKU × state × owner. 2. `suggestBins` splits: same style-colour with room first, then first empty bin by code; ready →
+  storage zones, others → returns zone; never over `maxPieces` or into a foreign `oneStyleColour` bin. 3. Nothing fits → "No bin has
+  room". 4. `planPutaway` = planBinMove + rule checks on a typed bin; wrong zone / over capacity refused in one sentence.
+  Verify: `cd packages/domain && npx vitest run src/warehouse && pnpm turbo run typecheck --concurrency=1`
+- **S4.1.5 Scan, pick path, pick shorts (C)** — M. warehouse/scan.ts, warehouse/pick.ts, modules/warehouse/pick-shorts/data.ts.
+  AC: 1. `classify(code)` → sku | bin | carton (`TR-\d{6}-C\d+`) | shipment | unknown, case-insensitive, trimmed. 2. `applyScan` +1 on
+  the row; "Wrong item"; "Already complete" without changing counts. 3. `pickPath` by zone, rack, bin; no bin last. 4. `transferPickRows`
+  takes binned ready stock in path order, receiving area last. 5. PickShort record {at, by, locationId, binId?, skuId, qty, reason,
+  refType transfer-batch|shipment, refId} with repo + hooks.
+  Verify: `cd packages/domain && npx vitest run src/warehouse && cd ../../apps/web && npx vitest run src/modules/warehouse` + std
+- **S4.1.6 Transfer pick reserves, cartons, dispatch from reservation (C, after S4.1.5)** — L. stock/transfer.ts,
+  modules/stock/transfers/data.ts, transfer-detail.tsx. AC: 1. `pickTransfer(rows {skuId, binId?, qty})` writes paired ready→reserved
+  under refType `transfer`; short needs a reason per line; double pick refused. 2. `cartons?: {code, lines}[]`, codes `<number>-C<n>`;
+  once any carton exists, cartons must hold every picked piece to dispatch. 3. `dispatchTransfer` takes this transfer's reserved pieces
+  bin by bin → transfer-out (reserved) + transfer-in on-the-way. 4. Cancel after pick releases. 5. Desktop Pick uses `transferPickRows`;
+  seeded transfers still load. Verify: `cd packages/domain && npx vitest run src/stock && cd ../../apps/web && npx vitest run
+  src/modules/stock/transfers` + std
+- **S4.1.7 Arrival + manifest domain (A)** — M. warehouse/arrival.ts, warehouse/manifest.ts. AC: 1. Arrival {ARR-0001, poId, arrivedAt,
+  vehicleNo, carrier, lrAwbNo, billOfEntryNo?, cartons, documents (5.5: commercial invoice, packing list, BL/AWB, certificate of origin,
+  bill of entry, insurance, inspection certificate) yes/no, note}; status derived arrived → received when a posted receipt links it;
+  `missingDocuments()`. 2. Manifest {MAN-0001, courier from `DEMO_COURIERS`, shipmentIds, open|closed}; add by shipment number: packed
+  only, never on two open manifests, duplicate scan no-op; remove while open; closing empty refused.
+  Verify: `cd packages/domain && npx vitest run src/warehouse && pnpm turbo run typecheck --concurrency=1`
+
+### Wave 2 — desktop screens
+- **S4.2.1 Put away screen + binned seed (B)** — L. modules/warehouse/putaway/{data.ts, putaway.tsx}, seed putaway-movements.json +
+  seed test. AC: 1. Bhiwandi queue with suggested bin(s); accept or type/scan another; confirm ledger first; `stock.move` only. 2. Seed
+  bins most Bhiwandi ready stock by style-colour into A/B (held/rejected into R), leaving ~100–150 recent pieces unbinned; reserved stay.
+  3. Seed ledger validates; stock views and order reservations pass. Verify: `cd apps/web && npx vitest run
+  src/modules/warehouse/putaway src/modules/stock src/data` + std
+- **S4.2.2 Bin storage rules on locations (B)** — S. location-form.tsx, location-detail.tsx. AC: max pieces + one style-colour per bin
+  (`location.manage`); detail shows pieces vs max and flags breaches. Verify: `cd apps/web && npx vitest run src/modules/stock/locations` + std
+- **S4.2.3 Transfer batches domain + data + requested seed (C)** — M. warehouse/transfer-batch.ts, modules/warehouse/transfer-batches/
+  data.ts, seed/warehouse/transfers-requested.json, stock/transfers/data.ts. AC: 1. Batch {TB-0001, transferIds (requested, one
+  warehouse), dispatchDay Tue|Fri}; a transfer in at most one open batch. 2. `combinedPickRows` by bin path. 3. `allocatePicked`: short
+  pieces fall on the lower 4-week seller first (9.2), tie → request order. 4. Seed 4 more requested transfers (one per store).
+  Verify: `cd packages/domain && npx vitest run src/warehouse && cd ../../apps/web && npx vitest run src/modules/warehouse
+  src/modules/stock/transfers` + std
+- **S4.2.4 Transfer batch screens (C)** — L. batch-list, batch-form, batch-detail, cartons. AC: 1. New batch preselects requested
+  transfers ("Next dispatch: Tue/Fri (demo)"). 2. Path-ordered pick list, picked qty per row, Short + reason → PickShort; confirm
+  reserves for every transfer in one guarded step (confirm function in data.ts for `/m/pick`). 3. Cartons per store, split qty, all
+  pieces packed; "Print carton labels". 4. Dispatch all via existing dispatch. Verify: `cd apps/web && npx vitest run
+  src/modules/warehouse/transfer-batches` + std
+- **S4.2.5 Online picks (A)** — L. modules/warehouse/order-picks/{data.ts, order-picks.tsx}. AC: 1. Reserved orders not fully shipped;
+  "Start picking" creates one shipment per selected order (existing createShipment). 2. Combined pick list of shipments in `pick` by bin
+  path; confirm → `confirmPicked` each; Short → PickShort, shipment stays in `pick`. 3. Pack per row via existing packShipment.
+  4. `order.fulfil` only; confirm function in data.ts for `/m/pick`. Verify: `cd apps/web && npx vitest run
+  src/modules/warehouse/order-picks src/modules/selling/shipments` + std
+- **S4.2.6 Arrivals screens (A)** — M. arrivals/{data.ts, arrivals-list, arrival-form, arrival-detail}. AC: gate entry against an open
+  PO with the documents checklist; chips Waiting to receive · Documents missing · Received · All; "Receive goods" →
+  `/buying/receipts/new?po=&arrival=`; `receipt.post` only; seed 3 arrivals, one with documents missing.
+  Verify: `cd apps/web && npx vitest run src/modules/warehouse/arrivals` + std
+- **S4.2.7 Receipt links its arrival (A, after S4.2.6)** — S. procurement/receipt.ts (`arrivalId?`), receipt-form, receipt-detail.
+  AC: form keeps `?arrival=`; detail shows the arrival and missing documents; old receipts parse. Verify: `cd packages/domain && npx
+  vitest run src/procurement && cd ../../apps/web && npx vitest run src/modules/buying/receipts` + std
+- **S4.2.8 Manifests (B)** — M. manifests/{data.ts, manifest-list, manifest-detail}. AC: create per courier (demo); scan/type shipment
+  numbers; "Close and hand over (demo)" ships every shipment in one ledger batch (carrier = courier, tracking `DEMO-AWB-…`, today);
+  all-or-nothing, error names the failing shipment. Verify: `cd apps/web && npx vitest run src/modules/warehouse/manifests
+  src/modules/selling/shipments` + std
+- **S4.2.9 Labels (B)** — M. labels/{labels-page, label-sheet}. AC: SKU labels (style → sizes, copies), bin labels (zone or all),
+  carton labels (transfer); `/warehouse/labels/print?…` print-styled sheet with code, name, size, colour, "Print or save as PDF"; note
+  "barcode type to be chosen (6.4)". Verify: `cd apps/web && npx vitest run src/modules/warehouse/labels` + std
+
+### Wave 3 — handheld + tasks
+- **S4.3.1 /m/receive (C)** — M. Dispatched transfer to my place (store: own store); carton scan adds its lines, piece scan +1,
+  running difference list; finish → existing `receiveTransfer` (short → existing resolve).
+- **S4.3.2 /m/putaway (B)** — M. Scan SKU → suggested bin → scan bin → qty → `planPutaway`; wrong bin red banner.
+- **S4.3.3 /m/pick (A)** — M. Open transfer batch or "Online orders"; next row by path; scan bin then SKU; Short + reason; finish via
+  S4.2.4 / S4.2.5 confirm functions.
+- **S4.3.4 /m/count (C)** — M. Open counts at my place (`canCountAt`); scan bin then pieces; existing count functions; blind.
+- **S4.3.5 My tasks (B)** — M. tasks/{build.ts, tasks-page.tsx}: derived from documents (arrivals to receive, awaiting inspection (qc),
+  put away, transfers to pick/pack/dispatch, online orders to pick/pack, packed not on a manifest, open manifests, customer returns to
+  inspect, counts due, transfers to receive (store)), filtered by the user's actions and place.
+- **S4.3.6 /m home shows my tasks (A, after S4.3.5)** — S.
+Wave 3 verify: `cd apps/web && npx vitest run src/modules/handheld src/modules/warehouse/tasks` + std.
+
+### Wave 4 — attention, numbers, search
+- **S4.4.1 Warehouse attention items (A)** — M. attention/warehouse-items.ts, engine.ts, use-attention.ts: `pick-short` (warehouse, due
+  next day, "Count bin X", clears when a count of that bin is approved after the short), `putaway-waiting` (no-bin pieces at Bhiwandi
+  > 1 day, warehouse), `arrival-documents-missing` (sourcing, due arrival + 2 days).
+- **S4.4.2 Warehouse overview (B)** — M. `/warehouse` tiles → filtered lists: to put away, transfers to pick (next dispatch day), online
+  orders to pick, packed not on a manifest, open manifests by courier, bins over capacity, arrivals waiting.
+- **S4.4.3 Warehouse reports (C)** — M. Bin occupancy + rule breaches; picks register with shorts; manifests by courier; arrivals
+  register with document status; putaway backlog by age; CSV.
+- **S4.4.4 Search covers Warehouse (C)** — S. Arrivals, transfer batches, manifests, bins (bin code → contents).
+Wave 4 verify: `cd apps/web && npx vitest run src/modules/warehouse src/modules/search` + std.
+
+### Verify + ship
+- **S4.5.1 E2E (test writer)** — arrival with a missing document → receipt → QC release → put away (suggestion, full-bin refusal);
+  batch of 3 transfers → short pick → cartons → carton labels → dispatch; store `/m/receive` scans a carton and pieces → short →
+  resolve; online picks → pack → manifest → close → shipped; `/m/count` → approve; attention; roles (store sees only receive + count,
+  auditor read-only, qc sees inspection tasks). Verify: `cd apps/web && pnpm e2e`.
+- **S4.5.2 Republish GitHub Pages + user approval.**
+
+### Out of scope (why)
+- Pack station / multi-box: orders are 1–3 pieces, courier undecided (9.4); pick → pack (invoice) → manifest covers the flow.
+- Separate returns queue (P2-4): Selling already inspects web/RTO returns at Bhiwandi; transfer differences have the resolve sheet;
+  inspected pieces land unbinned and join the one putaway queue.
+- Wave picking, routing/splitting, pick-face replenishment, FIFO by lot, yard/dock, productivity (P3 / N/A).
+- 3PL integration (P3-6) until 6.2 is decided; real barcode symbology and printer/device APIs until 6.4.
+- Store backroom putaway (stores have zones, no bins); ASN beyond the gate checklist.
+
+### Open client questions (Warehouse)
+1. Own staff or 3PL at Bhiwandi (6.2)? Demo: own staff on ENZI screens.
+2. Barcodes (6.4): who prints garment tags, Code 128 vs QR, piece-level serials? Demo: SKU tags, bin and carton labels.
+3. Chaotic storage with style-colour grouping, or a fixed pick face per style? Demo: chaotic.
+4. Dispatch days for store transfers (9.3 twice a week)? Demo: Tue/Fri.
+5. Who may set bin rules? Demo: founder only.
+6. Should a short pick trigger an automatic adjustment? Demo: raises a bin count task only (adjustments are head office, 6.8).
+7. Which handheld devices (8.1); do stores use them to receive and count?
+8. Courier and manifest cut-off time (9.4)?
+9. Gate entry: which missing documents block receiving vs only warn? Demo: warn only.

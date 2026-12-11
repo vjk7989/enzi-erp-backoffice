@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-11 — Selling approved; Phase 4 Warehouse planning
+**Updated:** 2026-12-11 — Phase 4 Warehouse planned (ADR-035); wave 1 starting
 
 ## State
 - Modules done and approved on main: **Buying** (v1, v2) and **Inventory/Stock** (approved 2026-12-11). Demo: https://vjk7989.github.io/enzi-erp-backoffice/
@@ -9,7 +9,7 @@
 - Last green gate (search, 2026-12-11): web 6,025 · domain 5,173 · ui 372 unit tests; 75 e2e; 2 pages.
 
 ## In flight
-- Phase 4 Warehouse: planning (docs/benchmark/warehouse.md, discovery answers). Selling approved 2026-12-11.
+- Phase 4 Warehouse (plan in docs/plan.md, ADR-035): wave 1 starting — dev A S4.1.1→S4.1.2→S4.1.7, dev B S4.1.3→S4.1.4, dev C S4.1.5→S4.1.6. Risks: S4.1.6 changes dispatch source (transfer edge tests → test writer); S4.2.1 rebins Bhiwandi seed (count tests move).
 
 ## Next step
 S3.5.1 E2E Selling flows per role (test writer, plan line 401) → gate → merge; S3.5.2 republish GitHub Pages, share the link, ask the user to approve Selling. Then Phase 4 Warehouse.

@@ -179,3 +179,29 @@ Decisions:
 
 #### ADR-034 addendum 2 — Selling approved (2026-12-11)
 The user approved Module 3 Selling ("Approve, continue") after the republish (gh-pages 74a688c). Phase 4 Warehouse starts per ADR-014.
+
+### ADR-035 — Warehouse model (2026-12-11)
+Status: accepted. Context: Phase 4, discovery §5.5, §5.8, §6.2–6.4, §8.1, §9.3, §9.4, §9.8–9.9; `docs/benchmark/warehouse.md` P1 + P2-1/3/5/6/7.
+Decisions:
+1. Placement: Warehouse is a workflow layer. New screens under `/warehouse` (area `warehouse` = founder, qc, warehouse, auditor
+   read-only); handheld layouts under `/m` (route group, no sidebar, gated by action so store users can receive and count). Existing
+   `/stock` and `/selling` routes and records stay; nothing moves.
+2. Ledger (extends ADR-032/034): no new kind or state. Unbinned pieces at a place with bins are its receiving area; putaway = paired
+   `bin-move` from no bin into a bin. Reserved pieces never move between bins (order and transfer picks find them by refType/refId).
+   Transfer pick = paired ready→reserved per bin under refType `transfer`; dispatch takes from it; cancel releases it. Online picking
+   writes nothing (reserved at payment). Manifest close ships through the existing `sale` path, all-or-nothing.
+3. Storage (demo default, 6.3 / open question): chaotic with style-colour grouping — same style-colour with room, then first empty bin
+   by code; optional per-bin `maxPieces` and `oneStyleColour`; ready → storage zones, held/rejected/rework → returns zone; one fixed
+   function, no rule engine.
+4. Picking: twice-weekly transfer batches (Tue/Fri placeholder) → one combined pick list in bin-path order, sorted into cartons per
+   store at the output (carton code `<transfer>-C<n>`). Short pick needs a reason, lands on the lower 4-week seller first (9.2) and
+   raises a bin-count task; it never adjusts stock (6.8). Online orders: combined pick list from shipments in `pick`, no batch record.
+5. Scanning and labels (demo default for 6.4): keyboard-wedge scan field only; codes = SKU code, bin code, carton code, shipment
+   number. Labels are print-styled pages with large text codes; symbology waits for 6.4 (no barcode or PDF library, ADR-033).
+6. Own staff (demo default for 6.2); 3PL mode deferred (P3-6).
+7. Inbound: gate-entry Arrival per PO with the 5.5 documents checklist; missing documents warn and raise attention to sourcing, never
+   block receiving; a receipt links its arrival.
+8. Tasks: "My tasks" derived from existing documents per role and place; no task engine or assignment.
+9. Not built: pack station / multi-box, separate returns queue, wave picking, routing, pick-face replenishment, yard, device/printer
+   APIs (reasons in plan Phase 4 "Out of scope").
+10. Process: empty `seed/warehouse/putaway-movements.json` pre-registered in `ledger/data.ts` (same YAGNI exception as ADR-034 #11).
