@@ -143,3 +143,28 @@ User request after reviewing Buying: match leading ERPs. One approval engine (ru
 - Customs owner change (co-sg → co-in): ready stock only (QC first), whole pieces, drawn unbinned then bins; `stock.adjust`.
 - Carrier claim: short = shipped − received − damaged; claim none → claimed → settled | written off (`invoice.match`); attention item to finance, due receipt + 3 days.
 - Stock reports and as-of dates use the local calendar day; transfer register "sent" counts dispatched transfers only; stock-out items go to the store manager, else warehouse, else founder.
+
+### ADR-034 — Sales & Distribution ("Selling") model (2026-12-11)
+Status: accepted. Context: Phase 3, ENZI discovery §6.7, §7, §8, §9, §11, §13; benchmark `docs/benchmark/sales-distribution.md`.
+Decisions:
+1. Orders and fulfilment: a web order exists only after payment (a "(demo)" action stands in for the website and gateway; no COD). Stock is
+   reserved at Bhiwandi (co-in only) at payment; online sellable = ready − 2; unreservable lines wait for stock. One shipment per dispatch,
+   one tax invoice per shipment; picking is one confirm step (WMS picking belongs to the Warehouse module). Routes under `/selling`.
+2. Ledger (extends ADR-032): kinds `sale` and `sale-return`; release = paired reserved→ready; pieces leave at dispatch or the till sale;
+   returns come back as awaiting-inspection at the receiving place; ledger first, records only if the ledger accepts.
+3. GST (demo, adviser confirms): one registration per state (MH 27, DL 07, KA 29, TG 36); place of supply → CGST+SGST or IGST; MRP is
+   tax-inclusive, odd paisa to SGST; apparel 5% up to ₹2,500 per piece before tax else 18%, other HSN 18%; numbering per GSTIN × FY ×
+   series ≤ 16 chars; invoices immutable, credit notes correct them.
+4. Pricing: same price everywhere plus one optional member price per style; no discount field; promotions wait for 7.9; shipping ₹0 until 7.5.
+5. Returns and refunds: store credit only, no fee; a credit note for every refund; points earned reversed and spent restored pro rata;
+   exchange = new order paid from that credit after the return arrives; 15-day window placeholder; pre-dispatch cancel and RTO also
+   refund to credit until the client says otherwise.
+6. Loyalty and store credit: append-only ledgers; FIFO 12-month point expiry; placeholder earn/value rules and tiers (launch N = 500);
+   points and credit are tenders (taxable value unchanged) until 13.6 is decided.
+7. Till: one open session per store, no sale without one; close with expected vs counted per payment method, a difference needs a reason;
+   open → closed (sent to head office) → reviewed by finance; no offline mode, no discount.
+8. New role `support` (Customer service, 9.11) and Selling actions/areas in the RBAC matrix.
+9. External systems (payments, card machine, OTP, WhatsApp/email, courier events) are simulated and labelled "(demo)"; nothing is sent.
+10. Replenishment ranks stores by real store sales (28 days ending today, fallback to the latest sale); seeded history is net-zero
+    opening/sale pairs; `sales-4w.json` is deleted.
+11. Process: empty seed files are pre-registered so parallel developers never share a file (deliberate YAGNI exception).

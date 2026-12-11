@@ -269,3 +269,144 @@ Done = every item below works on seed data with RBAC, Opus tests + e2e green, re
 - **SB3.1 E2E (test writer)**: approvals per threshold and role, template → approve → PO, per-line award → two POs, work order
   issue → receive, print view, cancellation.
 - **SB3.2 Republish to GitHub Pages**, report to the user, then continue Phase 2 waves 2–3.
+
+## Phase 3 — Module 3 Sales & Distribution ("Selling")
+
+Sources: `docs/benchmark/sales-distribution.md` (§1–§5, P1 list), `sources/discovery-answers.md` §6.7, §7, §8, §9.4–9.12, §11.1–11.2,
+§11.7, §11.9, §13; Ginesys baseline `sources/ginesys/features.md` §3 (B2B items N/A for ENZI); ADR-029, ADR-030, ADR-032 + addenda 1–5, ADR-034.
+Done = every Selling screen works on seed data with the stock ledger as the only source of quantities, GST invoices and credit notes
+numbered per registration, RBAC applied (incl. new `support` role), replenishment ranks stores by real store sales, Opus tests + e2e
+green, demo republished to GitHub Pages, user approves.
+
+Principles (ADR-034):
+- Web orders exist only after payment succeeds (7.3); website, payment gateway, card machine, OTP and WhatsApp/email are simulated by
+  actions labelled "(demo)" — nothing is sent or charged. No COD (7.6).
+- Stock moves only through the ledger: payment → ready→reserved at Bhiwandi (online sellable = ready − 2, 7.4); cancel/change size →
+  reserved→ready; ship → `sale` out of reserved; till sale → `sale` out of ready at the store; returns and RTO → `sale-return` into
+  awaiting-inspection at the receiving place; inspection → ready / rework / rejected. Ledger first, record kept only if the ledger
+  accepts; every multi-step action guarded against double clicks.
+- Same price everywhere (6.7): style MRP, or the style's member price for a member, in every store and online. No discount field (8.3).
+  Shipping ₹0 until 7.5 is decided.
+- GST (demo-level, adviser confirms 7.10/8.6): MRP tax-inclusive; HSN 61xx/62xx 5% when per-piece value before tax ≤ ₹2,500, else 18%;
+  other HSN 18%. Place of supply = delivery state (web) or store state (till); same state as the registration → CGST + SGST, else IGST.
+  Numbers consecutive per GSTIN × financial year (Apr–Mar) × series, ≤ 16 chars (`MH-W-2627-000001`, `MH-BD-2627-00001`,
+  `MH-CN-2627-00001`). Invoices are never edited or deleted.
+- Refunds are store credit only, no fee (9.5, 9.6); a credit note against the original invoice for every refund; points earned reversed,
+  points spent restored pro rata (13.7); exchange = new order paid from that credit, only after the return is received (9.7).
+- Loyalty placeholders "ENZI to decide" (13.3, 13.4): 1 point per ₹100 paid by cash/card/UPI, 1 point = ₹1, FIFO expiry after 12 months
+  (13.5); tiers Member and Founding member (first 500 members, 2× earn, 13.8).
+- Routes `/selling/<collection>` with `?id=` record pages via `links.ts`; logic `apps/web/src/modules/selling/<entity>/`; domain
+  `packages/domain/src/sales/<entity>.ts` (`@enzi/domain/sales/*`); seeds `apps/web/src/data/seed/selling/`.
+- Picking stays one confirm step; picklist batches, scanning and short picks belong to the Warehouse module.
+
+Shared-file owners per wave (no one else edits them in that wave):
+| Wave | nav.ts, access.ts, links.ts, masters.ts, users.json | activity.ts, attention/engine.ts, use-attention.ts | domain package.json, stock/ledger.ts, stock/ledger/data.ts | search.ts |
+|---|---|---|---|---|
+| 1 | A | — | B | — |
+| 2 | A (only if a gap appears) | — | — (seeds go into files pre-registered in S3.1.2) | — |
+| 3 | A (only if a gap appears) | — | — | — |
+| 4 | A | A | B (ledger/data.ts, stock/levels.ts) | C |
+Pre-registered empty seed files: S3.1.2 registers `seed/selling/{order,pos,return}-movements.json` in `ledger/data.ts`; S3.2.6 registers
+`seed/selling/{tax-invoices-web,tax-invoices-pos,credit-notes}.json`. Route files under `apps/web/app/(console)/selling/**` are thin wrappers.
+
+Standard web verify suffix (below "+ std"): `pnpm --filter web lint && pnpm turbo run typecheck --concurrency=1`.
+
+### Wave 1 — foundations (parallel)
+- **S3.1.1 Selling access, `support` role, nav and links (A)** — M. Files: access.ts, masters.ts (USER_ROLES), seed users.json, nav.ts, links.ts.
+  AC: 1. Role `support` "Customer service" (9.11), demo user Neha Kulkarni `neha@enzi.example` / `support-demo`. 2. Area selling = founder,
+  finance, warehouse, store, support, auditor; support also sees today, attention, stock (read), settings. 3. Actions: `order.create`
+  founder+support; `order.change` founder+support; `order.fulfil` founder+warehouse; `shipment.update` founder+warehouse+support;
+  `customer.manage` founder+support+store; `loyalty.manage` founder; `salesReturn.manage` founder+support; `salesReturn.inspect`
+  founder+warehouse+store; `pos.sell` founder+store; `till.review` founder+finance; auditor none. 4. Selling nav children: Overview,
+  Orders, Shipments, Customer returns, Till, Till sessions, Customers and members, Membership rules, Tax invoices, Reports. 5. Link kinds
+  orders, shipments, customer-returns, customers, sales, till-sessions, tax-invoices, credit-notes under /selling; `taxInvoicePrintHref`.
+  6. Roles page lists 9 roles.
+  Verify: `cd packages/domain && npx vitest run src/access && cd ../../apps/web && npx vitest run src/shell src/data src/modules/settings` + std
+- **S3.1.2 Ledger sale kinds + web order domain (B)** — L. Files: stock/ledger.ts, sales/order.ts (new), domain package.json (`./sales/*`),
+  stock/ledger/data.ts (+ empty selling movement seeds).
+  AC: 1. Kinds `sale` (out of ready or reserved) and `sale-return` (in, awaiting-inspection); `saleOut`, `saleReturnIn` refuse qty ≤ 0; the
+  guard refuses a sale below zero. 2. Order {number `ENZ-100245`, channel web, customerId, ship-to {name, line, city, stateCode, 6-digit
+  pin}, lines {skuId, qty, unitPrice, reservedQty, shippedQty, cancelledQty, returnedQty}, payment {upi|card|netbanking|wallet, gatewayRef
+  `DEMO-PAY-…`, paidAt, amount, storeCredit, points}, shipping ₹0}. 3. `reserve` at loc-bhiwandi, owner co-in only, at most ready − 2 per
+  SKU, unbinned first then bins, refType sales-order; the rest waits; `reserveWaiting()` retries. 4. `cancelLines`/`changeSize` only before
+  dispatch (7.8), change size = release + reserve in one batch, refused when the new size is not sellable online. 5. Derived status paid →
+  reserved | waiting → picked → packed → partly-shipped → shipped → delivered; cancelled. 6. Seed ledger still validates.
+  Verify: `cd packages/domain && npx vitest run src/sales src/stock && cd ../../apps/web && npx vitest run src/modules/stock/ledger && pnpm turbo run typecheck --concurrency=1`
+- **S3.1.3 Pricing, GST and invoice numbering (C)** — M. Files: sales/pricing.ts, sales/gst.ts, sales/invoice.ts (new), product/style.ts
+  (optional `memberPrice` < mrp), seed selling/gst-registrations.json.
+  AC: 1. `priceFor(style, {member})`. 2. GST split of tax-inclusive price: ₹2,499 apparel → 5%, taxable ₹2,380.00, tax ₹119.00; ₹2,799
+  → 18%, taxable ₹2,372.03, tax ₹426.97; HSN 4202 → 18%; CGST/SGST halves, odd paisa to SGST; IGST when place of supply ≠ registration
+  state. 3. Demo registrations (valid-format fictional GSTINs): MH 27 (Bhiwandi, Bandra, head office), DL 07 (Khan Market), KA 29
+  (Indiranagar), TG 36 (Jubilee Hills); `registrationFor(locationId)`. 4. `financialYear('2026-12-11')` = `2627`; `nextNumber`
+  consecutive per GSTIN×FY×series, ≤ 16 chars, never reused. 5. TaxInvoice + CreditNote schemas with Rule 46/53 fields.
+  Verify: `cd packages/domain && npx vitest run src/sales src/product && pnpm turbo run typecheck --concurrency=1`
+- **S3.1.4 Customers, points and store credit domain (D)** — M. Files: sales/customer.ts, sales/loyalty.ts, sales/store-credit.ts (new).
+  AC: 1. Customer: +91 10-digit phone normalised + unique, optional name/email, addresses with stateCode + PIN, member {joinedAt, via,
+  otpVerifiedAt, tier, consent {whatsapp, email}, preferredChannel}; `findOrCreateByPhone` makes a guest; enrol needs the demo OTP.
+  2. First N (500) members → Founding member. 3. Points ledger append-only (earn, redeem, reverse, restore), FIFO 12-month expiry,
+  `expiringWithin(30)`, redeem > balance refused, return reverses earned + restores spent pro rata. 4. Store credit append-only (issue,
+  spend, reverse), never negative. 5. `LOYALTY_RULES` placeholders "ENZI to decide".
+  Verify: `cd packages/domain && npx vitest run src/sales && pnpm turbo run typecheck --concurrency=1`
+- **S3.1.5 Customer messages domain (D, after S3.1.4)** — S. File: sales/message.ts.
+  AC: events order-confirmed, shipped, out-for-delivery, delivered, return-received, refund-issued, points-expiring; channel = preferred
+  channel; guest → WhatsApp (transactional); email only with an email and, for points-expiring, consent; status "demo – not sent".
+  Verify: `cd packages/domain && npx vitest run src/sales`
+
+### Wave 2 — data and first screens
+- **S3.2.1 Customers data + seed + messages outbox (A)** — M. ~40 fictional customers (28 members, 6 Founding, 12 guests; Mumbai, Pune,
+  Delhi, Gurugram, Bengaluru, Hyderabad, Chennai, Kolkata, Jaipur), some points expiring within 30 days, 3 with store credit; seed test.
+- **S3.2.2 Customers and members screens + membership rules + messages panel (A)** — M. List chips Members · Guests · Points expiring
+  soon · All; view with ledgers, consent, tier, messages; enrol with "Code sent (demo): 246810"; "Send expiry reminders (demo)";
+  rules page editable by `loyalty.manage`, banner "placeholder values — ENZI to decide".
+- **S3.2.3 Orders data + seed + list (B)** — M. ~24 paid web orders (reserved, waiting incl. Pace Tee Ember XXL, cancelled) with
+  reservation movements; chips Open · Not yet shipped · Waiting for stock · Cancelled · All; `?customer=` filter; search.
+- **S3.2.4 Order view + demo paid web order + cancel / change size / reserve waiting (B)** — L. "Record a paid web order (demo)" with
+  member price, points/credit, method → "Payment succeeded (demo)" → order + reservation + message; stepper; `order.change` /
+  `order.fulfil` gated; pre-dispatch cancel refunds as store credit (client to confirm).
+- **S3.2.5 Till sale + till session domain (C)** — L. Sale with tenders cash|card|store-credit|points, no discount field, `sale` out of
+  ready at the store (no buffer), points on cash+card only; one open session per store; close with expected vs counted per method,
+  difference reason; open → closed → reviewed.
+- **S3.2.6 Tax invoices data + register + print (C)** — M. `issueTaxInvoice` / `issueCreditNote` serialised numbering, no update/delete;
+  register chips Web · per store · Credit notes; print view with Rule 46 fields, "Reverse charge: No", "demo – adviser confirms".
+- **S3.2.7 Member price on styles (A)** — S. Form field "Member price (same in every store and online)"; seed Pace Tee ₹2,299, Shift
+  Hoodie ₹3,999, Form Legging ₹2,699, Flex Jogger ₹2,999.
+
+### Wave 3 — fulfilment, till, returns domain
+- **S3.3.1 Customer returns domain (A)** — L. Web/RTO/store types; requested → approved | declined → in-transit → received → inspected →
+  refunded; reasons per line; 15-day window placeholder; `sale-return` into awaiting-inspection; inspect per piece; refund = store credit +
+  credit note + points reverse/restore + messages; exchange after refund.
+- **S3.3.2 Customer reviews (A)** — S. Record a review (1–5, source, text, optional order); ≤ 2 = negative, owner support, due next day.
+- **S3.3.3 Shipment domain (B)** — M. Partial shipment from reserved lines; pick list from reservation bins; pick → packed (invoice per
+  shipment) → shipped (carrier, tracking; `sale` out of reserved) → out-for-delivery → delivered | undelivered (attempt 1–3) → RTO.
+- **S3.3.4 Fulfilment panel + shipments screens + shipped seed (B)** — L. Pick/pack/invoice/ship on the order; shipment events; ~16
+  shipped-state orders incl. Pune (CGST+SGST) and Delhi (IGST).
+- **S3.3.5 Till screen + receipts + till sales seed (C)** — L. Own store only; SKU code entry + style→size picker with ready qty and
+  stock elsewhere (8.8); customer by phone, enrol, member price, redeem; tenders; invoice + receipt; ~30 seeded till sales.
+- **S3.3.6 Till sessions and end of day (C)** — M. Open with float; close with Expected / Counted / Difference per method; finance review;
+  chips Open · Waiting for review · Difference · Reviewed; seed Khan Market short ₹200.
+
+### Wave 4 — returns, attention, real sales, numbers
+- **S3.4.1 Customer returns screens: web + RTO (A)** — L.
+- **S3.4.2 Selling attention items (A)** — M. `shipment-late` (2 days, owner warehouse), `delivery-failed`, `review-negative` (owner
+  support), `till-difference` (owner finance); clear when the cause clears.
+- **S3.4.3 Real store sales replace the replenishment stand-in (B)** — M. `storeSales4w(movements, today)` (28 days, fallback to the
+  latest sale); net-zero history seed; delete `sales-4w.json`.
+- **S3.4.4 Selling overview + reports (B)** — M. KPIs by channel, not yet shipped, returns rate, till differences; daily sales summary,
+  invoice register by GSTIN, credit-note register, orders not shipped, returns by reason, till sessions; CSV.
+- **S3.4.5 Returns at the till (C)** — M. Same store only (8.5); inspect at the counter; store credit, credit note, points; exchange.
+- **S3.4.6 Search covers Selling (C)** — S.
+Wave 2–4 verify: `cd packages/domain && npx vitest run src/sales` (domain sub-tasks) and `cd apps/web && npx vitest run src/modules/selling/<area> src/data` + std; S3.4.3 adds `src/modules/stock`.
+
+### Verify + ship
+- **S3.5.1 E2E (test writer)** — web order → change size → partial shipment → invoices (IGST Delhi, CGST+SGST Pune) → ship → failed ×3 →
+  RTO → credit; web return → refund + points → exchange; till open → enrol → sale with points + card → counter return → close with
+  difference → finance review → attention; replenishment order changes after a store sale; roles (support cannot sell, store own till,
+  auditor read-only). Verify: `cd apps/web && pnpm e2e`.
+- **S3.5.2 Republish GitHub Pages + user approval.**
+
+### Open client questions (Selling)
+Shipping charge (7.5); promotions (7.9); points earn/value/tiers (13.3, 13.4); points as tender vs discount for tax (13.6); launch-offer N
+and benefits (13.8); birthday offer and early access (13.1); GST rates, DL/KA/TG registrations, layouts, e-invoice/e-way bill (7.10,
+8.6); refund route for pre-dispatch cancellation and RTO (9.6 vs 7.8/9.9); return window and non-returnables; support role name and
+powers (9.11); late-shipment SLA (11.2); web ships only from Bhiwandi (6.1, 6.2); courier (9.4); barcodes (6.4); card machine (8.2);
+payment provider shortlist (7.2); store credit/points expiry and channels; expected online volume (11.6).
