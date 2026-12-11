@@ -1,15 +1,15 @@
-import { StockLevelSchema } from "@enzi/domain/stock/levels";
+import { StockLevelSchema, storeSales4w, suggestions } from "@enzi/domain/stock/levels";
 import { MovementSchema } from "@enzi/domain/stock/ledger";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAll } from "@/src/data/local-store";
 import levelSeed from "@/src/data/seed/stock/levels.json";
-import salesSeed from "@/src/data/seed/stock/sales-4w.json";
 import movementSeed from "@/src/data/seed/stock/movements.json";
 import transferMovements from "@/src/data/seed/stock/transfer-movements.json";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { transferRepo } from "../transfers/data";
 import { sizeGrid, styleColours, levelMin, lowFlag } from "../overview/views";
+import { ledgerRepo } from "../ledger/data";
 import { levelRepo } from "./data";
 import { LevelsList } from "./levels-list";
 import { Replenishment } from "../replenishment/replenishment";
@@ -28,7 +28,6 @@ describe("levels seed", () => {
     const rows = levelSeed.map((l) => StockLevelSchema.parse({ ...l, ...stamp }));
     expect(new Set(rows.map((l) => `${l.skuId}|${l.locationId}`)).size).toBe(rows.length);
     expect(new Set(rows.map((l) => l.locationId)).size).toBe(4);
-    expect(salesSeed).toHaveLength(levelSeed.length);
   });
   it("shows below-min cases including Hyderabad out", async () => {
     const ledger = [...movementSeed, ...transferMovements].map((m) => MovementSchema.parse({ ...m, ...stamp }));
@@ -129,5 +128,23 @@ describe("Replenishment", () => {
     expect(await screen.findByText(/can view this but not ask for stock/)).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create transfers" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Replenishment ranking from the ledger", () => {
+  const SKU = "sku-shift-hoodie-ember-xxl";
+  const rank = async () => {
+    const [levels, moves] = await Promise.all([levelRepo.list({ pageSize: 10_000 }), ledgerRepo.list({ pageSize: 10_000 })]);
+    const out = suggestions(levels.items, moves.items, storeSales4w(moves.items, "2026-12-11"), "loc-bhiwandi", "co-in").filter((s) => s.skuId === SKU);
+    return Object.fromEntries(out.map((s) => [s.locationId, s.qty]));
+  };
+  it("serves the store with the most till sales first, and a new sale moves another store up at once", async () => {
+    expect(await rank()).toEqual({ "loc-store-bandra": 2, "loc-store-khan": 0, "loc-store-indira": 0, "loc-store-jubilee": 0 });
+    const place = { skuId: SKU, locationId: "loc-store-khan", state: "ready" as const, ownerId: "co-in", at: "2026-12-11T12:00:00.000Z", by: "Test" };
+    await ledgerRepo.append([
+      { ...place, qty: 40, kind: "opening" },
+      { ...place, qty: -40, kind: "sale", refType: "pos-sale", refId: "T-1" },
+    ]);
+    expect(await rank()).toEqual({ "loc-store-bandra": 0, "loc-store-khan": 2, "loc-store-indira": 0, "loc-store-jubilee": 0 });
   });
 });

@@ -1,16 +1,14 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { resetAll } from "@/src/data/local-store";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { transferRepo } from "../transfers/data";
 import { levelRepo } from "./data";
 import { LevelsList } from "./levels-list";
 import { Replenishment } from "../replenishment/replenishment";
-import { suggestions } from "@enzi/domain/stock/levels";
+import { storeSales4w, suggestions } from "@enzi/domain/stock/levels";
 import levelSeed from "@/src/data/seed/stock/levels.json";
-import salesSeed from "@/src/data/seed/stock/sales-4w.json";
-import movementSeed from "@/src/data/seed/stock/movements.json";
-import transferMovements from "@/src/data/seed/stock/transfer-movements.json";
+import { ledgerRepo } from "../ledger/data";
 import seedStyles from "@/src/data/seed/stock/styles.json";
 import { skuLabel } from "../styles/data";
 
@@ -155,6 +153,8 @@ describe("Replenishment edges", () => {
   });
 
   it("a co-sg-only SKU (Ember XXL) offers nothing, says the warehouse has none, and never suggests the fully allocated Ember XL", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 11, 12, 0) }); // the page's four-week window ends on the local today
+    onTestFinished(() => void vi.useRealTimers());
     renderAs(<Replenishment />, "usr-rajesh");
     await screen.findByRole("searchbox", { name: "Search the table" });
     const XXL = "Pace Tee · Ember · XXL";
@@ -165,8 +165,9 @@ describe("Replenishment edges", () => {
     expect(within(row).getByText(/The warehouse has none/)).toBeInTheDocument();
     expect(within(row).queryByText(/Try instead: Pace Tee · Ember · XL /)).not.toBeInTheDocument();
     // The next candidate in the seed is the same size in another colour, with what is left after this list's allocations.
-    const ledger = [...movementSeed, ...transferMovements] as never[];
-    const expected = suggestions(levelSeed as never, ledger, salesSeed, "loc-bhiwandi", "co-in").find((s) => s.skuId === "sku-pace-tee-ember-xxl")!.similar;
+    // S3.4.3: the sales come from the seeded ledger (as the page computes them on 2026-12-11), not a stand-in file.
+    const ledger = (await ledgerRepo.list({ pageSize: 10_000 })).items;
+    const expected = suggestions(levelSeed as never, ledger, storeSales4w(ledger, "2026-12-11"), "loc-bhiwandi", "co-in").find((s) => s.skuId === "sku-pace-tee-ember-xxl")!.similar;
     if (expected) {
       expect(expected.skuId).not.toBe("sku-pace-tee-ember-xl");
       const label = skuLabel(expected.skuId, seedStyles as never);

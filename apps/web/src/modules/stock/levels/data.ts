@@ -1,10 +1,12 @@
 "use client";
 
-import { StockLevelSchema, type Sales4w, type StockLevel } from "@enzi/domain/stock/levels";
+import { StockLevelSchema, storeSales4w, type StockLevel } from "@enzi/domain/stock/levels";
+import { localToday } from "@enzi/domain/dates";
+import { useMemo } from "react";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 import seed from "@/src/data/seed/stock/levels.json";
-import salesSeed from "@/src/data/seed/stock/sales-4w.json";
+import { useMovements } from "../ledger/data";
 
 export const ALL = { pageSize: 10_000 } as const;
 
@@ -17,8 +19,11 @@ export const levelRepo = createLocalRepository<StockLevel>({
 });
 export const levelHooks = createEntityHooks("stock-levels", levelRepo);
 
-/** Four-week sales per store and SKU: a stand-in until Selling exists. */
-export const sales4w: readonly Sales4w[] = salesSeed;
+/** Four-week store sales per store and SKU, from the ledger; a new till sale moves it at once. */
+export function useSales4w() {
+  const movements = useMovements().data;
+  return useMemo(() => storeSales4w(movements ?? [], localToday()), [movements]);
+}
 
 /** The warehouse that supplies the stores, and the company that owns the stock it sends. */
 export const WAREHOUSE_ID = "loc-bhiwandi";

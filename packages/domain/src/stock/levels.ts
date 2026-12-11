@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { localToday } from "../dates";
 import { recordFields } from "../procurement/requisition";
 import { STYLE_SIZES, parseSkuId } from "../product/style";
 import { onHand, type Movement } from "./ledger";
@@ -18,8 +19,33 @@ export const StockLevelSchema = z
   .refine((l) => l.max >= l.min, { path: ["max"], message: "The maximum cannot be below the minimum" });
 export type StockLevel = z.infer<typeof StockLevelSchema>;
 
-/** Units sold in the last four weeks; a stand-in until Selling exists. */
+/** Units sold in the last four weeks. */
 export type Sales4w = { skuId: string; locationId: string; units: number };
+
+const DAY = 86_400_000;
+const dayNo = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY;
+
+/**
+ * Units sold per store and SKU (sales minus returns) over the 28 local days ending `today` (YYYY-MM-DD), both ends included.
+ * When no store sale falls in that window, the 28 days ending at the latest store sale are used instead.
+ */
+export function storeSales4w(movements: readonly Pick<Movement, "skuId" | "locationId" | "kind" | "qty" | "at">[], today: string): Sales4w[] {
+  const stores = movements
+    .filter((m) => (m.kind === "sale" || m.kind === "sale-return") && m.locationId.startsWith("loc-store-"))
+    .map((m) => ({ ...m, day: dayNo(localToday(new Date(m.at))) }));
+  const inWindow = (end: number) => stores.filter((m) => m.day > end - 28 && m.day <= end);
+  let end = dayNo(today);
+  const sales = stores.filter((m) => m.kind === "sale");
+  if (sales.length > 0 && !inWindow(end).some((m) => m.kind === "sale")) end = Math.max(...sales.map((m) => m.day));
+  const units = new Map<string, Sales4w>();
+  for (const m of inWindow(end)) {
+    const key = `${m.locationId}|${m.skuId}`;
+    const row = units.get(key) ?? { skuId: m.skuId, locationId: m.locationId, units: 0 };
+    row.units -= m.qty;
+    units.set(key, row);
+  }
+  return [...units.values()];
+}
 
 /** Sentences for what is wrong with a level; empty when fine. `others` are the levels it must not repeat. */
 export function levelProblems(l: Pick<StockLevel, "id" | "skuId" | "locationId" | "min" | "max">, others: readonly Pick<StockLevel, "id" | "skuId" | "locationId">[]): string[] {

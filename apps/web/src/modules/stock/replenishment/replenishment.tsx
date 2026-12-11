@@ -13,7 +13,7 @@ import { PageHeader } from "@/src/shell/page-header";
 import { useBalances } from "../ledger/data";
 import { ALL as STYLES, skuLabel, stylesHooks } from "../styles/data";
 import { transferRepo } from "../transfers/data";
-import { ALL as LEVELS, OWNER_ID, WAREHOUSE_ID, levelHooks, sales4w } from "../levels/data";
+import { ALL as LEVELS, OWNER_ID, WAREHOUSE_ID, levelHooks, useSales4w } from "../levels/data";
 
 export function Replenishment() {
   const { user, can } = useSession();
@@ -22,6 +22,7 @@ export function Replenishment() {
   const levels = levelHooks.useList(LEVELS);
   const styles = stylesHooks.useList(STYLES).data?.items ?? [];
   const bal = useBalances();
+  const sales4w = useSales4w();
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [qtys, setQtys] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
@@ -30,7 +31,7 @@ export function Replenishment() {
   const inFlight = useRef(false);
   const canRequest = can("transfer.request");
 
-  const rows = useMemo(() => suggestions(levels.data?.items ?? [], bal.data ?? [], sales4w, WAREHOUSE_ID, OWNER_ID), [levels.data, bal.data]);
+  const rows = useMemo(() => suggestions(levels.data?.items ?? [], bal.data ?? [], sales4w, WAREHOUSE_ID, OWNER_ID), [levels.data, bal.data, sales4w]);
   const sendable = (skuId: string) => availableToSend(bal.data ?? [], skuId, WAREHOUSE_ID, OWNER_ID);
   const qtyOf = (s: Suggestion) => (qtys[s.id] !== undefined ? Number(qtys[s.id]) : s.qty);
   const placeName = (id: string) => m.location(id)?.name ?? id;

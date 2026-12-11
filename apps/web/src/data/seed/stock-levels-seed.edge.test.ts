@@ -1,19 +1,28 @@
-import { suggestions, StockLevelSchema } from "@enzi/domain/stock/levels";
+import { storeSales4w, suggestions, StockLevelSchema } from "@enzi/domain/stock/levels";
 import { MovementSchema } from "@enzi/domain/stock/ledger";
 import { availableToSend } from "@enzi/domain/stock/transfer";
 import { skusOf, type Style } from "@enzi/domain/product/style";
 import { describe, expect, it } from "vitest";
 import locations from "./locations.json";
 import levels from "./stock/levels.json";
-import sales from "./stock/sales-4w.json";
 import styles from "./stock/styles.json";
 import movements from "./stock/movements.json";
 import transferMovements from "./stock/transfer-movements.json";
+import receiptMovements from "./stock/receipt-movements.json";
+import historyMovements from "./stock/sales-history-movements.json";
+import orderMovements from "./selling/order-movements.json";
+import posMovements from "./selling/pos-movements.json";
+import returnMovements from "./selling/return-movements.json";
 
 const stamp = { createdAt: "2026-12-10T00:00:00.000Z", updatedAt: "2026-12-10T00:00:00.000Z" };
 const skuIds = new Set((styles as unknown as Style[]).flatMap(skusOf).map((s) => s.id));
 const stores = new Set(locations.filter((l) => l.id.startsWith("loc-store-")).map((l) => l.id));
 const key = (r: { skuId: string; locationId: string }) => `${r.skuId}|${r.locationId}`;
+/** S3.4.3: the 4-week sales come from the whole ledger seed, as the app computes them on 2026-12-11. */
+const seedLedger = [...movements, ...transferMovements, ...receiptMovements, ...orderMovements, ...posMovements, ...returnMovements, ...historyMovements].map((m) =>
+  MovementSchema.parse({ ...m, ...stamp }),
+);
+const sales = storeSales4w(seedLedger, "2026-12-11");
 
 describe("stock levels seed edges", () => {
   it("has 272 levels and every row parses", () => {
@@ -55,8 +64,9 @@ describe("stock levels seed edges", () => {
   });
 });
 
-describe("4-week sales seed edges", () => {
+describe("4-week sales (from the ledger seed) edges", () => {
   it("one row per level pair, no extras, no duplicates", () => {
+    expect(sales).toHaveLength(levels.length);
     const lk = new Set(levels.map(key));
     expect(new Set(sales.map(key)).size).toBe(sales.length);
     for (const s of sales) expect(lk.has(key(s)), key(s)).toBe(true);
@@ -68,7 +78,7 @@ describe("4-week sales seed edges", () => {
 });
 
 describe("seed suggestions sanity", () => {
-  const ledger = [...movements, ...transferMovements].map((m) => MovementSchema.parse({ ...m, ...stamp }));
+  const ledger = seedLedger;
   const levelRows = levels.map((l) => StockLevelSchema.parse({ ...l, ...stamp }));
   const out = suggestions(levelRows, ledger, sales, "loc-bhiwandi", "co-in");
 

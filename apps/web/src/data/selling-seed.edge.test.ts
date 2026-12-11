@@ -1,4 +1,4 @@
-// S3.1.2 edge (updated S3.2.3, S3.3.5, S3.3.4): the selling movement seeds and the order domain against the real seed ledger.
+// S3.1.2 edge (updated S3.2.3, S3.3.5, S3.3.4, S3.4.3): the selling movement seeds and the order domain against the real seed ledger.
 import { balances, MovementSchema, validateMovementBatch, type Movement, type NewMovement } from "@enzi/domain/stock/ledger";
 import { cancelLines, changeSize, reserve, WEB_LOCATION_ID, WEB_OWNER_ID } from "@enzi/domain/sales/order";
 import { describe, expect, it } from "vitest";
@@ -11,11 +11,12 @@ import shippedMoves from "./seed/selling/shipped-movements.json";
 import opening from "./seed/stock/movements.json";
 import receiptMoves from "./seed/stock/receipt-movements.json";
 import transferMoves from "./seed/stock/transfer-movements.json";
+import historyMoves from "./seed/stock/sales-history-movements.json";
 
 const AT = "2026-12-11T10:00:00.000Z";
 const ctx = { at: AT, by: "edge" };
 /** The store stamps seed records with createdAt/updatedAt when it loads them. */
-const all = [...opening, ...transferMoves, ...receiptMoves, ...orderMoves, ...shippedMoves, ...posMoves, ...returnMoves].map((m) => ({
+const all = [...opening, ...transferMoves, ...receiptMoves, ...orderMoves, ...shippedMoves, ...posMoves, ...returnMoves, ...historyMoves].map((m) => ({
   ...m,
   createdAt: "t",
   updatedAt: "t",
@@ -65,11 +66,12 @@ describe("edge: selling movement seeds", () => {
     expect(balances(all).filter((r) => r.negative)).toEqual([]);
   });
 
-  it("the ledger repository seed has exactly opening + transfer + receipt + order + shipped (S3.3.4) + pos moves", async () => {
+  it("the ledger repository seed has exactly opening + transfer + receipt + order + shipped (S3.3.4) + pos + sales-history moves (S3.4.3: 544 history moves)", async () => {
     const { ledgerRepo } = await import("@/src/modules/stock/ledger/data");
     const { total } = await ledgerRepo.list({ pageSize: 1_000_000 });
     expect(shippedMoves).toHaveLength(53);
-    expect(total).toBe(opening.length + transferMoves.length + receiptMoves.length + orderMoves.length + shippedMoves.length + posMoves.length + returnMoves.length);
+    expect(historyMoves).toHaveLength(544);
+    expect(total).toBe(opening.length + transferMoves.length + receiptMoves.length + orderMoves.length + shippedMoves.length + posMoves.length + returnMoves.length + historyMoves.length);
   });
 });
 

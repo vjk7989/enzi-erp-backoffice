@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { belowMin, levelProblems, StockLevelSchema, suggestions, transfersFromSuggestions, type StockLevel } from "./levels";
+import { belowMin, levelProblems, StockLevelSchema, storeSales4w, suggestions, transfersFromSuggestions, type StockLevel } from "./levels";
 import type { Movement } from "./ledger";
 
 const W = "loc-w";
@@ -121,5 +121,53 @@ describe("transfersFromSuggestions", () => {
     expect(transfersFromSuggestions([{ locationId: A, skuId: SKU, qty: 0 }], W, "co-in", ctx, []).ok).toBe(false);
     const qc = { ...ctx, user: { ...ctx.user, role: "qc" as const } };
     expect(transfersFromSuggestions([{ locationId: A, skuId: SKU, qty: 1 }], W, "co-in", qc, []).ok).toBe(false);
+  });
+});
+
+describe("storeSales4w", () => {
+  const SA = "loc-store-a";
+  const SB = "loc-store-b";
+  const at = (day: string) => `${day}T12:00:00.000Z`;
+  const ev = (kind: "sale" | "sale-return", locationId: string, qty: number, day: string, skuId = SKU) => ({ kind, locationId, qty, at: at(day), skuId });
+  const TODAY = "2026-12-11";
+
+  it("counts day 28 (today minus 27) and drops day 29", () => {
+    const out = storeSales4w([ev("sale", SA, -2, "2026-11-14"), ev("sale", SA, -5, "2026-11-13"), ev("sale", SA, -1, TODAY)], TODAY);
+    expect(out).toEqual([{ skuId: SKU, locationId: SA, units: 3 }]);
+  });
+  it("ignores sales after today", () => {
+    expect(storeSales4w([ev("sale", SA, -2, "2026-12-10"), ev("sale", SA, -4, "2026-12-12")], TODAY)).toEqual([{ skuId: SKU, locationId: SA, units: 2 }]);
+  });
+  it("falls back to the 28 days ending at the latest store sale when none is in the window", () => {
+    const out = storeSales4w([ev("sale", SA, -2, "2026-09-02"), ev("sale", SA, -3, "2026-09-30"), ev("sale", SB, -1, "2026-09-03"), ev("sale", SA, -9, "2026-08-02")], TODAY);
+    expect(out).toEqual([
+      { skuId: SKU, locationId: SA, units: 3 },
+      { skuId: SKU, locationId: SB, units: 1 },
+    ]);
+  });
+  it("gives nothing without any store sale", () => {
+    expect(storeSales4w([], TODAY)).toEqual([]);
+    expect(storeSales4w([ev("sale-return", SA, 1, TODAY)], TODAY)).toEqual([{ skuId: SKU, locationId: SA, units: -1 }]);
+  });
+  it("subtracts returns", () => {
+    const out = storeSales4w([ev("sale", SA, -4, "2026-12-01"), ev("sale-return", SA, 1, "2026-12-05")], TODAY);
+    expect(out).toEqual([{ skuId: SKU, locationId: SA, units: 3 }]);
+  });
+  it("ignores places that are not stores and other kinds", () => {
+    const out = storeSales4w([ev("sale", W, -7, "2026-12-01"), ev("sale", "loc-hq", -7, "2026-12-01"), { ...ev("sale", SA, -2, "2026-12-01"), kind: "opening" as never }], TODAY);
+    expect(out).toEqual([]);
+  });
+  it("keeps stores and SKUs apart", () => {
+    const out = storeSales4w([ev("sale", SA, -1, "2026-12-01"), ev("sale", SB, -2, "2026-12-01"), ev("sale", SA, -4, "2026-12-01", "sku-other")], TODAY);
+    expect(out).toHaveLength(3);
+  });
+  it("feeds the ranking: the store that sells more is served first, and a new sale changes the order", () => {
+    const ledger = [mv(SKU, W, 4)];
+    const levels = [lv(SA), lv(SB)];
+    const sold = [ev("sale", SA, -3, "2026-12-01"), ev("sale", SB, -9, "2026-12-02")];
+    const first = suggestions(levels, ledger, storeSales4w(sold, TODAY), W, "co-in");
+    expect([first.find((s) => s.locationId === SB)!.qty, first.find((s) => s.locationId === SA)!.qty]).toEqual([4, 0]);
+    const after = suggestions(levels, ledger, storeSales4w([...sold, ev("sale", SA, -10, TODAY)], TODAY), W, "co-in");
+    expect([after.find((s) => s.locationId === SA)!.qty, after.find((s) => s.locationId === SB)!.qty]).toEqual([4, 0]);
   });
 });
