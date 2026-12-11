@@ -1,11 +1,26 @@
 "use client";
 
-import { OrderSchema, type Order } from "@enzi/domain/sales/order";
+import { localToday } from "@enzi/domain";
+import { skusOf } from "@enzi/domain/product/style";
+import { findOrCreateByPhone, LOYALTY_RULES } from "@enzi/domain/sales/customer";
+import { earn, forReturn, redeem } from "@enzi/domain/sales/loyalty";
+import { cancelLines, changeSize, OrderSchema, ORDER_REF, reserve, reserveWaiting, type Order, type OrderLine, type OrderStep, type PAYMENT_METHODS } from "@enzi/domain/sales/order";
+import { priceFor } from "@enzi/domain/sales/pricing";
+import { issue, spend } from "@enzi/domain/sales/store-credit";
+import type { Movement } from "@enzi/domain/stock/ledger";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 import seed from "@/src/data/seed/selling/orders.json";
+import { useSession } from "@/src/data/session";
+import { ledgerRepo, MOVEMENTS_KEY } from "@/src/modules/stock/ledger/data";
+import { styleRepo } from "@/src/modules/stock/styles/data";
+import { creditRepo, customerRepo, pointsRepo } from "../customers/data";
+import { useSendMessages } from "../messages/data";
 
 export const ALL = { pageSize: 10_000 } as const;
+const EVERYTHING = { pageSize: Number.MAX_SAFE_INTEGER };
 
 export const orderRepo = createLocalRepository<Order>({
   name: "sales-orders",
@@ -15,3 +30,175 @@ export const orderRepo = createLocalRepository<Order>({
   idPrefix: "ord",
 });
 export const orderHooks = createEntityHooks("sales-orders", orderRepo);
+
+export type NewOrder = {
+  phone: string;
+  shipTo: { name: string; line: string; city: string; stateCode: string; pin: string };
+  lines: { skuId: string; qty: number }[];
+  method: (typeof PAYMENT_METHODS)[number];
+  points: number;
+  credit: number;
+};
+export type Outcome = { ok: true; id: string; note?: string } | { ok: false; error: string };
+export type OrderOp = { kind: "cancel"; cancels: { line: number; qty: number }[] } | { kind: "change-size"; line: number; skuId: string } | { kind: "reserve" };
+
+const fail = (error: string): Outcome => ({ ok: false, error });
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const worth = (lines: readonly OrderLine[], qty: (l: OrderLine) => number) => lines.reduce((s, l) => s + qty(l) * l.unitPrice, 0);
+
+/** The ledger's first reason, or one sentence when it gave none. */
+const ledgerReason = (e: unknown) => {
+  const errors = (e as { fieldErrors?: Record<string, string[]> }).fieldErrors;
+  return (errors ? Object.values(errors).flat()[0] : undefined) ?? "The stock could not be moved.";
+};
+
+let queue: Promise<unknown> = Promise.resolve(); // one order change at a time, so two calls cannot take the same number or the same stock
+const inLine = <T,>(run: () => Promise<T>): Promise<T> => {
+  const next = queue.then(run);
+  queue = next.catch(() => undefined);
+  return next;
+};
+
+function useRefresh() {
+  const qc = useQueryClient();
+  return () => Promise.all(["sales-orders", "customers", "loyalty-entries", "credit-entries", MOVEMENTS_KEY].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+}
+
+/**
+ * Records a paid web order. The stock is set aside first (the ledger may refuse, and then nothing is written), then the order,
+ * then the points and credit entries, then the confirmation message.
+ */
+export function useCreateOrder() {
+  const { user } = useSession();
+  const refresh = useRefresh();
+  const ctx = useRef({ at: "", refType: ORDER_REF, refId: "", orderNumber: "", amount: 0 });
+  const send = useSendMessages("order-confirmed", () => ctx.current);
+
+  const run = async (input: NewOrder): Promise<Outcome> => {
+    const now = new Date();
+    const at = now.toISOString();
+    const today = localToday(now);
+    const [customers, styles, orders, stock, points, credit] = await Promise.all([
+      customerRepo.list(EVERYTHING),
+      styleRepo.list(EVERYTHING),
+      orderRepo.list(EVERYTHING),
+      ledgerRepo.list(EVERYTHING),
+      pointsRepo.list(EVERYTHING),
+      creditRepo.list(EVERYTHING),
+    ]);
+    const found = findOrCreateByPhone(customers.items, input.phone);
+    if (!found.ok) return found;
+    const { customer } = found;
+    const member = customer.member !== undefined;
+    if (Object.values(input.shipTo).some((v) => v.trim() === "")) return fail("Fill in the name, address, city, state and PIN code.");
+    if (input.lines.length === 0) return fail("Add at least one line.");
+    if (!(input.points >= 0) || !(input.credit >= 0)) return fail("Points and store credit are zero or more.");
+    if (input.points > 0 && !member) return fail("Only members can use points.");
+
+    if (input.lines.some((l) => !Number.isInteger(l.qty) || l.qty < 1)) return fail("Enter a whole number of pieces, 1 or more, on every line.");
+
+    const skuStyle = new Map(styles.items.flatMap((s) => skusOf(s).map((k) => [k.id, s] as const)));
+    const lines: OrderLine[] = [];
+    for (const l of input.lines) {
+      const style = skuStyle.get(l.skuId);
+      if (!style) return fail("Choose a style, colour and size for every line.");
+      lines.push({ skuId: l.skuId, qty: l.qty, unitPrice: priceFor(style, { member }), reservedQty: 0, shippedQty: 0, cancelledQty: 0, returnedQty: 0 });
+    }
+    const total = r2(worth(lines, (l) => l.qty));
+    const pointsValue = input.points * LOYALTY_RULES.pointValue;
+    if (pointsValue + input.credit > total) return fail("Points and store credit cannot be more than the order total.");
+
+    const number = `ENZ-${Math.max(...orders.items.map((o) => Number(o.number.slice(4))), 100_000) + 1}`;
+    const redeemed = input.points > 0 ? redeem(points.items, customer.id, input.points, number, today) : undefined;
+    if (redeemed && !redeemed.ok) return redeemed;
+    const spent = input.credit > 0 ? spend(credit.items, customer.id, input.credit, number, today) : undefined;
+    if (spent && !spent.ok) return spent;
+
+    const id = `ord-${globalThis.crypto.randomUUID()}`;
+    const reserved = reserve({ id, lines }, stock.items, { at, by: user.name });
+    if (!reserved.ok) return fail(reserved.error);
+    const amount = r2(total - input.credit - pointsValue);
+    const order = {
+      number,
+      channel: "web" as const,
+      customerId: customer.id,
+      shipTo: { ...input.shipTo, phone: customer.phone },
+      lines: reserved.patch.lines,
+      payment: { method: input.method, gatewayRef: `DEMO-PAY-${number.slice(4)}`, paidAt: at, amount, storeCredit: input.credit, points: input.points },
+      shipping: 0 as const,
+    };
+    const valid = OrderSchema.safeParse({ ...order, id, createdAt: at, updatedAt: at });
+    if (!valid.success) return fail(valid.error.issues[0].message);
+
+    if (reserved.movements.length > 0) {
+      try {
+        await ledgerRepo.append(reserved.movements);
+      } catch (e) {
+        return fail(ledgerReason(e));
+      }
+    }
+    if (found.created) {
+      const { id: _id, ...guest } = customer;
+      await customerRepo.createWithId(customer.id, guest);
+    }
+    await orderRepo.createWithId(id, order);
+    if (redeemed?.ok) await pointsRepo.create(redeemed.entry);
+    const earned = customer.member ? earn(customer.id, amount, customer.member.tier, number, today) : null;
+    if (earned) await pointsRepo.create(earned);
+    if (spent?.ok) await creditRepo.create(spent.entry);
+    ctx.current = { at, refType: ORDER_REF, refId: id, orderNumber: number, amount: total };
+    await send([customer]);
+    await refresh();
+    return { ok: true, id };
+  };
+  return (input: NewOrder) => inLine(() => run(input));
+}
+
+/** Cancel lines, change a size, or reserve the waiting lines of the stored order; the ledger moves first. */
+export function useOrderAction() {
+  const { user } = useSession();
+  const refresh = useRefresh();
+
+  const run = async (id: string, op: OrderOp): Promise<Outcome> => {
+    const order = await orderRepo.get(id);
+    if (!order) return fail("We could not find this order.");
+    const now = new Date();
+    const stock = (await ledgerRepo.list(EVERYTHING)).items as Movement[];
+    const c = { at: now.toISOString(), by: user.name };
+    const step: OrderStep =
+      op.kind === "cancel" ? cancelLines(order, op.cancels, stock, c) : op.kind === "change-size" ? changeSize(order, op.line, op.skuId, stock, c) : reserveWaiting(order, stock, c);
+    if (!step.ok) return fail(step.error);
+    if (op.kind === "reserve" && step.movements.length === 0) return fail("There is no stock to set aside yet.");
+    if (step.movements.length > 0) {
+      try {
+        await ledgerRepo.append(step.movements);
+      } catch (e) {
+        return fail(ledgerReason(e));
+      }
+    }
+    await orderRepo.update(id, step.patch);
+
+    let note: string | undefined;
+    if (op.kind === "cancel") {
+      const today = localToday(now);
+      const total = worth(order.lines, (l) => l.qty);
+      const before = worth(order.lines, (l) => l.cancelledQty);
+      const after = worth(step.patch.lines, (l) => l.cancelledQty);
+      // The paid value is what was paid in money and credit; the points part comes back as points, pro rata.
+      const paid = (v: number) => r2((v * (total - order.payment.points * LOYALTY_RULES.pointValue)) / total);
+      const refund = r2(paid(after) - paid(before));
+      if (refund > 0) {
+        const entry = issue(order.customerId, refund, order.number, today);
+        if (entry.ok) await creditRepo.create(entry.entry);
+        note = `₹${refund.toLocaleString("en-IN", { minimumFractionDigits: 2 })} refunded as store credit (client to confirm).`;
+      }
+      const entries = (await pointsRepo.list(EVERYTHING)).items;
+      for (const e of forReturn(entries, { customerId: order.customerId, orderRef: order.number, orderValue: total, returnedValue: after - before, previouslyReturnedValue: before, at: today })) {
+        await pointsRepo.create(e);
+      }
+    }
+    await refresh();
+    return { ok: true, id, note };
+  };
+  return (id: string, op: OrderOp) => inLine(() => run(id, op));
+}

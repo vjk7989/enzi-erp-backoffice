@@ -3,9 +3,9 @@
 import { Card, CardContent, CardHeader, CardTitle, EmptyState, formatDateTime } from "@enzi/ui";
 import { messageHooks } from "./data";
 
-/** The outbox for one customer: what would be sent, never sent in the demo. */
-export function MessagesPanel({ customerId }: { customerId: string }) {
-  const { data } = messageHooks.useList({ filters: { customerId }, pageSize: 10_000 });
+/** The outbox for one customer, or one record of theirs: what would be sent, never sent in the demo. */
+export function MessagesPanel({ customerId, refId }: { customerId: string; refId?: string }) {
+  const { data } = messageHooks.useList({ filters: { customerId, ...(refId ? { refId } : {}) }, pageSize: 10_000 });
   const rows = [...(data?.items ?? [])].sort((a, b) => b.at.localeCompare(a.at));
   return (
     <Card>

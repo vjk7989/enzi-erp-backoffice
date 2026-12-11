@@ -1,14 +1,16 @@
 "use client";
 
 import { orderStatus, type Order, type OrderStatus } from "@enzi/domain/sales/order";
-import { DataTable, FilterChips, formatDate, formatINR, StatusPill, statusTone } from "@enzi/ui";
+import { can } from "@enzi/domain/access";
+import { Button, DataTable, FilterChips, formatDate, formatINR, StatusPill, statusTone } from "@enzi/ui";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type ComponentProps } from "react";
+import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, orderHooks } from "./data";
 
-const STATUS: Record<OrderStatus, { label: string; state: string }> = {
+export const STATUS: Record<OrderStatus, { label: string; state: string }> = {
   paid: { label: "Paid", state: "paid" },
   reserved: { label: "Reserved", state: "open" },
   waiting: { label: "Waiting for stock", state: "to resolve" },
@@ -37,6 +39,7 @@ const matches = (chip: string, s: OrderStatus) =>
 const value = (o: Order) => o.lines.reduce((s, l) => s + (l.qty - l.cancelledQty) * l.unitPrice, 0);
 
 export function OrderList() {
+  const { user } = useSession();
   const customer = useSearchParams().get("customer") ?? "";
   const { data, isPending } = orderHooks.useList(ALL);
   const [chip, setChip] = useState("open");
@@ -79,7 +82,15 @@ export function OrderList() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Selling" title="Orders" subtitle="Paid web orders and the stock set aside for them." />
+      <PageHeader eyebrow="Selling" title="Orders" subtitle="Paid web orders and the stock set aside for them."
+        actions={
+          can(user, "order.create") && (
+            <Button asChild>
+              <Link href="/selling/orders/new">Record a paid web order (demo)</Link>
+            </Button>
+          )
+        }
+      />
       <FilterChips aria-label="Status" options={CHIPS} value={chip} onValueChange={setChip} />
       <DataTable data={rows} columns={columns} caption={`${rows.length} of ${all.length} orders`} searchable loading={isPending} emptyText="No order matches this filter." />
     </div>

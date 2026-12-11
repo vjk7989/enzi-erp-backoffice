@@ -52,7 +52,7 @@ export function createLocalRepository<T extends Entity>({
   seed,
   version,
   idPrefix,
-}: LocalRepositoryOptions<T>): Repository<T> {
+}: LocalRepositoryOptions<T>): Repository<T> & { createWithId(id: string, input: EntityInput<T>): Promise<T> } {
   const key = `${PREFIX}v${version}:${name}`;
   let memory: T[] | undefined; // used when there is no window (SSR)
 
@@ -91,7 +91,20 @@ export function createLocalRepository<T extends Entity>({
     throw new ValidationError(fieldErrors);
   };
 
+  const insert = async (id: string, input: EntityInput<T>) => {
+    if (id.trim() === "") throw new ValidationError({ id: ["An id is required"] });
+    const now = new Date().toISOString();
+    const row = validate({ ...input, id, createdAt: now, updatedAt: now });
+    // No await between this read and the write, so two calls with one id cannot both pass.
+    const rows = load();
+    if (rows.some((r) => r.id === id)) throw new ValidationError({ id: ["A record with this id already exists"] });
+    save([...rows, row]);
+    return row;
+  };
+
   return {
+    /** For a record whose id is already on other records (an order's stock movements). */
+    createWithId: insert,
     async list(query: ListQuery = {}): Promise<Page<T>> {
       const { search, filters, sort, page = 1, pageSize = 25 } = query;
       let rows = load() as Array<T & Record<string, unknown>>;
@@ -115,12 +128,7 @@ export function createLocalRepository<T extends Entity>({
       return load().find((r) => r.id === id);
     },
 
-    async create(input: EntityInput<T>) {
-      const now = new Date().toISOString();
-      const row = validate({ ...input, id: `${idPrefix ? `${idPrefix}-` : ""}${globalThis.crypto.randomUUID()}`, createdAt: now, updatedAt: now });
-      save([...load(), row]);
-      return row;
-    },
+    create: (input: EntityInput<T>) => insert(`${idPrefix ? `${idPrefix}-` : ""}${globalThis.crypto.randomUUID()}`, input),
 
     async update(id, patch) {
       const rows = load();
