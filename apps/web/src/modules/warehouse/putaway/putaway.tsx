@@ -1,62 +1,37 @@
 "use client";
 
 import { can } from "@enzi/domain/access";
-import { ValidationError } from "@enzi/domain";
-import type { NewMovement } from "@enzi/domain/stock/ledger";
-import { planPutaway, suggestBins, type PutawayRow } from "@enzi/domain/warehouse/putaway";
+import { suggestBins, type PutawayRow } from "@enzi/domain/warehouse/putaway";
 import { Button, EmptyState, FieldError, ScanField, Skeleton, toast } from "@enzi/ui";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
-import { useAppendMovements } from "@/src/modules/stock/ledger/data";
 import { skuLabel } from "@/src/modules/stock/styles/data";
-import { styleColourOf, usePutaway } from "./data";
-
-const keyOf = (r: PutawayRow) => [r.skuId, r.state, r.ownerId, r.lotId ?? ""].join("|");
+import { putawayKey, styleColourOf, usePutaway, usePutawayPost } from "./data";
 
 export function Putaway() {
   const { user } = useSession();
   const d = usePutaway();
-  const append = useAppendMovements();
+  const { put: post, busy } = usePutawayPost(d);
   const [picking, setPicking] = useState<string>();
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const inFlight = useRef(false);
-  const canMove = can(user, "stock.move");
 
   if (d.loading) return <Skeleton className="h-64 w-full" aria-busy />;
   const header = <PageHeader eyebrow="Warehouse" title="Put away" subtitle="Pieces with no bin yet. Accept the suggested bin or scan another." />;
   if (!d.place) return <div className="flex flex-col gap-6">{header}<EmptyState title="No warehouse has bins yet." description="Add bins to a warehouse under Locations first." /></div>;
   const place = d.place;
+  // A user tied to another place (a store) cannot put away at the warehouse.
+  const canMove = can(user, "stock.move") && (!user.locationId || user.locationId === place.id);
 
-  const post = async (key: string, movements: NewMovement[]) => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    try {
-      await append.mutateAsync(movements);
+  const put = async (row: PutawayRow, targets: { binId: string; qty: number }[]) => {
+    const key = putawayKey(row);
+    const error = await post(row, targets);
+    if (typeof error === "object") return;
+    setErrors((e) => ({ ...e, [key]: error ?? "" }));
+    if (!error) {
       toast("The pieces are put away.");
       setPicking(undefined);
-      setErrors((e) => ({ ...e, [key]: "" }));
-    } catch (e) {
-      setErrors((x) => ({ ...x, [key]: e instanceof ValidationError ? Object.values(e.fieldErrors).flat()[0] : "The pieces could not be put away." }));
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
     }
-  };
-
-  /** One planned move per bin; all of them are posted together or none. */
-  const put = async (row: PutawayRow, targets: { binId: string; qty: number }[]) => {
-    const key = keyOf(row);
-    const movements: NewMovement[] = [];
-    for (const t of targets) {
-      const line = { skuId: row.skuId, state: row.state, ownerId: row.ownerId, ...(row.lotId ? { lotId: row.lotId } : {}), qty: t.qty };
-      const plan = planPutaway({ locationId: place.id, toBin: t.binId, lines: [line], bins: d.bins, ledger: d.ledger, styleColourOf }, user, new Date().toISOString(), `put-${globalThis.crypto.randomUUID()}`);
-      if (!plan.ok) return setErrors((e) => ({ ...e, [key]: plan.error }));
-      movements.push(...plan.movements);
-    }
-    await post(key, movements);
   };
 
   return (
@@ -68,7 +43,7 @@ export function Putaway() {
       ) : (
         <ul className="flex flex-col gap-3">
           {d.queue.map((row) => {
-            const key = keyOf(row);
+            const key = putawayKey(row);
             const s = suggestBins(place.id, row.skuId, row.state, row.qty, d.bins, d.ledger, styleColourOf);
             return (
               <li key={key} className="flex flex-col gap-2 rounded-md border p-4">

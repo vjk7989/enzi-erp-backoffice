@@ -285,7 +285,7 @@ describe("roles", () => {
     expect(screen.queryByText("Put away")).toBeNull();
   });
 
-  it("a store user who reaches the component anyway cannot write: Bhiwandi is not their place", async () => {
+  it("a store user who reaches the component anyway sees the queue read-only: no buttons, nothing written", async () => {
     const spy = vi.spyOn(ledgerRepo, "append");
     localStorage.setItem(SESSION_KEY, idOf("store"));
     render(
@@ -293,10 +293,10 @@ describe("roles", () => {
         <Putaway />
       </AppProviders>,
     );
-    const li = await rowOf(SAGE_M);
-    // stock.move includes store, so the buttons render; the domain still refuses Bhiwandi for a Bandra store manager.
-    fireEvent.click(within(li).getByRole("button", { name: "Accept suggestion" }));
-    expect(await within(li).findByText("A store moves stock only at its own place.")).toBeInTheDocument();
+    await rowOf(SAGE_M);
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: "Accept suggestion" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Other bin" })).toBeNull();
     expect(spy).not.toHaveBeenCalled();
   });
 });
