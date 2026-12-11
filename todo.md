@@ -125,7 +125,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Phase 3 — Sales & Distribution (Selling)
 - Phase 3 plan + ADR-034 (orchestrator) [x]
-- S3.1.1 Selling access: `support` role, Selling actions + areas, nav children, link kinds (dev A) (committed, gate queued) [.]
+- S3.1.1 Selling access: `support` role, Selling actions + areas, nav children, link kinds (dev A) 19bdad8 [x]
 - S3.1.2 Ledger `sale`/`sale-return` kinds + web order domain (reserve at payment, buffer 2, waiting lines, cancel/change size) + `./sales/*` export + seed registration (dev B) 66945a4 [x]
 - S3.1.3 Pricing (same price, member price), GST split + place of supply, invoice/credit-note numbering per GSTIN×FY (dev C) (1 fix round; committed, gate queued) [.]
 - S3.1.4 Customers, membership, points ledger, store credit domain (dev D) 512429b [x]
