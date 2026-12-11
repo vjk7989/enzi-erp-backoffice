@@ -85,7 +85,7 @@ export const styleOfSku = (styles: readonly Style[]) => {
 let queue: Promise<unknown> = Promise.resolve(); // one till action at a time
 const inFlight = new Map<string, Promise<unknown>>(); // a double click joins the first request
 
-function serialised<T>(key: string, run: () => Promise<T>, done: () => void): Promise<T> {
+export function serialised<T>(key: string, run: () => Promise<T>, done: () => void): Promise<T> {
   const running = inFlight.get(key);
   if (running) return running as Promise<T>;
   const result = queue.then(run);
