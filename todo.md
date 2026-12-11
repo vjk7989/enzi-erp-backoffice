@@ -125,10 +125,10 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Phase 3 — Sales & Distribution (Selling)
 - Phase 3 plan + ADR-034 (orchestrator) [x]
-- S3.1.1 Selling access: `support` role, Selling actions + areas, nav children, link kinds (dev A) [ ]
-- S3.1.2 Ledger `sale`/`sale-return` kinds + web order domain (reserve at payment, buffer 2, waiting lines, cancel/change size) + `./sales/*` export + seed registration (dev B) [ ]
-- S3.1.3 Pricing (same price, member price), GST split + place of supply, invoice/credit-note numbering per GSTIN×FY (dev C) [ ]
-- S3.1.4 Customers, membership, points ledger, store credit domain (dev D) [ ]
+- S3.1.1 Selling access: `support` role, Selling actions + areas, nav children, link kinds (dev A) (building) [.]
+- S3.1.2 Ledger `sale`/`sale-return` kinds + web order domain (reserve at payment, buffer 2, waiting lines, cancel/change size) + `./sales/*` export + seed registration (dev B) (building) [.]
+- S3.1.3 Pricing (same price, member price), GST split + place of supply, invoice/credit-note numbering per GSTIN×FY (dev C) (building) [.]
+- S3.1.4 Customers, membership, points ledger, store credit domain (dev D) (building) [.]
 - S3.1.5 Customer messages domain (demo outbox) (dev D) [ ]
 - S3.2.1 Customers data + seed + messages outbox data (dev A) [ ]
 - S3.2.2 Customers and members screens, enrol with demo OTP, membership rules page, messages panel (dev A) [ ]
