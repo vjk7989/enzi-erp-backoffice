@@ -154,11 +154,11 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Phase 4 — Warehouse
 - Phase 4 plan + ADR-035 (orchestrator) [x]
-- S4.1.1 Warehouse access (auditor read), nav children, link kinds (dev A) [ ]
+- S4.1.1 Warehouse access (auditor read), nav children, link kinds (dev A) (building) [.]
 - S4.1.2 ScanField (ui) + handheld shell and /m home (dev A) [ ]
-- S4.1.3 Ledger: putaway from no bin, no bin-move of reserved, bin rules fields, ./warehouse/* export, empty putaway seed (dev B) [ ]
+- S4.1.3 Ledger: putaway from no bin, no bin-move of reserved, bin rules fields, ./warehouse/* export, empty putaway seed (dev B) (building) [.]
 - S4.1.4 Putaway domain: queue, bin suggestion, rules (dev B) [ ]
-- S4.1.5 Scan classify/apply, pick path, transfer pick rows, pick-short records (dev C) [ ]
+- S4.1.5 Scan classify/apply, pick path, transfer pick rows, pick-short records (dev C) (building) [.]
 - S4.1.6 Transfer pick reserves per bin, cartons, dispatch from reservation, cancel releases (dev C) [ ]
 - S4.1.7 Arrival (gate entry, documents) + manifest domain (dev A) [ ]
 - S4.2.1 Put away screen + binned Bhiwandi seed (dev B) [ ]
