@@ -108,45 +108,54 @@ describe("transfer seed edges", () => {
 });
 
 describe("TransferDetail edges", () => {
-  it("a multi-line dispatch where one line lacks stock is refused whole: nothing written, still picked", async () => {
-    await transferRepo.update("tr-seed-4", {
-      status: "picked",
-      lines: [
-        { skuId: "sku-pace-tee-charcoal-m", qty: 15, pickedQty: 15 },
-        { skuId: "sku-pace-tee-charcoal-l", qty: 999, pickedQty: 999 },
-      ],
-    });
-    const before = (await ledger()).length;
-    const m = await qty("sku-pace-tee-charcoal-m", BH);
+  const M = "sku-pace-tee-charcoal-m";
+  const L = "sku-pace-tee-charcoal-l";
+  /** Picks tr-seed-4 in full from the screen and waits for it. */
+  const pickInFull = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Pick" }));
+    await waitFor(async () => expect(await status("tr-seed-4")).toBe("picked"));
+  };
+
+  it("a multi-line dispatch where one line's reservation falls short is refused whole: nothing written, still picked", async () => {
     renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    await pickInFull();
+    const t = (await transferRepo.get("tr-seed-4"))!;
+    await transferRepo.update("tr-seed-4", { lines: t.lines.map((l) => (l.skuId === L ? { ...l, qty: 11, pickedQty: 11 } : l)) });
+    const before = (await ledger()).length;
     fireEvent.click(await screen.findByRole("button", { name: "Dispatch" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Not enough stock: sku-pace-tee-charcoal-l/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(`The picked pieces of ${L} are not all held for this transfer.`);
     expect(await status("tr-seed-4")).toBe("picked");
     expect((await ledger()).length).toBe(before);
-    expect(await qty("sku-pace-tee-charcoal-m", BH)).toBe(m);
-    expect(await qty("sku-pace-tee-charcoal-m", BA, "on-the-way")).toBe(0);
+    expect(await qty(M, BH, "reserved")).toBe(15);
+    expect(await qty(M, BA, "on-the-way")).toBe(0);
   });
 
-  it("a pick less than requested, with 0 on one line: dispatch sends only what was picked; balances at each step", async () => {
+  it("a pick less than requested, with 0 on one line: reasons asked per short line; dispatch sends only what was picked; balances at each step", async () => {
     renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
     await screen.findByRole("heading", { level: 1, name: "TR-000004" });
-    const whM = await qty("sku-pace-tee-charcoal-m", BH);
-    const whL = await qty("sku-pace-tee-charcoal-l", BH);
-    const baM = await qty("sku-pace-tee-charcoal-m", BA);
-    fireEvent.change(screen.getByLabelText(/Pace Tee · Charcoal · M/), { target: { value: "5" } });
-    fireEvent.change(screen.getByLabelText(/Pace Tee · Charcoal · L/), { target: { value: "0" } });
+    const whM = await qty(M, BH);
+    const whL = await qty(L, BH);
+    const baM = await qty(M, BA);
+    fireEvent.change(screen.getByLabelText("Pace Tee · Charcoal · M"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Pace Tee · Charcoal · L"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText(/Why fewer Pace Tee · Charcoal · M/), { target: { value: "Bin was empty" } });
+    fireEvent.change(screen.getByLabelText(/Why fewer Pace Tee · Charcoal · L/), { target: { value: " Not found " } });
     fireEvent.click(screen.getByRole("button", { name: "Pick" }));
     await waitFor(async () => expect(await status("tr-seed-4")).toBe("picked"));
-    expect((await transferRepo.get("tr-seed-4"))!.lines.map((l) => [l.qty, l.pickedQty])).toEqual([[15, 5], [10, 0]]);
-    expect(await qty("sku-pace-tee-charcoal-m", BH)).toBe(whM);
+    expect((await transferRepo.get("tr-seed-4"))!.lines.map((l) => [l.qty, l.pickedQty, l.shortReason])).toEqual([[15, 5, "Bin was empty"], [10, 0, "Not found"]]);
+    expect(await qty(M, BH)).toBe(whM - 5);
+    expect(await qty(M, BH, "reserved")).toBe(5);
+    expect(await qty(L, BH, "reserved")).toBe(0);
 
     fireEvent.click(await screen.findByRole("button", { name: "Dispatch" }));
     await waitFor(async () => expect(await status("tr-seed-4")).toBe("dispatched"));
-    expect(await qty("sku-pace-tee-charcoal-m", BH)).toBe(whM - 5);
-    expect(await qty("sku-pace-tee-charcoal-l", BH)).toBe(whL);
-    expect(await qty("sku-pace-tee-charcoal-m", BA, "on-the-way")).toBe(5);
-    expect(await qty("sku-pace-tee-charcoal-l", BA, "on-the-way")).toBe(0);
-    expect(await qty("sku-pace-tee-charcoal-m", BA)).toBe(baM);
+    expect(await qty(M, BH)).toBe(whM - 5);
+    expect(await qty(M, BH, "reserved")).toBe(0);
+    expect(await qty(L, BH)).toBe(whL);
+    expect(await qty(M, BA, "on-the-way")).toBe(5);
+    expect(await qty(L, BA, "on-the-way")).toBe(0);
+    expect(await qty(M, BA)).toBe(baM);
+    expect(balances(await ledger()).filter((r) => r.negative)).toEqual([]);
   });
 
   it("a pick of 0 on every line is refused and the transfer stays requested", async () => {
@@ -160,8 +169,8 @@ describe("TransferDetail edges", () => {
   });
 
   it("a double click on Dispatch writes the movements once", async () => {
-    await transferRepo.update("tr-seed-4", { status: "picked", lines: [{ skuId: "sku-pace-tee-charcoal-m", qty: 15, pickedQty: 15 }, { skuId: "sku-pace-tee-charcoal-l", qty: 10, pickedQty: 10 }] });
     renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    await pickInFull();
     const btn = await screen.findByRole("button", { name: "Dispatch" });
     fireEvent.click(btn);
     fireEvent.click(btn);
@@ -169,7 +178,96 @@ describe("TransferDetail edges", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Dispatch" })).not.toBeInTheDocument());
     const ins = (await ledger()).filter((m) => m.refId === "tr-seed-4" && m.kind === "transfer-in");
     expect(ins).toHaveLength(2);
-    expect(await qty("sku-pace-tee-charcoal-m", BA, "on-the-way")).toBe(15);
+    expect(await qty(M, BA, "on-the-way")).toBe(15);
+    expect(await qty(M, BH, "reserved")).toBe(0);
+  });
+
+  it("a double click on Pick reserves once", async () => {
+    const ready = await qty(M, BH);
+    renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    const btn = await screen.findByRole("button", { name: "Pick" });
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    await waitFor(async () => expect(await status("tr-seed-4")).toBe("picked"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Pick" })).not.toBeInTheDocument());
+    expect(await qty(M, BH, "reserved")).toBe(15);
+    expect(await qty(L, BH, "reserved")).toBe(10);
+    expect(await qty(M, BH)).toBe(ready - 15);
+    expect((await transferRepo.get("tr-seed-4"))!.history.filter((h) => /picked/.test(h.text))).toHaveLength(1);
+  });
+
+  it("a double click on Cancel after a pick releases once: ready is back, nothing stays reserved, nothing negative", async () => {
+    const ready = await qty(M, BH);
+    renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    await pickInFull();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel the transfer" }));
+    const confirm = within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel the transfer" });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(async () => expect(await status("tr-seed-4")).toBe("cancelled"));
+    await waitFor(async () => expect(await qty(M, BH)).toBe(ready));
+    expect(await qty(M, BH, "reserved")).toBe(0);
+    expect(await qty(L, BH, "reserved")).toBe(0);
+    expect(balances(await ledger()).filter((r) => r.negative)).toEqual([]);
+    expect((await ledger()).filter((m) => m.refId === "tr-seed-4" && m.state === "ready" && m.qty > 0)).toHaveLength(2);
+  });
+
+  it("cancelling before a pick writes no movement", async () => {
+    const before = (await ledger()).length;
+    renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel the transfer" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel the transfer" }));
+    await waitFor(async () => expect(await status("tr-seed-4")).toBe("cancelled"));
+    expect((await ledger()).length).toBe(before);
+  });
+
+  it("a reason field shows only for a line counted below the asked qty, and goes when the count is back", async () => {
+    renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    await screen.findByRole("heading", { level: 1, name: "TR-000004" });
+    expect(screen.queryByLabelText(/Why fewer/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Pace Tee · Charcoal · M"), { target: { value: "14" } });
+    expect(screen.getByLabelText(/Why fewer Pace Tee · Charcoal · M/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Why fewer Pace Tee · Charcoal · L/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Pace Tee · Charcoal · M"), { target: { value: "15" } });
+    expect(screen.queryByLabelText(/Why fewer/)).not.toBeInTheDocument();
+  });
+
+  it("a whitespace reason is refused: still requested, nothing written", async () => {
+    const before = (await ledger()).length;
+    renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    await screen.findByRole("heading", { level: 1, name: "TR-000004" });
+    fireEvent.change(screen.getByLabelText("Pace Tee · Charcoal · M"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText(/Why fewer Pace Tee · Charcoal · M/), { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "Pick" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(`Say why fewer than 15 pieces of ${M} were picked.`);
+    expect(await status("tr-seed-4")).toBe("requested");
+    expect((await ledger()).length).toBe(before);
+  });
+
+  it("a count above the ready stock is never recorded as a smaller pick", async () => {
+    const ready = await qty(L, BH);
+    await transferRepo.update("tr-seed-4", { lines: [{ skuId: M, qty: 15 }, { skuId: L, qty: ready + 50 }] });
+    renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    await screen.findByRole("heading", { level: 1, name: "TR-000004" });
+    fireEvent.change(screen.getByLabelText("Pace Tee · Charcoal · L"), { target: { value: String(ready + 10) } });
+    fireEvent.change(screen.getByLabelText(/Why fewer Pace Tee · Charcoal · L/), { target: { value: "Rest not in stock" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pick" }));
+    await waitFor(async () => expect((await status("tr-seed-4")) === "picked" || screen.queryByRole("alert") !== null).toBe(true));
+    const t = (await transferRepo.get("tr-seed-4"))!;
+    // The picker counted ready + 10; the record must not say otherwise.
+    expect(t.status === "picked" ? t.lines[1].pickedQty : ready + 10).toBe(ready + 10);
+  });
+
+  it("seeded closed, short and dispatched transfers still display with their picked counts and no Pick", async () => {
+    expect(seed.some((t) => t.status === "picked")).toBe(false);
+    for (const t of seed.filter((x) => x.status !== "requested")) {
+      const { unmount } = renderAs(<TransferDetail id={t.id} />, "usr-rajesh");
+      await screen.findByRole("heading", { level: 1, name: t.number });
+      expect(screen.queryByRole("button", { name: "Pick" }), t.number).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/Why fewer/), t.number).not.toBeInTheDocument();
+      expect(screen.getAllByRole("row").length, t.number).toBeGreaterThan(t.lines.length);
+      unmount();
+    }
   });
 
   it("receiving 0 of everything is received short by all 22 and writes no movement", async () => {

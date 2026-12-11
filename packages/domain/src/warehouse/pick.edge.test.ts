@@ -152,16 +152,16 @@ describe("transferPickRows edges (AC4)", () => {
     expect(r.unfilled).toEqual([{ skuId: "s1", qty: 2 }]);
   });
 
-  it("lots in one bin are merged into one row", () => {
+  it("lots in one bin give one row per lot", () => {
     const ledger = [mv("s1", 2, "A-01", { lotId: "L1" }), mv("s1", 3, "A-01", { lotId: "L2" }), mv("s1", 1, "A-01")];
     const r = transferPickRows([{ skuId: "s1", qty: 6 }], ledger, "loc-w", "co-1");
-    expect(r.rows).toEqual([{ skuId: "s1", binId: "A-01", qty: 6 }]);
+    expect(r.rows).toEqual([{ skuId: "s1", binId: "A-01", lotId: "L1", qty: 2 }, { skuId: "s1", binId: "A-01", lotId: "L2", qty: 3 }, { skuId: "s1", binId: "A-01", qty: 1 }]);
   });
 
   it("a negative lot inside a bin is netted against its siblings", () => {
     const ledger = [mv("s1", 4, "A-01", { lotId: "L1" }), mv("s1", -1, "A-01", { lotId: "L2" })];
     const r = transferPickRows([{ skuId: "s1", qty: 9 }], ledger, "loc-w", "co-1");
-    expect(r.rows).toEqual([{ skuId: "s1", binId: "A-01", qty: 3 }]);
+    expect(r.rows).toEqual([{ skuId: "s1", binId: "A-01", lotId: "L1", qty: 3 }]);
     expect(r.unfilled).toEqual([{ skuId: "s1", qty: 6 }]);
   });
 

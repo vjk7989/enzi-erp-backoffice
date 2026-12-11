@@ -110,19 +110,34 @@ describe("TransferDetail", () => {
     const before = await wh();
     fireEvent.click(screen.getByRole("button", { name: "Pick" }));
     await waitFor(async () => expect((await transferRepo.get("tr-seed-4"))?.status).toBe("picked"));
-    expect(await wh()).toBe(before);
+    expect(await wh()).toBe(before - 15);
+    expect(await READY("sku-pace-tee-charcoal-m", "loc-bhiwandi", "reserved")()).toBe(15);
     fireEvent.click(await screen.findByRole("button", { name: "Dispatch" }));
     await waitFor(async () => expect((await transferRepo.get("tr-seed-4"))?.status).toBe("dispatched"));
     expect(await wh()).toBe(before - 15);
+    expect(await READY("sku-pace-tee-charcoal-m", "loc-bhiwandi", "reserved")()).toBe(0);
     expect(await READY("sku-pace-tee-charcoal-m", BA, "on-the-way")()).toBe(15);
   });
 
-  it("the guard refuses a dispatch beyond ready stock and nothing changes", async () => {
-    await transferRepo.update("tr-seed-4", { status: "picked", lines: [{ skuId: "sku-pace-tee-charcoal-m", qty: 999, pickedQty: 999 }] });
+  it("a pick beyond ready stock is refused and nothing changes", async () => {
+    await transferRepo.update("tr-seed-4", { lines: [{ skuId: "sku-pace-tee-charcoal-m", qty: 999 }] });
     renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
-    fireEvent.click(await screen.findByRole("button", { name: "Dispatch" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Not enough stock/);
-    expect((await transferRepo.get("tr-seed-4"))?.status).toBe("picked");
+    fireEvent.click(await screen.findByRole("button", { name: "Pick" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/are ready in the bins/);
+    expect((await transferRepo.get("tr-seed-4"))?.status).toBe("requested");
+  });
+
+  it("cancelling a picked transfer puts the reserved pieces back to ready", async () => {
+    renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    const ready = READY("sku-pace-tee-charcoal-m", "loc-bhiwandi");
+    const before = await ready();
+    fireEvent.click(await screen.findByRole("button", { name: "Pick" }));
+    await waitFor(async () => expect((await transferRepo.get("tr-seed-4"))?.status).toBe("picked"));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel the transfer" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel the transfer" }));
+    await waitFor(async () => expect((await transferRepo.get("tr-seed-4"))?.status).toBe("cancelled"));
+    expect(await ready()).toBe(before);
+    expect(await READY("sku-pace-tee-charcoal-m", "loc-bhiwandi", "reserved")()).toBe(0);
   });
 
   it("a store receives its own transfer short; excess is refused with 'Count again'", async () => {

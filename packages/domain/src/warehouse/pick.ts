@@ -26,6 +26,7 @@ export interface PickLine {
 export interface PickRow {
   skuId: string;
   binId?: string;
+  lotId?: string;
   qty: number;
 }
 
@@ -46,18 +47,17 @@ export function transferPickRows(
   const taken = new Map<string, number>();
   for (const l of lines) {
     const ready = balances(ledger, { skuId: l.skuId, locationId, state: "ready", ownerId });
-    const bySource = new Map<string, number>();
-    for (const b of ready) bySource.set(b.binId ?? "", (bySource.get(b.binId ?? "") ?? 0) + b.qty);
-    for (const [bin, q] of bySource) bySource.set(bin, r3(q - (taken.get(`${l.skuId}|${bin}`) ?? 0)));
-    const sources = pickPath([...bySource].filter(([, q]) => q > 0).map(([bin, qty]) => ({ ...(bin ? { binId: bin } : {}), qty })));
+    const keyOf = (b: { binId?: string; lotId?: string }) => `${l.skuId}|${b.binId ?? ""}|${b.lotId ?? ""}`;
+    const open = ready.map((b) => ({ ...(b.binId ? { binId: b.binId } : {}), ...(b.lotId ? { lotId: b.lotId } : {}), qty: r3(b.qty - (taken.get(keyOf(b)) ?? 0)) }));
+    const sources = pickPath(open.filter((s) => s.qty > 0));
     // Bad (negative) rows count against the total, as in a dispatch.
-    let budget = Math.max(0, r3([...bySource.values()].reduce((s, q) => s + q, 0)));
+    let budget = Math.max(0, r3(open.reduce((s, x) => s + x.qty, 0)));
     let left = l.qty;
     for (const s of sources) {
       const take = Math.min(left, s.qty, budget);
       if (take <= 0) break;
-      taken.set(`${l.skuId}|${s.binId ?? ""}`, r3((taken.get(`${l.skuId}|${s.binId ?? ""}`) ?? 0) + take));
-      rows.push({ skuId: l.skuId, ...(s.binId ? { binId: s.binId } : {}), qty: take });
+      taken.set(keyOf(s), r3((taken.get(keyOf(s)) ?? 0) + take));
+      rows.push({ skuId: l.skuId, ...(s.binId ? { binId: s.binId } : {}), ...(s.lotId ? { lotId: s.lotId } : {}), qty: take });
       left = r3(left - take);
       budget = r3(budget - take);
     }

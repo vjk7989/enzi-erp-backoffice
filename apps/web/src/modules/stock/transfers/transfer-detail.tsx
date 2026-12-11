@@ -13,6 +13,7 @@ import {
   type Transfer,
   type TransferLine,
 } from "@enzi/domain/stock/transfer";
+import { transferPickRows } from "@enzi/domain/warehouse/pick";
 import { Button, Card, CardContent, ConfirmDialog, DataTable, DetailPanel, EmptyState, Field, HistoryTimeline, Input, Skeleton, Stepper, formatDate, formatDateTime, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRef, useState, type ComponentProps } from "react";
@@ -37,6 +38,7 @@ export function TransferDetail({ id }: { id: string }) {
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
   const [counts, setCounts] = useState<Record<string, string>>({});
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState(false);
 
@@ -76,6 +78,7 @@ export function TransferDetail({ id }: { id: string }) {
       if (problem) toast(problem);
       else {
         setCounts({});
+        setReasons({});
         setSheet(false);
         toast(done);
       }
@@ -105,7 +108,15 @@ export function TransferDetail({ id }: { id: string }) {
         actions={
           <>
             {t.status === "requested" && mayDispatch && (
-              <Button loading={busy} onClick={() => run((l) => pickTransfer(l, numbers(l.lines, (x) => x.qty), ctx()), `${t.number} is picked.`)}>
+              <Button loading={busy} onClick={() =>
+                  run((l, stock) => {
+                    const want = numbers(l.lines, (x) => x.qty);
+                    const { rows, unfilled } = transferPickRows(l.lines.map((x) => ({ skuId: x.skuId, qty: want[x.skuId] ?? 0 })).filter((x) => x.qty > 0), stock, l.fromLocationId, l.ownerId);
+                    const lack = unfilled[0];
+                    if (lack) return { ok: false, error: `Only ${(want[lack.skuId] ?? 0) - lack.qty} of ${skuName(lack.skuId)} are ready in the bins.` };
+                    return pickTransfer(l, rows, ctx(), reasons);
+                  }, `${t.number} is picked.`)
+                }>
                 Pick
               </Button>
             )}
@@ -124,9 +135,9 @@ export function TransferDetail({ id }: { id: string }) {
               <ConfirmDialog
                 trigger={<Button variant="outline">Cancel the transfer</Button>}
                 title={`Cancel ${t.number}?`}
-                description="Nothing has left yet, so no stock moves."
+                description="Nothing has left yet. Any pieces picked for it go back to ready."
                 confirmLabel="Cancel the transfer"
-                onConfirm={() => run((l) => cancelTransfer(l, ctx()), `${t.number} is cancelled.`)}
+                onConfirm={() => run((l, stock) => cancelTransfer(l, ctx(), stock), `${t.number} is cancelled.`)}
               />
             )}
           </>
@@ -153,6 +164,14 @@ export function TransferDetail({ id }: { id: string }) {
                     <Input id={`tr-count-${l.skuId}`} type="number" min={0} value={counts[l.skuId] ?? String(editingPick ? l.qty : (l.pickedQty ?? 0))} onChange={(e) => setCounts((c) => ({ ...c, [l.skuId]: e.target.value }))} />
                   </Field>
                 ))}
+                {editingPick &&
+                  t.lines
+                    .filter((l) => numbers(t.lines, (x) => x.qty)[l.skuId]! < l.qty)
+                    .map((l) => (
+                      <Field key={l.skuId} label={`Why fewer ${skuName(l.skuId)}?`} htmlFor={`tr-reason-${l.skuId}`} className="max-w-xs">
+                        <Input id={`tr-reason-${l.skuId}`} value={reasons[l.skuId] ?? ""} onChange={(e) => setReasons((r) => ({ ...r, [l.skuId]: e.target.value }))} />
+                      </Field>
+                    ))}
               </CardContent>
             </Card>
           )}
