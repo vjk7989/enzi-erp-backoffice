@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   approvalMovements, canCountAt, canMoveCount, countLineKey, differencePieces, groupByBin, isComplete, isMatched, movementsSince,
-  nextCountNumber, planProblems, recountDraft, snapshot, unmatchedLines, variance, type Count, type CountLine,
+  nextCountNumber, planProblems, recountDraft, snapshot, unmatchedLines, variance, type CountLine,
 } from "./count";
 import { validateMovementBatch, type Movement } from "./ledger";
 
