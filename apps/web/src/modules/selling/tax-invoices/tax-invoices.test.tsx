@@ -6,6 +6,9 @@ import { TaxInvoiceList } from "./tax-invoice-list";
 import { TaxInvoicePrint } from "./tax-invoice-print";
 import { TaxInvoiceView } from "./tax-invoice-view";
 
+// These tests start from an empty register; the shipped-order invoices live in the seed (S3.3.4).
+vi.mock("@/src/data/seed/selling/tax-invoices-web.json", () => ({ default: [] }));
+
 const push = vi.fn();
 const replace = vi.fn();
 let search = "";

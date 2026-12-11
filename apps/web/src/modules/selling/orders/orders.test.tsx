@@ -82,16 +82,16 @@ describe("OrderList", () => {
 
   it("opens on the Open chip: everything except cancelled", async () => {
     renderAs(<OrderList />);
-    expect(await screen.findByRole("link", { name: numberOf(0) })).toHaveAttribute("href", "/selling/orders/view?id=ord-seed-01");
+    // 37 open orders now, newest first, 25 to a page: the newest seeded ones are on page one.
+    expect(await screen.findByRole("link", { name: numberOf(23) })).toHaveAttribute("href", "/selling/orders/view?id=ord-seed-24");
     expect(link(numberOf(4))).not.toBeInTheDocument();
-    expect(link(numberOf(23))).toBeInTheDocument();
   });
 
   it("filters by Not yet shipped, Waiting for stock, Cancelled and All", async () => {
     renderAs(<OrderList />);
-    await screen.findByRole("link", { name: numberOf(0) });
+    await screen.findByRole("link", { name: numberOf(23) });
     chip("Waiting for stock");
-    await waitFor(() => expect(link(numberOf(0))).not.toBeInTheDocument());
+    await waitFor(() => expect(link(numberOf(23))).not.toBeInTheDocument());
     for (const i of [9, 12, 15, 16]) expect(link(numberOf(i))).toBeInTheDocument();
     chip("Cancelled");
     await waitFor(() => expect(link(numberOf(4))).toBeInTheDocument());
@@ -100,8 +100,7 @@ describe("OrderList", () => {
     await waitFor(() => expect(link(numberOf(0))).toBeInTheDocument());
     expect(link(numberOf(4))).not.toBeInTheDocument();
     chip("All");
-    await waitFor(() => expect(link(numberOf(4))).toBeInTheDocument());
-    expect(link(numberOf(0))).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("40 of 40 orders")).toBeInTheDocument());
   });
 
   it("filters by ?customer=", async () => {
@@ -110,12 +109,12 @@ describe("OrderList", () => {
     await screen.findByRole("link", { name: numberOf(12) });
     expect(link(numberOf(0))).toBeInTheDocument();
     expect(link(numberOf(1))).not.toBeInTheDocument();
-    expect(screen.getByText(/of 3 orders/)).toBeInTheDocument();
+    expect(screen.getByText(/of 4 orders/)).toBeInTheDocument(); // cus-003 also has a shipped order
   });
 
   it("searches by order number and by phone", async () => {
     renderAs(<OrderList />);
-    await screen.findByRole("link", { name: numberOf(0) });
+    await screen.findByRole("link", { name: numberOf(23) });
     const box = screen.getByLabelText("Search the table");
     fireEvent.change(box, { target: { value: numberOf(2) } });
     await waitFor(() => expect(link(numberOf(0))).not.toBeInTheDocument());

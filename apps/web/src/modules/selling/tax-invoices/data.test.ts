@@ -2,6 +2,9 @@ import { ValidationError } from "@enzi/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { creditNoteRepo, issueCreditNote, issueTaxInvoice, taxInvoiceRepo, type InvoiceSource } from "./data";
 
+// These tests start from an empty register; the shipped-order invoices live in the seed (S3.3.4).
+vi.mock("@/src/data/seed/selling/tax-invoices-web.json", () => ({ default: [] }));
+
 const src = (over: Partial<InvoiceSource> = {}): InvoiceSource => ({
   series: "W",
   locationId: "loc-bhiwandi",

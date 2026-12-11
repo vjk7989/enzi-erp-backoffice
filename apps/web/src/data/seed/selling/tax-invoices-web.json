@@ -1,1 +1,622 @@
-[]
+[
+  {
+    "id": "tin-seed-01",
+    "number": "MH-W-2627-000001",
+    "date": "2026-11-24",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Diya Menon",
+      "address": "12, Demo Lane, Pune 411001"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3388.98,
+        "rate": 18,
+        "cgst": 305.01,
+        "sgst": 305.01,
+        "igst": 0,
+        "total": 3999,
+        "skuId": "sku-shift-hoodie-ember-s"
+      },
+      {
+        "description": "Flex Jogger · Sage · S",
+        "hsn": "6103",
+        "qty": 1,
+        "taxable": 2541.53,
+        "rate": 18,
+        "cgst": 228.73,
+        "sgst": 228.74,
+        "igst": 0,
+        "total": 2999,
+        "skuId": "sku-flex-jogger-sage-s"
+      }
+    ],
+    "totals": {
+      "taxable": 5930.51,
+      "cgst": 533.74,
+      "sgst": 533.75,
+      "igst": 0,
+      "total": 6998
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-01"
+  },
+  {
+    "id": "tin-seed-02",
+    "number": "MH-W-2627-000002",
+    "date": "2026-11-24",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Kabir Malhotra",
+      "address": "13, Demo Lane, Delhi 110001"
+    },
+    "placeOfSupply": {
+      "name": "Delhi",
+      "stateCode": "07"
+    },
+    "lines": [
+      {
+        "description": "Flex Jogger · Sage · S",
+        "hsn": "6103",
+        "qty": 2,
+        "taxable": 5083.05,
+        "rate": 18,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 914.95,
+        "total": 5998,
+        "skuId": "sku-flex-jogger-sage-s"
+      }
+    ],
+    "totals": {
+      "taxable": 5083.05,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 914.95,
+      "total": 5998
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-02"
+  },
+  {
+    "id": "tin-seed-03",
+    "number": "MH-W-2627-000003",
+    "date": "2026-11-25",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Ananya Iyer",
+      "address": "16, Demo Lane, Hyderabad 500001"
+    },
+    "placeOfSupply": {
+      "name": "Telangana",
+      "stateCode": "36"
+    },
+    "lines": [
+      {
+        "description": "Base Layer · Navy · XS",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2372.03,
+        "rate": 18,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 426.97,
+        "total": 2799,
+        "skuId": "sku-base-layer-navy-xs"
+      }
+    ],
+    "totals": {
+      "taxable": 2372.03,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 426.97,
+      "total": 2799
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-03"
+  },
+  {
+    "id": "tin-seed-04",
+    "number": "MH-W-2627-000004",
+    "date": "2026-11-25",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Riya Sethi",
+      "address": "24, Demo Lane, Bengaluru 560001"
+    },
+    "placeOfSupply": {
+      "name": "Karnataka",
+      "stateCode": "29"
+    },
+    "lines": [
+      {
+        "description": "Drift Crew · Stone · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 579.51,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3219.49,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 579.51,
+      "total": 3799
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-04"
+  },
+  {
+    "id": "tin-seed-05",
+    "number": "MH-W-2627-000005",
+    "date": "2026-11-27",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Lata Mukherjee",
+      "address": "32, Demo Lane, Gurugram 122001"
+    },
+    "placeOfSupply": {
+      "name": "Haryana",
+      "stateCode": "06"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3388.98,
+        "rate": 18,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 610.02,
+        "total": 3999,
+        "skuId": "sku-shift-hoodie-ember-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3388.98,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 610.02,
+      "total": 3999
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-05"
+  },
+  {
+    "id": "tin-seed-06",
+    "number": "MH-W-2627-000006",
+    "date": "2026-11-28",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Pranav Hegde",
+      "address": "45, Demo Lane, Kolkata 700001"
+    },
+    "placeOfSupply": {
+      "name": "West Bengal",
+      "stateCode": "19"
+    },
+    "lines": [
+      {
+        "description": "Pace Tee · Charcoal · XXL",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2380,
+        "rate": 5,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 119,
+        "total": 2499,
+        "skuId": "sku-pace-tee-charcoal-xxl"
+      }
+    ],
+    "totals": {
+      "taxable": 2380,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 119,
+      "total": 2499
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-06"
+  },
+  {
+    "id": "tin-seed-07",
+    "number": "MH-W-2627-000007",
+    "date": "2026-12-02",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Kiran Rao",
+      "address": "21, Demo Lane, Pune 411001"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Bone · XXL",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3388.98,
+        "rate": 18,
+        "cgst": 305.01,
+        "sgst": 305.01,
+        "igst": 0,
+        "total": 3999,
+        "skuId": "sku-shift-hoodie-bone-xxl"
+      }
+    ],
+    "totals": {
+      "taxable": 3388.98,
+      "cgst": 305.01,
+      "sgst": 305.01,
+      "igst": 0,
+      "total": 3999
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-07"
+  },
+  {
+    "id": "tin-seed-08",
+    "number": "MH-W-2627-000008",
+    "date": "2026-12-02",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Anika Sharma",
+      "address": "43, Demo Lane, Hyderabad 500001"
+    },
+    "placeOfSupply": {
+      "name": "Telangana",
+      "stateCode": "36"
+    },
+    "lines": [
+      {
+        "description": "Drift Crew · Stone · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 579.51,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3219.49,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 579.51,
+      "total": 3799
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-08"
+  },
+  {
+    "id": "tin-seed-09",
+    "number": "MH-W-2627-000009",
+    "date": "2026-12-04",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Zoya Khan",
+      "address": "28, Demo Lane, Jaipur 302001"
+    },
+    "placeOfSupply": {
+      "name": "Rajasthan",
+      "stateCode": "08"
+    },
+    "lines": [
+      {
+        "description": "Pace Tee · Charcoal · XXL",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2189.52,
+        "rate": 5,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 109.48,
+        "total": 2299,
+        "skuId": "sku-pace-tee-charcoal-xxl"
+      }
+    ],
+    "totals": {
+      "taxable": 2189.52,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 109.48,
+      "total": 2299
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-09"
+  },
+  {
+    "id": "tin-seed-10",
+    "number": "MH-W-2627-000010",
+    "date": "2026-12-05",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Arjun Bose",
+      "address": "19, Demo Lane, Jaipur 302001"
+    },
+    "placeOfSupply": {
+      "name": "Rajasthan",
+      "stateCode": "08"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3388.98,
+        "rate": 18,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 610.02,
+        "total": 3999,
+        "skuId": "sku-shift-hoodie-ember-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3388.98,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 610.02,
+      "total": 3999
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-10"
+  },
+  {
+    "id": "tin-seed-11",
+    "number": "MH-W-2627-000011",
+    "date": "2026-12-06",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Rohan Desai",
+      "address": "17, Demo Lane, Chennai 600001"
+    },
+    "placeOfSupply": {
+      "name": "Tamil Nadu",
+      "stateCode": "33"
+    },
+    "lines": [
+      {
+        "description": "Drift Crew · Stone · M",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 579.51,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-m"
+      }
+    ],
+    "totals": {
+      "taxable": 3219.49,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 579.51,
+      "total": 3799
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-11"
+  },
+  {
+    "id": "tin-seed-12",
+    "number": "MH-W-2627-000012",
+    "date": "2026-12-06",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Sameer Kulkarni",
+      "address": "31, Demo Lane, Delhi 110001"
+    },
+    "placeOfSupply": {
+      "name": "Delhi",
+      "stateCode": "07"
+    },
+    "lines": [
+      {
+        "description": "Flex Jogger · Sage · XL",
+        "hsn": "6103",
+        "qty": 1,
+        "taxable": 2541.53,
+        "rate": 18,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 457.47,
+        "total": 2999,
+        "skuId": "sku-flex-jogger-sage-xl"
+      }
+    ],
+    "totals": {
+      "taxable": 2541.53,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 457.47,
+      "total": 2999
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-12"
+  },
+  {
+    "id": "tin-seed-13",
+    "number": "MH-W-2627-000013",
+    "date": "2026-12-07",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Ira Sengupta",
+      "address": "39, Demo Lane, Pune 411001"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Flex Jogger · Sage · XL",
+        "hsn": "6103",
+        "qty": 1,
+        "taxable": 2795.76,
+        "rate": 18,
+        "cgst": 251.62,
+        "sgst": 251.62,
+        "igst": 0,
+        "total": 3299,
+        "skuId": "sku-flex-jogger-sage-xl"
+      }
+    ],
+    "totals": {
+      "taxable": 2795.76,
+      "cgst": 251.62,
+      "sgst": 251.62,
+      "igst": 0,
+      "total": 3299
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-13"
+  },
+  {
+    "id": "tin-seed-14",
+    "number": "MH-W-2627-000014",
+    "date": "2026-12-07",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Meera Nair",
+      "address": "18, Demo Lane, Kolkata 700001"
+    },
+    "placeOfSupply": {
+      "name": "West Bengal",
+      "stateCode": "19"
+    },
+    "lines": [
+      {
+        "description": "Pace Tee · Charcoal · XXL",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2189.52,
+        "rate": 5,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 109.48,
+        "total": 2299,
+        "skuId": "sku-pace-tee-charcoal-xxl"
+      }
+    ],
+    "totals": {
+      "taxable": 2189.52,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 109.48,
+      "total": 2299
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-14"
+  },
+  {
+    "id": "tin-seed-15",
+    "number": "MH-W-2627-000015",
+    "date": "2026-12-08",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Nikhil Chawla",
+      "address": "42, Demo Lane, Bengaluru 560001"
+    },
+    "placeOfSupply": {
+      "name": "Karnataka",
+      "stateCode": "29"
+    },
+    "lines": [
+      {
+        "description": "Base Layer · Navy · XS",
+        "hsn": "6109",
+        "qty": 2,
+        "taxable": 4744.07,
+        "rate": 18,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 853.93,
+        "total": 5598,
+        "skuId": "sku-base-layer-navy-xs"
+      }
+    ],
+    "totals": {
+      "taxable": 4744.07,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 853.93,
+      "total": 5598
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-15"
+  },
+  {
+    "id": "tin-seed-16",
+    "number": "MH-W-2627-000016",
+    "date": "2026-12-08",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Naina Chopra",
+      "address": "26, Demo Lane, Chennai 600001"
+    },
+    "placeOfSupply": {
+      "name": "Tamil Nadu",
+      "stateCode": "33"
+    },
+    "lines": [
+      {
+        "description": "Flex Jogger · Sage · S",
+        "hsn": "6103",
+        "qty": 1,
+        "taxable": 2541.53,
+        "rate": 18,
+        "cgst": 0,
+        "sgst": 0,
+        "igst": 457.47,
+        "total": 2999,
+        "skuId": "sku-flex-jogger-sage-s"
+      }
+    ],
+    "totals": {
+      "taxable": 2541.53,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 457.47,
+      "total": 2999
+    },
+    "refType": "shipment",
+    "refId": "shp-seed-16"
+  }
+]

@@ -13,11 +13,13 @@ import { useRef } from "react";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 import seed from "@/src/data/seed/selling/orders.json";
+import shippedSeed from "@/src/data/seed/selling/orders-shipped.json";
 import { useSession } from "@/src/data/session";
 import { ledgerRepo, MOVEMENTS_KEY } from "@/src/modules/stock/ledger/data";
 import { styleRepo } from "@/src/modules/stock/styles/data";
 import { creditRepo, customerRepo, pointsRepo } from "../customers/data";
 import { useSendMessages } from "../messages/data";
+import { shipmentRepo } from "../shipments/repo";
 
 export const ALL = { pageSize: 10_000 } as const;
 const EVERYTHING = { pageSize: Number.MAX_SAFE_INTEGER };
@@ -25,7 +27,7 @@ const EVERYTHING = { pageSize: Number.MAX_SAFE_INTEGER };
 export const orderRepo = createLocalRepository<Order>({
   name: "sales-orders",
   schema: OrderSchema,
-  seed: seed as never,
+  seed: [...seed, ...shippedSeed] as never,
   version: 1,
   idPrefix: "ord",
 });
@@ -53,7 +55,7 @@ const ledgerReason = (e: unknown) => {
 };
 
 let queue: Promise<unknown> = Promise.resolve(); // one order change at a time, so two calls cannot take the same number or the same stock
-const inLine = <T,>(run: () => Promise<T>): Promise<T> => {
+export const inLine = <T,>(run: () => Promise<T>): Promise<T> => {
   const next = queue.then(run);
   queue = next.catch(() => undefined);
   return next;
@@ -164,9 +166,10 @@ export function useOrderAction() {
     if (!order) return fail("We could not find this order.");
     const now = new Date();
     const stock = (await ledgerRepo.list(EVERYTHING)).items as Movement[];
+    const shipments = (await shipmentRepo.list({ ...EVERYTHING, filters: { orderId: id } })).items;
     const c = { at: now.toISOString(), by: user.name };
     const step: OrderStep =
-      op.kind === "cancel" ? cancelLines(order, op.cancels, stock, c) : op.kind === "change-size" ? changeSize(order, op.line, op.skuId, stock, c) : reserveWaiting(order, stock, c);
+      op.kind === "cancel" ? cancelLines(order, op.cancels, stock, c, shipments) : op.kind === "change-size" ? changeSize(order, op.line, op.skuId, stock, c, shipments) : reserveWaiting(order, stock, c);
     if (!step.ok) return fail(step.error);
     if (op.kind === "reserve" && step.movements.length === 0) return fail("There is no stock to set aside yet.");
     if (step.movements.length > 0) {

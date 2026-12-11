@@ -4,6 +4,7 @@ import { onHand, sellable } from "@enzi/domain/stock/ledger";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import seed from "@/src/data/seed/selling/orders.json";
+import shippedSeed from "@/src/data/seed/selling/orders-shipped.json";
 import styleSeed from "@/src/data/seed/stock/styles.json";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { ledgerRepo } from "@/src/modules/stock/ledger/data";
@@ -63,7 +64,8 @@ const submit = () => fireEvent.click(screen.getByRole("button", { name: "Payment
 const orders = async () => (await orderRepo.list(ALL)).items;
 const ledger = async () => (await ledgerRepo.list(ALL)).items;
 const webSellable = (m: Awaited<ReturnType<typeof ledger>>, sku: string) => sellable(m, sku, "loc-bhiwandi", { channel: "online", ownerId: "co-in" });
-const newest = async () => (await orders()).find((o) => !seed.some((s) => s.id === o.id))!;
+const SEEDED = seed.length + shippedSeed.length;
+const newest = async () => (await orders()).find((o) => ![...seed, ...shippedSeed].some((s) => s.id === o.id))!;
 
 describe("OrderForm", () => {
   it("records a member order at the member price with points and credit, ledger first, and goes to the order", async () => {
@@ -77,11 +79,11 @@ describe("OrderForm", () => {
     await waitFor(() => expect(push).toHaveBeenCalled());
 
     const o = await newest();
-    expect(o.number).toBe("ENZ-100254");
+    expect(o.number).toBe("ENZ-100270");
     expect(push).toHaveBeenCalledWith(`/selling/orders/view?id=${o.id}`);
     const price = PACE.memberPrice!;
     expect(o.lines).toEqual([{ skuId: EMBER_M, qty: 1, unitPrice: price, reservedQty: 1, shippedQty: 0, cancelledQty: 0, returnedQty: 0 }]);
-    expect(o.payment).toMatchObject({ method: "card", gatewayRef: "DEMO-PAY-100254", amount: price - 500 - 5, storeCredit: 500, points: 5 });
+    expect(o.payment).toMatchObject({ method: "card", gatewayRef: "DEMO-PAY-100270", amount: price - 500 - 5, storeCredit: 500, points: 5 });
     expect(Date.now() - new Date(o.payment.paidAt).getTime()).toBeLessThan(60_000);
     expect(o.customerId).toBe("cus-004");
 
@@ -115,7 +117,7 @@ describe("OrderForm", () => {
     fireEvent.click(button);
     fireEvent.click(button);
     await waitFor(() => expect(push).toHaveBeenCalled());
-    expect(await orders()).toHaveLength(seed.length + 1);
+    expect(await orders()).toHaveLength(SEEDED + 1);
     expect(push).toHaveBeenCalledTimes(1);
   });
 
@@ -126,7 +128,7 @@ describe("OrderForm", () => {
     submit();
     expect(await screen.findByRole("alert")).toHaveTextContent("Not enough stock to set aside.");
     expect(push).not.toHaveBeenCalled();
-    expect(await orders()).toHaveLength(seed.length);
+    expect(await orders()).toHaveLength(SEEDED);
     expect((await customerRepo.list(ALL)).items.some((c) => c.phone === "+919822233344")).toBe(false);
     expect((await messageRepo.list(ALL)).items).toEqual([]);
   });
@@ -136,7 +138,7 @@ describe("OrderForm", () => {
     await fillForm(MEMBER_PHONE, { points: "100000" });
     submit();
     expect(await screen.findByRole("alert")).toHaveTextContent(/points available|cannot be more than/);
-    expect(await orders()).toHaveLength(seed.length);
+    expect(await orders()).toHaveLength(SEEDED);
   });
 
   it("is closed to a role that may not take orders", async () => {
@@ -261,7 +263,7 @@ describe("fixes from round 1", () => {
   it("refuses an order id that is already stored, and an empty one", async () => {
     await expect(orderRepo.createWithId("ord-seed-01", BASE)).rejects.toMatchObject({ fieldErrors: { id: ["A record with this id already exists"] } });
     await expect(orderRepo.createWithId("  ", BASE)).rejects.toBeInstanceOf(ValidationError);
-    expect(await orders()).toHaveLength(seed.length);
+    expect(await orders()).toHaveLength(SEEDED);
   });
 
   it("refuses a line quantity that is not a whole number of 1 or more, writing nothing", async () => {
@@ -270,6 +272,6 @@ describe("fixes from round 1", () => {
     await type("Quantity", "1.5");
     submit();
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter a whole number of pieces, 1 or more, on every line.");
-    expect(await orders()).toHaveLength(seed.length);
+    expect(await orders()).toHaveLength(SEEDED);
   });
 });

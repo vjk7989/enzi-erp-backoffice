@@ -39,6 +39,8 @@ import { useMovements } from "@/src/modules/stock/ledger/data";
 import { ALL as ALL_STYLES, skuLabel, stylesHooks } from "@/src/modules/stock/styles/data";
 import { ALL, creditHooks, customerHooks, pointsHooks } from "../customers/data";
 import { MessagesPanel } from "../messages/messages-panel";
+import { FulfilPanel } from "../shipments/fulfil-panel";
+import { shipmentHooks } from "../shipments/data";
 import { orderHooks, useOrderAction, type OrderOp } from "./data";
 import { STATUS } from "./orders-list";
 
@@ -56,6 +58,7 @@ export function OrderDetail({ id }: { id: string }) {
   const { data: movements } = useMovements();
   const { data: pts } = pointsHooks.useList({ filters: { ref: order?.number ?? "" }, ...ALL });
   const { data: cr } = creditHooks.useList({ filters: { ref: order?.number ?? "" }, ...ALL });
+  const { data: ships } = shipmentHooks.useList({ filters: { orderId: id }, ...ALL });
   const act = useOrderAction();
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -64,7 +67,7 @@ export function OrderDetail({ id }: { id: string }) {
   const [cancel, setCancel] = useState<Record<number, string>>({});
   const [size, setSize] = useState<Record<number, string>>({});
 
-  if (isLoading || !styles || !movements) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (isLoading || !styles || !movements || !ships) return <Skeleton className="h-64 w-full" aria-busy />;
   if (!order) {
     return (
       <EmptyState
@@ -79,11 +82,12 @@ export function OrderDetail({ id }: { id: string }) {
   }
 
   const o = order;
-  const status = orderStatus(o);
+  const status = orderStatus(o, ships.items);
   const name = (sku: string) => skuLabel(sku, styles.items);
   const skus = styles.items.flatMap(skusOf);
   const mayChange = can(user, "order.change") && !["cancelled", "shipped", "delivered"].includes(status);
   const mayReserve = can(user, "order.fulfil") && status === "waiting";
+  const mayFulfil = can(user, "order.fulfil") && status !== "cancelled";
   const total = o.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0);
 
   const run = async (op: OrderOp, done: string) => {
@@ -168,6 +172,7 @@ export function OrderDetail({ id }: { id: string }) {
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="flex flex-col gap-6">
           <DataTable data={o.lines} columns={columns} caption={`${o.lines.length} ${o.lines.length === 1 ? "line" : "lines"} · ${formatINR(total)}`} />
+          {mayFulfil && <FulfilPanel order={o} shipments={ships.items} movements={movements} label={name} />}
           {mayChange && (
             <Card>
               <CardHeader>

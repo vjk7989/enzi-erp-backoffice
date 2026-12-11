@@ -1,6 +1,7 @@
 "use client";
 
 import { orderStatus, type Order, type OrderStatus } from "@enzi/domain/sales/order";
+import type { Shipment } from "@enzi/domain/sales/shipment";
 import { can } from "@enzi/domain/access";
 import { Button, DataTable, FilterChips, formatDate, formatINR, StatusPill, statusTone } from "@enzi/ui";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { useState, type ComponentProps } from "react";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
+import { shipmentHooks } from "../shipments/data";
 import { ALL, orderHooks } from "./data";
 
 export const STATUS: Record<OrderStatus, { label: string; state: string }> = {
@@ -29,12 +31,21 @@ const CHIPS = [
   { value: "open", label: "Open" },
   { value: "not-shipped", label: "Not yet shipped" },
   { value: "waiting", label: "Waiting for stock" },
+  { value: "partly-shipped", label: "Partly shipped" },
+  { value: "failed", label: "Failed delivery" },
+  { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
   { value: "all", label: "All" },
 ];
 
-const matches = (chip: string, s: OrderStatus) =>
-  chip === "all" || (chip === "open" && !CLOSED.includes(s)) || (chip === "not-shipped" && NOT_SHIPPED.includes(s)) || chip === s;
+const FAILED = ["undelivered", "rto-in-transit", "rto-received"];
+
+const matches = (chip: string, s: OrderStatus, shipments: readonly Shipment[]) =>
+  chip === "all" ||
+  (chip === "open" && !CLOSED.includes(s)) ||
+  (chip === "not-shipped" && NOT_SHIPPED.includes(s)) ||
+  (chip === "failed" && shipments.some((x) => FAILED.includes(x.status))) ||
+  chip === s;
 
 const value = (o: Order) => o.lines.reduce((s, l) => s + (l.qty - l.cancelledQty) * l.unitPrice, 0);
 
@@ -42,10 +53,13 @@ export function OrderList() {
   const { user } = useSession();
   const customer = useSearchParams().get("customer") ?? "";
   const { data, isPending } = orderHooks.useList(ALL);
+  const { data: shipped } = shipmentHooks.useList(ALL);
   const [chip, setChip] = useState("open");
 
+  const shipmentsOf = (o: Order) => (shipped?.items ?? []).filter((s) => s.orderId === o.id);
+
   const all = (data?.items ?? []).filter((o) => !customer || o.customerId === customer);
-  const rows = all.filter((o) => matches(chip, orderStatus(o))).sort((a, b) => b.number.localeCompare(a.number));
+  const rows = all.filter((o) => matches(chip, orderStatus(o, shipmentsOf(o)), shipmentsOf(o))).sort((a, b) => b.number.localeCompare(a.number));
 
   const columns: ComponentProps<typeof DataTable<Order>>["columns"] = [
     {
@@ -75,8 +89,8 @@ export function OrderList() {
     {
       id: "status",
       header: "Status",
-      accessorFn: (o) => STATUS[orderStatus(o)].label,
-      cell: ({ getValue, row }) => <StatusPill tone={statusTone(STATUS[orderStatus(row.original)].state)}>{getValue<string>()}</StatusPill>,
+      accessorFn: (o) => STATUS[orderStatus(o, shipmentsOf(o))].label,
+      cell: ({ getValue, row }) => <StatusPill tone={statusTone(STATUS[orderStatus(row.original, shipmentsOf(row.original))].state)}>{getValue<string>()}</StatusPill>,
     },
   ];
 
