@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-11 — Phase 3 Selling complete and published; awaiting approval
+**Updated:** 2026-12-11 — Selling approved; Phase 4 Warehouse planning
 
 ## State
 - Modules done and approved on main: **Buying** (v1, v2) and **Inventory/Stock** (approved 2026-12-11). Demo: https://vjk7989.github.io/enzi-erp-backoffice/
@@ -9,7 +9,7 @@
 - Last green gate (search, 2026-12-11): web 6,025 · domain 5,173 · ui 372 unit tests; 75 e2e; 2 pages.
 
 ## In flight
-- S3.5.2: Selling published to GitHub Pages (gh-pages 74a688c); waiting for the user to approve Selling before Phase 4 Warehouse.
+- Phase 4 Warehouse: planning (docs/benchmark/warehouse.md, discovery answers). Selling approved 2026-12-11.
 
 ## Next step
 S3.5.1 E2E Selling flows per role (test writer, plan line 401) → gate → merge; S3.5.2 republish GitHub Pages, share the link, ask the user to approve Selling. Then Phase 4 Warehouse.

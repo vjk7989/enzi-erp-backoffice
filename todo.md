@@ -150,4 +150,4 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - S3.4.5 Returns at the till (dev C) ba57c86 [x]
 - S3.4.6 Search covers Selling (dev C) 3e62de2 [x]
 - S3.5.1 E2E Selling flows per role (test writer) dd38225 [x]
-- S3.5.2 Republish GitHub Pages + user approval (published 74a688c; awaiting user approval) [.]
+- S3.5.2 Republish GitHub Pages + user approval (published 74a688c; approved by user 2026-12-11) [x]

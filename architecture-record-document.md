@@ -176,3 +176,6 @@ Decisions:
 - Store credit: the store-credit share of a refunded sale is refunded as credit; Infinity/NaN credit refused.
 - Reports: net = invoices − credit notes, a credit note counts in its original invoice's channel; "not shipped" = nothing shipped yet (partly shipped excluded, same as the orders chip); returns rate (web + RTO, 30 days) may exceed 100% because returns of earlier shipments count; store-sales net may be negative; overview tiles count only what the user's linked list shows (e.g. a store user's till differences).
 - Seeds: the net-zero sales-history seed (~281 KB) is accepted.
+
+#### ADR-034 addendum 2 — Selling approved (2026-12-11)
+The user approved Module 3 Selling ("Approve, continue") after the republish (gh-pages 74a688c). Phase 4 Warehouse starts per ADR-014.
