@@ -63,13 +63,33 @@ const open = (l: OrderLine) => l.qty - l.cancelledQty - l.shippedQty;
 /** Pieces of a line with no stock set aside yet. */
 export const waitingQty = (l: OrderLine) => Math.max(0, open(l) - l.reservedQty);
 
-/** Status from the line quantities; picking, packing and delivery come with the shipment work. */
-export function orderStatus(o: Pick<Order, "lines">): OrderStatus {
+/**
+ * Status from the line quantities, plus the order's shipments: picked / packed while nothing has been sent,
+ * delivered once everything is sent and every shipment is delivered.
+ */
+export function orderStatus(o: Pick<Order, "lines">, shipments: readonly { status: string }[] = []): OrderStatus {
   if (o.lines.every((l) => l.cancelledQty >= l.qty)) return "cancelled";
   const live = o.lines.filter((l) => l.cancelledQty < l.qty);
-  if (live.every((l) => open(l) === 0)) return "shipped";
+  if (live.every((l) => open(l) === 0)) return shipments.length > 0 && shipments.every((s) => s.status === "delivered") ? "delivered" : "shipped";
   if (live.some((l) => l.shippedQty > 0)) return "partly-shipped";
+  if (shipments.some((s) => s.status === "packed")) return "packed";
+  if (shipments.some((s) => s.status === "picked")) return "picked";
   return live.some((l) => waitingQty(l) > 0) ? "waiting" : "reserved";
+}
+
+/** An open shipment (pick / picked / packed) holds reserved pieces of its order. */
+export type HeldBy = { orderId: string; number: string; status: string; lines: readonly { skuId: string; qty: number }[] };
+
+/** Per order line: pieces held by the order's open shipments (a SKU's held pieces fill its lines in order) and the shipment numbers. */
+function held(order: Pick<Order, "id" | "lines">, shipments: readonly HeldBy[]): { qty: number; numbers: string }[] {
+  const mine = shipments.filter((s) => s.orderId === order.id && ["pick", "picked", "packed"].includes(s.status));
+  const left = new Map<string, number>();
+  for (const s of mine) for (const l of s.lines) left.set(l.skuId, (left.get(l.skuId) ?? 0) + l.qty);
+  return order.lines.map((l) => {
+    const qty = Math.min(l.reservedQty, left.get(l.skuId) ?? 0);
+    left.set(l.skuId, (left.get(l.skuId) ?? 0) - qty);
+    return { qty, numbers: mine.filter((s) => s.lines.some((x) => x.skuId === l.skuId)).map((s) => s.number).join(", ") };
+  });
 }
 
 type Stock = readonly Pick<Movement, "skuId" | "locationId" | "binId" | "lotId" | "state" | "ownerId" | "qty">[];
@@ -135,9 +155,10 @@ export function reserve(order: Pick<Order, "id" | "lines">, ledger: Stock, ctx: 
 export const reserveWaiting = reserve;
 
 /** Cancels pieces before anything is dispatched. Waiting pieces go first; reserved pieces go back to ready. */
-export function cancelLines(order: Pick<Order, "id" | "lines">, cancels: readonly { line: number; qty: number }[], ledger: Stock, ctx: OrderCtx): OrderStep {
+export function cancelLines(order: Pick<Order, "id" | "lines">, cancels: readonly { line: number; qty: number }[], ledger: Stock, ctx: OrderCtx, shipments: readonly HeldBy[] = []): OrderStep {
   if (cancels.length === 0) return fail("Choose what to cancel.");
   const lines = order.lines.map((l) => ({ ...l }));
+  const holds = held(order, shipments);
   const movements: NewMovement[] = [];
   let view: Stock = ledger;
   for (const c of cancels) {
@@ -146,6 +167,8 @@ export function cancelLines(order: Pick<Order, "id" | "lines">, cancels: readonl
     if (l.shippedQty > 0) return fail("A line that has been sent cannot be cancelled.");
     if (!Number.isInteger(c.qty) || c.qty <= 0) return fail("Cancel a whole number of pieces above zero.");
     if (c.qty > open(l)) return fail(`Only ${open(l)} pieces of ${l.skuId} are left to cancel.`);
+    const h = holds[c.line];
+    if (c.qty > open(l) - h.qty) return fail(`${h.qty} pieces of ${l.skuId} are being packed for shipment ${h.numbers}; only ${open(l) - h.qty} can be cancelled.`);
     const free = Math.max(0, c.qty - waitingQty(l));
     if (free > 0) {
       const ms = release(view, order, l.skuId, free, ctx);
@@ -159,10 +182,12 @@ export function cancelLines(order: Pick<Order, "id" | "lines">, cancels: readonl
 }
 
 /** Swaps a line to another size: release and reserve in one batch, refused when the new size is not sellable online in full. */
-export function changeSize(order: Pick<Order, "id" | "lines">, lineIndex: number, newSkuId: string, ledger: Stock, ctx: OrderCtx): OrderStep {
+export function changeSize(order: Pick<Order, "id" | "lines">, lineIndex: number, newSkuId: string, ledger: Stock, ctx: OrderCtx, shipments: readonly HeldBy[] = []): OrderStep {
   const l = order.lines[lineIndex];
   if (!l) return fail("That line is not on the order.");
   if (l.shippedQty > 0) return fail("A line that has been sent cannot be changed.");
+  const h = held(order, shipments)[lineIndex];
+  if (h.qty > 0) return fail(`${h.qty} pieces of ${l.skuId} are being packed for shipment ${h.numbers}; the size cannot change.`);
   if (newSkuId === l.skuId) return fail("Choose a different size.");
   const want = open(l);
   if (want <= 0) return fail("That line has nothing left to change.");
