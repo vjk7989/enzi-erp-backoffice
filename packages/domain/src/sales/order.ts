@@ -24,6 +24,7 @@ export type OrderLine = z.infer<typeof OrderLineSchema>;
 
 export const ShipToSchema = z.object({
   name: z.string().min(1),
+  phone: z.string().regex(/^\+91\d{10}$/, "Enter a 10-digit mobile number").optional(),
   line: z.string().min(1),
   city: z.string().min(1),
   stateCode: z.string().regex(/^[A-Z]{2}$/, "Use the 2-letter state code"),

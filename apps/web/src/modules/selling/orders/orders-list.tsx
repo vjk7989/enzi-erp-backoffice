@@ -1,0 +1,87 @@
+"use client";
+
+import { orderStatus, type Order, type OrderStatus } from "@enzi/domain/sales/order";
+import { DataTable, FilterChips, formatDate, formatINR, StatusPill, statusTone } from "@enzi/ui";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useState, type ComponentProps } from "react";
+import { PageHeader } from "@/src/shell/page-header";
+import { ALL, orderHooks } from "./data";
+
+const STATUS: Record<OrderStatus, { label: string; state: string }> = {
+  paid: { label: "Paid", state: "paid" },
+  reserved: { label: "Reserved", state: "open" },
+  waiting: { label: "Waiting for stock", state: "to resolve" },
+  picked: { label: "Picked", state: "picking" },
+  packed: { label: "Packed", state: "packed" },
+  "partly-shipped": { label: "Partly shipped", state: "on the way" },
+  shipped: { label: "Shipped", state: "on the way" },
+  delivered: { label: "Delivered", state: "delivered" },
+  cancelled: { label: "Cancelled", state: "rejected" },
+};
+
+const NOT_SHIPPED: readonly OrderStatus[] = ["paid", "reserved", "waiting", "picked", "packed"];
+const CLOSED: readonly OrderStatus[] = ["delivered", "cancelled"];
+
+const CHIPS = [
+  { value: "open", label: "Open" },
+  { value: "not-shipped", label: "Not yet shipped" },
+  { value: "waiting", label: "Waiting for stock" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "all", label: "All" },
+];
+
+const matches = (chip: string, s: OrderStatus) =>
+  chip === "all" || (chip === "open" && !CLOSED.includes(s)) || (chip === "not-shipped" && NOT_SHIPPED.includes(s)) || chip === s;
+
+const value = (o: Order) => o.lines.reduce((s, l) => s + (l.qty - l.cancelledQty) * l.unitPrice, 0);
+
+export function OrderList() {
+  const customer = useSearchParams().get("customer") ?? "";
+  const { data, isPending } = orderHooks.useList(ALL);
+  const [chip, setChip] = useState("open");
+
+  const all = (data?.items ?? []).filter((o) => !customer || o.customerId === customer);
+  const rows = all.filter((o) => matches(chip, orderStatus(o))).sort((a, b) => b.number.localeCompare(a.number));
+
+  const columns: ComponentProps<typeof DataTable<Order>>["columns"] = [
+    {
+      accessorKey: "number",
+      header: "Number",
+      cell: ({ row }) => (
+        <Link href={`/selling/orders/view?id=${encodeURIComponent(row.original.id)}`} className="font-mono text-[13px] font-semibold text-primary-text underline">
+          {row.original.number}
+        </Link>
+      ),
+    },
+    { id: "date", header: "Date", accessorFn: (o) => o.payment.paidAt.slice(0, 10), cell: ({ getValue }) => formatDate(getValue<string>()) },
+    {
+      id: "customer",
+      header: "Customer",
+      accessorFn: (o) => `${o.shipTo.name} ${o.shipTo.phone ?? ""}`,
+      cell: ({ row }) => (
+        <span>
+          {row.original.shipTo.name}
+          <span className="block text-[12px] text-muted-foreground">{row.original.shipTo.phone}</span>
+        </span>
+      ),
+    },
+    { id: "place", header: "City / state", accessorFn: (o) => `${o.shipTo.city}, ${o.shipTo.stateCode}` },
+    { id: "items", header: "Items", meta: { numeric: true }, accessorFn: (o) => o.lines.reduce((s, l) => s + l.qty - l.cancelledQty, 0) },
+    { id: "value", header: "Value", meta: { numeric: true }, accessorFn: value, cell: ({ getValue }) => formatINR(getValue<number>()) },
+    {
+      id: "status",
+      header: "Status",
+      accessorFn: (o) => STATUS[orderStatus(o)].label,
+      cell: ({ getValue, row }) => <StatusPill tone={statusTone(STATUS[orderStatus(row.original)].state)}>{getValue<string>()}</StatusPill>,
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader eyebrow="Selling" title="Orders" subtitle="Paid web orders and the stock set aside for them." />
+      <FilterChips aria-label="Status" options={CHIPS} value={chip} onValueChange={setChip} />
+      <DataTable data={rows} columns={columns} caption={`${rows.length} of ${all.length} orders`} searchable loading={isPending} emptyText="No order matches this filter." />
+    </div>
+  );
+}

@@ -1,8 +1,9 @@
-// S3.1.2 edge: the three empty selling movement seeds and the order domain against the real seed ledger.
+// S3.1.2 edge (updated S3.2.3): the selling movement seeds and the order domain against the real seed ledger.
 import { balances, MovementSchema, validateMovementBatch, type Movement, type NewMovement } from "@enzi/domain/stock/ledger";
 import { cancelLines, changeSize, reserve, WEB_LOCATION_ID, WEB_OWNER_ID } from "@enzi/domain/sales/order";
 import { describe, expect, it } from "vitest";
 import orderMoves from "./seed/selling/order-movements.json";
+import orderSeed from "./seed/selling/orders.json";
 import posMoves from "./seed/selling/pos-movements.json";
 import returnMoves from "./seed/selling/return-movements.json";
 import opening from "./seed/stock/movements.json";
@@ -31,8 +32,13 @@ const readyBySku = () => {
 };
 
 describe("edge: selling movement seeds", () => {
-  it("the three selling seed files are empty arrays", () => {
-    expect(orderMoves).toEqual([]);
+  it("the order seed is consistent (S3.2.3: every move parses and ties to a seeded order); pos and return seeds are still empty", () => {
+    expect(orderMoves.length).toBeGreaterThan(0);
+    const ids = new Set(orderSeed.map((o) => o.id));
+    for (const m of orderMoves) {
+      expect(MovementSchema.safeParse({ ...m, createdAt: "t", updatedAt: "t" }).success, m.id).toBe(true);
+      expect([m.refType, ids.has(m.refId)], m.id).toEqual(["sales-order", true]);
+    }
     expect(posMoves).toEqual([]);
     expect(returnMoves).toEqual([]);
   });
@@ -45,10 +51,10 @@ describe("edge: selling movement seeds", () => {
     expect(balances(all).filter((r) => r.negative)).toEqual([]);
   });
 
-  it("the ledger repository seed has exactly opening + transfer + receipt (the selling seeds add nothing)", async () => {
+  it("the ledger repository seed has exactly opening + transfer + receipt + order moves", async () => {
     const { ledgerRepo } = await import("@/src/modules/stock/ledger/data");
     const { total } = await ledgerRepo.list({ pageSize: 1_000_000 });
-    expect(total).toBe(opening.length + transferMoves.length + receiptMoves.length);
+    expect(total).toBe(opening.length + transferMoves.length + receiptMoves.length + orderMoves.length);
   });
 });
 

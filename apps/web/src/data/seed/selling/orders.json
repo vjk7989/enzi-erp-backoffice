@@ -1,0 +1,836 @@
+[
+  {
+    "id": "ord-seed-01",
+    "number": "ENZ-100230",
+    "channel": "web",
+    "customerId": "cus-003",
+    "shipTo": {
+      "name": "Diya Joshi",
+      "phone": "+919800010003",
+      "line": "Flat 12, Sea Breeze Apartments, Hill Road",
+      "city": "Mumbai",
+      "stateCode": "MH",
+      "pin": "400050"
+    },
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-charcoal-xl",
+        "qty": 1,
+        "unitPrice": 2299,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      },
+      {
+        "skuId": "sku-base-layer-navy-l",
+        "qty": 1,
+        "unitPrice": 2799,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "upi",
+      "gatewayRef": "DEMO-PAY-100230",
+      "paidAt": "2026-11-20T10:00:00.000Z",
+      "amount": 5098,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-02",
+    "number": "ENZ-100231",
+    "channel": "web",
+    "customerId": "cus-031",
+    "shipTo": {
+      "name": "Tara Nair",
+      "phone": "+919800010031",
+      "line": "7 Lakeview Residency, MG Road",
+      "city": "Bengaluru",
+      "stateCode": "KA",
+      "pin": "560001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-l",
+        "qty": 2,
+        "unitPrice": 2799,
+        "reservedQty": 2,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "card",
+      "gatewayRef": "DEMO-PAY-100231",
+      "paidAt": "2026-11-20T18:00:00.000Z",
+      "amount": 5598,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-03",
+    "number": "ENZ-100232",
+    "channel": "web",
+    "customerId": "cus-007",
+    "shipTo": {
+      "name": "Nisha Iyer",
+      "phone": "+919800010007",
+      "line": "B-4, Lotus Court, Camp",
+      "city": "Pune",
+      "stateCode": "MH",
+      "pin": "411001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-xl",
+        "qty": 1,
+        "unitPrice": 3999,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "netbanking",
+      "gatewayRef": "DEMO-PAY-100232",
+      "paidAt": "2026-11-22T09:00:00.000Z",
+      "amount": 3999,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-04",
+    "number": "ENZ-100233",
+    "channel": "web",
+    "customerId": "cus-012",
+    "shipTo": {
+      "name": "Rohan Singh",
+      "phone": "+919800010012",
+      "line": "22 Barakhamba Lane",
+      "city": "Delhi",
+      "stateCode": "DL",
+      "pin": "110001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-charcoal-xl",
+        "qty": 2,
+        "unitPrice": 2299,
+        "reservedQty": 2,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "wallet",
+      "gatewayRef": "DEMO-PAY-100233",
+      "paidAt": "2026-11-23T20:00:00.000Z",
+      "amount": 4598,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-05",
+    "number": "ENZ-100234",
+    "channel": "web",
+    "customerId": "cus-003",
+    "shipTo": {
+      "name": "Diya Joshi",
+      "phone": "+919800010003",
+      "line": "Flat 12, Sea Breeze Apartments, Hill Road",
+      "city": "Mumbai",
+      "stateCode": "MH",
+      "pin": "400050"
+    },
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-s",
+        "qty": 1,
+        "unitPrice": 3799,
+        "reservedQty": 0,
+        "shippedQty": 0,
+        "cancelledQty": 1,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "upi",
+      "gatewayRef": "DEMO-PAY-100234",
+      "paidAt": "2026-11-24T11:00:00.000Z",
+      "amount": 3799,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-06",
+    "number": "ENZ-100235",
+    "channel": "web",
+    "customerId": "cus-035",
+    "shipTo": {
+      "name": "Isha Bose",
+      "phone": "+919800010035",
+      "line": "Plot 31, Road 5, Banjara Hills",
+      "city": "Hyderabad",
+      "stateCode": "TG",
+      "pin": "500001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-s",
+        "qty": 1,
+        "unitPrice": 2799,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "card",
+      "gatewayRef": "DEMO-PAY-100235",
+      "paidAt": "2026-11-25T14:00:00.000Z",
+      "amount": 2799,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-07",
+    "number": "ENZ-100236",
+    "channel": "web",
+    "customerId": "cus-018",
+    "shipTo": {
+      "name": "Vikram Reddy",
+      "phone": "+919800010018",
+      "line": "16 Mount View Apartments, Anna Salai",
+      "city": "Chennai",
+      "stateCode": "TN",
+      "pin": "600001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-xl",
+        "qty": 1,
+        "unitPrice": 3799,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "netbanking",
+      "gatewayRef": "DEMO-PAY-100236",
+      "paidAt": "2026-11-26T16:00:00.000Z",
+      "amount": 3799,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-08",
+    "number": "ENZ-100237",
+    "channel": "web",
+    "customerId": "cus-022",
+    "shipTo": {
+      "name": "Aditya Singh",
+      "phone": "+919800010022",
+      "line": "14 Pink Square, MI Road",
+      "city": "Jaipur",
+      "stateCode": "RJ",
+      "pin": "302001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-flex-jogger-sage-m",
+        "qty": 1,
+        "unitPrice": 2999,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "wallet",
+      "gatewayRef": "DEMO-PAY-100237",
+      "paidAt": "2026-11-27T12:00:00.000Z",
+      "amount": 2499,
+      "storeCredit": 500,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-09",
+    "number": "ENZ-100238",
+    "channel": "web",
+    "customerId": "cus-005",
+    "shipTo": {
+      "name": "Riya Bose",
+      "phone": "+919800010005",
+      "line": "Tower C, 9th Floor, Sector 14",
+      "city": "Gurugram",
+      "stateCode": "HR",
+      "pin": "122001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-charcoal-xl",
+        "qty": 1,
+        "unitPrice": 2299,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "upi",
+      "gatewayRef": "DEMO-PAY-100238",
+      "paidAt": "2026-11-28T19:00:00.000Z",
+      "amount": 2299,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-10",
+    "number": "ENZ-100239",
+    "channel": "web",
+    "customerId": "cus-029",
+    "shipTo": {
+      "name": "Meera Kapoor",
+      "phone": "+919800010029",
+      "line": "5/2 Park Row, Esplanade",
+      "city": "Kolkata",
+      "stateCode": "WB",
+      "pin": "700001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-ember-xxl",
+        "qty": 1,
+        "unitPrice": 2499,
+        "reservedQty": 0,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "card",
+      "gatewayRef": "DEMO-PAY-100239",
+      "paidAt": "2026-11-29T10:00:00.000Z",
+      "amount": 2499,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-11",
+    "number": "ENZ-100240",
+    "channel": "web",
+    "customerId": "cus-009",
+    "shipTo": {
+      "name": "Meera Kapoor",
+      "phone": "+919800010009",
+      "line": "45 Temple Street, Saraswathipuram",
+      "city": "Mysuru",
+      "stateCode": "KA",
+      "pin": "570001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-xl",
+        "qty": 1,
+        "unitPrice": 2799,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "netbanking",
+      "gatewayRef": "DEMO-PAY-100240",
+      "paidAt": "2026-11-29T13:00:00.000Z",
+      "amount": 2799,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-12",
+    "number": "ENZ-100241",
+    "channel": "web",
+    "customerId": "cus-026",
+    "shipTo": {
+      "name": "Kabir Menon",
+      "phone": "+919800010026",
+      "line": "88 Garden Street, RS Puram",
+      "city": "Coimbatore",
+      "stateCode": "TN",
+      "pin": "641001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-m",
+        "qty": 2,
+        "unitPrice": 3999,
+        "reservedQty": 2,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "wallet",
+      "gatewayRef": "DEMO-PAY-100241",
+      "paidAt": "2026-11-29T15:00:00.000Z",
+      "amount": 7998,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-13",
+    "number": "ENZ-100242",
+    "channel": "web",
+    "customerId": "cus-003",
+    "shipTo": {
+      "name": "Diya Joshi",
+      "phone": "+919800010003",
+      "line": "Flat 12, Sea Breeze Apartments, Hill Road",
+      "city": "Mumbai",
+      "stateCode": "MH",
+      "pin": "400050"
+    },
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-xxl",
+        "qty": 3,
+        "unitPrice": 3999,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "upi",
+      "gatewayRef": "DEMO-PAY-100242",
+      "paidAt": "2026-11-30T12:00:00.000Z",
+      "amount": 11997,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-14",
+    "number": "ENZ-100243",
+    "channel": "web",
+    "customerId": "cus-014",
+    "shipTo": {
+      "name": "Manish Mehta",
+      "phone": "+919800010014",
+      "line": "House 118, Sector 15",
+      "city": "Faridabad",
+      "stateCode": "HR",
+      "pin": "121001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-charcoal-xs",
+        "qty": 1,
+        "unitPrice": 2299,
+        "reservedQty": 0,
+        "shippedQty": 0,
+        "cancelledQty": 1,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "card",
+      "gatewayRef": "DEMO-PAY-100243",
+      "paidAt": "2026-12-02T09:00:00.000Z",
+      "amount": 2299,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-15",
+    "number": "ENZ-100244",
+    "channel": "web",
+    "customerId": "cus-038",
+    "shipTo": {
+      "name": "Vikram Reddy",
+      "phone": "+919800010038",
+      "line": "9 Lake Palace Road",
+      "city": "Udaipur",
+      "stateCode": "RJ",
+      "pin": "313001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-m",
+        "qty": 1,
+        "unitPrice": 2799,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "netbanking",
+      "gatewayRef": "DEMO-PAY-100244",
+      "paidAt": "2026-12-02T17:00:00.000Z",
+      "amount": 2799,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-16",
+    "number": "ENZ-100245",
+    "channel": "web",
+    "customerId": "cus-001",
+    "shipTo": {
+      "name": "Ananya Nair",
+      "phone": "+919800010001",
+      "line": "C-27 Greater Kailash",
+      "city": "New Delhi",
+      "stateCode": "DL",
+      "pin": "110048"
+    },
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-ember-xxl",
+        "qty": 2,
+        "unitPrice": 2299,
+        "reservedQty": 0,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "wallet",
+      "gatewayRef": "DEMO-PAY-100245",
+      "paidAt": "2026-12-03T12:00:00.000Z",
+      "amount": 4598,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-17",
+    "number": "ENZ-100246",
+    "channel": "web",
+    "customerId": "cus-011",
+    "shipTo": {
+      "name": "Tara Nair",
+      "phone": "+919800010011",
+      "line": "B-4, Lotus Court, Camp",
+      "city": "Pune",
+      "stateCode": "MH",
+      "pin": "411001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-xxl",
+        "qty": 2,
+        "unitPrice": 3799,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "upi",
+      "gatewayRef": "DEMO-PAY-100246",
+      "paidAt": "2026-12-04T18:00:00.000Z",
+      "amount": 7598,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-18",
+    "number": "ENZ-100247",
+    "channel": "web",
+    "customerId": "cus-033",
+    "shipTo": {
+      "name": "Sneha Joshi",
+      "phone": "+919800010033",
+      "line": "31 River Lane, Shibpur",
+      "city": "Howrah",
+      "stateCode": "WB",
+      "pin": "711101"
+    },
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-bone-s",
+        "qty": 1,
+        "unitPrice": 2499,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "card",
+      "gatewayRef": "DEMO-PAY-100247",
+      "paidAt": "2026-12-05T10:00:00.000Z",
+      "amount": 2499,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-19",
+    "number": "ENZ-100248",
+    "channel": "web",
+    "customerId": "cus-016",
+    "shipTo": {
+      "name": "Karan Menon",
+      "phone": "+919800010016",
+      "line": "7 Lakeview Residency, MG Road",
+      "city": "Bengaluru",
+      "stateCode": "KA",
+      "pin": "560001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-l",
+        "qty": 1,
+        "unitPrice": 3999,
+        "reservedQty": 0,
+        "shippedQty": 0,
+        "cancelledQty": 1,
+        "returnedQty": 0
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-m",
+        "qty": 1,
+        "unitPrice": 2999,
+        "reservedQty": 0,
+        "shippedQty": 0,
+        "cancelledQty": 1,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "netbanking",
+      "gatewayRef": "DEMO-PAY-100248",
+      "paidAt": "2026-12-06T14:00:00.000Z",
+      "amount": 6998,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-20",
+    "number": "ENZ-100249",
+    "channel": "web",
+    "customerId": "cus-027",
+    "shipTo": {
+      "name": "Nisha Iyer",
+      "phone": "+919800010027",
+      "line": "22 Barakhamba Lane",
+      "city": "Delhi",
+      "stateCode": "DL",
+      "pin": "110001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-charcoal-s",
+        "qty": 2,
+        "unitPrice": 2299,
+        "reservedQty": 2,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "wallet",
+      "gatewayRef": "DEMO-PAY-100249",
+      "paidAt": "2026-12-07T19:00:00.000Z",
+      "amount": 4598,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-21",
+    "number": "ENZ-100250",
+    "channel": "web",
+    "customerId": "cus-040",
+    "shipTo": {
+      "name": "Aarav Sharma",
+      "phone": "+919800010040",
+      "line": "Plot 31, Road 5, Banjara Hills",
+      "city": "Hyderabad",
+      "stateCode": "TG",
+      "pin": "500001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-l",
+        "qty": 1,
+        "unitPrice": 3799,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "upi",
+      "gatewayRef": "DEMO-PAY-100250",
+      "paidAt": "2026-12-08T09:00:00.000Z",
+      "amount": 3799,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-22",
+    "number": "ENZ-100251",
+    "channel": "web",
+    "customerId": "cus-020",
+    "shipTo": {
+      "name": "Aarav Sharma",
+      "phone": "+919800010020",
+      "line": "201 Orange Heights, Civil Lines",
+      "city": "Nagpur",
+      "stateCode": "MH",
+      "pin": "440001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-flex-jogger-charcoal-s",
+        "qty": 2,
+        "unitPrice": 2999,
+        "reservedQty": 2,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "card",
+      "gatewayRef": "DEMO-PAY-100251",
+      "paidAt": "2026-12-09T11:00:00.000Z",
+      "amount": 5998,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-23",
+    "number": "ENZ-100252",
+    "channel": "web",
+    "customerId": "cus-008",
+    "shipTo": {
+      "name": "Siddharth Reddy",
+      "phone": "+919800010008",
+      "line": "Tower C, 9th Floor, Sector 14",
+      "city": "Gurugram",
+      "stateCode": "HR",
+      "pin": "122001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-flex-jogger-charcoal-xl",
+        "qty": 1,
+        "unitPrice": 2999,
+        "reservedQty": 1,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "netbanking",
+      "gatewayRef": "DEMO-PAY-100252",
+      "paidAt": "2026-12-10T11:00:00.000Z",
+      "amount": 2999,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  },
+  {
+    "id": "ord-seed-24",
+    "number": "ENZ-100253",
+    "channel": "web",
+    "customerId": "cus-024",
+    "shipTo": {
+      "name": "Arjun Mehta",
+      "phone": "+919800010024",
+      "line": "16 Mount View Apartments, Anna Salai",
+      "city": "Chennai",
+      "stateCode": "TN",
+      "pin": "600001"
+    },
+    "lines": [
+      {
+        "skuId": "sku-flex-jogger-charcoal-xxl",
+        "qty": 2,
+        "unitPrice": 2999,
+        "reservedQty": 2,
+        "shippedQty": 0,
+        "cancelledQty": 0,
+        "returnedQty": 0
+      }
+    ],
+    "payment": {
+      "method": "wallet",
+      "gatewayRef": "DEMO-PAY-100253",
+      "paidAt": "2026-12-10T16:00:00.000Z",
+      "amount": 5998,
+      "storeCredit": 0,
+      "points": 0
+    },
+    "shipping": 0
+  }
+]
