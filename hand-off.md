@@ -9,7 +9,7 @@
 - Last green gate (search, 2026-12-11): web 6,025 · domain 5,173 · ui 372 unit tests; 75 e2e; 2 pages.
 
 ## In flight
-- S3.4.4 Selling overview + reports: worktree `G:\enzi-erp-backoffice.p3-overview`, commit 93fd4ea rebased on main, full gate running (fix round 2: UTC slice in addDays, seeded credit note counts). Green → `wt merge main`.
+- S3.5.1 E2E Selling flows: worktree `G:\enzi-erp-backoffice.p3-e2e`, test writer building.
 
 ## Next step
 S3.5.1 E2E Selling flows per role (test writer, plan line 401) → gate → merge; S3.5.2 republish GitHub Pages, share the link, ask the user to approve Selling. Then Phase 4 Warehouse.
