@@ -97,6 +97,15 @@ describe("postReceipt", () => {
   });
 });
 
+describe("ReceiptSchema arrivalId", () => {
+  it("parses with and without an arrival, and rejects an empty one", () => {
+    const r = receipt([1, 1]);
+    expect(ReceiptSchema.safeParse(r).success).toBe(true);
+    expect(ReceiptSchema.safeParse({ ...r, arrivalId: "arr-1" }).success).toBe(true);
+    expect(ReceiptSchema.safeParse({ ...r, arrivalId: "" }).success).toBe(false);
+  });
+});
+
 describe("ReceiptSchema", () => {
   it("needs a location and a date", () => {
     expect(ReceiptSchema.safeParse(receipt([1, 1])).success).toBe(true);

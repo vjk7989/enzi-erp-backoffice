@@ -22,6 +22,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { missingDocuments } from "@enzi/domain/warehouse/arrival";
+import { arrivalHooks } from "../../warehouse/arrivals/data";
 import { poHooks } from "../purchase-orders/data";
 import { Attachments } from "../attachments";
 import { lineMaxReceivable } from "@enzi/domain/procurement/purchase-order";
@@ -44,6 +46,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   const m = useMasters();
   const { data: receipt, isLoading } = receiptHooks.useOne(id);
   const { data: po } = poHooks.useOne(receipt?.poId);
+  const { data: arrival } = arrivalHooks.useOne(receipt?.arrivalId);
   const post = usePostReceipt();
   const remove = receiptHooks.useRemove();
   const update = receiptHooks.useUpdate();
@@ -229,6 +232,11 @@ export function ReceiptDetail({ id }: { id: string }) {
         <ReceiptStatusPill status={receipt.status} />
         <Stepper steps={["Draft", "Posted"]} current={receipt.status === "draft" ? 0 : 1} />
       </div>
+      {arrival && missingDocuments(arrival).length > 0 ? (
+        <p role="status" className="text-[13px] font-semibold text-warning">
+          Documents still missing for {arrival.number}: {missingDocuments(arrival).join(", ")}.
+        </p>
+      ) : null}
       {problems.length > 0 ? (
         <div className="flex flex-col gap-1">
           {problems.map((p) => (
@@ -251,6 +259,18 @@ export function ReceiptDetail({ id }: { id: string }) {
                   "—"
                 ),
               },
+              ...(arrival
+                ? [
+                    {
+                      label: "Arrival",
+                      value: (
+                        <Link href={recordHref("arrivals", arrival.id)} className="font-mono font-semibold text-primary-text underline">
+                          {arrival.number}
+                        </Link>
+                      ),
+                    },
+                  ]
+                : []),
               { label: "Supplier", value: supplier?.name ?? "—" },
               { label: "Received at", value: where },
               { label: "Arrived", value: formatDate(receipt.receivedOn) },

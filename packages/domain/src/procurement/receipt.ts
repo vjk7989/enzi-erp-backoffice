@@ -51,6 +51,8 @@ export const ReceiptSchema = z.object({
   number: z.string().min(1),
   status: z.enum(RECEIPT_STATUSES),
   poId: z.string().min(1),
+  /** The gate arrival this delivery was booked in from, when it came through one. */
+  arrivalId: z.string().min(1).optional(),
   locationId: z.string().min(1, "Choose where it was received"),
   receivedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the date it arrived"),
   receivedBy: z.string(),

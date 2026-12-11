@@ -1,6 +1,7 @@
 "use client";
 
 import { nextNumber } from "@enzi/domain";
+import { arrivalHooks } from "../../warehouse/arrivals/data";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import {
@@ -43,6 +44,7 @@ export function ReceiptForm() {
   const params = useSearchParams();
   const { user } = useSession();
   const { data, isLoading } = poHooks.useList(ALL_ROWS);
+  const { data: arrivals, isLoading: arrivalsLoading } = arrivalHooks.useList(ALL_ROWS);
   const [chosen, setChosen] = useState("");
   const back = { label: "Buying · Receipts", href: "/buying/receipts" };
 
@@ -59,7 +61,7 @@ export function ReceiptForm() {
       />
     );
   }
-  if (isLoading) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (isLoading || arrivalsLoading) return <Skeleton className="h-64 w-full" aria-busy />;
 
   const poId = params.get("po") ?? chosen;
   const all = data?.items ?? [];
@@ -104,10 +106,12 @@ export function ReceiptForm() {
       </div>
     );
   }
-  return <FormBody key={po.id} po={po} />;
+  const arrivalParam = params.get("arrival");
+  const arrivalId = arrivals?.items.find((a) => a.id === arrivalParam && a.poId === po.id)?.id;
+  return <FormBody key={po.id} po={po} arrivalId={arrivalId} />;
 }
 
-function FormBody({ po }: { po: PurchaseOrder }) {
+function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) {
   const router = useRouter();
   const { user } = useSession();
   const m = useMasters();
@@ -159,6 +163,7 @@ function FormBody({ po }: { po: PurchaseOrder }) {
       number: nextNumber("GRN", (existing?.items ?? []).map((r) => r.number)),
       status: "draft" as const,
       poId: po.id,
+      ...(arrivalId ? { arrivalId } : {}),
       locationId,
       receivedOn,
       receivedBy: user.name,
