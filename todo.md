@@ -121,4 +121,4 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - S2.3.2 Buying receipt → ledger, QC release, owner change at customs + shipped-vs-received carrier claim (P1-6) cb6eb83 [x]
 - S2.3.3 Stock attention, reports, search (dev C) 5d86d02 [x]
 - S2.4.1 E2E per role (test writer) b3e3ab9 [x]
-- S2.4.2 Republish GitHub Pages + user approval [.]
+- S2.4.2 Republish GitHub Pages + user approval (approved by user 2026-12-11) [x]
