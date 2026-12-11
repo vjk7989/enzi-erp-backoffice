@@ -438,5 +438,21 @@
     "kind": "redeem",
     "points": 10,
     "ref": "demo-ord-28d"
+  },
+  {
+    "id": "pt-056",
+    "at": "2026-11-23",
+    "customerId": "cus-002",
+    "kind": "earn",
+    "points": 138,
+    "ref": "ENZ-100254"
+  },
+  {
+    "id": "pt-057",
+    "at": "2026-12-03",
+    "customerId": "cus-002",
+    "kind": "reverse",
+    "points": 59,
+    "ref": "ENZ-100254"
   }
 ]

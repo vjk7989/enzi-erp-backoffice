@@ -1,0 +1,161 @@
+[
+  {
+    "id": "ret-seed-01",
+    "number": "RET-000001",
+    "orderId": "ord-seed-25",
+    "orderNumber": "ENZ-100254",
+    "customerId": "cus-002",
+    "type": "web",
+    "status": "refunded",
+    "lines": [
+      {
+        "skuId": "sku-flex-jogger-sage-s",
+        "qty": 1,
+        "reason": "too-small"
+      }
+    ],
+    "locationId": "loc-bhiwandi",
+    "inspection": [
+      {
+        "skuId": "sku-flex-jogger-sage-s",
+        "ready": 1,
+        "rework": 0,
+        "rejected": 0
+      }
+    ],
+    "refund": {
+      "value": 2999,
+      "amount": 2999
+    },
+    "creditNoteId": "cn-seed-01"
+  },
+  {
+    "id": "ret-seed-02",
+    "number": "RET-000002",
+    "orderId": "ord-seed-25",
+    "orderNumber": "ENZ-100254",
+    "customerId": "cus-002",
+    "type": "web",
+    "status": "inspected",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-s",
+        "qty": 1,
+        "reason": "changed-mind"
+      }
+    ],
+    "locationId": "loc-bhiwandi",
+    "inspection": [
+      {
+        "skuId": "sku-shift-hoodie-ember-s",
+        "ready": 1,
+        "rework": 0,
+        "rejected": 0
+      }
+    ]
+  },
+  {
+    "id": "ret-seed-03",
+    "number": "RET-000003",
+    "orderId": "ord-seed-26",
+    "orderNumber": "ENZ-100255",
+    "customerId": "cus-003",
+    "type": "web",
+    "status": "received",
+    "lines": [
+      {
+        "skuId": "sku-flex-jogger-sage-s",
+        "qty": 1,
+        "reason": "colour-not-as-shown"
+      }
+    ],
+    "locationId": "loc-bhiwandi"
+  },
+  {
+    "id": "ret-seed-04",
+    "number": "RET-000004",
+    "orderId": "ord-seed-26",
+    "orderNumber": "ENZ-100255",
+    "customerId": "cus-003",
+    "type": "web",
+    "status": "declined",
+    "lines": [
+      {
+        "skuId": "sku-flex-jogger-sage-s",
+        "qty": 1,
+        "reason": "changed-mind"
+      }
+    ],
+    "locationId": "loc-bhiwandi",
+    "declineReason": "Worn and washed, so outside the returns policy (demo)"
+  },
+  {
+    "id": "ret-seed-05",
+    "number": "RET-000005",
+    "orderId": "ord-seed-39",
+    "orderNumber": "ENZ-100268",
+    "customerId": "cus-022",
+    "type": "rto",
+    "status": "received",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-s",
+        "qty": 1,
+        "reason": "other"
+      }
+    ],
+    "locationId": "loc-bhiwandi",
+    "shipmentId": "shp-seed-05"
+  },
+  {
+    "id": "ret-seed-06",
+    "number": "RET-000006",
+    "orderId": "ord-seed-27",
+    "orderNumber": "ENZ-100256",
+    "customerId": "cus-006",
+    "type": "web",
+    "status": "in-transit",
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-xs",
+        "qty": 1,
+        "reason": "defect"
+      }
+    ],
+    "locationId": "loc-bhiwandi"
+  },
+  {
+    "id": "ret-seed-07",
+    "number": "RET-000007",
+    "orderId": "ord-seed-28",
+    "orderNumber": "ENZ-100257",
+    "customerId": "cus-014",
+    "type": "web",
+    "status": "approved",
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-s",
+        "qty": 1,
+        "reason": "too-large"
+      }
+    ],
+    "locationId": "loc-bhiwandi"
+  },
+  {
+    "id": "ret-seed-08",
+    "number": "RET-000008",
+    "orderId": "ord-seed-35",
+    "orderNumber": "ENZ-100264",
+    "customerId": "cus-018",
+    "type": "web",
+    "status": "requested",
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-charcoal-xxl",
+        "qty": 1,
+        "reason": "too-small"
+      }
+    ],
+    "locationId": "loc-bhiwandi"
+  }
+]

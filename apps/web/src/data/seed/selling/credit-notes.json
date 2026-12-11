@@ -1,1 +1,40 @@
-[]
+[
+  {
+    "id": "cn-seed-01",
+    "number": "MH-CN-2627-00001",
+    "date": "2026-12-03",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Diya Menon",
+      "address": "12, Demo Lane, Pune 411001"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Flex Jogger · Sage · S",
+        "hsn": "6103",
+        "qty": 1,
+        "taxable": 2541.53,
+        "rate": 18,
+        "cgst": 228.73,
+        "sgst": 228.74,
+        "igst": 0,
+        "total": 2999,
+        "skuId": "sku-flex-jogger-sage-s"
+      }
+    ],
+    "totals": {
+      "taxable": 2541.53,
+      "cgst": 228.73,
+      "sgst": 228.74,
+      "igst": 0,
+      "total": 2999
+    },
+    "originalInvoiceNumber": "MH-W-2627-000001",
+    "originalInvoiceDate": "2026-11-24"
+  }
+]

@@ -4,6 +4,7 @@ import { creditNoteRepo, issueCreditNote, issueTaxInvoice, taxInvoiceRepo, type 
 
 // These tests start from an empty register; the shipped-order invoices live in the seed (S3.3.4).
 vi.mock("@/src/data/seed/selling/tax-invoices-web.json", () => ({ default: [] }));
+vi.mock("@/src/data/seed/selling/credit-notes.json", () => ({ default: [] })); // credit notes are numbered from an empty register here
 
 const src = (over: Partial<InvoiceSource> = {}): InvoiceSource => ({
   series: "W",

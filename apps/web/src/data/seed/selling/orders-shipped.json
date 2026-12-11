@@ -20,7 +20,7 @@
         "reservedQty": 0,
         "shippedQty": 1,
         "cancelledQty": 0,
-        "returnedQty": 0
+        "returnedQty": 1
       },
       {
         "skuId": "sku-flex-jogger-sage-s",
@@ -29,7 +29,7 @@
         "reservedQty": 0,
         "shippedQty": 1,
         "cancelledQty": 0,
-        "returnedQty": 0
+        "returnedQty": 1
       }
     ],
     "payment": {
@@ -63,7 +63,7 @@
         "reservedQty": 0,
         "shippedQty": 2,
         "cancelledQty": 0,
-        "returnedQty": 0
+        "returnedQty": 1
       }
     ],
     "payment": {
@@ -97,7 +97,7 @@
         "reservedQty": 0,
         "shippedQty": 1,
         "cancelledQty": 0,
-        "returnedQty": 0
+        "returnedQty": 1
       }
     ],
     "payment": {
@@ -131,7 +131,7 @@
         "reservedQty": 0,
         "shippedQty": 1,
         "cancelledQty": 0,
-        "returnedQty": 0
+        "returnedQty": 1
       }
     ],
     "payment": {
@@ -369,7 +369,7 @@
         "reservedQty": 0,
         "shippedQty": 1,
         "cancelledQty": 0,
-        "returnedQty": 0
+        "returnedQty": 1
       },
       {
         "skuId": "sku-flex-jogger-sage-s",
@@ -514,7 +514,7 @@
         "reservedQty": 0,
         "shippedQty": 1,
         "cancelledQty": 0,
-        "returnedQty": 0
+        "returnedQty": 1
       }
     ],
     "payment": {

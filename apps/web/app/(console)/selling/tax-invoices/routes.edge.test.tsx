@@ -29,6 +29,7 @@ const base: InvoiceSource = {
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("enzi:v1:tax-invoices", "[]"); // S3.3.5 seeds till invoices; these tests start from an empty register
+  localStorage.setItem("enzi:v1:credit-notes", "[]"); // S3.4.1 seeds a credit note; the same
   state.query = "";
 });
 

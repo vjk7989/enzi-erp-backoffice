@@ -14,7 +14,7 @@ import { styleRepo } from "@/src/modules/stock/styles/data";
 import { customerRepo, creditRepo, pointsRepo } from "../customers/data";
 import { customerReturnRepo, type ReturnRow } from "../customer-returns/data";
 import { messageRepo } from "../messages/data";
-import { creditNoteRepo, issueCreditNote, taxInvoiceRepo, type StoredCreditNote } from "../tax-invoices/data";
+import { creditNoteProblem, issueCreditNote, taxInvoiceRepo, type StoredCreditNote } from "../tax-invoices/data";
 import { ALL, canSellAt, saleRepo, serialised, styleOfSku, useSell, type SaleRow } from "./data";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -101,14 +101,8 @@ async function counterReturn(i: CounterReturnInput, user: SessionUser, can: (a: 
   if (!paid.ok) return paid;
 
   // What issueCreditNote will enforce, checked before anything is written.
-  if (ctx.today < invoice.date) return fail("A credit note cannot be dated before its invoice");
-  const sum = (ls: readonly { skuId: string; qty: number }[]) => ls.reduce((m, l) => m.set(l.skuId, (m.get(l.skuId) ?? 0) + l.qty), new Map<string, number>());
-  const invoiced = sum(invoice.lines);
-  const credited = sum((await creditNoteRepo.list(ALL)).items.filter((c) => c.originalInvoiceNumber === invoice.number).flatMap((c) => c.lines));
-  for (const [sku, qty] of sum(paid.creditNoteLines)) {
-    const left = (invoiced.get(sku) ?? 0) - (credited.get(sku) ?? 0);
-    if (qty > left) return fail(`Cannot credit ${qty} of ${sku}: only ${left} left to credit`);
-  }
+  const problem = await creditNoteProblem(invoice.id, paid.creditNoteLines, ctx.today);
+  if (problem) return fail(problem);
 
   try {
     await ledgerRepo.append([...start.movements, ...checked.movements]); // the ledger first: if it refuses, nothing else is written

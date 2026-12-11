@@ -1,1 +1,106 @@
-[]
+[
+  {
+    "at": "2026-12-02T05:30:00.000Z",
+    "skuId": "sku-flex-jogger-sage-s",
+    "locationId": "loc-bhiwandi",
+    "ownerId": "co-in",
+    "kind": "sale-return",
+    "refType": "customer-return",
+    "refId": "ret-seed-01",
+    "by": "Rajesh Patil",
+    "state": "awaiting-inspection",
+    "qty": 1,
+    "id": "mv-ret-0001"
+  },
+  {
+    "at": "2026-12-03T05:30:00.000Z",
+    "skuId": "sku-flex-jogger-sage-s",
+    "locationId": "loc-bhiwandi",
+    "ownerId": "co-in",
+    "kind": "state-change",
+    "refType": "customer-return",
+    "refId": "ret-seed-01",
+    "by": "Rajesh Patil",
+    "state": "awaiting-inspection",
+    "qty": -1,
+    "id": "mv-ret-0002"
+  },
+  {
+    "at": "2026-12-03T05:30:00.000Z",
+    "skuId": "sku-flex-jogger-sage-s",
+    "locationId": "loc-bhiwandi",
+    "ownerId": "co-in",
+    "kind": "state-change",
+    "refType": "customer-return",
+    "refId": "ret-seed-01",
+    "by": "Rajesh Patil",
+    "state": "ready",
+    "qty": 1,
+    "id": "mv-ret-0003"
+  },
+  {
+    "at": "2026-12-03T06:00:00.000Z",
+    "skuId": "sku-shift-hoodie-ember-s",
+    "locationId": "loc-bhiwandi",
+    "ownerId": "co-in",
+    "kind": "sale-return",
+    "refType": "customer-return",
+    "refId": "ret-seed-02",
+    "by": "Rajesh Patil",
+    "state": "awaiting-inspection",
+    "qty": 1,
+    "id": "mv-ret-0004"
+  },
+  {
+    "at": "2026-12-04T06:00:00.000Z",
+    "skuId": "sku-shift-hoodie-ember-s",
+    "locationId": "loc-bhiwandi",
+    "ownerId": "co-in",
+    "kind": "state-change",
+    "refType": "customer-return",
+    "refId": "ret-seed-02",
+    "by": "Rajesh Patil",
+    "state": "awaiting-inspection",
+    "qty": -1,
+    "id": "mv-ret-0005"
+  },
+  {
+    "at": "2026-12-04T06:00:00.000Z",
+    "skuId": "sku-shift-hoodie-ember-s",
+    "locationId": "loc-bhiwandi",
+    "ownerId": "co-in",
+    "kind": "state-change",
+    "refType": "customer-return",
+    "refId": "ret-seed-02",
+    "by": "Rajesh Patil",
+    "state": "ready",
+    "qty": 1,
+    "id": "mv-ret-0006"
+  },
+  {
+    "at": "2026-12-05T05:30:00.000Z",
+    "skuId": "sku-shift-hoodie-ember-s",
+    "locationId": "loc-bhiwandi",
+    "ownerId": "co-in",
+    "kind": "sale-return",
+    "refType": "customer-return",
+    "refId": "ret-seed-05",
+    "by": "Rajesh Patil",
+    "state": "awaiting-inspection",
+    "qty": 1,
+    "id": "mv-ret-0007"
+  },
+  {
+    "at": "2026-12-08T05:30:00.000Z",
+    "skuId": "sku-flex-jogger-sage-s",
+    "locationId": "loc-bhiwandi",
+    "ownerId": "co-in",
+    "kind": "sale-return",
+    "refType": "customer-return",
+    "refId": "ret-seed-03",
+    "by": "Rajesh Patil",
+    "state": "awaiting-inspection",
+    "qty": 1,
+    "id": "mv-ret-0008"
+  }
+]

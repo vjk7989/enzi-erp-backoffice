@@ -18,6 +18,7 @@ import { SaleView } from "./sale-view";
 import { returnOrderOf, useCounterReturn, useExchange } from "./returns";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+vi.mock("@/src/data/seed/selling/customer-returns.json", () => ({ default: [] })); // these tests start with no returns
 
 const FOUNDER = "usr-sujith";
 const PRIYA = "usr-priya"; // store manager, Bandra

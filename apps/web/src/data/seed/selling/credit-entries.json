@@ -30,5 +30,21 @@
     "kind": "issue",
     "amount": 999.5,
     "ref": "demo-refund-003"
+  },
+  {
+    "id": "cr-005",
+    "at": "2026-12-03",
+    "customerId": "cus-002",
+    "kind": "issue",
+    "amount": 2999,
+    "ref": "ret-seed-01"
+  },
+  {
+    "id": "cr-006",
+    "at": "2026-12-05",
+    "customerId": "cus-002",
+    "kind": "spend",
+    "amount": 2999,
+    "ref": "demo-ord-exch-1"
   }
 ]

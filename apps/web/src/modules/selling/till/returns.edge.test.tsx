@@ -587,6 +587,6 @@ describe("receipt (edges)", () => {
     fireEvent.click(await screen.findByRole("option", { name: "Defect" }));
     fireEvent.click(screen.getByRole("button", { name: "Refund as store credit" }));
     expect(await screen.findByRole("status")).toHaveTextContent(/Refunded .* as store credit/);
-    expect((await customerReturnRepo.list(ALL)).items[0].customerId).toBe(MEMBER.id);
+    expect((await customerReturnRepo.list(ALL)).items.filter((r) => r.type === "store").map((r) => r.customerId)).toEqual([MEMBER.id]); // S3.4.1 seeds web and RTO returns
   });
 });

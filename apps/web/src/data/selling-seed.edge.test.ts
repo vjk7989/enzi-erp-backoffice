@@ -7,6 +7,7 @@ import orderSeed from "./seed/selling/orders.json";
 import posMoves from "./seed/selling/pos-movements.json";
 import posSales from "./seed/selling/pos-sales.json";
 import returnMoves from "./seed/selling/return-movements.json";
+import returnSeed from "./seed/selling/customer-returns.json";
 import shippedMoves from "./seed/selling/shipped-movements.json";
 import opening from "./seed/stock/movements.json";
 import receiptMoves from "./seed/stock/receipt-movements.json";
@@ -35,14 +36,19 @@ const readyBySku = () => {
 };
 
 describe("edge: selling movement seeds", () => {
-  it("the order seed is consistent (S3.2.3: every move parses and ties to a seeded order); the return seed is still empty", () => {
+  it("the order seed is consistent (S3.2.3: every move parses and ties to a seeded order); the return seed (S3.4.1) holds 8 moves, each tied to a seeded return", () => {
     expect(orderMoves.length).toBeGreaterThan(0);
     const ids = new Set(orderSeed.map((o) => o.id));
     for (const m of orderMoves) {
       expect(MovementSchema.safeParse({ ...m, createdAt: "t", updatedAt: "t" }).success, m.id).toBe(true);
       expect([m.refType, ids.has(m.refId)], m.id).toEqual(["sales-order", true]);
     }
-    expect(returnMoves).toEqual([]);
+    expect(returnMoves).toHaveLength(8);
+    const rets = new Set(returnSeed.map((r) => r.id));
+    for (const m of returnMoves) {
+      expect(MovementSchema.safeParse({ ...m, createdAt: "t", updatedAt: "t" }).success, m.id).toBe(true);
+      expect([m.refType, rets.has(m.refId)], m.id).toEqual(["customer-return", true]);
+    }
   });
 
   it("the pos seed is consistent (S3.3.5: every move parses, is a pos-sale out of the sale's store and ties to a seeded sale)", () => {

@@ -159,3 +159,17 @@ export function issueCreditNote(original: TaxInvoice, lines: SourceLine[], date 
     return creditStore.create({ ...doc, originalInvoiceNumber: invoice.number, originalInvoiceDate: invoice.date } as never);
   });
 }
+
+/** What `issueCreditNote` would refuse, asked first so a caller can check before it writes anything: the reason, or nothing when the note can be issued. */
+export async function creditNoteProblem(originalId: string, lines: readonly { skuId: string; qty: number }[], date: string): Promise<string | undefined> {
+  const invoice = await taxInvoiceRepo.get(originalId);
+  if (!invoice) return "That invoice was not issued here";
+  if (date < invoice.date) return "A credit note cannot be dated before its invoice";
+  const invoiced = bySku(invoice.lines);
+  const credited = bySku((await creditStore.list(ALL)).items.filter((c) => c.originalInvoiceNumber === invoice.number).flatMap((c) => c.lines));
+  for (const [sku, qty] of bySku(lines)) {
+    const left = (invoiced.get(sku) ?? 0) - (credited.get(sku) ?? 0);
+    if (qty > left) return `Cannot credit ${qty} of ${sku}: only ${left} left to credit`;
+  }
+  return undefined;
+}

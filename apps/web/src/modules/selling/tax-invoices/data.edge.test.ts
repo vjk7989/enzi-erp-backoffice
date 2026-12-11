@@ -26,16 +26,17 @@ const notes = async () => (await creditNoteRepo.list({ pageSize: 1000 })).items;
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("enzi:v1:tax-invoices", "[]");
+  localStorage.setItem("enzi:v1:credit-notes", "[]"); // S3.4.1 seeds credit note MH-CN-2627-00001; these tests number from an empty register
 });
 afterEach(() => vi.useRealTimers());
 
 describe("seeds", () => {
-  it("the web seed (S3.3.4) holds only the 16 shipment invoices of series W; the credit-note seed is empty; the till seed (S3.3.5) holds only pos-sale invoices", () => {
+  it("the web seed (S3.3.4) holds only the 16 shipment invoices of series W; the credit-note seed (S3.4.1) holds only RET-000001's MH-CN-2627-00001; the till seed (S3.3.5) holds only pos-sale invoices", () => {
     expect(webSeed).toHaveLength(16);
     expect(webSeed.every((i) => i.refType === "shipment" && i.number.startsWith("MH-W-2627-"))).toBe(true);
     expect(posSeed.length).toBeGreaterThan(0);
     expect(posSeed.every((i) => i.refType === "pos-sale")).toBe(true);
-    expect(creditSeed).toEqual([]);
+    expect(creditSeed.map((c) => [c.id, c.number, c.originalInvoiceNumber])).toEqual([["cn-seed-01", "MH-CN-2627-00001", "MH-W-2627-000001"]]);
   });
   it("a reset register starts empty and an unknown id reads as undefined", async () => {
     expect((await taxInvoiceRepo.list()).total).toBe(0);
@@ -413,7 +414,7 @@ describe("credit notes", () => {
     const inv = await issueTaxInvoice(src());
     localStorage.clear();
     await expect(issueCreditNote(inv, [{ ...tee, qty: 1 }], "2026-12-12")).rejects.toThrow();
-    expect(await notes()).toHaveLength(0);
+    expect((await notes()).map((c) => c.id)).toEqual(["cn-seed-01"]); // a cleared store falls back to the seed (S3.4.1); nothing new is stored
   });
   it("a stored id with a mismatched number is refused", async () => {
     const inv = await issueTaxInvoice(src());
