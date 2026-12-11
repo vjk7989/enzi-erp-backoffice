@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { GST_REGISTRATIONS, GSTIN_FORMAT } from "./gst";
 
-export const NUMBER_SERIES = ["W", "BD", "CN"] as const;
+export const NUMBER_SERIES = ["W", "BD", "KM", "IN", "JH", "CN"] as const;
 export type NumberSeries = (typeof NUMBER_SERIES)[number];
-/** W = web tax invoice, BD = store (till) tax invoice, CN = credit note. */
-const SEQ_WIDTH: Record<NumberSeries, number> = { W: 6, BD: 5, CN: 5 };
+/** W = web tax invoice, BD, KM, IN, JH = till tax invoice of Bandra, Khan Market, Indiranagar, Jubilee Hills, CN = credit note. */
+const SEQ_WIDTH: Record<NumberSeries, number> = { W: 6, BD: 5, KM: 5, IN: 5, JH: 5, CN: 5 };
 
 /** Indian financial year (April to March) of a YYYY-MM-DD date, e.g. 2026-12-11 gives "2627". */
 export function financialYear(date: string): string {
