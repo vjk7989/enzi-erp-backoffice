@@ -1,0 +1,6 @@
+[
+  { "gstin": "27AAEZD1234A1Z5", "state": "MH", "stateCode": "27", "legalName": "ENZI Apparel Pvt Ltd (demo)", "address": "Bhiwandi warehouse, Bhiwandi, Maharashtra", "locationIds": ["loc-bhiwandi", "loc-store-bandra", "loc-hq"], "demo": true },
+  { "gstin": "07AAEZD1234A1Z6", "state": "DL", "stateCode": "07", "legalName": "ENZI Apparel Pvt Ltd (demo)", "address": "Khan Market, New Delhi, Delhi", "locationIds": ["loc-store-khan"], "demo": true },
+  { "gstin": "29AAEZD1234A1Z3", "state": "KA", "stateCode": "29", "legalName": "ENZI Apparel Pvt Ltd (demo)", "address": "Indiranagar, Bengaluru, Karnataka", "locationIds": ["loc-store-indira"], "demo": true },
+  { "gstin": "36AAEZD1234A1Z8", "state": "TG", "stateCode": "36", "legalName": "ENZI Apparel Pvt Ltd (demo)", "address": "Jubilee Hills, Hyderabad, Telangana", "locationIds": ["loc-store-jubilee"], "demo": true }
+]

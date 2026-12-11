@@ -17,7 +17,7 @@ export const StyleColourSchema = z.object({
 });
 export type StyleColour = z.infer<typeof StyleColourSchema>;
 
-export const StyleSchema = z.object({
+export const StyleFieldsSchema = z.object({
   id: z.string().min(1),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -32,9 +32,15 @@ export const StyleSchema = z.object({
     .refine((c) => new Set(c.map((x) => x.code)).size === c.length, "Colour codes must be different"),
   sizes: z.array(z.enum(STYLE_SIZES)).min(1, "Pick at least one size"),
   mrp: z.number().positive(),
+  /** Optional price for members; must be below the MRP. */
+  memberPrice: z.number().positive().optional(),
   cost: z.number().positive(),
   hsn: z.string().min(1),
   status: z.enum(STYLE_STATUSES),
+});
+export const StyleSchema = StyleFieldsSchema.refine((s) => s.memberPrice === undefined || s.memberPrice < s.mrp, {
+  message: "Member price must be less than the MRP",
+  path: ["memberPrice"],
 });
 export type Style = z.infer<typeof StyleSchema>;
 

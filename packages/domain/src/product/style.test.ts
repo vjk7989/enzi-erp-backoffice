@@ -75,3 +75,15 @@ describe("StyleSchema", () => {
     expect(StyleSchema.safeParse({ ...base, colours: [{ code: "dark-red", name: "Dark red", swatch: "navy" }] }).success).toBe(false);
   });
 });
+
+describe("memberPrice", () => {
+  it("is optional, and existing styles stay valid", () => {
+    expect(StyleSchema.safeParse(base).success).toBe(true);
+  });
+  it("must be below the MRP", () => {
+    expect(StyleSchema.safeParse({ ...base, memberPrice: 2199 }).success).toBe(true);
+    expect(StyleSchema.safeParse({ ...base, memberPrice: 2499 }).success).toBe(false);
+    expect(StyleSchema.safeParse({ ...base, memberPrice: 3000 }).success).toBe(false);
+    expect(StyleSchema.safeParse({ ...base, memberPrice: 0 }).success).toBe(false);
+  });
+});

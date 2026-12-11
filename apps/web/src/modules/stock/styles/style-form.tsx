@@ -1,11 +1,12 @@
 "use client";
 
+import { ValidationError } from "@enzi/domain";
 import {
   STYLE_CATEGORIES,
   STYLE_GENDERS,
   STYLE_SIZES,
   STYLE_STATUSES,
-  StyleSchema,
+  StyleFieldsSchema,
   type Style,
   type StyleColour,
   type StyleSize,
@@ -33,7 +34,7 @@ import { ReadOnlyNotice } from "../../buying/read-only";
 import { canManageStyles } from "./access";
 import { ALL, styleRepo, stylesHooks } from "./data";
 
-const FormSchema = StyleSchema.omit({ id: true, createdAt: true, updatedAt: true });
+const FormSchema = StyleFieldsSchema.omit({ id: true, createdAt: true, updatedAt: true });
 const SWATCHES = ["ember", "bone", "charcoal", "sage", "navy", "stone"];
 const BACK = { label: "Back to styles", href: "/stock/styles" };
 
@@ -88,6 +89,7 @@ function FormBody({ existing }: { existing?: Style }) {
       cost: num(cost),
       hsn: hsn.trim(),
       status,
+      memberPrice: existing?.memberPrice,
     });
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -100,15 +102,25 @@ function FormBody({ existing }: { existing?: Style }) {
       setErrors({ code: "Another style already uses this code." });
       return;
     }
+    if (parsed.data.memberPrice !== undefined && parsed.data.memberPrice >= parsed.data.mrp) {
+      setErrors({ memberPrice: "The member price must stay below the MRP." });
+      return;
+    }
     setErrors({});
-    if (existing) {
-      await update.mutateAsync({ id: existing.id, patch: parsed.data });
-      await log({ recordType: "style", recordId: existing.id, by: user.name, text: "Edited the style" });
-      toast(`${parsed.data.name} is saved.`);
-    } else {
-      const row = await create.mutateAsync(parsed.data);
-      await log({ recordType: "style", recordId: row.id, by: user.name, text: `Added ${row.name}` });
-      toast(`${row.name} is added to your styles.`);
+    try {
+      if (existing) {
+        await update.mutateAsync({ id: existing.id, patch: parsed.data });
+        await log({ recordType: "style", recordId: existing.id, by: user.name, text: "Edited the style" });
+        toast(`${parsed.data.name} is saved.`);
+      } else {
+        const row = await create.mutateAsync(parsed.data);
+        await log({ recordType: "style", recordId: row.id, by: user.name, text: `Added ${row.name}` });
+        toast(`${row.name} is added to your styles.`);
+      }
+    } catch (err) {
+      if (!(err instanceof ValidationError)) throw err;
+      setErrors({ memberPrice: Object.values(err.fieldErrors).flat().join(" ") || err.message });
+      return;
     }
     router.push("/stock/styles");
   };
@@ -161,6 +173,11 @@ function FormBody({ existing }: { existing?: Style }) {
         </Field>
         {pick("Status", "s-status", status, STYLE_STATUSES, setStatus)}
       </div>
+      {errors.memberPrice && (
+        <p role="alert" className="text-sm text-destructive">
+          {errors.memberPrice}
+        </p>
+      )}
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 text-sm font-medium">Sizes</legend>
