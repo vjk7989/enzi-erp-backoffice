@@ -7,6 +7,8 @@ import { cn } from "../lib/utils";
 function SegmentedControl({
   options,
   className,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledby,
   ...props
 }: Omit<React.ComponentProps<typeof TabsPrimitive.Root>, "children"> & {
   options: { value: string; label: React.ReactNode }[];
@@ -14,6 +16,8 @@ function SegmentedControl({
   return (
     <TabsPrimitive.Root data-slot="segmented-control" {...props}>
       <TabsPrimitive.List
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledby}
         className={cn("inline-flex items-center gap-0.5 rounded-md bg-track p-[3px]", className)}
       >
         {options.map((o) => (

@@ -30,3 +30,11 @@ describe("record links", () => {
     expect(editHref("styles", "sty a")).toBe("/stock/styles/edit?id=sty%20a");
   });
 });
+
+describe("skuHref", () => {
+  it("builds the SKU page link with optional place and state", async () => {
+    const { skuHref } = await import("./links");
+    expect(skuHref("sku-a")).toBe("/stock/sku/view?id=sku-a");
+    expect(skuHref("sku-a", { place: "loc-x", state: "held" })).toBe("/stock/sku/view?id=sku-a&place=loc-x&state=held");
+  });
+});

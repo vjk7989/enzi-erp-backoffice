@@ -7,6 +7,11 @@ import { Stepper } from "./stepper";
 import { toast, Toaster } from "./toast";
 
 describe("navigation and overlays", () => {
+  it("SegmentedControl names its tablist", () => {
+    render(<SegmentedControl aria-label="Views" value="a" options={[{ value: "a", label: "Table" }]} />);
+    expect(screen.getByRole("tablist", { name: "Views" })).toBeInTheDocument();
+  });
+
   it("SegmentedControl switches the selected option", () => {
     const onValueChange = vi.fn();
     render(

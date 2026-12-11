@@ -17,7 +17,7 @@ const renderAt = async (slug: string[]) =>
 describe("placeholder catch-all page", () => {
   afterEach(() => vi.mocked(notFound).mockClear());
 
-  it.each(["stock", "warehouse", "making", "selling", "money", "reports"])(
+  it.each(["warehouse", "making", "selling", "money", "reports"])(
     "non-Buying module /%s says '<Module> comes next' and Buying comes first",
     async (s) => {
       await renderAt([s]);
@@ -75,7 +75,7 @@ describe("placeholder catch-all page", () => {
   it("generateStaticParams covers only the modules still without a route, and no Buying sub-page", () => {
     const params = generateStaticParams();
     const paths = params.map((p) => `/${p.slug.join("/")}`);
-    const own = ["/settings", "/today", "/needs-attention", "/buying"];
+    const own = ["/settings", "/today", "/needs-attention", "/buying", "/stock"];
     expect(new Set(paths)).toEqual(new Set(nav.map((i) => i.href).filter((h) => !own.includes(h))));
     expect(paths.some((p) => own.includes(p))).toBe(false);
     expect(paths.some((p) => p.startsWith("/buying/"))).toBe(false);
