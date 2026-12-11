@@ -30,11 +30,12 @@ describe("the store role", () => {
     expect(store[0].description.trim()).not.toBe("");
   });
 
-  it("sees exactly today, attention, stock and settings", () => {
-    expect(AREAS.filter((a) => canSee(as("store"), a.id)).map((a) => a.id).sort()).toEqual(["attention", "settings", "stock", "today"]);
+  // S3.1.1 (ADR-034): the store manager gains Selling.
+  it("sees exactly today, attention, stock, selling and settings", () => {
+    expect(AREAS.filter((a) => canSee(as("store"), a.id)).map((a) => a.id).sort()).toEqual(["attention", "selling", "settings", "stock", "today"]);
   });
 
-  it.each(["buying", "warehouse", "making", "selling", "money", "reports"])("does not see %s", (area) => {
+  it.each(["buying", "warehouse", "making", "money", "reports"])("does not see %s", (area) => {
     expect(canSee(as("store"), area)).toBe(false);
   });
 
@@ -59,8 +60,9 @@ describe("the store role", () => {
 });
 
 describe("the stock area", () => {
-  it("is visible to founder, sourcing, qc, finance, warehouse, store and auditor", () => {
-    expect(sees("stock")).toEqual(["auditor", "finance", "founder", "qc", "sourcing", "store", "warehouse"]);
+  // S3.1.1: support sees Stock read-only.
+  it("is visible to founder, sourcing, qc, finance, warehouse, store, support and auditor", () => {
+    expect(sees("stock")).toEqual(["auditor", "finance", "founder", "qc", "sourcing", "store", "support", "warehouse"]);
   });
 
   it("is hidden from the designer", () => expect(canSee(as("designer"), "stock")).toBe(false));
@@ -81,9 +83,9 @@ describe("new actions exist as the plan lists them", () => {
     expect(who("stock.adjust")).toEqual(["finance", "founder", "sourcing"]);
   });
 
-  it("only stockLevels.manage and priceList.manage break the lower-case '<area>.<verb>' key form; every other key keeps it", () => {
+  it("only stockLevels.manage, priceList.manage and the two salesReturn keys break the lower-case '<area>.<verb>' key form; every other key keeps it", () => {
     const odd = ACTIONS.filter((a) => !/^[a-z]+\.[a-zA-Z]+$/.test(a.key)).map((a) => a.key);
-    expect(odd).toEqual(["stockLevels.manage", "priceList.manage"]);
+    expect(odd).toEqual(["stockLevels.manage", "priceList.manage", "salesReturn.manage", "salesReturn.inspect"]);
   });
 
   it("no key has spaces, dashes, digits, a leading capital or more than one dot", () => {

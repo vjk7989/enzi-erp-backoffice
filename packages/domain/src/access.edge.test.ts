@@ -137,7 +137,7 @@ describe("catalogues", () => {
     unique(ROLES.map((r) => r.label));
     unique(ROLES.map((r) => r.description));
     expect(ROLES.map((r) => r.id).sort()).toEqual([...USER_ROLES].sort());
-    expect(ROLES).toHaveLength(8);
+    expect(ROLES).toHaveLength(9);
   });
 
   it("AREAS has unique ids", () => unique(AREAS.map((a) => a.id)));

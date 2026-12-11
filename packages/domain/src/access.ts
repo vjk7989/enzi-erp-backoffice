@@ -20,27 +20,28 @@ export const ROLES: readonly RoleInfo[] = [
   { id: "finance", label: "Finance", description: "Matches, approves and pays supplier invoices and settles notes." },
   { id: "warehouse", label: "Warehouse", description: "Receives deliveries and sends goods back." },
   { id: "store", label: "Store manager", description: "Runs one store: asks for stock, receives deliveries and counts what is on the shelves." },
+  { id: "support", label: "Customer service", description: "Takes and changes customer orders, follows shipments and handles customer returns." },
   { id: "auditor", label: "Auditor", description: "Reads everything in Buying and Reports and changes nothing." },
 ];
 
 export const AREAS = [
-  { id: "today", label: "Today", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "auditor"] },
-  { id: "attention", label: "Needs attention", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "auditor"] },
+  { id: "today", label: "Today", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "support", "auditor"] },
+  { id: "attention", label: "Needs attention", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "support", "auditor"] },
   { id: "buying", label: "Buying", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "auditor"] },
-  { id: "stock", label: "Stock", roles: ["founder", "sourcing", "qc", "finance", "warehouse", "store", "auditor"] },
+  { id: "stock", label: "Stock", roles: ["founder", "sourcing", "qc", "finance", "warehouse", "store", "support", "auditor"] },
   { id: "warehouse", label: "Warehouse", roles: ["founder", "qc", "warehouse"] },
   { id: "making", label: "Making", roles: ["founder", "sourcing", "designer", "qc"] },
-  { id: "selling", label: "Selling", roles: ["founder", "finance"] },
+  { id: "selling", label: "Selling", roles: ["founder", "finance", "warehouse", "store", "support", "auditor"] },
   { id: "money", label: "Money", roles: ["founder", "finance", "auditor"] },
   { id: "reports", label: "Reports", roles: ["founder", "sourcing", "finance", "auditor"] },
-  { id: "settings", label: "Settings", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "auditor"] },
+  { id: "settings", label: "Settings", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "support", "auditor"] },
 ] as const satisfies readonly { id: string; label: string; roles: readonly UserRole[] }[];
 export type AreaId = (typeof AREAS)[number]["id"];
 
 const HEAD_OFFICE = ["founder", "sourcing", "finance"] as const;
 const BUYERS = ["sourcing", "founder"] as const;
 const EVERYONE_BUT_AUDITOR = ["founder", "sourcing", "designer", "qc", "finance", "warehouse"] as const;
-const EVERY_WORKING_ROLE = [...EVERYONE_BUT_AUDITOR, "store"] as const;
+const EVERY_WORKING_ROLE = [...EVERYONE_BUT_AUDITOR, "store", "support"] as const;
 
 export const ACTIONS = [
   { key: "po.raise", area: "buying", label: "Raise and edit purchase orders", description: "Create an order, edit a draft, convert a quote or requisition into one.", roles: BUYERS },
@@ -81,6 +82,16 @@ export const ACTIONS = [
   { key: "template.manage", area: "buying", label: "Add and edit PO templates", description: "Keep the purchase order templates.", roles: ["founder", "sourcing"] },
   { key: "template.approve", area: "buying", label: "Approve PO templates", description: "Decide on a template that is waiting for approval.", roles: ["founder"] },
   { key: "priceList.manage", area: "buying", label: "Manage supplier price lists", description: "Keep the agreed rates per supplier and material.", roles: ["founder", "sourcing"] },
+  { key: "order.create", area: "selling", label: "Take an order for a customer", description: "Create a web order on a customer's behalf.", roles: ["founder", "support"] },
+  { key: "order.change", area: "selling", label: "Change or cancel an order", description: "Change a size or cancel lines before the order is dispatched.", roles: ["founder", "support"] },
+  { key: "order.fulfil", area: "selling", label: "Pick, pack and ship orders", description: "Move an order through picking, packing and dispatch.", roles: ["founder", "warehouse"] },
+  { key: "shipment.update", area: "selling", label: "Update a shipment", description: "Record tracking and delivery progress.", roles: ["founder", "warehouse", "support"] },
+  { key: "customer.manage", area: "selling", label: "Add and edit customers", description: "Keep customer details, addresses and membership.", roles: ["founder", "support", "store"] },
+  { key: "loyalty.manage", area: "selling", label: "Manage membership rules", description: "Set tiers, points and store credit rules.", roles: ["founder"] },
+  { key: "salesReturn.manage", area: "selling", label: "Handle customer returns", description: "Accept a return request and decide the refund.", roles: ["founder", "support"] },
+  { key: "salesReturn.inspect", area: "selling", label: "Inspect returned goods", description: "Check returned pieces and put them back on sale or hold them.", roles: ["founder", "warehouse", "store"] },
+  { key: "pos.sell", area: "selling", label: "Sell at the till", description: "Ring up a sale in a store.", roles: ["founder", "store"] },
+  { key: "till.review", area: "selling", label: "Review till sessions", description: "Check cash counts and close till sessions.", roles: ["founder", "finance"] },
   { key: "demo.reset", area: "settings", label: "Reset the demo data", description: "Put every record back to how the demo started.", roles: EVERY_WORKING_ROLE },
 ] as const satisfies readonly { key: string; area: string; label: string; description: string; roles: readonly UserRole[] }[];
 export type ActionKey = (typeof ACTIONS)[number]["key"];

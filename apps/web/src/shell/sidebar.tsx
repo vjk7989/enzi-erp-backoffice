@@ -27,6 +27,7 @@ const roleLine: Record<UserRole, string> = {
   finance: "Finance",
   warehouse: "Warehouse",
   store: "Store",
+  support: "Customer service",
   auditor: "Audit, read only",
 };
 

@@ -28,11 +28,11 @@ describe("Stock actions", () => {
 });
 
 describe("Store manager areas", () => {
-  it("sees Today, Needs attention, Stock and Settings only", () => {
-    expect(AREAS.filter((a) => canSee({ role: "store" }, a.id)).map((a) => a.id)).toEqual(["today", "attention", "stock", "settings"]);
+  it("sees Today, Needs attention, Stock, Selling and Settings only", () => {
+    expect(AREAS.filter((a) => canSee({ role: "store" }, a.id)).map((a) => a.id)).toEqual(["today", "attention", "stock", "selling", "settings"]);
   });
-  it("Stock is visible to founder, sourcing, qc, finance, warehouse, store and auditor but not the designer", () => {
+  it("Stock is visible to founder, sourcing, qc, finance, warehouse, store, support and auditor but not the designer", () => {
     const seen = USER_ROLES.filter((role) => canSee({ role }, "stock"));
-    expect([...seen].sort()).toEqual(["auditor", "finance", "founder", "qc", "sourcing", "store", "warehouse"]);
+    expect([...seen].sort()).toEqual(["auditor", "finance", "founder", "qc", "sourcing", "store", "support", "warehouse"]);
   });
 });

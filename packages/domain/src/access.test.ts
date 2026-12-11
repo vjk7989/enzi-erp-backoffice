@@ -82,13 +82,14 @@ describe("can", () => {
 });
 
 describe("canSee", () => {
-  it("the auditor sees Buying and Reports but not Stock actions areas like Selling", () => {
+  it("the auditor sees Buying, Reports and Selling but not Making", () => {
     expect(canSee({ role: "auditor" }, "buying")).toBe(true);
     expect(canSee({ role: "auditor" }, "reports")).toBe(true);
-    expect(canSee({ role: "auditor" }, "selling")).toBe(false);
+    expect(canSee({ role: "auditor" }, "selling")).toBe(true);
+    expect(canSee({ role: "auditor" }, "making")).toBe(false);
   });
-  it("every role but the store manager sees Buying; the founder sees every area", () => {
-    for (const r of USER_ROLES.filter((x) => x !== "store")) expect(canSee({ role: r }, "buying")).toBe(true);
+  it("every role but the store manager and customer service sees Buying; the founder sees every area", () => {
+    for (const r of USER_ROLES.filter((x) => x !== "store" && x !== "support")) expect(canSee({ role: r }, "buying")).toBe(true);
     for (const a of AREAS) expect(canSee({ role: "founder" }, a.id)).toBe(true);
   });
   it("says no to no user, an unknown area and an inactive user", () => {

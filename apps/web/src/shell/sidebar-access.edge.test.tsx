@@ -1,7 +1,7 @@
 // S1.20.2/S1.20.3 edges: what each role sees in the menu, and the auditor's Settings (ADR-030).
 import { canSee } from "@enzi/domain/access";
 import { USER_ROLES, type UserRole } from "@enzi/domain";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 
 import SettingsPage from "@/app/(console)/settings/page";
 import { AppProviders } from "@/src/data/providers";
@@ -49,10 +49,16 @@ describe("menu by role", () => {
     }
   });
 
-  it("the auditor sees Buying, Stock, Money and Reports and not Warehouse, Making or Selling", () => {
+  // S3.1.1: the auditor now reads Selling too.
+  it("the auditor sees Buying, Stock, Selling, Money and Reports and not Warehouse or Making", () => {
     as("auditor", <Sidebar />);
-    expect(topLinks()).toEqual(expect.arrayContaining(["Today", "Buying", "Stock", "Money", "Reports", "Settings"]));
-    for (const hidden of ["Warehouse", "Making", "Selling"]) expect(topLinks()).not.toContain(hidden);
+    expect(topLinks()).toEqual(expect.arrayContaining(["Today", "Buying", "Stock", "Selling", "Money", "Reports", "Settings"]));
+    for (const hidden of ["Warehouse", "Making"]) expect(topLinks()).not.toContain(hidden);
+  });
+
+  it.each(["sourcing", "designer", "qc"] as const)("%s still does not see Selling, not even as a group label", (role) => {
+    as(role, <Sidebar />);
+    expect(topLinks()).not.toContain("Selling");
     expect(menu()).not.toHaveTextContent("Selling");
   });
 
@@ -64,7 +70,11 @@ describe("menu by role", () => {
   it("a hidden area is gone from the DOM, not just visually hidden", () => {
     as("warehouse", <Sidebar />);
     expect(menu().querySelector('a[href="/money"]')).toBeNull();
+    expect(menu().querySelector('a[href="/making"]')).toBeNull();
+    cleanup();
+    as("designer", <Sidebar />);
     expect(menu().querySelector('a[href="/selling"]')).toBeNull();
+    expect(menu().querySelector('a[href^="/selling/"]')).toBeNull();
   });
 });
 

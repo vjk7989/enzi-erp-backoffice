@@ -16,15 +16,26 @@ export type RecordKind =
   | "samples"
   | "locations"
   | "styles"
-  | "transfers";
+  | "transfers"
+  | "orders"
+  | "shipments"
+  | "customer-returns"
+  | "customers"
+  | "sales"
+  | "till-sessions"
+  | "tax-invoices"
+  | "credit-notes";
 
 const withId = (path: string, id: string) => `${path}?id=${encodeURIComponent(id)}`;
 
-const base = (kind: RecordKind) => (kind === "styles" || kind === "locations" || kind === "transfers" ? "/stock" : "/buying");
+const STOCK_KINDS: readonly RecordKind[] = ["styles", "locations", "transfers"];
+const SELLING_KINDS: readonly RecordKind[] = ["orders", "shipments", "customer-returns", "customers", "sales", "till-sessions", "tax-invoices", "credit-notes"];
+const base = (kind: RecordKind) => (STOCK_KINDS.includes(kind) ? "/stock" : SELLING_KINDS.includes(kind) ? "/selling" : "/buying");
 
 export const recordHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/${kind}/view`, id);
 export const editHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/${kind}/edit`, id);
 export const compareHref = (id: string) => withId("/buying/quotes/compare", id);
+export const taxInvoicePrintHref = (id: string) => withId("/selling/tax-invoices/print", id);
 export const printHref = (id: string) => withId("/buying/purchase-orders/print", id);
 
 /** A SKU page; the optional place and state narrow its movement history. */

@@ -14,9 +14,10 @@ const VISIBLE: Record<DemoUser, readonly Area[]> = {
   "Kabir Menon": ["Today", "Needs attention", "Buying", "Making", "Settings"],
   "Meera Iyer": ["Today", "Needs attention", "Buying", "Stock", "Warehouse", "Making", "Settings"],
   "Farah Khan": ["Today", "Needs attention", "Buying", "Stock", "Selling", "Money", "Reports", "Settings"],
-  "Rajesh Patil": ["Today", "Needs attention", "Buying", "Stock", "Warehouse", "Settings"],
-  "Priya Nair": ["Today", "Needs attention", "Stock", "Settings"],
-  "Anil Mehta": ["Today", "Needs attention", "Buying", "Stock", "Money", "Reports", "Settings"],
+  "Rajesh Patil": ["Today", "Needs attention", "Buying", "Stock", "Warehouse", "Selling", "Settings"],
+  "Priya Nair": ["Today", "Needs attention", "Stock", "Selling", "Settings"],
+  "Neha Kulkarni": ["Today", "Needs attention", "Stock", "Selling", "Settings"],
+  "Anil Mehta": ["Today", "Needs attention", "Buying", "Stock", "Selling", "Money", "Reports", "Settings"],
 };
 
 /** One action the role may take and one it may not, each on a real screen. */
@@ -102,6 +103,21 @@ const CHECKS: Record<DemoUser, { allowed: (p: Page) => Promise<void>; denied: (p
       await expect(p.getByRole("main").getByRole("searchbox", { name: "Search purchase orders" })).toHaveCount(0);
     },
   },
+  "Neha Kulkarni": {
+    // Selling is in support's areas (a placeholder until built) and support may reset the demo data (demo.reset).
+    allowed: async (p) => {
+      await p.goto("/selling/orders");
+      await expect(p.getByRole("main").getByText("This Selling screen is being built.")).toBeVisible();
+      await p.goto("/settings");
+      await expect(p.getByRole("main").getByRole("button", { name: "Reset demo data" })).toBeVisible();
+    },
+    // Buying is not in support's areas.
+    denied: async (p) => {
+      await p.goto("/buying/purchase-orders");
+      await expect(p.getByRole("main").getByText("You don't have access to Buying.")).toBeVisible();
+      await expect(p.getByRole("main").getByRole("searchbox", { name: "Search purchase orders" })).toHaveCount(0);
+    },
+  },
   "Anil Mehta": {
     allowed: async (p) => {
       await p.goto("/buying/reports");
@@ -169,7 +185,7 @@ test("Settings → Roles shows the access matrix", async ({ page }) => {
   await expect(main.getByRole("heading", { level: 1, name: "Roles and permissions" })).toBeVisible();
 
   const matrix = main.getByRole("table", { name: "Which role can do which action" });
-  for (const role of ["Founder", "Sourcing", "Designer", "Quality control", "Finance", "Warehouse", "Store manager", "Auditor"]) {
+  for (const role of ["Founder", "Sourcing", "Designer", "Quality control", "Finance", "Warehouse", "Store manager", "Customer service", "Auditor"]) {
     await expect(matrix.getByRole("columnheader", { name: role, exact: true })).toBeVisible();
   }
   const price = matrix.getByRole("row").filter({ hasText: "Change a price after the order is sent" });
@@ -179,7 +195,7 @@ test("Settings → Roles shows the access matrix", async ({ page }) => {
 
   const receive = matrix.getByRole("row").filter({ hasText: "Record and post a delivery" });
   for (const r of ["Founder", "Sourcing", "Warehouse"]) await expect(receive.getByRole("img", { name: `${r} can` })).toHaveCount(1);
-  for (const r of ["Designer", "Quality control", "Finance", "Store manager", "Auditor"]) await expect(receive.getByText(`${r} cannot`)).toHaveCount(1);
+  for (const r of ["Designer", "Quality control", "Finance", "Store manager", "Customer service", "Auditor"]) await expect(receive.getByText(`${r} cannot`)).toHaveCount(1);
 });
 
 test("the founder adds a person, changes their role, and the new person signs in with that role", async ({ page }) => {
@@ -229,4 +245,28 @@ test("the last active founder cannot be demoted", async ({ page }) => {
   await expect(page.getByText("At least one active founder has to stay.")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("main").getByRole("combobox", { name: "Role for Sujith" })).toHaveText("Founder");
+});
+
+// S3.1.1: the support role and Selling.
+test("Neha signs in with support-demo; a wrong password is refused", async ({ page }) => {
+  await signInWithPassword(page, "neha@enzi.example", "support-dem0");
+  await expect(page.getByRole("main").getByText("That email and password do not match.")).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in\/?$/);
+  await signInWithPassword(page, "NEHA@enzi.example", "support-demo");
+  await expect(page).toHaveURL(/\/today\/?$/);
+  await expect(userCard(page)).toHaveAccessibleName(/^Signed in as Neha Kulkarni\./);
+});
+
+test("Selling: the auditor reads the placeholders; the designer gets the access page", async ({ page }) => {
+  const main = page.getByRole("main");
+  await signInAs(page, "Anil Mehta");
+  await page.goto("/selling");
+  await expect(main.getByRole("heading", { level: 1, name: "Selling comes next" })).toBeVisible();
+  await page.goto("/selling/tax-invoices");
+  await expect(main.getByText("This Selling screen is being built.")).toBeVisible();
+
+  await page.goto("/sign-in");
+  await signInAs(page, "Kabir Menon");
+  await page.goto("/selling/orders");
+  await expect(main.getByText("You don't have access to Selling.")).toBeVisible();
 });

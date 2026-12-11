@@ -121,7 +121,7 @@ export const FxRateSchema = z.object({
 });
 export type FxRate = z.infer<typeof FxRateSchema>;
 
-export const USER_ROLES = ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "auditor"] as const;
+export const USER_ROLES = ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "support", "auditor"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 export const UserSchema = z.object({
   ...record,

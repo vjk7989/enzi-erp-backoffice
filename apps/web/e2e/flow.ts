@@ -17,7 +17,7 @@ export const test = base.extend({
 
 export { expect };
 
-export type DemoUser = "Sujith" | "Aditi Rao" | "Kabir Menon" | "Meera Iyer" | "Farah Khan" | "Rajesh Patil" | "Priya Nair" | "Anil Mehta";
+export type DemoUser = "Sujith" | "Aditi Rao" | "Kabir Menon" | "Meera Iyer" | "Farah Khan" | "Rajesh Patil" | "Priya Nair" | "Neha Kulkarni" | "Anil Mehta";
 
 /** Seed accounts (apps/web/src/data/seed/users.json) with the role label the sign-in page shows. */
 export const ACCOUNTS: Record<DemoUser, { role: string; email: string; password: string }> = {
@@ -28,6 +28,7 @@ export const ACCOUNTS: Record<DemoUser, { role: string; email: string; password:
   "Farah Khan": { role: "Finance", email: "farah@enzi.example", password: "finance-demo" },
   "Rajesh Patil": { role: "Warehouse", email: "rajesh@enzi.example", password: "warehouse-demo" },
   "Priya Nair": { role: "Store manager", email: "priya@enzi.example", password: "store-demo" },
+  "Neha Kulkarni": { role: "Customer service", email: "neha@enzi.example", password: "support-demo" },
   "Anil Mehta": { role: "Auditor", email: "anil@enzi.example", password: "auditor-demo" },
 };
 

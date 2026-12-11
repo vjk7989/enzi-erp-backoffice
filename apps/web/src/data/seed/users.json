@@ -57,6 +57,14 @@
     "locationId": "loc-store-bandra"
   },
   {
+    "id": "usr-neha",
+    "name": "Neha Kulkarni",
+    "role": "support",
+    "email": "neha@enzi.example",
+    "password": "support-demo",
+    "status": "active"
+  },
+  {
     "id": "usr-anil",
     "name": "Anil Mehta",
     "role": "auditor",

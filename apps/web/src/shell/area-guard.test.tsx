@@ -48,7 +48,7 @@ describe("AreaGuard", () => {
     ["usr-kabir", "/buying/reports", "Reports"],
     ["usr-rajesh", "/making", "Making"],
     ["usr-rajesh", "/reports", "Reports"],
-    ["usr-anil", "/selling", "Selling"],
+    ["usr-kabir", "/selling", "Selling"],
     ["usr-anil", "/making", "Making"],
     ["usr-farah", "/warehouse", "Warehouse"],
     ["usr-meera", "/money", "Money"],

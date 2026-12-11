@@ -76,7 +76,7 @@ describe("UsersPage", () => {
     fireEvent.change(screen.getByLabelText("Demo password"), { target: { value: "x" } });
     fireEvent.click(screen.getByRole("button", { name: "Add this person" }));
     expect(await screen.findByText("Someone already uses this email.")).toBeInTheDocument();
-    expect(readUsers()).toHaveLength(8);
+    expect(readUsers()).toHaveLength(9);
   });
 
   it("resets a demo password", async () => {

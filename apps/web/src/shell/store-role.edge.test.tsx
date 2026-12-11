@@ -105,7 +105,6 @@ describe("a store manager opening areas by URL", () => {
     ["/warehouse", "warehouse"],
     ["/money", "money"],
     ["/making", "making"],
-    ["/selling", "selling"],
   ])("%s → the access page for %s", (path, area) => {
     guard(PRIYA, path);
     expect(screen.getByText(`You don't have access to ${label(area)}.`)).toBeInTheDocument();
@@ -113,7 +112,8 @@ describe("a store manager opening areas by URL", () => {
     expect(screen.queryByText("the page")).not.toBeInTheDocument();
   });
 
-  it.each(["/today", "/needs-attention", "/stock", "/stock/locations", "/stock/locations/edit?id=loc-store-bandra", "/settings"])(
+  // S3.1.1: the store manager gains Selling.
+  it.each(["/today", "/needs-attention", "/stock", "/stock/locations", "/stock/locations/edit?id=loc-store-bandra", "/settings", "/selling", "/selling/till"])(
     "%s is allowed",
     (path) => {
       guard(PRIYA, path);
@@ -130,11 +130,11 @@ describe("a store manager opening areas by URL", () => {
 });
 
 describe("the store manager's menu", () => {
-  it("shows exactly Today, Needs attention, Stock and Settings", () => {
+  it("shows exactly Today, Needs attention, Stock, Selling and Settings", () => {
     localStorage.setItem(SESSION_KEY, PRIYA);
     vi.mocked(usePathname).mockReturnValue("/today");
     render(<Sidebar />, { wrapper: AppProviders });
-    expect(topLinks()).toEqual(["Today", "Needs attention", "Stock", "Settings"]);
+    expect(topLinks()).toEqual(["Today", "Needs attention", "Stock", "Selling", "Settings"]);
   });
 
   it("names her and her role line in the user card", () => {

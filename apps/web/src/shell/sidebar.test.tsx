@@ -49,12 +49,12 @@ describe("Sidebar", () => {
     await waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBeNull());
   });
 
-  it("an auditor sees Today, Needs attention, Buying, Stock, Money, Reports and Settings only", () => {
+  it("an auditor sees Today, Needs attention, Buying, Stock, Selling, Money, Reports and Settings only", () => {
     localStorage.setItem(SESSION_KEY, "usr-anil");
     at("/today");
     const names = screen.getAllByRole("link").map((a) => a.textContent?.replace(/\d+$/, ""));
-    expect(names).toEqual(["Today", "Needs attention", "Buying", "Stock", "Money", "Reports", "Settings"]);
-    expect(screen.queryByText("Selling", { selector: "p" })).toBeNull();
+    expect(names).toEqual(["Today", "Needs attention", "Buying", "Stock", "Selling", "Money", "Reports", "Settings"]);
+    expect(screen.queryByText("Making")).toBeNull();
   });
 
   it("a designer does not see Money or Reports; the group label goes with its last item", () => {
