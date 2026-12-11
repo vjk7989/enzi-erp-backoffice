@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-11 — Inventory (Stock) complete and published; waiting for user approval, then Sales & Distribution
+**Updated:** 2026-12-11 — Phase 3 Selling: wave 1 merged, wave 2 in flight
 
 ## State
 - Module 1 **Buying (Procurement)** done on main: requisitions (approve/reject/convert), quote requests (record quotes, compare in ₹, award → PO prefill), samples (designer + founder two-slot approval, rounds), purchase orders (lifecycle stepper, founder-only price change after send, sample gate, tolerance), receipts (GRN posting updates PO), supplier invoices (3-way match, approve/hold/pay by role), returns & notes (DN/CNR combined shortfall claim, goods returns), suppliers (hold/release, PO-backed performance), materials (unit conversions, needsSample), contracts (60-day expiry, renew), reports (6 incl. invoice register, CSV with formula-injection guard), Today / Needs attention (owner + deadline per discovery §11.2), Buying overview, global search, demo user switcher, reset demo data.
@@ -8,18 +8,17 @@
 - Tests: 2,441 unit/component (domain 719, ui 357, web 1,365) + 20 Playwright flows, all green. Local gate `--force --concurrency=1`.
 
 ## In flight
-Nothing in flight. Phase 2 Inventory is merged on main and published to GitHub Pages (https://vjk7989.github.io/enzi-erp-backoffice/):
-wave 1 styles/locations/ledger; wave 2 stock views + SKU page, transfers + bin moves, adjustments + counts; wave 3 stock levels +
-replenishment, Buying garment receipts → ledger + QC inspection + customs owner change + carrier claim, stock attention/reports/search;
-S2.4.1 Stock e2e (72 flows total). Decisions: ADR-032 addenda 4–5. S2.4.2 = waiting for the user's approval of Inventory.
+Phase 3 Sales & Distribution (plan in docs/plan.md, ADR-034). User approved Buying v2 and Inventory (2026-12-11).
+Wave 1 merged: S3.1.1 access + `support` role (Neha Kulkarni / support-demo), S3.1.2 ledger sale kinds + web order domain,
+S3.1.3 pricing/GST/invoice numbering, S3.1.4–5 customers/points/store credit/messages.
+Wave 2 building (worktrees): p3-customers-ui (S3.2.1–2), p3-orders-ui (S3.2.3), p3-invoices (S3.2.6), p3-till (S3.2.5 + S3.2.7).
+Fixed seed customer ids cus-001…cus-040 (001–028 members, 001–006 Founding, 029–040 guests). S3.2.4 (order view + demo order) waits for S3.2.2 + S3.2.3.
 
 ## Next step
-On approval: Phase 3 Sales & Distribution (module order Procurement → Inventory → S&D → Warehouse → Production → Finance). First write its plan
-in docs/plan.md from docs/benchmark/sales-distribution.md + Ginesys S&D baseline + discovery answers, then waves as before.
-Known follow-ups: template approval still uses its own approveTemplate(); edge tests hard-code `enzi:vN:` storage keys; material (fabric/trim)
-stock is not in the ledger (work-order issues recorded on the WO only); replenishment uses seeded 4-week sales until Selling exists.
-Gotcha: on this machine the full web suite can hit vitest "Failed to start forks worker" under load — re-run the named files in isolation.
-Open client questions: approval thresholds, accounting software, barcodes, bins, customer-service role, who releases QC holds.
+Edge tests → fixes → gate → merge per sub-task (one heavy job at a time), then S3.2.4, then waves 3–4, S3.5.1 e2e, S3.5.2 republish + approval.
+Known follow-ups: template approval still uses its own approveTemplate(); edge tests hard-code `enzi:vN:` storage keys; fabric/trim stock not in the ledger.
+Gotchas: subagents that leave background jobs can't send a final report — check their worktree directly; stop them with TaskStop before gating.
+On this machine the full web suite can hit vitest "Failed to start forks worker" under load — re-run the named files in isolation.
 
 ## Resources
 cpu 16 logical | ram 15.4 GB | GTX 1650 4 GB | developers 3 | heavy jobs at once 1

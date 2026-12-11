@@ -136,7 +136,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - S3.2.4 Order view + demo paid web order + cancel / change size / reserve waiting (dev B) [ ]
 - S3.2.5 Till sale + till session domain (dev C) (building) [.]
 - S3.2.6 Tax invoices data + register + print view (dev C) (building) [.]
-- S3.2.7 Member price on styles (dev A) [ ]
+- S3.2.7 Member price on styles (dev A) (building, dev D) [.]
 - S3.3.1 Customer returns domain: web, RTO, store; inspect; store-credit refund; credit note; points; exchange (dev A) [ ]
 - S3.3.2 Customer reviews + negative review (dev A) [ ]
 - S3.3.3 Shipment domain: partial shipment, pick/pack/invoice/ship, attempts, RTO (dev B) [ ]
