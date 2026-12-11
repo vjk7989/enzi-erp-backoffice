@@ -13,6 +13,7 @@ import { downloadCsv, toCsv, type CsvCell } from "@/src/modules/buying/reports/c
 import { useMasters } from "@/src/modules/buying/masters";
 import { useMovements } from "../ledger/data";
 import { ALL as ALL_STYLES, stylesHooks } from "../styles/data";
+import { ALL as ALL_LEVELS, levelHooks } from "../levels/data";
 import { ALL as ALL_TRANSFERS, transferHooks } from "../transfers/data";
 import { statusLabel } from "../transfers/ui";
 import { STATE_LABEL } from "../overview/views";
@@ -47,6 +48,7 @@ export function StockReportsPage() {
   const m = useMasters();
   const mv = useMovements();
   const sty = stylesHooks.useList(ALL_STYLES);
+  const lv = levelHooks.useList(ALL_LEVELS);
   const tr = transferHooks.useList(ALL_TRANSFERS);
 
   const today = localToday();
@@ -102,12 +104,13 @@ export function StockReportsPage() {
       case "stock-outs":
         return {
           title: "Stock-outs",
-          note: "As of now. An active SKU with nothing ready to sell at a store that held it before.",
+          note: "As of now. An active SKU with nothing ready to sell at a store that keeps a minimum for it or held it before.",
           cols: [{ header: "Store" }, { header: "SKU" }],
           rows: stockOuts(
             movements,
             m.locations.filter((l) => l.kind === "store" && l.status !== "inactive").map((l) => l.id),
             skus.filter((k) => styles.find((s) => s.id === k.styleId)?.status === "active").map((k) => k.id),
+            lv.data?.items ?? [],
           ).map((o) => [place(o.storeId), skuCode(o.skuId)]),
         };
       case "valuation":
@@ -144,7 +147,7 @@ export function StockReportsPage() {
       default:
         return null;
     }
-  }, [report, asOf, from, to, kind, placeId, skuId, rangeInvalid, movements, styles, skus, tr.data, m.locations, m.companies]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [report, asOf, from, to, kind, placeId, skuId, rangeInvalid, movements, styles, skus, tr.data, lv.data, m.locations, m.companies]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const columns: ComponentProps<typeof DataTable<CsvCell[]>>["columns"] = (table?.cols ?? []).map((c, i) => ({
     id: `c${i}`,
@@ -253,7 +256,7 @@ export function StockReportsPage() {
             data={table.rows}
             columns={columns}
             caption={`${table.rows.length} ${table.rows.length === 1 ? "row" : "rows"}`}
-            loading={mv.isPending || sty.isPending || tr.isPending || m.loading}
+            loading={lv.isPending || mv.isPending || sty.isPending || tr.isPending || m.loading}
             emptyText="Nothing matches."
           />
         </section>

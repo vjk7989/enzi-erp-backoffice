@@ -1,6 +1,7 @@
 import { localToday } from "@enzi/domain/dates";
 import { skusOf, type Sku, type Style } from "@enzi/domain/product/style";
 import { balances, onHand, type Movement, type MovementKind, type StockState } from "@enzi/domain/stock/ledger";
+import type { StockLevel } from "@enzi/domain/stock/levels";
 import { totalMissing, type Transfer } from "@enzi/domain/stock/transfer";
 
 /** The local calendar day of a timestamp. */
@@ -12,17 +13,21 @@ export const upTo = (movements: readonly Movement[], asOf: string) => movements.
 
 export const skusOfStyles = (styles: readonly Style[]): Sku[] => styles.flatMap(skusOf);
 
-/** Active SKUs at a store with nothing ready now that the store held before (it has ledger history for the SKU there). */
+/**
+ * Active SKUs at a store with nothing ready now, where the store has a stock level for it with a minimum above zero
+ * or held it before (it has ledger history for the SKU there).
+ */
 export function stockOuts(
   movements: readonly Movement[],
   storeIds: readonly string[],
   activeSkuIds: readonly string[],
+  levels: readonly Pick<StockLevel, "skuId" | "locationId" | "min">[] = [],
 ): { storeId: string; skuId: string }[] {
-  const active = new Set(activeSkuIds);
   const held = new Set(movements.map((m) => `${m.locationId}|${m.skuId}`));
+  for (const l of levels) if (l.min > 0) held.add(`${l.locationId}|${l.skuId}`);
   return storeIds.flatMap((storeId) =>
     activeSkuIds
-      .filter((skuId) => active.has(skuId) && held.has(`${storeId}|${skuId}`) && onHand(movements, { skuId, locationId: storeId, state: "ready" }) <= 0)
+      .filter((skuId) => held.has(`${storeId}|${skuId}`) && onHand(movements, { skuId, locationId: storeId, state: "ready" }) <= 0)
       .map((skuId) => ({ storeId, skuId })),
   );
 }

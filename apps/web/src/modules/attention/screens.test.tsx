@@ -63,7 +63,7 @@ describe("NeedsAttention", () => {
   it("says so when the filters match nothing", async () => {
     render(<NeedsAttention />, { wrapper: AppProviders });
     await screen.findAllByRole("link");
-    await choose("Who", "Rajesh Patil");
+    await choose("Who", "Anil Mehta");
     expect(await screen.findByText("Nothing matches those filters.")).toBeInTheDocument();
   });
 });

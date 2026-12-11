@@ -15,6 +15,7 @@ import {
 import { availableQty, canRaiseReturn, type ReturnNote } from "@enzi/domain/procurement/return-note";
 import { matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
 import { can, ROLES } from "@enzi/domain/access";
+import type { StockLevel } from "@enzi/domain/stock/levels";
 import type { Movement } from "@enzi/domain/stock/ledger";
 import { stockOuts } from "@/src/modules/stock/reports/aggregate";
 import { atOwnPlace, totalMissing, type Transfer } from "@enzi/domain/stock/transfer";
@@ -95,7 +96,7 @@ export interface AttentionData {
   transfers?: Transfer[];
   locationName?: (id: string) => string;
   /** Ledger history, the stores and the active SKUs; a store that ran out of something it held is flagged. */
-  stock?: { movements: Movement[]; stores: { id: string; name: string }[]; activeSkuIds: string[] };
+  stock?: { movements: Movement[]; stores: { id: string; name: string }[]; activeSkuIds: string[]; levels?: Pick<StockLevel, "skuId" | "locationId" | "min">[] };
   /** Posted receipts; one that came in short or damaged is a claim for finance to raise with the carrier. */
   receipts?: Receipt[];
   users: Person[];
@@ -568,7 +569,7 @@ function transferItems(d: AttentionData, user: Person, today: string): Attention
 /** One item per store: "N SKUs out at Bandra". Its manager owns it (the warehouse when the store has none); due tomorrow. */
 function stockOutItems(d: AttentionData, today: string): Attention[] {
   if (!d.stock) return [];
-  const out = stockOuts(d.stock.movements, d.stock.stores.map((s) => s.id), d.stock.activeSkuIds);
+  const out = stockOuts(d.stock.movements, d.stock.stores.map((s) => s.id), d.stock.activeSkuIds, d.stock.levels);
   return d.stock.stores.flatMap((store) => {
     const n = out.filter((o) => o.storeId === store.id).length;
     if (n === 0) return [];

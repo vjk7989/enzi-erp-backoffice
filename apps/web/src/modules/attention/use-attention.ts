@@ -9,6 +9,7 @@ import { quoteHooks } from "@/src/modules/buying/quotes/data";
 import { requisitionHooks } from "@/src/modules/buying/requisitions/data";
 import { sampleHooks } from "@/src/modules/buying/samples/data";
 import { countHooks, ALL as COUNT_ROWS } from "@/src/modules/stock/counts/data";
+import { ALL as ALL_LEVELS, levelHooks } from "@/src/modules/stock/levels/data";
 import { useMovements } from "@/src/modules/stock/ledger/data";
 import { ALL as ALL_STYLES, stylesHooks } from "@/src/modules/stock/styles/data";
 import { skusOf } from "@enzi/domain/product/style";
@@ -31,6 +32,7 @@ export function useAttention(): { loading: boolean; all: Attention[]; mine: Atte
   const counts = countHooks.useList(COUNT_ROWS);
   const transfers = transferHooks.useList(ALL_TRANSFERS);
   const movements = useMovements();
+  const levels = levelHooks.useList(ALL_LEVELS);
   const styles = stylesHooks.useList(ALL_STYLES);
   const receipts = receiptHooks.useList(ALL_ROWS);
   const contractItems = useContractAttention();
@@ -55,6 +57,7 @@ export function useAttention(): { loading: boolean; all: Attention[]; mine: Atte
           stock: {
             movements: movements.data ?? [],
             stores: m.locations.filter((l) => l.kind === "store" && l.status !== "inactive").map((l) => ({ id: l.id, name: l.name })),
+            levels: levels.data?.items ?? [],
             activeSkuIds: (styles.data?.items ?? []).filter((s) => s.status === "active").flatMap(skusOf).map((k) => k.id),
           },
           contractItems,
@@ -69,7 +72,7 @@ export function useAttention(): { loading: boolean; all: Attention[]; mine: Atte
       ),
     // m is rebuilt each render; its lists change identity only when data does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pos.data, rfqs.data, samples.data, requisitions.data, returns.data, invoices.data, counts.data, transfers.data, movements.data, styles.data, receipts.data, contractItems, users, user, m.suppliers, m.materials, m.locations],
+    [pos.data, rfqs.data, samples.data, requisitions.data, returns.data, invoices.data, counts.data, transfers.data, movements.data, styles.data, levels.data, receipts.data, contractItems, users, user, m.suppliers, m.materials, m.locations],
   );
   const mine = useMemo(() => itemsFor(all, user), [all, user]);
   return { loading, all, mine, user, users };

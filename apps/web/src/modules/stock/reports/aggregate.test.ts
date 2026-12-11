@@ -7,7 +7,8 @@ import openingSeed from "@/src/data/seed/stock/movements.json";
 import transferSeed from "@/src/data/seed/stock/transfer-movements.json";
 import transfersSeed from "@/src/data/seed/stock/transfers.json";
 import stylesSeed from "@/src/data/seed/stock/styles.json";
-import { movementRegister, onHandRows, stockOuts, transferRegister, upTo, valuationRows } from "./aggregate";
+import levelsSeed from "@/src/data/seed/stock/levels.json";
+import { movementRegister, onHandRows, skusOfStyles, stockOuts, transferRegister, upTo, valuationRows } from "./aggregate";
 
 const mv = (o: Partial<Movement>): Movement => ({
   id: "m", at: "2026-12-01T10:00:00.000Z", skuId: "sku-a", locationId: "loc-w", state: "ready", ownerId: "co-in", qty: 1, kind: "opening", by: "t", createdAt: "t", updatedAt: "t", ...o,
@@ -59,6 +60,21 @@ describe("stock-outs", () => {
   });
   it("counts only ready: stock held back is still out", () => {
     expect(stockOuts([mv({ locationId: "loc-s", state: "held", qty: 4 })], ["loc-s"], ["sku-a"])).toHaveLength(1);
+  });
+});
+
+describe("stock-outs with stock levels", () => {
+  it("a store with a minimum above zero is out of a SKU it never held; min 0 does not count", () => {
+    expect(stockOuts([], ["loc-s"], ["sku-a", "sku-b"], [{ skuId: "sku-a", locationId: "loc-s", min: 2 }, { skuId: "sku-b", locationId: "loc-s", min: 0 }])).toEqual([{ storeId: "loc-s", skuId: "sku-a" }]);
+  });
+  it("a level at another store, or one with ready stock, does not make an out", () => {
+    expect(stockOuts([mv({ locationId: "loc-s", qty: 2 })], ["loc-s"], ["sku-a"], [{ skuId: "sku-a", locationId: "loc-s", min: 2 }])).toEqual([]);
+    expect(stockOuts([], ["loc-s"], ["sku-a"], [{ skuId: "sku-a", locationId: "loc-t", min: 2 }])).toEqual([]);
+  });
+  it("the seed lists Pace Tee Ember at Hyderabad", () => {
+    const all = [...openingSeed, ...transferSeed] as unknown as Movement[];
+    const outs = stockOuts(all, ["loc-store-jubilee"], skusOfStyles(stylesSeed as unknown as Style[]).map((k) => k.id), levelsSeed as never);
+    expect(outs.some((o) => o.skuId.startsWith("sku-pace-tee-ember-"))).toBe(true);
   });
 });
 

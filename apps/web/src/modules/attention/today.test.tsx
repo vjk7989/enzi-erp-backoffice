@@ -54,8 +54,8 @@ describe("TodayScreen", () => {
   });
 
   it("someone with nothing waiting is told so", async () => {
-    as("usr-rajesh");
-    expect(await screen.findByRole("heading", { level: 1, name: "Good afternoon, Rajesh" })).toBeInTheDocument();
+    as("usr-meera");
+    expect(await screen.findByRole("heading", { level: 1, name: "Good afternoon, Meera" })).toBeInTheDocument();
     expect(screen.getAllByText(/Nothing needs you right now/).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText("Needs you now")).toBeNull();
   });

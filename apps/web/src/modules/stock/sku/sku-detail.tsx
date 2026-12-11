@@ -10,8 +10,12 @@ import { CustomsChange } from "../inspection/customs-change";
 import { useMovements } from "../ledger/data";
 import { STATE_LABEL, PLACE_STATES, availability } from "../overview/views";
 import { useStockData } from "../overview/use-stock";
+import { receiptHooks } from "../../buying/receipts/data";
+import { adjustmentHooks, ALL as ALL_DOCS, adjustmentHref } from "../adjustments/data";
+import { countHooks, countHref } from "../counts/data";
+import { transferHooks } from "../transfers/data";
 import { PageHeader } from "@/src/shell/page-header";
-import { skuHref } from "@/src/shell/links";
+import { recordHref, skuHref } from "@/src/shell/links";
 
 const kindLabel = (k: string) => k[0].toUpperCase() + k.slice(1).replace(/-/g, " ");
 
@@ -35,6 +39,19 @@ export function SkuDetail({ id }: { id: string }) {
     ...(place ? { locationId: place } : {}),
     ...(state ? { state } : {}),
   });
+
+  const transfers = transferHooks.useList(ALL_DOCS).data?.items;
+  const adjustments = adjustmentHooks.useList(ALL_DOCS).data?.items;
+  const counts = countHooks.useList(ALL_DOCS).data?.items;
+  const receipts = receiptHooks.useList({ pageSize: 10_000 }).data?.items;
+  /** The document a movement came from: its number and page; undefined when it is not one we can find. */
+  const refDoc = (m: Movement): { label: string; href: string } | undefined => {
+    const find = <T extends { id: string; number?: string }>(list: T[] | undefined) => list?.find((d) => d.id === m.refId);
+    const doc = m.refType === "transfer" ? find(transfers) : m.refType === "adjustment" ? find(adjustments) : m.refType === "count" ? find(counts) : m.refType === "receipt" ? find(receipts) : undefined;
+    if (!doc?.number) return undefined;
+    const href = m.refType === "transfer" ? recordHref("transfers", doc.id) : m.refType === "adjustment" ? adjustmentHref(doc.id) : m.refType === "count" ? countHref(doc.id) : recordHref("receipts", doc.id);
+    return { label: doc.number, href };
+  };
 
   if (data.loading) return <PageHeader eyebrow="Stock" title="SKU" />;
   const sku = data.skus.find((s) => s.id === id);
@@ -168,7 +185,13 @@ export function SkuDetail({ id }: { id: string }) {
               { id: "bin", header: "Bin", enableSorting: false, accessorFn: (m) => m.binId ?? "" },
               { id: "lot", header: "Lot", enableSorting: false, accessorFn: (m) => m.lotId ?? "" },
               { id: "owner", header: "Owner", enableSorting: false, accessorFn: (m) => ownerName(m.ownerId) },
-              { id: "ref", header: "Ref", enableSorting: false, accessorFn: (m) => [m.refType, m.refId].filter(Boolean).join(" ") },
+              { id: "ref", header: "Ref", enableSorting: false, accessorFn: (m) => refDoc(m)?.label ?? [m.refType, m.refId].filter(Boolean).join(" "),
+                cell: ({ row }) => {
+                  const m = row.original;
+                  const doc = refDoc(m);
+                  return doc ? <Link href={doc.href} className="font-mono text-[13px] text-primary-text underline">{doc.label}</Link> : [m.refType, m.refId].filter(Boolean).join(" ");
+                },
+              },
               { accessorKey: "by", header: "By", enableSorting: false },
               { id: "at", header: "Date", enableSorting: false, accessorFn: (m) => formatDateTime(m.at) },
             ]}
