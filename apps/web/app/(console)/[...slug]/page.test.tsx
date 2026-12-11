@@ -83,7 +83,7 @@ describe("placeholder catch-all page", () => {
   it("generateStaticParams covers only the modules still without a route, and no Buying sub-page", () => {
     const params = generateStaticParams();
     const paths = params.map((p) => `/${p.slug.join("/")}`);
-    const own = ["/settings", "/today", "/needs-attention", "/buying", "/stock"];
+    const own = ["/settings", "/today", "/needs-attention", "/buying", "/stock", "/selling"];
     // A module href, or a sub-page whose route folder does not exist yet (Stock: Adjustments, Counts), is a placeholder.
     const pending = nav.flatMap((i) => (i.children ?? []).map((c) => c.href)).filter((h) => h !== "/buying" && !h.startsWith("/buying/") && !existsSync(join(process.cwd(), "app", "(console)", ...h.slice(1).split("/"), "page.tsx")));
     expect(new Set(paths)).toEqual(new Set([...nav.map((i) => i.href).filter((h) => !own.includes(h)), ...pending]));

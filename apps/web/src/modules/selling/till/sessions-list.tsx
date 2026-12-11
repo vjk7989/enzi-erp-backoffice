@@ -3,8 +3,9 @@
 import type { SessionRow } from "./data";
 import { DataTable, FilterChips, formatDateTime, StatusPill, statusTone } from "@enzi/ui";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState, type ComponentProps } from "react";
-import { useSession } from "@/src/data/session";
+import { useSession, type SessionUser } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { recordHref } from "@/src/shell/links";
 import { locationHooks } from "@/src/modules/stock/locations/data";
@@ -19,6 +20,8 @@ const CHIPS = [
   { value: "reviewed", label: "Reviewed" },
   { value: "all", label: "All" },
 ];
+/** A store user sees only their own store's sessions; everyone else sees all. */
+export const sessionsVisibleTo = (user: SessionUser, items: readonly SessionRow[]) => items.filter((s) => user.role !== "store" || s.storeId === user.locationId);
 export const sessionMatches = (chip: string, s: SessionRow) =>
   chip === "all" || (chip === "difference" ? hasDifference(s) : chip === s.status);
 
@@ -26,9 +29,10 @@ export function SessionsList() {
   const { user } = useSession();
   const { data, isPending } = sessionHooks.useList(ALL);
   const { data: places } = locationHooks.useList(ALL);
-  const [chip, setChip] = useState("closed");
+  const asked = useSearchParams().get("chip");
+  const [chip, setChip] = useState(CHIPS.some((c) => c.value === asked) ? (asked as string) : "closed");
 
-  const all = (data?.items ?? []).filter((s) => user.role !== "store" || s.storeId === user.locationId);
+  const all = sessionsVisibleTo(user, data?.items ?? []);
   const rows = all.filter((s) => sessionMatches(chip, s)).sort((a, b) => b.openedAt.localeCompare(a.openedAt));
   const name = (id: string) => places?.items.find((l) => l.id === id)?.name ?? id;
   const cashDiff = (s: SessionRow) => (s.counted && s.expected ? Math.round((s.counted.cash - s.expected.cash) * 100) / 100 : undefined);

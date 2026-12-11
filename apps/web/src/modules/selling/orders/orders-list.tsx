@@ -51,10 +51,12 @@ const value = (o: Order) => o.lines.reduce((s, l) => s + (l.qty - l.cancelledQty
 
 export function OrderList() {
   const { user } = useSession();
-  const customer = useSearchParams().get("customer") ?? "";
+  const params = useSearchParams();
+  const customer = params.get("customer") ?? "";
+  const asked = params.get("chip");
   const { data, isPending } = orderHooks.useList(ALL);
   const { data: shipped } = shipmentHooks.useList(ALL);
-  const [chip, setChip] = useState("open");
+  const [chip, setChip] = useState(CHIPS.some((c) => c.value === asked) ? (asked as string) : "open");
 
   const shipmentsOf = (o: Order) => (shipped?.items ?? []).filter((s) => s.orderId === o.id);
 
