@@ -20,6 +20,7 @@ import { useMovements } from "@/src/modules/stock/ledger/data";
 import { stylesHooks, ALL as STYLES } from "@/src/modules/stock/styles/data";
 import { creditHooks, customerHooks, pointsHooks, ALL as PEOPLE } from "../customers/data";
 import { EnrolDialog } from "../customers/enrol-dialog";
+import { CloseDialog } from "./close-dialog";
 import { ALL, canSellAt, sessionHooks, useOpenSession, useSell } from "./data";
 import { TenderDialog, type Tenders } from "./tender-dialog";
 
@@ -54,9 +55,21 @@ export function TillPage() {
 
 function Till({ storeId }: { storeId: string }) {
   const { data: sessions } = sessionHooks.useList(ALL);
+  const [closing, setClosing] = useState(false);
   if (!sessions) return <Skeleton className="h-40 w-full" />;
   const open = sessions.items.find((s) => s.storeId === storeId && s.status === "open");
-  return open ? <Counter storeId={storeId} /> : <OpenTill storeId={storeId} />;
+  if (!open) return <OpenTill storeId={storeId} />;
+  return (
+    <>
+      <div>
+        <Button variant="outline" onClick={() => setClosing(true)}>
+          Close the till
+        </Button>
+      </div>
+      <Counter storeId={storeId} />
+      {closing && <CloseDialog session={open} onOpenChange={setClosing} />}
+    </>
+  );
 }
 
 function OpenTill({ storeId }: { storeId: string }) {

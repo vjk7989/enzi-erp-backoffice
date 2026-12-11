@@ -81,14 +81,14 @@ describe("seeded till sales", () => {
     }
   });
 
-  it("every sale sits in a reviewed session of its own store whose counted cash matches", () => {
+  it("every sale sits in a reviewed session of its own store whose expected amounts match its sales", () => {
     for (const s of sales) {
       const ses = sessions.find((x) => x.id === s.sessionId)!;
       expect(ses.storeId).toBe(s.storeId);
       expect(s.at.slice(0, 10)).toBe(ses.openedAt.slice(0, 10));
       expect(ses.status).toBe("reviewed");
     }
-    for (const ses of sessions) expect(ses.expected).toEqual(expectedAmounts(ses, sales.filter((s) => s.sessionId === ses.id) as never));
+    for (const ses of sessions.filter((x) => x.status !== "open")) expect(ses.expected).toEqual(expectedAmounts(ses, sales.filter((s) => s.sessionId === ses.id) as never));
   });
 
   it("sells no SKU that does not exist", () => {

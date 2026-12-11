@@ -2,16 +2,18 @@
 import { ValidationError } from "@enzi/domain";
 import { skusOf, type Style } from "@enzi/domain/product/style";
 import { onHand } from "@enzi/domain/stock/ledger";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import seedStyles from "@/src/data/seed/stock/styles.json";
+import { AppProviders } from "@/src/data/providers";
+import { SESSION_KEY } from "@/src/data/session";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { ledgerRepo } from "@/src/modules/stock/ledger/data";
 import SaleRoute from "@/app/(console)/selling/sales/view/page";
 import TillRoute from "@/app/(console)/selling/till/page";
 import { pointsRepo } from "../customers/data";
 import { taxInvoiceRepo } from "../tax-invoices/data";
-import { ALL, saleRepo, sessionRepo } from "./data";
+import { ALL, saleRepo, sessionRepo, useCloseSession } from "./data";
 import { SaleView } from "./sale-view";
 import { TillPage } from "./till-page";
 
@@ -49,6 +51,13 @@ async function stocked(store: string, min = 1, filter: (k: (typeof allSkus)[numb
   return hit;
 }
 const openTill = (storeId: string) => sessionRepo.create({ storeId, openedAt: "2026-12-11T03:30:00.000Z", openedBy: "x", float: 2000, status: "open" });
+/** S3.3.6 seeds Bandra open today (ses-seed-14); tests that need Bandra closed close it through the hook. */
+async function closeSeededBandra() {
+  localStorage.setItem(SESSION_KEY, FOUNDER);
+  const close = renderHook(() => useCloseSession(), { wrapper: AppProviders }).result.current;
+  const res = await close("ses-seed-14", { cash: 2000, card: 0, "store-credit": 0, points: 0 });
+  if (!res.ok) throw new Error(res.error);
+}
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const label = (k: (typeof allSkus)[number], qty: number) => `${k.style.name} · ${k.colour.name} · ${k.size} × ${qty}`;
 const addCode = async (code: string) => {
@@ -82,6 +91,7 @@ describe("roles and stores", () => {
   });
 
   it("the store user gets no store chips and only their own till, even with other stores open", async () => {
+    await closeSeededBandra();
     await openTill(KHAN);
     renderAs(<TillPage />, PRIYA);
     expect(await screen.findByText("Open the till")).toBeInTheDocument();
@@ -111,6 +121,7 @@ describe("roles and stores", () => {
   });
 
   it("opening the till refuses an empty or negative float and opens nothing", async () => {
+    await closeSeededBandra();
     renderAs(<TillPage />, PRIYA);
     fireEvent.click(await screen.findByRole("button", { name: "Open till" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter the float");
@@ -122,6 +133,7 @@ describe("roles and stores", () => {
   });
 
   it("the /selling/till route renders the till", async () => {
+    await closeSeededBandra();
     renderAs(<TillRoute />, PRIYA);
     expect(await screen.findByText("Open the till")).toBeInTheDocument();
   });

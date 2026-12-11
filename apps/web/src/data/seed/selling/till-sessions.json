@@ -286,5 +286,36 @@
     },
     "reviewNote": "Counted matches; no difference",
     "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-13",
+    "storeId": "loc-store-khan",
+    "openedAt": "2026-12-10T04:30:00.000Z",
+    "openedBy": "Sujith",
+    "float": 2000,
+    "status": "closed",
+    "closedAt": "2026-12-10T15:30:00.000Z",
+    "closedBy": "Sujith",
+    "counted": {
+      "cash": 1800,
+      "card": 0,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 2000,
+      "card": 0,
+      "store-credit": 0,
+      "points": 0
+    },
+    "differenceReason": "Change given twice"
+  },
+  {
+    "id": "ses-seed-14",
+    "storeId": "loc-store-bandra",
+    "openedAt": "2026-12-11T04:30:00.000Z",
+    "openedBy": "Priya Nair",
+    "float": 2000,
+    "status": "open"
   }
 ]

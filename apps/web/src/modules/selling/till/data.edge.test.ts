@@ -15,7 +15,7 @@ import seedStyles from "@/src/data/seed/stock/styles.json";
 import { ledgerRepo } from "@/src/modules/stock/ledger/data";
 import { creditRepo, customerRepo, pointsRepo } from "../customers/data";
 import { taxInvoiceRepo } from "../tax-invoices/data";
-import { ALL, canSellAt, counterAddress, nextSaleNumber, saleRepo, sessionRepo, useOpenSession, useSell, type SellInput } from "./data";
+import { ALL, canSellAt, counterAddress, nextSaleNumber, saleRepo, sessionRepo, useCloseSession, useOpenSession, useSell, type SellInput } from "./data";
 
 const FOUNDER = "usr-sujith";
 const PRIYA = "usr-priya"; // store, Bandra
@@ -123,8 +123,19 @@ describe("selling rights", () => {
 });
 
 describe("sessions", () => {
-  it("the seed leaves no till open, so a sale without opening one is refused and writes nothing", async () => {
-    expect((await sessionRepo.list(ALL)).items.filter((s) => s.status === "open")).toEqual([]);
+  // S3.3.6 seeds Bandra open today (ses-seed-14); these tests start from no open till, so close it through the hook first.
+  const closeSeededBandra = async () => {
+    localStorage.setItem(SESSION_KEY, FOUNDER);
+    const close = renderHook(() => useCloseSession(), { wrapper: AppProviders }).result.current;
+    const res = await close("ses-seed-14", { cash: 2000, card: 0, "store-credit": 0, points: 0 });
+    if (!res.ok) throw new Error(res.error);
+  };
+  beforeEach(closeSeededBandra);
+
+  it("the seed leaves exactly one till open (Bandra); once it is closed, a sale is refused and writes nothing", async () => {
+    localStorage.clear(); // back to the raw seed
+    expect((await sessionRepo.list(ALL)).items.filter((s) => s.status === "open").map((s) => [s.id, s.storeId])).toEqual([["ses-seed-14", BANDRA]]);
+    await closeSeededBandra();
     const sku = await stocked(BANDRA);
     const before = await counts();
     expect(await as(FOUNDER).sell({ storeId: BANDRA, ...one(sku.id, sku.style.mrp) })).toEqual({ ok: false, error: NO_SESSION });

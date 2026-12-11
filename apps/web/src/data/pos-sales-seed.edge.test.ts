@@ -80,17 +80,27 @@ describe("edge: seeded till sales, by the spec", () => {
 });
 
 describe("edge: seeded till sessions", () => {
-  it("12 sessions, all reviewed, counted equals expected, no difference reason, a review note and reviewer", () => {
-    expect(sessions).toHaveLength(12);
-    for (const s of sessions) {
-      expect(s.status, s.id).toBe("reviewed");
+  it("14 sessions (S3.3.6): 12 reviewed with no difference, Khan Market closed ₹200 short with a reason, Bandra open today", () => {
+    expect(sessions).toHaveLength(14);
+    const reviewed = sessions.filter((s) => s.status === "reviewed");
+    expect(reviewed).toHaveLength(12);
+    for (const s of reviewed) {
       expect(s.counted, s.id).toEqual(s.expected);
       expect("differenceReason" in s, s.id).toBe(false);
       expect(s.reviewNote?.trim(), s.id).toBeTruthy();
       expect(s.reviewedBy?.trim(), s.id).toBeTruthy();
       expect(s.closedAt! > s.openedAt, s.id).toBe(true);
-      expect(Object.keys(STORE_SERIES)).toContain(s.storeId);
     }
+    const closed = sessions.filter((s) => s.status === "closed");
+    expect(closed.map((s) => [s.id, s.storeId])).toEqual([["ses-seed-13", "loc-store-khan"]]);
+    expect(r2(closed[0].expected!.cash - closed[0].counted!.cash)).toBe(200);
+    expect(closed[0].differenceReason?.trim()).toBeTruthy();
+    expect("reviewNote" in closed[0]).toBe(false);
+    const open = sessions.filter((s) => s.status === "open");
+    expect(open.map((s) => [s.id, s.storeId, s.openedAt])).toEqual([["ses-seed-14", "loc-store-bandra", "2026-12-11T04:30:00.000Z"]]);
+    expect(["closedAt", "counted", "expected"].filter((k) => k in open[0])).toEqual([]);
+    for (const s of sessions) expect(Object.keys(STORE_SERIES)).toContain(s.storeId);
+    expect(new Set(sessions.map((s) => s.id)).size).toBe(sessions.length);
   });
 
   it("every sale falls inside its own store's session, between opening and closing", () => {
@@ -102,15 +112,17 @@ describe("edge: seeded till sessions", () => {
     }
   });
 
-  it("every session has at least one sale, and a store never has two sessions overlapping", () => {
-    for (const ses of sessions) expect(sales.some((s) => s.sessionId === ses.id), ses.id).toBe(true);
+  it("every reviewed session has a sale, the new seed sessions have none, and a store never has two sessions overlapping", () => {
+    for (const ses of sessions.filter((s) => s.status === "reviewed")) expect(sales.some((s) => s.sessionId === ses.id), ses.id).toBe(true);
+    for (const id of ["ses-seed-13", "ses-seed-14"]) expect(sales.filter((s) => s.sessionId === id), id).toEqual([]);
+    const end = (s: (typeof sessions)[number]) => s.closedAt ?? "9999"; // an open session runs on
     for (const a of sessions)
       for (const b of sessions)
-        if (a.id < b.id && a.storeId === b.storeId) expect(a.closedAt! <= b.openedAt || b.closedAt! <= a.openedAt, `${a.id} ${b.id}`).toBe(true);
+        if (a.id < b.id && a.storeId === b.storeId) expect(end(a) <= b.openedAt || end(b) <= a.openedAt, `${a.id} ${b.id}`).toBe(true);
   });
 
-  it("expected = float + cash in − change for cash, the sum of card tenders for card, zero for credit and points", () => {
-    for (const ses of sessions) {
+  it("for every closed or reviewed session, expected = float + cash in − change for cash, the sum of card tenders for card, zero for credit and points", () => {
+    for (const ses of sessions.filter((s) => s.status !== "open")) {
       const mine = sales.filter((s) => s.sessionId === ses.id);
       const sum = (m: string) => r2(mine.flatMap((s) => s.tenders).filter((t) => t.method === m).reduce((a, t) => a + t.amount, 0));
       const change = r2(mine.reduce((a, s) => a + s.changeGiven, 0));

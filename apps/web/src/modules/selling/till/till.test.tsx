@@ -49,6 +49,10 @@ const sellHook = (userId: string) => {
   localStorage.setItem(SESSION_KEY, userId);
   return renderHook(() => useSell(), { wrapper: AppProviders }).result.current;
 };
+/** The seed leaves Bandra's till open today; these tests start from a closed till. */
+const shutTill = async (storeId: string) => {
+  for (const s of (await sessionRepo.list(ALL)).items.filter((x) => x.storeId === storeId && x.status === "open")) await sessionRepo.update(s.id, { status: "closed" });
+};
 const counts = async () => ({
   moves: (await ledger()).length,
   sales: (await saleRepo.list(ALL)).total,
@@ -173,6 +177,7 @@ describe("useSell", () => {
   });
 
   it("refuses a sale with no open session", async () => {
+    await shutTill(BANDRA);
     const sku = await stocked(BANDRA);
     const res = await sellHook(PRIYA)({ storeId: BANDRA, lines: [{ skuId: sku.id, qty: 1 }], tenders: [{ method: "card", amount: sku.style.mrp }] });
     expect(res).toEqual({ ok: false, error: "Open a till session before selling" });
@@ -181,6 +186,7 @@ describe("useSell", () => {
 
 describe("till page", () => {
   it("asks to open the till when no session is open, then shows the counter", async () => {
+    await shutTill(BANDRA);
     renderAs(<TillPage />, PRIYA);
     expect(await screen.findByText("Open the till")).toBeInTheDocument();
     expect(screen.queryByLabelText("SKU code")).not.toBeInTheDocument();
@@ -192,6 +198,7 @@ describe("till page", () => {
   });
 
   it("a store manager works at their own store, the founder picks one", async () => {
+    await shutTill(BANDRA);
     const { unmount } = renderAs(<TillPage />, PRIYA);
     await screen.findByText("Open the till");
     expect(screen.getByText("Mumbai Bandra store")).toBeInTheDocument();

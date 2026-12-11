@@ -6,7 +6,7 @@ import { skusOf, type Style } from "@enzi/domain/product/style";
 import type { Customer } from "@enzi/domain/sales/customer";
 import { registrationFor } from "@enzi/domain/sales/gst";
 import { planSale, POS_REF } from "@enzi/domain/sales/pos-sale";
-import { openSession, TENDER_METHODS, type TenderMethod } from "@enzi/domain/sales/till";
+import { closeSession, openSession, reviewSession, TENDER_METHODS, type Amounts, type TenderMethod } from "@enzi/domain/sales/till";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { createEntityHooks } from "@/src/data/entity-hooks";
@@ -178,6 +178,57 @@ export function useOpenSession() {
         if (!res.ok) return res;
         const { id: _id, ...row } = res.session;
         return { ok: true as const, session: await sessionRepo.create(row) };
+      },
+      () => void qc.invalidateQueries(),
+    );
+  };
+}
+
+export const METHOD_LABEL: Record<TenderMethod, string> = { cash: "Cash", card: "Card", "store-credit": "Store credit", points: "Points" };
+
+/** A closed or reviewed session whose count differed from what was expected in any method. */
+export const hasDifference = (s: SessionRow) =>
+  !!s.counted && !!s.expected && TENDER_METHODS.some((m) => Math.round((s.counted![m] - s.expected![m]) * 100) !== 0);
+
+export type SessionOutcome = { ok: true; session: SessionRow } | { ok: false; error: string };
+const NO_SESSION = "We can't find that till session";
+
+/** Closes a session with the counted amounts; a store user closes only their own store's. */
+export function useCloseSession() {
+  const qc = useQueryClient();
+  const { user, can } = useSession();
+  return (sessionId: string, counted: Amounts, reason?: string): Promise<SessionOutcome> =>
+    serialised(
+      JSON.stringify(["close", sessionId]),
+      async (): Promise<SessionOutcome> => {
+        const row = await sessionRepo.get(sessionId);
+        if (!row) return { ok: false, error: NO_SESSION };
+        if (!canSellAt(user, can, row.storeId)) return { ok: false, error: "You can close only your own store's till" };
+        const sales = (await saleRepo.list(ALL)).items;
+        const res = closeSession(row, sales, { counted, at: new Date().toISOString(), by: user.name, ...(reason ? { reason } : {}) });
+        if (!res.ok) return res;
+        const { id: _id, ...patch } = res.session;
+        return { ok: true, session: await sessionRepo.update(sessionId, patch) };
+      },
+      () => void qc.invalidateQueries(),
+    );
+}
+
+/** Finance review of a closed session; a note is required. */
+export function useReviewSession() {
+  const qc = useQueryClient();
+  const { user, can } = useSession();
+  return (sessionId: string, note: string): Promise<SessionOutcome> => {
+    if (!can("till.review")) return Promise.resolve({ ok: false, error: "Reviewing till sessions is for finance and the founder" });
+    return serialised(
+      JSON.stringify(["review", sessionId]),
+      async (): Promise<SessionOutcome> => {
+        const row = await sessionRepo.get(sessionId);
+        if (!row) return { ok: false, error: NO_SESSION };
+        const res = reviewSession(row, note, user.name);
+        if (!res.ok) return res;
+        const { id: _id, ...patch } = res.session;
+        return { ok: true, session: await sessionRepo.update(sessionId, patch) };
       },
       () => void qc.invalidateQueries(),
     );
