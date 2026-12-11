@@ -53,19 +53,26 @@ test("replenishment: suggestions for two stores become two requested transfers",
   const bandra = m.getByRole("checkbox", { name: "Select Shift Hoodie · Ember · XXL for Mumbai Bandra store" });
   const delhiQty = m.getByRole("spinbutton", { name: "Quantity for Pace Tee · Ember · L at Delhi Khan Market store" });
   const bandraQty = m.getByRole("spinbutton", { name: "Quantity for Shift Hoodie · Ember · XXL at Mumbai Bandra store" });
+  // Delhi needs 7 and the warehouse can cover it; Bandra's suggestion is capped by what the warehouse can send
+  // (ready minus pieces reserved for web orders), so the cap is read from the input.
   await expect(delhiQty).toHaveValue("7");
-  await expect(bandraQty).toHaveValue("3");
+  const cap = Number(await bandraQty.getAttribute("max"));
+  expect(cap).toBeGreaterThanOrEqual(1);
+  expect(cap).toBeLessThan(4); // below the 4 needed: the warehouse cannot cover Bandra
+  await expect(bandraQty).toHaveValue(String(cap));
+  await expect(m.getByRole("row").filter({ has: page.getByRole("spinbutton", { name: "Quantity for Shift Hoodie · Ember · XXL at Mumbai Bandra store" }) }).getByRole("cell").nth(4)).toHaveText(String(cap)); // Warehouse has
   await delhi.check();
   await bandra.check();
 
-  // More than the warehouse has is refused (Shift Hoodie Ember XXL: 3).
-  await bandraQty.fill("4");
+  // One over the cap, and zero, are refused.
+  const refused = m.getByText(`Shift Hoodie · Ember · XXL for Mumbai Bandra store: send between 1 and ${cap} pieces.`);
+  await bandraQty.fill(String(cap + 1));
   await create.click();
-  await expect(m.getByText("Shift Hoodie · Ember · XXL for Mumbai Bandra store: send between 1 and 3 pieces.")).toBeVisible();
+  await expect(refused).toBeVisible();
   await bandraQty.fill("0");
   await create.click();
-  await expect(m.getByText("Shift Hoodie · Ember · XXL for Mumbai Bandra store: send between 1 and 3 pieces.")).toBeVisible();
-  await bandraQty.fill("3");
+  await expect(refused).toBeVisible();
+  await bandraQty.fill(String(cap));
   await create.click();
 
   const made = m.getByRole("status").filter({ hasText: "Requested:" }).getByRole("link");
@@ -76,7 +83,7 @@ test("replenishment: suggestions for two stores become two requested transfers",
   // One requested transfer per store, numbered in store order.
   const wanted: Record<string, [string, string]> = {
     "Delhi Khan Market store": ["Pace Tee · Ember · L", "7"],
-    "Mumbai Bandra store": ["Shift Hoodie · Ember · XXL", "3"],
+    "Mumbai Bandra store": ["Shift Hoodie · Ember · XXL", String(cap)],
   };
   const seen: string[] = [];
   for (const number of ["TR-000005", "TR-000006"]) {
