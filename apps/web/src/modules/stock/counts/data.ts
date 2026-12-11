@@ -70,6 +70,22 @@ export async function saveCounted(id: string, lines: CountLine[]): Promise<Count
   return countRepo.update(id, { lines });
 }
 
+/**
+ * Writes what a handheld session counted. The count is re-read first, and only the lines of the bins visited in the session change;
+ * a line in a visited bin that was never scanned is counted as 0. Lines in other bins are left as they are.
+ */
+export const saveVisited = (id: string, session: CountLine[], visited: string[]): Promise<Count> => serial(() => saveVisitedNow(id, session, visited));
+
+async function saveVisitedNow(id: string, session: CountLine[], visited: string[]): Promise<Count> {
+  const c = await load(id);
+  if (c.status !== "counting") throw new ValidationError({ _: ["Only a count in progress can be filled in."] });
+  const mine = (l: CountLine) => visited.includes(l.binId ?? "");
+  const mineNow = session.filter(mine);
+  const merged = c.lines.map((l) => (mine(l) ? { ...l, counted: mineNow.find((s) => countLineKey(s) === countLineKey(l))?.counted ?? 0 } : l));
+  const added = mineNow.filter((s) => !c.lines.some((l) => countLineKey(l) === countLineKey(s))).map((s) => ({ ...s, counted: s.counted ?? 0 }));
+  return countRepo.update(id, { lines: [...merged, ...added] });
+}
+
 export async function submitCount(id: string, lines: CountLine[]): Promise<Count> {
   const c = await load(id);
   move(c, "submitted");
