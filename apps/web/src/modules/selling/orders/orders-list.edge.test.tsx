@@ -1,10 +1,12 @@
-// S3.2.3 edge: the orders list - chips, ?customer=, search, access and the empty state (plan S3.2.3, ADR-032 + addenda, ADR-034 d1-2).
+// S3.2.3 edge (baseline updated S3.3.4: 24 + 16 shipped orders = 40, 25 rows a page): the orders list - chips, ?customer=, search, access and the empty state (plan S3.2.3, ADR-032 + addenda, ADR-034 d1-2).
 import { AREAS } from "@enzi/domain/access";
 import { orderStatus, OrderSchema } from "@enzi/domain/sales/order";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppProviders } from "@/src/data/providers";
 import seed from "@/src/data/seed/selling/orders.json";
+import shippedSeed from "@/src/data/seed/selling/orders-shipped.json";
+import shipmentSeed from "@/src/data/seed/selling/shipments.json";
 import users from "@/src/data/seed/users.json";
 import { SESSION_KEY } from "@/src/data/session";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
@@ -24,6 +26,10 @@ const statusOf = (i: number) => orderStatus(OrderSchema.parse({ ...seed[i], ...s
 const idx = (pred: (s: string) => boolean) => seed.map((_, i) => i).filter((i) => pred(statusOf(i)));
 const CANCELLED = idx((s) => s === "cancelled");
 const WAITING = idx((s) => s === "waiting");
+/** S3.3.4: the list holds both order seeds; status is derived with each order's shipments. */
+const ORDERS = [...seed, ...shippedSeed];
+const statusWith = (o: (typeof ORDERS)[number]) => orderStatus(OrderSchema.parse({ ...o, ...stamp }), shipmentSeed.filter((s) => s.orderId === o.id));
+const PAGE = 25;
 
 const rowLinks = () => screen.queryAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/selling/orders/view?id="));
 const shown = () => rowLinks().map((a) => a.textContent);
@@ -38,21 +44,24 @@ beforeEach(() => {
 });
 
 describe("chips", () => {
-  it("each chip shows the right count: Open 21 · Not yet shipped 21 · Waiting 4 · Cancelled 3 · All 24", async () => {
+  it("each chip shows the right count: Open 33 · Not yet shipped 21 · Waiting 4 · Partly shipped 3 · Failed 4 · Delivered 4 · Cancelled 3 · All 40", async () => {
     renderAs(<OrderList />);
     await loaded();
-    expect(screen.getByText("21 of 24 orders")).toBeInTheDocument();
-    expect(rowLinks()).toHaveLength(21);
+    expect(screen.getByText("33 of 40 orders")).toBeInTheDocument();
+    expect(rowLinks()).toHaveLength(PAGE);
     for (const [name, n] of [
       ["Not yet shipped", 21],
       ["Waiting for stock", 4],
+      ["Partly shipped", 3],
+      ["Failed delivery", 4],
+      ["Delivered", 4],
       ["Cancelled", 3],
-      ["All", 24],
-      ["Open", 21],
+      ["All", 40],
+      ["Open", 33],
     ] as const) {
       chip(name);
-      await waitFor(() => expect(screen.getByText(`${n} of 24 orders`)).toBeInTheDocument());
-      expect(rowLinks(), name).toHaveLength(n);
+      await waitFor(() => expect(screen.getByText(`${n} of 40 orders`)).toBeInTheDocument());
+      expect(rowLinks(), name).toHaveLength(Math.min(n, PAGE));
     }
   });
 
@@ -76,10 +85,10 @@ describe("chips", () => {
     renderAs(<OrderList />);
     await loaded();
     chip("All");
-    await waitFor(() => expect(rowLinks()).toHaveLength(24));
-    expect(shown()).toEqual(seed.map((o) => o.number).reverse());
+    await waitFor(() => expect(rowLinks()).toHaveLength(PAGE));
+    expect(shown()).toEqual(ORDERS.map((o) => o.number).sort().reverse().slice(0, PAGE));
     for (const a of rowLinks()) {
-      const o = seed.find((s) => s.number === a.textContent)!;
+      const o = ORDERS.find((s) => s.number === a.textContent)!;
       expect(a).toHaveAttribute("href", `/selling/orders/view?id=${o.id}`);
     }
   });
@@ -126,7 +135,7 @@ describe("?customer=", () => {
     nav.search = "customer=";
     renderAs(<OrderList />);
     await loaded();
-    expect(screen.getByText("21 of 24 orders")).toBeInTheDocument();
+    expect(screen.getByText("33 of 40 orders")).toBeInTheDocument();
   });
 
   it("matches the id exactly, not a prefix (cus-00 finds nothing)", async () => {
@@ -139,8 +148,8 @@ describe("?customer=", () => {
     nav.search = "customer=cus-003";
     renderAs(<OrderList />);
     await screen.findByRole("link", { name: seed[0].number });
-    const mine = seed.filter((o) => o.customerId === "cus-003");
-    const live = mine.filter((o) => orderStatus(OrderSchema.parse({ ...o, ...stamp })) !== "cancelled").length;
+    const mine = ORDERS.filter((o) => o.customerId === "cus-003");
+    const live = mine.filter((o) => !["cancelled", "delivered"].includes(statusWith(o))).length;
     expect(screen.getByText(`${live} of ${mine.length} orders`)).toBeInTheDocument();
     chip("All");
     await waitFor(() => expect(shown().sort()).toEqual(mine.map((o) => o.number).sort()));
@@ -152,13 +161,13 @@ describe("search", () => {
     renderAs(<OrderList />);
     await loaded();
     chip("All");
-    await waitFor(() => expect(rowLinks()).toHaveLength(24));
+    await waitFor(() => expect(rowLinks()).toHaveLength(PAGE));
   };
 
   it("a partial number finds every order that contains it", async () => {
     await ready();
     search("ENZ-10024");
-    await waitFor(() => expect(shown().sort()).toEqual(seed.filter((o) => o.number.includes("ENZ-10024")).map((o) => o.number).sort()));
+    await waitFor(() => expect(shown().sort()).toEqual(ORDERS.filter((o) => o.number.includes("ENZ-10024")).map((o) => o.number).sort()));
   });
 
   it("a lowercase 'enz-100253' still finds the order (case-insensitive)", async () => {
@@ -171,13 +180,13 @@ describe("search", () => {
     await ready();
     const phone = seed[0].shipTo.phone;
     search(phone);
-    await waitFor(() => expect(shown().sort()).toEqual(seed.filter((o) => o.shipTo.phone === phone).map((o) => o.number).sort()));
+    await waitFor(() => expect(shown().sort()).toEqual(ORDERS.filter((o) => o.shipTo.phone === phone).map((o) => o.number).sort()));
   });
 
   it("the 10-digit phone without +91 still finds the customer", async () => {
     await ready();
     search("9800010031");
-    await waitFor(() => expect(shown()).toEqual(seed.filter((o) => o.customerId === "cus-031").map((o) => o.number)));
+    await waitFor(() => expect(shown().sort()).toEqual(ORDERS.filter((o) => o.customerId === "cus-031").map((o) => o.number).sort()));
   });
 
   it("records: a phone typed with spaces ('+91 98000 10003') finds nothing (search is a plain substring)", async () => {
@@ -227,7 +236,7 @@ describe("access to /selling/orders", () => {
 
   it.each(users.filter((u) => sellingRoles.includes(u.role)).map((u) => [u.role, u.id]))("%s (%s) gets the list rendered", async (_role, id) => {
     renderAs(<OrderList />, id);
-    expect(await screen.findByText("21 of 24 orders")).toBeInTheDocument();
+    expect(await screen.findByText("33 of 40 orders")).toBeInTheDocument();
   });
 });
 

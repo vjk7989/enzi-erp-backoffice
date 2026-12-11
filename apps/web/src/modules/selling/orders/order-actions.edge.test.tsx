@@ -70,7 +70,7 @@ describe("useCreateOrder: numbers", () => {
     const { create } = hooks();
     const [a, b] = await Promise.all([create(input()), create(input({ phone: "9811100001" }))]);
     const nums = [(await created(a)).number, (await created(b)).number].sort();
-    expect(nums).toEqual(["ENZ-100254", "ENZ-100255"]);
+    expect(nums).toEqual(["ENZ-100270", "ENZ-100271"]); // S3.3.4: the shipped seed ends at ENZ-100269
     expect((await created(a)).payment.gatewayRef).toBe(`DEMO-PAY-${(await created(a)).number.slice(4)}`);
   });
 
@@ -81,9 +81,9 @@ describe("useCreateOrder: numbers", () => {
   });
 
   it("after the highest order is deleted, the number follows the highest that remains", async () => {
-    await orderRepo.remove("ord-seed-24"); // ENZ-100253
+    await orderRepo.remove("ord-seed-40"); // ENZ-100269, the highest since S3.3.4
     const { create } = hooks();
-    expect((await created(await create(input()))).number).toBe("ENZ-100253");
+    expect((await created(await create(input()))).number).toBe("ENZ-100269");
   });
 });
 

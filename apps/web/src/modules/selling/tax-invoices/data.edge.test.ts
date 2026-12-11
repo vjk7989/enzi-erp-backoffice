@@ -1,4 +1,4 @@
-// S3.2.6 edge cases: issuing tax invoices and credit notes (serialised numbering, GST split, refusals, no edits).
+// S3.2.6 edge cases (seed test updated S3.3.4): issuing tax invoices and credit notes (serialised numbering, GST split, refusals, no edits).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import creditSeed from "@/src/data/seed/selling/credit-notes.json";
 import posSeed from "@/src/data/seed/selling/tax-invoices-pos.json";
@@ -30,8 +30,9 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("seeds", () => {
-  it("the web and credit-note seeds are empty; the till seed (S3.3.5) holds only pos-sale invoices", () => {
-    expect(webSeed).toEqual([]);
+  it("the web seed (S3.3.4) holds only the 16 shipment invoices of series W; the credit-note seed is empty; the till seed (S3.3.5) holds only pos-sale invoices", () => {
+    expect(webSeed).toHaveLength(16);
+    expect(webSeed.every((i) => i.refType === "shipment" && i.number.startsWith("MH-W-2627-"))).toBe(true);
     expect(posSeed.length).toBeGreaterThan(0);
     expect(posSeed.every((i) => i.refType === "pos-sale")).toBe(true);
     expect(creditSeed).toEqual([]);

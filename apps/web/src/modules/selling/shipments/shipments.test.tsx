@@ -98,7 +98,7 @@ describe("the fulfil panel, step by step", () => {
     await act({ kind: "pick", id: made.id });
     const packs = await Promise.all([act({ kind: "pack", id: made.id }), act({ kind: "pack", id: made.id })]);
     expect(packs.map((p) => p.ok)).toEqual([true, true]);
-    expect((await taxInvoiceRepo.list(ALL)).items).toHaveLength(17);
+    expect((await taxInvoiceRepo.list(ALL)).items.filter((i) => i.refType === "shipment" && i.refId === made.id)).toHaveLength(1);
     const stock = (await ledger()).length;
     const ship = { kind: "ship", id: made.id, carrier: "DTDC", trackingNo: "D1", shippedAt: "2026-12-11" } as const;
     await Promise.all([act(ship), act(ship)]);
