@@ -29,7 +29,7 @@ export const AREAS = [
   { id: "attention", label: "Needs attention", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "support", "auditor"] },
   { id: "buying", label: "Buying", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "auditor"] },
   { id: "stock", label: "Stock", roles: ["founder", "sourcing", "qc", "finance", "warehouse", "store", "support", "auditor"] },
-  { id: "warehouse", label: "Warehouse", roles: ["founder", "qc", "warehouse", "auditor"] },
+  { id: "warehouse", label: "Warehouse", roles: ["founder", "sourcing", "qc", "warehouse", "auditor"] },
   { id: "making", label: "Making", roles: ["founder", "sourcing", "designer", "qc"] },
   { id: "selling", label: "Selling", roles: ["founder", "finance", "warehouse", "store", "support", "auditor"] },
   { id: "money", label: "Money", roles: ["founder", "finance", "auditor"] },

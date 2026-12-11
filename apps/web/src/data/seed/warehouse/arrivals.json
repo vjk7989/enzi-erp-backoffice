@@ -1,0 +1,67 @@
+[
+  {
+    "id": "arr-seed-1",
+    "number": "ARR-000001",
+    "poId": "po-in-000211",
+    "arrivedAt": "2026-12-09",
+    "vehicleNo": "MH04 GT 4821",
+    "carrier": "VRL Logistics",
+    "lrAwbNo": "VRL-77120",
+    "cartons": 24,
+    "documents": {
+      "commercialInvoice": true,
+      "packingList": true,
+      "transportDocument": true,
+      "certificateOfOrigin": false,
+      "billOfEntry": true,
+      "insurance": true,
+      "inspectionCertificate": false
+    },
+    "createdAt": "2026-12-09T09:00:00.000Z",
+    "updatedAt": "2026-12-09T09:00:00.000Z"
+  },
+  {
+    "id": "arr-seed-2",
+    "number": "ARR-000002",
+    "poId": "po-in-000213",
+    "arrivedAt": "2026-12-10",
+    "vehicleNo": "TN39 BK 1190",
+    "carrier": "Gati",
+    "lrAwbNo": "GATI-55831",
+    "billOfEntryNo": "BE-2026-4410",
+    "cartons": 10,
+    "documents": {
+      "commercialInvoice": true,
+      "packingList": true,
+      "transportDocument": true,
+      "certificateOfOrigin": true,
+      "billOfEntry": true,
+      "insurance": true,
+      "inspectionCertificate": true
+    },
+    "note": "Two cartons wet at the corner.",
+    "createdAt": "2026-12-10T09:00:00.000Z",
+    "updatedAt": "2026-12-10T09:00:00.000Z"
+  },
+  {
+    "id": "arr-seed-3",
+    "number": "ARR-000003",
+    "poId": "po-in-000208",
+    "arrivedAt": "2026-12-11",
+    "vehicleNo": "MH43 AX 7305",
+    "carrier": "Safexpress",
+    "lrAwbNo": "SFX-90412",
+    "cartons": 6,
+    "documents": {
+      "commercialInvoice": true,
+      "packingList": true,
+      "transportDocument": true,
+      "certificateOfOrigin": true,
+      "billOfEntry": true,
+      "insurance": false,
+      "inspectionCertificate": true
+    },
+    "createdAt": "2026-12-11T09:00:00.000Z",
+    "updatedAt": "2026-12-11T09:00:00.000Z"
+  }
+]

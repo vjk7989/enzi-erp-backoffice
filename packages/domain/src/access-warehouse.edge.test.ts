@@ -6,7 +6,8 @@ import { USER_ROLES, type UserRole } from "./masters";
 const as = (role: UserRole, status: "active" | "inactive" = "active") => ({ role, status });
 
 // Written out from the spec, not read back from access.ts.
-const SEES_WAREHOUSE: UserRole[] = ["founder", "qc", "warehouse", "auditor"];
+// S4.2.6 fix round 1: sourcing reads Warehouse too (it holds receipt.post, so it records arrivals).
+const SEES_WAREHOUSE: UserRole[] = ["founder", "sourcing", "qc", "warehouse", "auditor"];
 
 describe("the warehouse area (AC 1)", () => {
   it("exists once, labelled Warehouse", () => {
@@ -15,7 +16,7 @@ describe("the warehouse area (AC 1)", () => {
     expect(wh[0].label).toBe("Warehouse");
   });
 
-  it("lists exactly founder, qc, warehouse and auditor, with no duplicate role", () => {
+  it("lists exactly founder, sourcing, qc, warehouse and auditor, with no duplicate role", () => {
     const roles = AREAS.find((a) => a.id === "warehouse")!.roles as readonly string[];
     expect([...roles].sort()).toEqual([...SEES_WAREHOUSE].sort());
     expect(new Set(roles).size).toBe(roles.length);

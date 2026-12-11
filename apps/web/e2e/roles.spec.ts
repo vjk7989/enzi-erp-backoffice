@@ -38,7 +38,7 @@ async function expectSellingPlaceholder(p: Page) {
 // Copied from AREAS in access.ts, by role, as the user should see it.
 const VISIBLE: Record<DemoUser, readonly Area[]> = {
   Sujith: AREA_LINKS,
-  "Aditi Rao": ["Today", "Needs attention", "Buying", "Stock", "Making", "Reports", "Settings"],
+  "Aditi Rao": ["Today", "Needs attention", "Buying", "Stock", "Warehouse", "Making", "Reports", "Settings"],
   "Kabir Menon": ["Today", "Needs attention", "Buying", "Making", "Settings"],
   "Meera Iyer": ["Today", "Needs attention", "Buying", "Stock", "Warehouse", "Making", "Settings"],
   "Farah Khan": ["Today", "Needs attention", "Buying", "Stock", "Selling", "Money", "Reports", "Settings"],

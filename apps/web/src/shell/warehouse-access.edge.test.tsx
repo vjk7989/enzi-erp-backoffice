@@ -69,8 +69,9 @@ const CHILDREN: [string, string][] = [
   ["Reports", "/warehouse/reports"],
 ];
 const HREFS = CHILDREN.map(([, h]) => h);
-const ALLOWED: UserRole[] = ["founder", "qc", "warehouse", "auditor"];
-const DENIED: UserRole[] = ["designer", "sourcing", "finance", "store", "support"];
+// S4.2.6 fix round 1: sourcing reads Warehouse too.
+const ALLOWED: UserRole[] = ["founder", "sourcing", "qc", "warehouse", "auditor"];
+const DENIED: UserRole[] = ["designer", "finance", "store", "support"];
 const warehouse = () => nav.find((i) => i.area === "warehouse")!;
 
 beforeEach(() => {
