@@ -48,7 +48,11 @@ describe("customers seed", () => {
     expect(all.filter((c) => creditBalance(credit as never, c.id) > 0)).toHaveLength(3);
   });
   it("has only real dates", () => {
-    for (const e of [...loyalty, ...credit]) expect(new Date(`${e.at}T00:00:00Z`).toISOString().slice(0, 10), e.id).toBe(e.at);
+    for (const e of [...loyalty, ...credit]) {
+      const [y, m, d] = e.at.split("-").map(Number);
+      const t = new Date(Date.UTC(y, m - 1, d));
+      expect([t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()], e.id).toEqual([y, m, d]);
+    }
   });
   it("keeps channel and consent in line with the enrol rule", () => {
     for (const c of all.filter((x) => x.member)) {

@@ -14,7 +14,12 @@ import loyaltySeed from "@/src/data/seed/selling/loyalty-entries.json";
 export const ALL = { pageSize: 10_000 } as const;
 const stamp = { createdAt: z.string(), updatedAt: z.string() };
 /** A real calendar day, YYYY-MM-DD. */
-const DaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((s) => new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s, "Not a real date");
+const isRealDay = (s: string) => {
+  const [y, m, d] = s.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+};
+const DaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isRealDay, "Not a real date");
 type Row<T> = T & { id: string; createdAt: string; updatedAt: string };
 
 export const customerRepo = createLocalRepository<Row<Customer>>({
