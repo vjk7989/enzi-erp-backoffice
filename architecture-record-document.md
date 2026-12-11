@@ -127,3 +127,11 @@ User request after reviewing Buying: match leading ERPs. One approval engine (ru
 - `pending-approval` is not committed: excluded from spend, live orders, PO tracking and "last paid".
 - Today item for a waiting approval goes to the first active user holding the level's role; the founder sees all.
 - Demo thresholds (₹2 lakh founder; ₹10 lakh founder + finance; templates founder; work orders ≥ ₹1 lakh founder) await ENZI's confirmation.
+
+### ADR-032 addendum 4 — Inventory wave 2 decisions (2026-12-11)
+- "Ready to sell" views (lookbook, size grid, sellable) count warehouses and stores only; factories hold stock but do not sell. Where-it-is, by-state and accounting count every place.
+- Running-low is a temporary constant (15 ready per SKU) until per-SKU min/max arrive in S2.3.1.
+- Transfers: dispatch draws the owner's ready stock unbinned first, then bins in code order (one transfer-out per source), and lands as on-the-way at the destination; receiving moves on-the-way → ready; a short receipt must be resolved piece by piece (found → ready, courier claim / write-off → adjustment). Excess receipt is refused ("Count again"). A store user acts only at its own location.
+- Bin moves are paired movements under one ref; the store role cannot move held or rejected stock; both bins must belong to the place. New action `stock.move` (founder, warehouse, store).
+- Adjustments: head office only (`stock.adjust`); movements are appended first and the ADJ record kept only if the ledger accepts them; places limited to warehouses and stores; SKUs must exist.
+- Counts: blind counting from a frozen ready snapshot; approve (`stock.adjust`) posts count-corrections against the frozen expected so later movements stand; reject-and-recount creates a child count of the rejected lines and posts nothing; approve/recount/cancel are serialised so a double click cannot post twice.
