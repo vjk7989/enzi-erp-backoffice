@@ -2194,5 +2194,99 @@
         "text": "Created the order"
       }
     ]
+  },
+  {
+    "companyId": "co-in",
+    "currency": "INR",
+    "fxRate": 1,
+    "ownerId": "usr-aditi",
+    "charges": {
+      "freight": 0,
+      "insurance": 0,
+      "duty": 0,
+      "other": 0
+    },
+    "notes": "",
+    "id": "po-in-000225",
+    "number": "PO-IN-000225",
+    "status": "partly-received",
+    "kind": "job-work",
+    "supplierId": "sup-kavya",
+    "deliverToId": "loc-bhiwandi",
+    "paymentTerms": "Net 45 days",
+    "purpose": "Drift Jogger · Charcoal, first run",
+    "orderDate": "2026-11-20",
+    "components": [
+      {
+        "materialId": "mat-try-charcoal",
+        "qtyPerUnit": 0.45,
+        "uom": "kg"
+      },
+      {
+        "materialId": "mat-drw-cot-140",
+        "qtyPerUnit": 1,
+        "uom": "pcs"
+      }
+    ],
+    "lines": [
+      {
+        "id": "po-in-000225-l1",
+        "materialId": "mat-gar-drift-jogger",
+        "qty": 600,
+        "uom": "pcs",
+        "rate": 95,
+        "taxPct": 12,
+        "tolerancePct": 5,
+        "dueDate": "2027-01-10",
+        "receivedQty": 300,
+        "invoicedQty": 0
+      }
+    ],
+    "approvedTotalInr": 63840,
+    "issues": [
+      {
+        "id": "iss-000225-1",
+        "lines": [
+          {
+            "materialId": "mat-try-charcoal",
+            "qty": 270
+          },
+          {
+            "materialId": "mat-drw-cot-140",
+            "qty": 600
+          }
+        ],
+        "by": "Rajesh Patil",
+        "at": "2026-11-23T09:00:00.000Z",
+        "note": "All fabric and drawcords"
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-12-08T10:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "GRN-000018 posted · 300 pcs received"
+      },
+      {
+        "at": "2026-11-26T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Started work"
+      },
+      {
+        "at": "2026-11-23T09:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Issued materials (2 lines)"
+      },
+      {
+        "at": "2026-11-21T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Released to the job worker"
+      },
+      {
+        "at": "2026-11-20T10:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Created the order"
+      }
+    ]
   }
 ]

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { can } from "../access";
+import { STYLE_SIZES } from "../product/style";
 import { AttachmentSchema } from "./attachment";
 import type { SupplierOrderLine } from "./supplier-performance";
 import {
@@ -19,12 +20,27 @@ export const RECEIPT_STATUSES = ["draft", "posted"] as const;
 export const QC_STATES = ["awaiting-inspection", "passed", "held", "rejected"] as const;
 export type QcState = (typeof QC_STATES)[number];
 
+export const CLAIM_STATUSES = ["none", "claimed", "settled", "written-off"] as const;
+export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
+/** Days after the receipt by which finance should have claimed a short or damaged delivery from the carrier. */
+export const CLAIM_WITHIN_DAYS = 3;
+
+export const SizeQtySchema = z.object({ size: z.enum(STYLE_SIZES), qty: z.number().int().positive() });
+export type SizeQty = z.infer<typeof SizeQtySchema>;
+
 export const ReceiptLineSchema = z.object({
   poLineId: z.string().min(1),
   materialId: z.string().min(1),
   uom: z.enum(["m", "kg", "roll", "pcs"]),
+  /** Pieces physically received in good condition; this is what the order receives and what stock gets. */
   qty: z.number().min(0),
   qc: z.enum(QC_STATES),
+  /** Garment lines only: the received pieces by size; must add up to `qty`. */
+  sizes: z.array(SizeQtySchema).optional(),
+  /** What the supplier's dispatch note says was sent. */
+  shippedQty: z.number().min(0).optional(),
+  /** Received broken or unusable; written on the document, never in stock. */
+  damagedQty: z.number().min(0).optional(),
 });
 export type ReceiptLine = z.infer<typeof ReceiptLineSchema>;
 
@@ -42,6 +58,8 @@ export const ReceiptSchema = z.object({
   lines: z.array(ReceiptLineSchema).min(1),
   history: z.array(z.object({ at: z.string(), by: z.string(), text: z.string() })),
   attachments: z.array(AttachmentSchema).optional(),
+  /** Carrier claim for pieces short or damaged; absent means none. */
+  claim: z.enum(CLAIM_STATUSES).optional(),
 });
 export type Receipt = z.infer<typeof ReceiptSchema>;
 
@@ -62,13 +80,25 @@ export function receiptLinesFromPo(po: Pick<PurchaseOrder, "lines">): ReceiptLin
 export const canPostReceipt = (user: Pick<Actor, "role"> | null | undefined) => can(user, "receipt.post");
 
 /** Plain-language reasons a receipt cannot be posted; empty when it can. */
-export function receiptProblems(receipt: Pick<Receipt, "status" | "lines">, po: PurchaseOrder, user: Pick<Actor, "role"> | null | undefined): string[] {
+export function receiptProblems(
+  receipt: Pick<Receipt, "status" | "lines">,
+  po: PurchaseOrder,
+  user: Pick<Actor, "role"> | null | undefined,
+  /** Ids of garment materials: a line of these with pieces needs its sizes. */
+  garmentIds: ReadonlySet<string> = new Set(),
+): string[] {
   if (receipt.status !== "draft") return ["This receipt is already posted."];
   if (!canPostReceipt(user)) return ["Only warehouse, sourcing or the founder can post a receipt."];
   if (!canReceive(po)) return [`${po.number} is ${po.status.replace("-", " ")}, so it cannot take a delivery.`];
   const problems: string[] = [];
   if (!receipt.lines.some((l) => l.qty > 0)) problems.push("Enter a quantity on at least one line.");
   if (receipt.lines.some((l) => !(l.qty >= 0))) problems.push("A quantity cannot be negative.");
+  for (const rl of receipt.lines) {
+    if (rl.sizes && rl.sizes.reduce((s, x) => s + x.qty, 0) !== rl.qty)
+      problems.push(`The sizes of a garment line must add up to the ${rl.qty} pieces received.`);
+    if (garmentIds.has(rl.materialId) && rl.qty > 0 && !(rl.sizes && rl.sizes.length > 0)) problems.push("A garment line needs its sizes.");
+    if ((rl.damagedQty ?? 0) < 0 || (rl.shippedQty ?? 0) < 0) problems.push("Shipped and damaged pieces cannot be negative.");
+  }
   const totals = new Map<string, number>();
   for (const rl of receipt.lines) totals.set(rl.poLineId, (totals.get(rl.poLineId) ?? 0) + Math.max(0, rl.qty));
   for (const [poLineId, qty] of totals) {
@@ -83,8 +113,8 @@ export function receiptProblems(receipt: Pick<Receipt, "status" | "lines">, po: 
 const fmt = (n: number) => n.toLocaleString("en-IN");
 
 /** Posts a draft receipt: adds each line's quantity to the PO and moves the PO status, with a history entry on both. */
-export function postReceipt(receipt: Receipt, po: PurchaseOrder, user: Actor, at: string): { receipt: Receipt; po: PurchaseOrder } {
-  const problems = receiptProblems(receipt, po, user);
+export function postReceipt(receipt: Receipt, po: PurchaseOrder, user: Actor, at: string, garmentIds?: ReadonlySet<string>): { receipt: Receipt; po: PurchaseOrder } {
+  const problems = receiptProblems(receipt, po, user, garmentIds);
   if (problems.length > 0) throw new Error(problems[0]);
   const lines = po.lines.map((l) => {
     const got = receipt.lines.filter((r) => r.poLineId === l.id).reduce((s, r) => s + r.qty, 0);
@@ -109,6 +139,34 @@ export function postReceipt(receipt: Receipt, po: PurchaseOrder, user: Actor, at
       history: [{ at, by: user.name, text: `Posted against ${po.number} · ${summary}` }, ...receipt.history],
     },
   };
+}
+
+/** Pieces the dispatch note said were sent that neither arrived good nor arrived damaged; 0 when no dispatch note was recorded. */
+export const shortQty = (l: Pick<ReceiptLine, "qty" | "shippedQty" | "damagedQty">): number =>
+  l.shippedQty === undefined ? 0 : Math.max(0, round2(l.shippedQty - l.qty - (l.damagedQty ?? 0)));
+
+/** Short and damaged pieces across the receipt; a claim is worth raising when either is above zero. */
+export function claimTotals(receipt: Pick<Receipt, "lines">): { short: number; damaged: number } {
+  return {
+    short: round2(receipt.lines.reduce((s, l) => s + shortQty(l), 0)),
+    damaged: round2(receipt.lines.reduce((s, l) => s + (l.damagedQty ?? 0), 0)),
+  };
+}
+
+/** Finance records where the carrier claim stands. */
+export const canSetClaim = (user: Pick<Actor, "role"> | null | undefined) => can(user, "invoice.match");
+
+/** A claim only moves forward: none, then claimed, then settled or written off. */
+export const NEXT_CLAIMS: Record<ClaimStatus, readonly ClaimStatus[]> = { none: ["claimed"], claimed: ["settled", "written-off"], settled: [], "written-off": [] };
+
+export function setClaim(receipt: Receipt, claim: ClaimStatus, user: Actor, at: string): Receipt {
+  if (!canSetClaim(user)) throw new Error("Only finance, sourcing or the founder can change a carrier claim.");
+  if (receipt.status !== "posted") throw new Error("Post the receipt before claiming from the carrier.");
+  const { short, damaged } = claimTotals(receipt);
+  if (short + damaged <= 0) throw new Error("Nothing is short or damaged on this receipt.");
+  const from = receipt.claim ?? "none";
+  if (!NEXT_CLAIMS[from].includes(claim)) throw new Error(`A claim that is ${from.replace("-", " ")} cannot go to ${claim.replace("-", " ")}.`);
+  return { ...receipt, claim, history: [{ at, by: user.name, text: `Carrier claim: ${claim.replace("-", " ")}` }, ...receipt.history] };
 }
 
 /** Performance input from orders and their posted receipts: one entry per order line. */

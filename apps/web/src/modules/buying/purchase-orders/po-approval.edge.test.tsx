@@ -108,10 +108,12 @@ describe("edge: Today shows the waiting orders to the right people", () => {
 
   it("finance sees PO-IN-000220 as 'your approval' with its rupee value, and no other PO item", async () => {
     // Only invoices and notes are cleared; orders stay, so finance's PO-derived items are exactly the approval.
+    // S2.3.2: the seeded GRN-000018 (short 3, damaged 1) also gives finance its carrier claim, which is not a PO item.
     for (const name of ["supplier-invoices", "returns"]) localStorage.setItem(`enzi:v1:${name}`, "[]");
     today("usr-farah");
     expect((await screen.findAllByText("Waiting for your approval: PO-IN-000220 ₹10,75,200")).length).toBeGreaterThan(0);
-    expect(screen.getByText(/^0 done · 0 for later · 1 to go$/)).toBeInTheDocument();
+    expect(screen.getAllByText("Receipt GRN-000018 short 2 / damaged 1: claim from the carrier").length).toBeGreaterThan(0);
+    expect(screen.getByText(/^0 done · 0 for later · 2 to go$/)).toBeInTheDocument();
     expect(screen.queryByText(/PO-SG-000009/)).toBeNull();
   });
 

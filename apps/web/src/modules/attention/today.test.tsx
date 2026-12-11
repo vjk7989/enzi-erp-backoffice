@@ -27,9 +27,9 @@ describe("TodayScreen", () => {
     as("usr-aditi");
     expect(await screen.findByRole("heading", { level: 1, name: "Good afternoon, Aditi" })).toBeInTheDocument();
     expect(screen.getByText("Thursday 10 December")).toBeInTheDocument();
-    expect(screen.getByText(/7 things need you today\. Everything else is running as planned\./)).toBeInTheDocument();
-    expect(screen.getByText("0 done · 0 for later · 7 to go")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "0 done, 0 for later, 7 to go" })).toBeInTheDocument();
+    expect(screen.getByText(/8 things need you today\. Everything else is running as planned\./)).toBeInTheDocument();
+    expect(screen.getByText("0 done · 0 for later · 8 to go")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "0 done, 0 for later, 8 to go" })).toBeInTheDocument();
   });
 
   it("morning and evening greetings", async () => {
@@ -65,9 +65,9 @@ describe("TodayScreen", () => {
     const card = await screen.findByLabelText("Needs you now");
     const first = within(card).getByRole("heading", { level: 2 }).textContent;
     fireEvent.click(within(card).getByRole("button", { name: "Later today" }));
-    await screen.findByText("0 done · 1 for later · 6 to go");
+    await screen.findByText("0 done · 1 for later · 7 to go");
     expect(within(screen.getByLabelText("Needs you now")).getByRole("heading", { level: 2 }).textContent).not.toBe(first);
-    expect(screen.getByText(/6 things need you today/)).toBeInTheDocument();
+    expect(screen.getByText(/7 things need you today/)).toBeInTheDocument();
   });
 
   it("approving from the card runs the requisition rule, lists it under Done today and moves on", async () => {
@@ -78,7 +78,7 @@ describe("TodayScreen", () => {
     const approve = await screen.findByRole("button", { name: "Approve this requisition" });
     fireEvent.click(approve);
     await waitFor(() => expect(toast).toHaveBeenCalledWith("REQ-000002 is approved."));
-    await screen.findByText("1 done · 1 for later · 5 to go");
+    await screen.findByText("1 done · 1 for later · 6 to go");
     expect(within(screen.getByRole("heading", { name: "Done today" }).parentElement!).getByText("REQ-000002 is approved.")).toBeInTheDocument();
   });
 

@@ -97,6 +97,9 @@ export const MaterialSchema = z.object({
   code: z.string().min(1),
   name: z.string().min(1),
   colour: z.string().optional(),
+  /** Garments only: the style and colour (codes from the style master) their pieces become in stock. */
+  styleCode: z.string().min(1).optional(),
+  colourCode: z.string().min(1).optional(),
   uom: z.enum(UOMS),
   mPerKg: z.number().positive().optional(),
   mPerRoll: z.number().positive().optional(),

@@ -93,7 +93,7 @@ describe("S1.17.1 supplier delete is blocked by purchase orders", () => {
     ui(<SupplierDetail id="sup-kavya" />);
     fireEvent.click(await screen.findByRole("button", { name: "Delete supplier" }));
     const msg = await screen.findByRole("status");
-    expect(msg).toHaveTextContent("Kavya Apparels Tiruppur cannot be deleted because 6 purchase orders refer to them.");
+    expect(msg).toHaveTextContent("Kavya Apparels Tiruppur cannot be deleted because 7 purchase orders refer to them.");
     expect(msg).not.toHaveTextContent(/contract/);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(await supplierRepo.get("sup-kavya")).toBeDefined();

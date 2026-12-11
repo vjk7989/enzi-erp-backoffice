@@ -35,9 +35,12 @@ const as = (userId: string, extra = false) => {
   );
 };
 
-/** Finance's items are invoice differences, unacknowledged notes and orders waiting for their approval; with those stores empty, Farah has nothing. */
+/**
+ * Finance's items are invoice differences, unacknowledged notes, orders waiting for their approval and (S2.3.2) the carrier
+ * claim on the seeded GRN-000018 (short 2, damaged 1); with those stores empty, Farah has nothing.
+ */
 const noInvoiceOrNoteItems = () => {
-  for (const name of ["supplier-invoices", "returns", "purchase-orders"]) localStorage.setItem(`enzi:v${name === "purchase-orders" ? 2 : 1}:${name}`, "[]");
+  for (const name of ["supplier-invoices", "returns", "purchase-orders", "receipts"]) localStorage.setItem(`enzi:v${name === "purchase-orders" ? 2 : 1}:${name}`, "[]");
 };
 
 const progress = () => {

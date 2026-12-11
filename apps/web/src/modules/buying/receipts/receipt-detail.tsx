@@ -28,9 +28,13 @@ import { lineMaxReceivable } from "@enzi/domain/procurement/purchase-order";
 import { materialLabel } from "../purchase-orders/format";
 import { useMasters } from "../masters";
 import { swatchOf, type Columns } from "../purchase-orders/ui";
-import { receiptHooks, usePostReceipt } from "./data";
+import { receiptHooks, usePostReceipt, useSetClaim } from "./data";
 import { canRaiseReturn } from "@enzi/domain/procurement/return-note";
-import { canPostReceipt, receiptProblems, type ReceiptLine } from "@enzi/domain/procurement/receipt";
+import { canPostReceipt, canSetClaim, claimTotals, NEXT_CLAIMS, receiptProblems, shortQty, type ClaimStatus, type ReceiptLine } from "@enzi/domain/procurement/receipt";
+import { canRelease, lineSkuIds, receiptStock, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import { releaseItemsFor, useRelease } from "../../stock/inspection/data";
+import { useMovements } from "../../stock/ledger/data";
+import { STATE_LABEL } from "../../stock/overview/views";
 import { QC_LABEL, QC_TONE, ReceiptStatusPill } from "./ui";
 import { recordHref } from "@/src/shell/links";
 
@@ -43,6 +47,9 @@ export function ReceiptDetail({ id }: { id: string }) {
   const post = usePostReceipt();
   const remove = receiptHooks.useRemove();
   const update = receiptHooks.useUpdate();
+  const setClaim = useSetClaim();
+  const release = useRelease();
+  const { data: movements } = useMovements();
   const [confirm, setConfirm] = useState<"post" | "delete" | null>(null);
   const back = { label: "Buying · Receipts", href: "/buying/receipts" };
 
@@ -70,7 +77,7 @@ export function ReceiptDetail({ id }: { id: string }) {
 
   const supplier = m.supplier(po?.supplierId ?? "");
   const where = m.location(receipt.locationId)?.name ?? "—";
-  const problems = receipt.status === "draft" && po ? receiptProblems(receipt, po, user) : [];
+  const problems = receipt.status === "draft" && po ? receiptProblems(receipt, po, user, new Set(m.materials.filter((x) => x.kind === "garment").map((x) => x.id))) : [];
   const poLine = (l: ReceiptLine) => po?.lines.find((x) => x.id === l.poLineId);
 
   const doPost = async () => {
@@ -79,6 +86,20 @@ export function ReceiptDetail({ id }: { id: string }) {
       toast(`${out.receipt.number} posted. ${out.po.number} is now ${out.po.status.replace("-", " ")}.`);
     } catch (e) {
       toast(e instanceof Error ? e.message : "That did not post. Try again.");
+    }
+  };
+  const stock = receipt ? receiptStock(movements ?? [], receipt.id) : [];
+  const skusOf = (l: ReceiptLine) => lineSkuIds(l, m.material(l.materialId));
+  const decide = async (l: ReceiptLine, to: ReleaseTo) => {
+    const err = await release(releaseItemsFor(stock, skusOf(l), receipt.id, to));
+    toast(err ?? `${materialLabel(m.material(l.materialId))}: ${to === "ready" ? "passed" : to === "held" ? "held" : "rejected"}.`);
+  };
+  const claim = async (to: ClaimStatus) => {
+    try {
+      await setClaim.mutateAsync({ id: receipt.id, claim: to });
+      toast(`Carrier claim: ${to.replace("-", " ")}.`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "That did not save. Try again.");
     }
   };
   const doDelete = async () => {
@@ -124,9 +145,51 @@ export function ReceiptDetail({ id }: { id: string }) {
       id: "qc",
       header: "Check",
       accessorFn: (l) => l.qc,
-      cell: ({ row }) => <StatusPill tone={QC_TONE[row.original.qc]}>{QC_LABEL[row.original.qc]}</StatusPill>,
+      cell: ({ row }) => {
+        const mine = stock.filter((r) => skusOf(row.original).includes(r.skuId));
+        const split = (["awaiting-inspection", "ready", "held", "rejected"] as const)
+          .map((st) => [st, mine.filter((r) => r.state === st).reduce((t, r) => t + r.qty, 0)] as const)
+          .filter(([, n]) => n > 0);
+        return (
+          <span className="flex flex-col gap-1">
+            <StatusPill tone={QC_TONE[row.original.qc]}>{QC_LABEL[row.original.qc]}</StatusPill>
+            {split.length > 1 ? <span className="text-xs text-muted-foreground">{split.map(([st, n]) => `${n} ${STATE_LABEL[st].toLowerCase()}`).join(" · ")}</span> : null}
+          </span>
+        );
+      },
     },
+    {
+      id: "short",
+      header: "Short / damaged",
+      accessorFn: (l) => shortQty(l) + (l.damagedQty ?? 0),
+      cell: ({ row }) => (shortQty(row.original) || row.original.damagedQty ? `${formatQty(shortQty(row.original), row.original.uom)} short · ${formatQty(row.original.damagedQty ?? 0, row.original.uom)} damaged` : "—"),
+    },
+    ...(receipt.status === "posted" && canRelease(user)
+      ? [
+          {
+            id: "inspect",
+            header: "Inspection",
+            enableSorting: false,
+            accessorFn: () => "",
+            cell: ({ row }: { row: { original: ReceiptLine } }) => {
+              const l = row.original;
+              if (skusOf(l).length === 0) return null;
+              const label = materialLabel(m.material(l.materialId));
+              return (
+                <span className="flex gap-2">
+                  {([["ready", "Pass"], ["held", "Hold"], ["rejected", "Reject"]] as const).map(([to, text]) => (
+                    <Button key={to} size="sm" variant="outline" aria-label={`${text} ${label}`} disabled={releaseItemsFor(stock, skusOf(l), receipt.id, to).length === 0} onClick={() => void decide(l, to)}>
+                      {text}
+                    </Button>
+                  ))}
+                </span>
+              );
+            },
+          },
+        ]
+      : []),
   ];
+  const totals = claimTotals(receipt);
 
   const total = receipt.lines.reduce((s, l) => s + l.qty, 0);
   const title = `${formatQty(total, receipt.lines[0].uom)}${receipt.lines.length > 1 ? " across " + receipt.lines.length + " lines" : ""} at ${where}`;
@@ -195,6 +258,31 @@ export function ReceiptDetail({ id }: { id: string }) {
               { label: "Notes", value: receipt.notes || "—" },
             ]}
           />
+          {receipt.status === "posted" && totals.short + totals.damaged > 0 ? (
+            <DetailPanel
+              items={[
+                { label: "Short", value: String(totals.short) },
+                { label: "Damaged", value: String(totals.damaged) },
+                { label: "Carrier claim", value: (receipt.claim ?? "none").replace("-", " ") },
+                ...(canSetClaim(user)
+                  ? [
+                      {
+                        label: "Set claim",
+                        value: (
+                          <span className="flex flex-wrap gap-2">
+                            {NEXT_CLAIMS[receipt.claim ?? "none"].map((c) => (
+                                <Button key={c} size="sm" variant="outline" onClick={() => void claim(c)}>
+                                  Mark as {c.replace("-", " ")}
+                                </Button>
+                              ))}
+                          </span>
+                        ),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          ) : null}
           <Attachments items={receipt.attachments} canEdit={canPostReceipt(user)} by={user.name} onChange={(attachments) => update.mutateAsync({ id: receipt.id, patch: { attachments } }).then(() => undefined)} />
           <HistoryTimeline entries={receipt.history.map((h) => ({ at: formatDateTime(h.at), text: `${h.text} · ${h.by}` }))} />
         </div>

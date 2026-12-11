@@ -12,6 +12,7 @@ import { countHooks, ALL as COUNT_ROWS } from "@/src/modules/stock/counts/data";
 import { useMovements } from "@/src/modules/stock/ledger/data";
 import { ALL as ALL_STYLES, stylesHooks } from "@/src/modules/stock/styles/data";
 import { skusOf } from "@enzi/domain/product/style";
+import { receiptHooks } from "@/src/modules/buying/receipts/data";
 import { transferHooks, ALL as ALL_TRANSFERS } from "@/src/modules/stock/transfers/data";
 import { useSession } from "@/src/data/session";
 import { useMemo } from "react";
@@ -31,10 +32,11 @@ export function useAttention(): { loading: boolean; all: Attention[]; mine: Atte
   const transfers = transferHooks.useList(ALL_TRANSFERS);
   const movements = useMovements();
   const styles = stylesHooks.useList(ALL_STYLES);
+  const receipts = receiptHooks.useList(ALL_ROWS);
   const contractItems = useContractAttention();
   const m = useMasters();
 
-  const loading = [pos, rfqs, samples, requisitions, returns, invoices, counts, transfers, movements, styles].some((q) => q.isPending) || m.loading;
+  const loading = [pos, rfqs, samples, requisitions, returns, invoices, counts, transfers, movements, styles, receipts].some((q) => q.isPending) || m.loading;
   const all = useMemo(
     () =>
       buildAttention(
@@ -48,6 +50,7 @@ export function useAttention(): { loading: boolean; all: Attention[]; mine: Atte
           counts: counts.data?.items ?? [],
           placeName: (id) => m.location(id)?.name ?? "the place",
           transfers: transfers.data?.items ?? [],
+          receipts: receipts.data?.items ?? [],
           locationName: (id) => m.location(id)?.name ?? id,
           stock: {
             movements: movements.data ?? [],
@@ -66,7 +69,7 @@ export function useAttention(): { loading: boolean; all: Attention[]; mine: Atte
       ),
     // m is rebuilt each render; its lists change identity only when data does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pos.data, rfqs.data, samples.data, requisitions.data, returns.data, invoices.data, counts.data, transfers.data, movements.data, styles.data, contractItems, users, user, m.suppliers, m.materials, m.locations],
+    [pos.data, rfqs.data, samples.data, requisitions.data, returns.data, invoices.data, counts.data, transfers.data, movements.data, styles.data, receipts.data, contractItems, users, user, m.suppliers, m.materials, m.locations],
   );
   const mine = useMemo(() => itemsFor(all, user), [all, user]);
   return { loading, all, mine, user, users };

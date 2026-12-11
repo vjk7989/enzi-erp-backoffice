@@ -435,5 +435,59 @@
       }
     ],
     "history": []
+  },
+  {
+    "id": "rcp-000018",
+    "number": "GRN-000018",
+    "status": "posted",
+    "poId": "po-in-000225",
+    "locationId": "loc-bhiwandi",
+    "receivedOn": "2026-12-08",
+    "receivedBy": "Rajesh Patil",
+    "notes": "First lot of Drift Jogger from Kavya.",
+    "lines": [
+      {
+        "poLineId": "po-in-000225-l1",
+        "materialId": "mat-gar-drift-jogger",
+        "uom": "pcs",
+        "qty": 300,
+        "qc": "awaiting-inspection",
+        "shippedQty": 303,
+        "damagedQty": 1,
+        "sizes": [
+          {
+            "size": "XS",
+            "qty": 20
+          },
+          {
+            "size": "S",
+            "qty": 60
+          },
+          {
+            "size": "M",
+            "qty": 80
+          },
+          {
+            "size": "L",
+            "qty": 80
+          },
+          {
+            "size": "XL",
+            "qty": 40
+          },
+          {
+            "size": "XXL",
+            "qty": 20
+          }
+        ]
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-12-08T10:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Posted against PO-IN-000225 · 300 pcs"
+      }
+    ]
   }
 ]

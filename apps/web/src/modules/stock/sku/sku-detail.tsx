@@ -4,6 +4,9 @@ import { STOCK_STATES, type Movement, type StockState } from "@enzi/domain/stock
 import { Card, CardContent, CardHeader, CardTitle, DataTable, EmptyState, Swatch, formatDateTime } from "@enzi/ui";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { can } from "@enzi/domain/access";
+import { useSession } from "@/src/data/session";
+import { CustomsChange } from "../inspection/customs-change";
 import { useMovements } from "../ledger/data";
 import { STATE_LABEL, PLACE_STATES, availability } from "../overview/views";
 import { useStockData } from "../overview/use-stock";
@@ -26,6 +29,7 @@ export function SkuDetail({ id }: { id: string }) {
   const stateParam = params.get("state");
   const state = (STOCK_STATES as readonly string[]).includes(stateParam ?? "") ? (stateParam as StockState) : undefined;
   const data = useStockData();
+  const { user } = useSession();
   const history = useMovements({
     skuId: id,
     ...(place ? { locationId: place } : {}),
@@ -52,6 +56,12 @@ export function SkuDetail({ id }: { id: string }) {
   const ownerName = (oid: string) => data.companies.find((c) => c.id === oid)?.name ?? oid;
   const avail = availability(data.rows, id, data.locations);
   const movements = history.data ?? [];
+  const atCustoms = can(user, "stock.adjust")
+    ? [...new Set(data.rows.filter((r) => r.skuId === id && r.ownerId === "co-sg" && r.state === "ready" && data.locations.find((l) => l.id === r.locationId)?.country === "India").map((r) => r.locationId))].map((locationId) => ({
+        locationId,
+        qty: data.rows.filter((r) => r.skuId === id && r.ownerId === "co-sg" && r.state === "ready" && r.locationId === locationId).reduce((s, r) => s + r.qty, 0),
+      }))
+    : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -112,6 +122,25 @@ export function SkuDetail({ id }: { id: string }) {
           </div>
         </CardContent>
       </Card>
+      {atCustoms.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>Ready stock owned by ENZI Singapore in India</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {atCustoms.map((r) => (
+              <div key={r.locationId} className="flex flex-wrap items-center gap-3 text-sm">
+                <span>
+                  {r.qty} ready at {placeName(r.locationId)}
+                </span>
+                <CustomsChange skuId={id} locationId={r.locationId} country="India" state="ready" max={r.qty} />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>

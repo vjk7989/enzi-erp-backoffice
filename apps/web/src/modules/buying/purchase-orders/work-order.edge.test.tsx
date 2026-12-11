@@ -74,11 +74,12 @@ const currentStep = () => document.querySelector('[data-slot="stepper"] li[aria-
 /* ---------------- seed ---------------- */
 
 describe("edge: seed work orders are consistent", () => {
-  it("exactly three, all with Kavya Apparels, numbered 222 to 224, in the agreed statuses", () => {
+  it("exactly four, all with Kavya Apparels, numbered 222 to 225, in the agreed statuses (225 is the S2.3.2 garment receipt)", () => {
     expect(workOrders.map((p) => [p.number, p.status])).toEqual([
       ["PO-IN-000222", "sent"],
       ["PO-IN-000223", "in-production"],
       ["PO-IN-000224", "materials-issued"],
+      ["PO-IN-000225", "partly-received"],
     ]);
     expect(new Set(workOrders.map((p) => p.supplierId))).toEqual(new Set(["sup-kavya"]));
     expect(suppliers.find((s) => s.id === "sup-kavya")?.name).toBe(KAVYA);

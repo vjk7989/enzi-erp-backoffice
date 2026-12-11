@@ -18,6 +18,7 @@ import { can, ROLES } from "@enzi/domain/access";
 import type { Movement } from "@enzi/domain/stock/ledger";
 import { stockOuts } from "@/src/modules/stock/reports/aggregate";
 import { atOwnPlace, totalMissing, type Transfer } from "@enzi/domain/stock/transfer";
+import { CLAIM_WITHIN_DAYS, claimTotals, type Receipt } from "@enzi/domain/procurement/receipt";
 import { canDecide, currentLevel } from "@enzi/domain/procurement/approvals";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
 import type { Rfq } from "@enzi/domain/procurement/quote-request";
@@ -95,6 +96,8 @@ export interface AttentionData {
   locationName?: (id: string) => string;
   /** Ledger history, the stores and the active SKUs; a store that ran out of something it held is flagged. */
   stock?: { movements: Movement[]; stores: { id: string; name: string }[]; activeSkuIds: string[] };
+  /** Posted receipts; one that came in short or damaged is a claim for finance to raise with the carrier. */
+  receipts?: Receipt[];
   users: Person[];
   supplierName: (id: string) => string;
   /** "Single jersey 180 gsm" */
@@ -593,6 +596,37 @@ function stockOutItems(d: AttentionData, today: string): Attention[] {
   });
 }
 
+/** A posted receipt that is short or damaged and has no carrier claim yet: finance claims within three days of the receipt. */
+function receiptClaimItems(d: AttentionData, today: string): Attention[] {
+  return (d.receipts ?? [])
+    .filter((r) => r.status === "posted" && (r.claim ?? "none") === "none")
+    .flatMap((r) => {
+      const { short, damaged } = claimTotals(r);
+      if (short + damaged <= 0) return [];
+      const href = recordHref("receipts", r.id);
+      return [
+        make(
+          {
+            id: `receipt-${r.id}-claim`,
+            kind: "receipt-claim",
+            title: `Receipt ${r.number} short ${short} / damaged ${damaged}: claim from the carrier`,
+            detail: r.number,
+            recordHref: href,
+            ownerId: firstWithRole(d.users, "finance"),
+            dueAt: addDays(r.receivedOn, CLAIM_WITHIN_DAYS),
+            severity: "warning",
+            pill: "Claim from carrier",
+            recordId: r.id,
+            ref: r.number,
+            body: `${short} pieces fewer than the dispatch note and ${damaged} damaged. Claim them from the carrier and record the claim on the receipt.`,
+            actions: [{ label: "Open the receipt", variant: "primary", href }],
+          },
+          today,
+        ),
+      ];
+    });
+}
+
 const SEVERITY_RANK = { critical: 0, warning: 1, info: 2 } as const;
 
 /** Everything that needs someone, soonest deadline first, with actions that suit `user`. */
@@ -609,6 +643,7 @@ export function buildAttention(d: AttentionData, user: Person, today: string = l
     ...countItems(d, user, today),
     ...transferItems(d, user, today),
     ...stockOutItems(d, today),
+    ...receiptClaimItems(d, today),
     ...(d.invoiceItems ?? []),
   ].sort((a, b) => a.dueAt.localeCompare(b.dueAt) || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.id.localeCompare(b.id));
 }

@@ -10,6 +10,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createLocalRepository } from "@/src/data/local-store";
 import openingSeed from "@/src/data/seed/stock/movements.json";
+import receiptSeed from "@/src/data/seed/stock/receipt-movements.json";
 import transferSeed from "@/src/data/seed/stock/transfer-movements.json";
 
 /** The ledger is append-only: a mistake is corrected with a reversing movement, never an edit. */
@@ -23,7 +24,7 @@ export interface LedgerRepository {
 const store = createLocalRepository<Movement>({
   name: "stock-movements",
   schema: MovementSchema,
-  seed: [...openingSeed, ...transferSeed] as never,
+  seed: [...openingSeed, ...transferSeed, ...receiptSeed] as never,
   version: 1,
   idPrefix: "mv",
 });

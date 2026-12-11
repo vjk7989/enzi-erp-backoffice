@@ -26,7 +26,7 @@ describe("work orders in the list", () => {
     expect(await screen.findByText("PO-IN-000222")).toBeInTheDocument();
     expect(screen.getByText("PO-IN-000223")).toBeInTheDocument();
     expect(screen.queryByText("PO-IN-000212")).not.toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /^Work orders 3/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /^Work orders 4/ })).toBeInTheDocument();
     const wo = await poRepo.get(RELEASED);
     expect(inGroup(wo!, "work-orders", "2026-12-10")).toBe(true);
     expect(inGroup({ ...wo!, kind: undefined }, "work-orders", "2026-12-10")).toBe(false);

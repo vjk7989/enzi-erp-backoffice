@@ -34,6 +34,8 @@ import { useMasters } from "../masters";
 import { receiptHooks, usePostReceipt } from "./data";
 import { canPostReceipt, receiptLinesFromPo, receiptProblems, ReceiptSchema } from "@enzi/domain/procurement/receipt";
 import { recordHref } from "@/src/shell/links";
+import { STYLE_SIZES } from "@enzi/domain/product/style";
+import { ALL as ALL_STYLES, stylesHooks } from "../../stock/styles/data";
 
 const InputSchema = ReceiptSchema.omit({ id: true, createdAt: true, updatedAt: true });
 
@@ -113,8 +115,12 @@ function FormBody({ po }: { po: PurchaseOrder }) {
   const create = receiptHooks.useCreate();
   const post = usePostReceipt();
 
+  const { data: styles } = stylesHooks.useList(ALL_STYLES);
   const open = receiptLinesFromPo(po);
   const [qtys, setQtys] = useState<string[]>(() => open.map((l) => String(l.qty)));
+  const [shipped, setShipped] = useState<string[]>(() => open.map((l) => String(l.qty)));
+  const [damaged, setDamaged] = useState<string[]>(() => open.map(() => "0"));
+  const [sizeQtys, setSizeQtys] = useState<Record<string, string>>({});
   const [locationId, setLocationId] = useState(po.deliverToId);
   const [receivedOn, setReceivedOn] = useState(localToday());
   const [notes, setNotes] = useState("");
@@ -124,10 +130,31 @@ function FormBody({ po }: { po: PurchaseOrder }) {
 
   const supplier = m.supplier(po.supplierId);
   const poLineOf = (id: string) => po.lines.find((l) => l.id === id)!;
+  const isGarment = (materialId: string) => m.material(materialId)?.kind === "garment";
+  /** The sizes a garment can come in, or the reason it cannot go into stock (not linked, or not in the style catalogue). */
+  const garment = (materialId: string): { sizes: typeof STYLE_SIZES[number][]; problem?: string } => {
+    const mat = m.material(materialId);
+    if (!mat?.styleCode || !mat.colourCode) return { sizes: [], problem: `${mat?.name ?? "This garment"} is not linked to a style and colour, so its pieces cannot go into stock.` };
+    if (!styles) return { sizes: [] };
+    const style = styles.items.find((x) => x.code === mat.styleCode);
+    if (!style || !style.colours.some((c) => c.code === mat.colourCode))
+      return { sizes: [], problem: `${mat.name} points to a style or colour that is not in the catalogue, so its pieces cannot go into stock. Fix the material first.` };
+    return { sizes: STYLE_SIZES.filter((z) => style.sizes.includes(z)) };
+  };
+  const sizesOf = (materialId: string) => garment(materialId).sizes;
 
   const submit = async (andPost: boolean) => {
     const now = new Date().toISOString();
-    const lines = open.map((l, i) => ({ ...l, qty: qtys[i].trim() === "" ? NaN : Number(qtys[i]) }));
+    const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
+    const lines = open.map((l, i) => ({
+      ...l,
+      qty: num(qtys[i]),
+      shippedQty: num(shipped[i]),
+      damagedQty: num(damaged[i]),
+      ...(isGarment(l.materialId)
+        ? { sizes: sizesOf(l.materialId).flatMap((z) => (Number(sizeQtys[`${i}-${z}`] || 0) > 0 ? [{ size: z, qty: Number(sizeQtys[`${i}-${z}`]) }] : [])) }
+        : {}),
+    }));
     const draft = {
       number: nextNumber("GRN", (existing?.items ?? []).map((r) => r.number)),
       status: "draft" as const,
@@ -144,6 +171,15 @@ function FormBody({ po }: { po: PurchaseOrder }) {
       if (!Number.isFinite(l.qty) || l.qty < 0) perLine[i] = "Enter a quantity of zero or more.";
       else if (!withinTolerance(poLineOf(l.poLineId), l.qty))
         perLine[i] = `That is more than the ${formatQty(lineMaxReceivable(poLineOf(l.poLineId)) - poLineOf(l.poLineId).receivedQty, l.uom)} this line can still take.`;
+      else if (!Number.isFinite(l.shippedQty) || l.shippedQty < 0 || !Number.isFinite(l.damagedQty) || l.damagedQty < 0)
+        perLine[i] = "Shipped and damaged pieces must be zero or more.";
+      else if (l.sizes) {
+        const given = sizesOf(l.materialId).map((z) => sizeQtys[`${i}-${z}`] ?? "");
+        const problem = garment(l.materialId).problem;
+        if (problem) perLine[i] = problem;
+        else if (given.some((v) => v.trim() !== "" && !(Number.isInteger(Number(v)) && Number(v) >= 0))) perLine[i] = "Enter whole pieces for each size.";
+        else if (l.sizes.reduce((t, x) => t + x.qty, 0) !== l.qty) perLine[i] = `The sizes add up to ${l.sizes.reduce((t, x) => t + x.qty, 0)}, not the ${l.qty} received.`;
+      }
     });
     const parsed = InputSchema.safeParse(draft);
     const messages = [
@@ -194,7 +230,7 @@ function FormBody({ po }: { po: PurchaseOrder }) {
             {open.map((l, i) => {
               const pl = poLineOf(l.poLineId);
               return (
-                <div key={l.poLineId} className="grid gap-2 md:grid-cols-[2fr_1fr] md:items-start">
+                <div key={l.poLineId} className="grid gap-2 md:grid-cols-[2fr_1fr_1fr_1fr] md:items-start">
                   <div className="flex flex-col">
                     <span className="font-semibold">{materialLabel(m.material(l.materialId))}</span>
                     <span className="text-xs text-muted-foreground">
@@ -214,6 +250,28 @@ function FormBody({ po }: { po: PurchaseOrder }) {
                       onChange={(e) => setQtys((q) => q.map((v, j) => (j === i ? e.target.value : v)))}
                     />
                   </Field>
+                  <Field label={`Shipped per dispatch note, line ${i + 1}`} htmlFor={`rc-shipped-${i}`}>
+                    <Input id={`rc-shipped-${i}`} inputMode="decimal" value={shipped[i]} onChange={(e) => setShipped((q) => q.map((v, j) => (j === i ? e.target.value : v)))} />
+                  </Field>
+                  <Field label={`Damaged, line ${i + 1}`} htmlFor={`rc-damaged-${i}`}>
+                    <Input id={`rc-damaged-${i}`} inputMode="decimal" value={damaged[i]} onChange={(e) => setDamaged((q) => q.map((v, j) => (j === i ? e.target.value : v)))} />
+                  </Field>
+                  {isGarment(l.materialId) && garment(l.materialId).problem ? <FieldError>{garment(l.materialId).problem}</FieldError> : null}
+                  {isGarment(l.materialId) && !garment(l.materialId).problem ? (
+                    <div className="flex flex-wrap gap-2 md:col-span-4">
+                      {sizesOf(l.materialId).map((z) => (
+                        <Field key={z} label={`Size ${z}, line ${i + 1}`} htmlFor={`rc-size-${i}-${z}`}>
+                          <Input
+                            id={`rc-size-${i}-${z}`}
+                            className="w-20"
+                            inputMode="numeric"
+                            value={sizeQtys[`${i}-${z}`] ?? ""}
+                            onChange={(e) => setSizeQtys((q) => ({ ...q, [`${i}-${z}`]: e.target.value }))}
+                          />
+                        </Field>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               );
             })}
