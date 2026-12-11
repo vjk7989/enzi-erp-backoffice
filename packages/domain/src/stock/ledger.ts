@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Quantities are kept to 3 decimals so floating-point residue never shows up as stock. */
-const round3 = (x: number) => Math.round(x * 1000) / 1000;
+export const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
 export const STOCK_STATES = [
   "on-the-way",

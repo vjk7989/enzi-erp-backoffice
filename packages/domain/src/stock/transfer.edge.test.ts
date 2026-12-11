@@ -434,13 +434,17 @@ describe("bin move edges", () => {
   });
 
   it("several lines share one refId; state and owner are kept per line", () => {
-    const r = planBinMove({ ...input, lines: [ln(), ln({ skuId: "s2", state: "held", ownerId: "co-sg", qty: 1.5 })] }, w, AT, "bm-e2");
+    const r = planBinMove({ ...input, lines: [ln(), ln({ skuId: "s2", state: "held", ownerId: "co-sg", qty: 2 })] }, w, AT, "bm-e2");
     expect(r.ok && r.movements.map((m) => [m.skuId, m.binId, m.state, m.ownerId, m.qty, m.refId, m.refType, m.kind])).toEqual([
       ["s1", "A-01-01", "ready", "co-in", -4, "bm-e2", "bin-move", "bin-move"],
       ["s1", "A-01-02", "ready", "co-in", 4, "bm-e2", "bin-move", "bin-move"],
-      ["s2", "A-01-01", "held", "co-sg", -1.5, "bm-e2", "bin-move", "bin-move"],
-      ["s2", "A-01-02", "held", "co-sg", 1.5, "bm-e2", "bin-move", "bin-move"],
+      ["s2", "A-01-01", "held", "co-sg", -2, "bm-e2", "bin-move", "bin-move"],
+      ["s2", "A-01-02", "held", "co-sg", 2, "bm-e2", "bin-move", "bin-move"],
     ]);
+  });
+
+  it("a fractional line (1.5) is refused in one sentence", () => {
+    expect(planBinMove({ ...input, lines: [ln(), ln({ skuId: "s2", qty: 1.5 })] }, w, AT, "bm-e3")).toEqual({ ok: false, error: "Every line needs a whole number of pieces." });
   });
 
   it("a store moving held stock is refused, even mixed with a ready line; reserved is refused for everyone (S4.1.3)", () => {

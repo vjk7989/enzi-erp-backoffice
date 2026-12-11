@@ -130,15 +130,17 @@ describe("planBinMove by state (warehouse user)", () => {
     expect(planBinMove(input([ln("held"), ln("reserved")]), me, AT, "x")).toEqual({ ok: false, error: "A store cannot move held or rejected stock." });
   });
 
-  it("fromBin is still required in the planner (no-bin planning is S4.1.4)", () => {
-    expect(planBinMove({ ...input([ln("ready")]), fromBin: undefined as never }, w, AT, "x")).toEqual({ ok: false, error: "Choose both bins." });
+  it("no fromBin plans a putaway from no bin (S4.1.4); an empty fromBin is still refused", () => {
+    const r = planBinMove({ ...input([ln("ready")]), fromBin: undefined }, w, AT, "x");
+    expect(r.ok && r.movements[0]!.binId).toBeUndefined();
+    expect(planBinMove({ ...input([ln("ready")]), fromBin: "" }, w, AT, "x")).toEqual({ ok: false, error: "Choose both bins." });
   });
 
   it("qty checks run before state checks: a bad qty on a reserved line reports the qty sentence", () => {
     expect(planBinMove(input([ln("reserved", { qty: 0 })]), w, AT, "x")).toEqual({ ok: false, error: "Every line needs a quantity above zero." });
   });
 
-  it("an Infinity qty passes the planner's > 0 check but binMove throws (recorded)", () => {
-    expect(() => planBinMove(input([ln("ready", { qty: Number.POSITIVE_INFINITY })]), w, AT, "x")).toThrow("Quantity must be a number above zero.");
+  it("an Infinity qty is refused in one sentence, never a throw (S4.1.4)", () => {
+    expect(planBinMove(input([ln("ready", { qty: Number.POSITIVE_INFINITY })]), w, AT, "x")).toEqual({ ok: false, error: "Every line needs a whole number of pieces." });
   });
 });
