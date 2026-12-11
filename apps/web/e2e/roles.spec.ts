@@ -104,9 +104,9 @@ const CHECKS: Record<DemoUser, { allowed: (p: Page) => Promise<void>; denied: (p
     },
   },
   "Neha Kulkarni": {
-    // Selling is in support's areas (a placeholder until built) and support may reset the demo data (demo.reset).
+    // Selling is in support's areas (shipments stays a placeholder until wave 3) and support may reset the demo data (demo.reset).
     allowed: async (p) => {
-      await p.goto("/selling/orders");
+      await p.goto("/selling/shipments");
       await expect(p.getByRole("main").getByText("This Selling screen is being built.")).toBeVisible();
       await p.goto("/settings");
       await expect(p.getByRole("main").getByRole("button", { name: "Reset demo data" })).toBeVisible();
@@ -257,13 +257,19 @@ test("Neha signs in with support-demo; a wrong password is refused", async ({ pa
   await expect(userCard(page)).toHaveAccessibleName(/^Signed in as Neha Kulkarni\./);
 });
 
-test("Selling: the auditor reads the placeholders; the designer gets the access page", async ({ page }) => {
+test("Selling: the auditor reads a placeholder and the tax invoice register read-only; the designer gets the access page", async ({ page }) => {
   const main = page.getByRole("main");
   await signInAs(page, "Anil Mehta");
-  await page.goto("/selling");
-  await expect(main.getByRole("heading", { level: 1, name: "Selling comes next" })).toBeVisible();
-  await page.goto("/selling/tax-invoices");
+  // /selling/shipments stays a placeholder until wave 3.
+  await page.goto("/selling/shipments");
+  await expect(main.getByRole("heading", { level: 1, name: "Shipments" })).toBeVisible();
   await expect(main.getByText("This Selling screen is being built.")).toBeVisible();
+  // The real register (S3.2.6): readable, with nothing to issue or change.
+  await page.goto("/selling/tax-invoices");
+  await expect(main.getByRole("heading", { level: 1, name: "Tax invoices" })).toBeVisible();
+  await expect(main.getByText("You don't have access to Selling.")).toHaveCount(0);
+  await expect(main.getByRole("button", { name: /issue|edit|change|new|cancel|delete/i })).toHaveCount(0);
+  await expect(main.getByRole("link", { name: /issue|edit|change|new/i })).toHaveCount(0);
 
   await page.goto("/sign-in");
   await signInAs(page, "Kabir Menon");
