@@ -1,5 +1,5 @@
 // S2.2.1 edges: the /stock overview screen (six tabs, lookbook panel, which places count, tab switching).
-import { stateChange } from "@enzi/domain/stock/ledger";
+import { balances, stateChange } from "@enzi/domain/stock/ledger";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { resetAll } from "@/src/data/local-store";
@@ -32,16 +32,24 @@ const open = async (name: string) => {
   return screen.findByRole("dialog");
 };
 
-/** Moves every ready Pace Tee Ember XS piece at the selling places to held (the factory's 20 stay ready). */
-const holdAllEmberXsAtSellingPlaces = () =>
-  ledgerRepo.append(
-    [["loc-bhiwandi", 6], ["loc-store-bandra", 3], ["loc-store-khan", 2], ["loc-store-indira", 1]].flatMap(([locationId, qty]) =>
+/**
+ * Moves every ready Pace Tee Ember XS piece at the selling places to held (the factory's 20 stay ready).
+ * S4.2.1: the putaway seed bins Bhiwandi stock, so the pieces are held in the bin where the ledger says they sit.
+ */
+const SELLING_XS: Record<string, number> = { "loc-bhiwandi": 6, "loc-store-bandra": 3, "loc-store-khan": 2, "loc-store-indira": 1 };
+const holdAllEmberXsAtSellingPlaces = async () => {
+  const all = (await ledgerRepo.list({ pageSize: 1_000_000 })).items;
+  const rows = balances(all, { skuId: "sku-pace-tee-ember-xs", ownerId: "co-in", state: "ready" }).filter((r) => r.locationId in SELLING_XS && r.qty > 0);
+  for (const [loc, qty] of Object.entries(SELLING_XS)) expect(rows.filter((r) => r.locationId === loc).reduce((n, r) => n + r.qty, 0), loc).toBe(qty);
+  return ledgerRepo.append(
+    rows.flatMap((r) =>
       stateChange({
-        skuId: "sku-pace-tee-ember-xs", locationId: locationId as string, ownerId: "co-in", at: "2026-12-10T10:00:00.000Z",
-        by: "t", refId: "edge", from: "ready", to: "held", qty: qty as number,
+        skuId: r.skuId, locationId: r.locationId, ...(r.binId ? { binId: r.binId } : {}), ...(r.lotId ? { lotId: r.lotId } : {}), ownerId: "co-in",
+        at: "2026-12-11T10:00:00.000Z", by: "t", refId: "edge", from: "ready", to: "held", qty: r.qty,
       }),
     ),
   );
+};
 
 describe("tabs", () => {
   it("has exactly six SegmentedControl tabs, in order, Lookbook selected first", async () => {

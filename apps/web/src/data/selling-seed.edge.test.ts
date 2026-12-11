@@ -13,6 +13,7 @@ import opening from "./seed/stock/movements.json";
 import receiptMoves from "./seed/stock/receipt-movements.json";
 import transferMoves from "./seed/stock/transfer-movements.json";
 import historyMoves from "./seed/stock/sales-history-movements.json";
+import putawayMoves from "./seed/warehouse/putaway-movements.json";
 
 const AT = "2026-12-11T10:00:00.000Z";
 const ctx = { at: AT, by: "edge" };
@@ -72,12 +73,13 @@ describe("edge: selling movement seeds", () => {
     expect(balances(all).filter((r) => r.negative)).toEqual([]);
   });
 
-  it("the ledger repository seed has exactly opening + transfer + receipt + order + shipped (S3.3.4) + pos + sales-history moves (S3.4.3: 544 history moves)", async () => {
+  it("the ledger repository seed has exactly opening + transfer + receipt + order + shipped (S3.3.4) + pos + sales-history moves (S3.4.3: 544 history moves) + putaway moves (S4.2.1)", async () => {
     const { ledgerRepo } = await import("@/src/modules/stock/ledger/data");
     const { total } = await ledgerRepo.list({ pageSize: 1_000_000 });
     expect(shippedMoves).toHaveLength(53);
     expect(historyMoves).toHaveLength(544);
-    expect(total).toBe(opening.length + transferMoves.length + receiptMoves.length + orderMoves.length + shippedMoves.length + posMoves.length + returnMoves.length + historyMoves.length);
+    expect(total).toBe(opening.length + transferMoves.length + receiptMoves.length + orderMoves.length + shippedMoves.length + posMoves.length + returnMoves.length + historyMoves.length + putawayMoves.length);
+    expect(putawayMoves.length).toBeGreaterThan(0);
   });
 });
 
