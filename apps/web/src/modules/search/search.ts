@@ -5,6 +5,9 @@ import type { Rfq } from "@enzi/domain/procurement/quote-request";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
 import type { Sample } from "@enzi/domain/procurement/sample";
 import { skusOf, type Style } from "@enzi/domain/product/style";
+import type { Customer } from "@enzi/domain/sales/customer";
+import type { CustomerReturn } from "@enzi/domain/sales/customer-return";
+import type { Order } from "@enzi/domain/sales/order";
 import type { Transfer } from "@enzi/domain/stock/transfer";
 import { recordHref, skuHref } from "@/src/shell/links";
 
@@ -17,6 +20,12 @@ export interface SearchData {
   samples: Sample[];
   styles?: Style[];
   transfers?: Transfer[];
+  salesOrders?: Order[];
+  customers?: Customer[];
+  invoices?: { id: string; number: string; date: string; recipient: { name: string } }[];
+  creditNotes?: { id: string; number: string; date: string; recipient: { name: string } }[];
+  returns?: (Pick<CustomerReturn, "id" | "orderNumber" | "status"> & { number?: string })[];
+  sales?: { id: string; number: string; at: string }[];
 }
 
 export interface SearchResult {
@@ -42,7 +51,8 @@ export function searchAll(d: SearchData, query: string, user: { role: UserRole; 
   if (!needle) return [];
   const buying = canSee(user, "buying");
   const stock = canSee(user, "stock");
-  if (!buying && !stock) return [];
+  const selling = canSee(user, "selling");
+  if (!buying && !stock && !selling) return [];
   const supplier = (id: string) => d.suppliers.find((s) => s.id === id)?.name ?? "";
   const material = (id: string) => materialText(d.materials.find((m) => m.id === id));
 
@@ -82,6 +92,25 @@ export function searchAll(d: SearchData, query: string, user: { role: UserRole; 
       .filter((s) => matches(needle, s.number, material(s.materialId), supplier(s.supplierId)))
       .map((s) => ({ id: `smp-${s.id}`, group: "Samples", label: s.number, sub: `${material(s.materialId)} · ${supplier(s.supplierId)}`, href: recordHref("samples", s.id) })),
   ];
-  const groups = [...(buying ? buyingGroups : []), ...(stock ? stockGroups : [])];
+  // Phone numbers match on their ten digits, however typed: "+91 98200-12345", "098200 12345", "98200".
+  const digits = query.replace(/[\s\-()]/g, "").replace(/^(\+91|0)/, "");
+  const phoneHit = (phone: string | undefined) => digits !== "" && /^\d+$/.test(digits) && phone !== undefined && phone.slice(3).includes(digits);
+  const byNumber = <T extends { number: string }>(rows: T[] | undefined) => (rows ?? []).filter((r) => matches(needle, r.number)).sort((a, b) => b.number.localeCompare(a.number));
+  const sellingGroups: SearchResult[][] = [
+    (d.salesOrders ?? [])
+      .filter((o) => matches(needle, o.number) || phoneHit(o.shipTo.phone))
+      .sort((a, b) => b.number.localeCompare(a.number))
+      .map((o) => ({ id: `ord-${o.id}`, group: "Sales orders", label: o.number, sub: `${o.shipTo.name} · ${o.shipTo.city}`, href: recordHref("orders", o.id) })),
+    (d.customers ?? [])
+      .filter((c) => matches(needle, c.name) || phoneHit(c.phone))
+      .map((c) => ({ id: `cus-${c.id}`, group: "Customers", label: c.name ?? c.phone, sub: c.phone, href: recordHref("customers", c.id) })),
+    byNumber(d.invoices).map((i) => ({ id: `tin-${i.id}`, group: "Tax invoices", label: i.number, sub: `${i.recipient.name} · ${i.date}`, href: recordHref("tax-invoices", i.id) })),
+    byNumber(d.creditNotes).map((n) => ({ id: `cn-${n.id}`, group: "Credit notes", label: n.number, sub: `${n.recipient.name} · ${n.date}`, href: recordHref("credit-notes", n.id) })),
+    (d.returns ?? [])
+      .filter((r) => matches(needle, r.number ?? r.id))
+      .map((r) => ({ id: `ret-${r.id}`, group: "Customer returns", label: r.number ?? r.id, sub: `${r.orderNumber} · ${r.status}`, href: recordHref("customer-returns", r.id) })),
+    byNumber(d.sales).map((s) => ({ id: `sale-${s.id}`, group: "Till receipts", label: s.number, sub: s.at.slice(0, 10), href: recordHref("sales", s.id) })),
+  ];
+  const groups = [...(buying ? buyingGroups : []), ...(stock ? stockGroups : []), ...(selling ? sellingGroups : [])];
   return groups.flatMap((g) => g.slice(0, PER_GROUP));
 }

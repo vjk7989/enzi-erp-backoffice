@@ -14,6 +14,11 @@ import { ALL as ALL_SUPPLIERS, supplierHooks } from "@/src/modules/buying/suppli
 
 import { ALL as ALL_STYLES, stylesHooks } from "@/src/modules/stock/styles/data";
 import { ALL as ALL_TRANSFERS, transferHooks } from "@/src/modules/stock/transfers/data";
+import { ALL as ALL_CUSTOMERS, customerHooks } from "@/src/modules/selling/customers/data";
+import { customerReturnHooks } from "@/src/modules/selling/customer-returns/data";
+import { ALL as ALL_ORDERS, orderHooks } from "@/src/modules/selling/orders/data";
+import { ALL as ALL_SALES, saleHooks } from "@/src/modules/selling/till/data";
+import { useCreditNotes, useTaxInvoices } from "@/src/modules/selling/tax-invoices/data";
 
 import { searchAll } from "./search";
 
@@ -38,6 +43,12 @@ export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInput
   const samples = sampleHooks.useList(ALL_ROWS);
   const styles = stylesHooks.useList(ALL_STYLES);
   const transfers = transferHooks.useList(ALL_TRANSFERS);
+  const salesOrders = orderHooks.useList(ALL_ORDERS);
+  const customers = customerHooks.useList(ALL_CUSTOMERS);
+  const returns = customerReturnHooks.useList(ALL_ORDERS);
+  const sales = saleHooks.useList(ALL_SALES);
+  const invoices = useTaxInvoices();
+  const creditNotes = useCreditNotes();
 
   useEffect(() => {
     const t = setTimeout(() => setQuery(text), DEBOUNCE_MS);
@@ -61,6 +72,12 @@ export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInput
     samples: samples.data?.items ?? [],
     styles: styles.data?.items ?? [],
     transfers: transfers.data?.items ?? [],
+    salesOrders: salesOrders.data?.items ?? [],
+    customers: customers.data?.items ?? [],
+    returns: returns.data?.items ?? [],
+    sales: sales.data?.items ?? [],
+    invoices: invoices.data ?? [],
+    creditNotes: creditNotes.data ?? [],
   };
   const results = searchAll(searchData, query, user ?? null);
   const showing = open && text.trim() !== "";
