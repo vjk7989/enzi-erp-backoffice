@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balance, earn, expiresOn, expiringWithin, forReturn, redeem, type PointEntry } from "./loyalty";
+import { balance, earn, expiresOn, expiringWithin, forReturn, nextExpiry, redeem, type PointEntry } from "./loyalty";
 
 const e = (at: string, kind: PointEntry["kind"], points: number, ref = "o"): PointEntry => ({ at, customerId: "c1", kind, points, ref });
 
@@ -90,5 +90,17 @@ describe("other customers", () => {
     expect(balance(mixed, "c1", "2026-12-11")).toBe(50);
     expect(expiringWithin(mixed, "c1", 365, "2026-12-11")).toBe(50);
     expect(redeem(mixed, "c1", 51, "o", "2026-12-11").ok).toBe(false);
+  });
+});
+
+describe("nextExpiry", () => {
+  it("is the earliest live lot, after FIFO use", () => {
+    const list = [e("2025-12-15", "earn", 10), e("2026-03-01", "earn", 20), e("2026-04-01", "redeem", 10)];
+    expect(nextExpiry(list, "c1", "2026-12-11")).toBe("2027-03-01");
+    expect(nextExpiry(list.slice(0, 1), "c1", "2026-12-11")).toBe("2026-12-15");
+  });
+  it("is null with no live points, and ignores other customers", () => {
+    expect(nextExpiry([e("2025-01-01", "earn", 10)], "c1", "2026-12-11")).toBeNull();
+    expect(nextExpiry([e("2026-03-01", "earn", 10)], "c2", "2026-12-11")).toBeNull();
   });
 });

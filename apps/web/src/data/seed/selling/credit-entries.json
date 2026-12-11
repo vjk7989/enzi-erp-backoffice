@@ -1,0 +1,34 @@
+[
+  {
+    "id": "cr-001",
+    "at": "2026-10-14",
+    "customerId": "cus-004",
+    "kind": "issue",
+    "amount": 1500,
+    "ref": "demo-refund-001"
+  },
+  {
+    "id": "cr-002",
+    "at": "2026-09-20",
+    "customerId": "cus-012",
+    "kind": "issue",
+    "amount": 2499,
+    "ref": "demo-refund-002"
+  },
+  {
+    "id": "cr-003",
+    "at": "2026-11-05",
+    "customerId": "cus-012",
+    "kind": "spend",
+    "amount": 1000,
+    "ref": "demo-ord-12e"
+  },
+  {
+    "id": "cr-004",
+    "at": "2026-11-18",
+    "customerId": "cus-033",
+    "kind": "issue",
+    "amount": 999.5,
+    "ref": "demo-refund-003"
+  }
+]

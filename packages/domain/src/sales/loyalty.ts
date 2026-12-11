@@ -92,3 +92,9 @@ export function forReturn(
     points > 0 ? [{ at: o.at, customerId: o.customerId, kind, points, ref: o.orderRef }] : [];
   return [...make("reverse", plan(sum("earn"), sum("reverse"))), ...make("restore", plan(sum("redeem"), sum("restore")))];
 }
+
+/** The earliest day any live points lapse (after today), or null when there are none. */
+export const nextExpiry = (entries: readonly PointEntry[], customerId: string, today: string): string | null =>
+  lots(entries, customerId, today)
+    .map((l) => l.expires)
+    .sort()[0] ?? null;

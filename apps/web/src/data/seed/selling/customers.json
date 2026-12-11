@@ -1,0 +1,853 @@
+[
+  {
+    "id": "cus-001",
+    "phone": "+919800010001",
+    "name": "Aarav Shah",
+    "email": "aarav.shah@example.test",
+    "addresses": [
+      {
+        "name": "Aarav Shah",
+        "line": "11, Demo Lane",
+        "city": "Mumbai",
+        "stateCode": "MH",
+        "pin": "400001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-01-06",
+      "via": "online",
+      "otpVerifiedAt": "2026-01-06",
+      "tier": "founding",
+      "consent": {
+        "whatsapp": true,
+        "email": true
+      },
+      "preferredChannel": "email"
+    }
+  },
+  {
+    "id": "cus-002",
+    "phone": "+919800010002",
+    "name": "Diya Menon",
+    "addresses": [
+      {
+        "name": "Diya Menon",
+        "line": "12, Demo Lane",
+        "city": "Pune",
+        "stateCode": "MH",
+        "pin": "411001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-01-07",
+      "via": "online",
+      "otpVerifiedAt": "2026-01-07",
+      "tier": "founding",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-003",
+    "phone": "+919800010003",
+    "name": "Kabir Malhotra",
+    "email": "kabir.malhotra@example.test",
+    "addresses": [
+      {
+        "name": "Kabir Malhotra",
+        "line": "13, Demo Lane",
+        "city": "Delhi",
+        "stateCode": "DL",
+        "pin": "110001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-01-08",
+      "via": "store",
+      "otpVerifiedAt": "2026-01-08",
+      "tier": "founding",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-004",
+    "phone": "+919800010004",
+    "name": "Isha Reddy",
+    "addresses": [
+      {
+        "name": "Isha Reddy",
+        "line": "14, Demo Lane",
+        "city": "Gurugram",
+        "stateCode": "HR",
+        "pin": "122001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-02-09",
+      "via": "online",
+      "otpVerifiedAt": "2026-02-09",
+      "tier": "founding",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-005",
+    "phone": "+919800010005",
+    "name": "Vivaan Kapoor",
+    "email": "vivaan.kapoor@example.test",
+    "addresses": [],
+    "member": {
+      "joinedAt": "2026-02-10",
+      "via": "online",
+      "otpVerifiedAt": "2026-02-10",
+      "tier": "founding",
+      "consent": {
+        "whatsapp": true,
+        "email": true
+      },
+      "preferredChannel": "email"
+    }
+  },
+  {
+    "id": "cus-006",
+    "phone": "+919800010006",
+    "name": "Ananya Iyer",
+    "addresses": [
+      {
+        "name": "Ananya Iyer",
+        "line": "16, Demo Lane",
+        "city": "Hyderabad",
+        "stateCode": "TG",
+        "pin": "500001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-02-11",
+      "via": "store",
+      "otpVerifiedAt": "2026-02-11",
+      "tier": "founding",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-007",
+    "phone": "+919800010007",
+    "name": "Rohan Desai",
+    "email": "rohan.desai@example.test",
+    "addresses": [
+      {
+        "name": "Rohan Desai",
+        "line": "17, Demo Lane",
+        "city": "Chennai",
+        "stateCode": "TN",
+        "pin": "600001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-03-12",
+      "via": "online",
+      "otpVerifiedAt": "2026-03-12",
+      "tier": "member",
+      "consent": {
+        "whatsapp": false,
+        "email": true
+      },
+      "preferredChannel": "email"
+    }
+  },
+  {
+    "id": "cus-008",
+    "phone": "+919800010008",
+    "name": "Meera Nair",
+    "addresses": [
+      {
+        "name": "Meera Nair",
+        "line": "18, Demo Lane",
+        "city": "Kolkata",
+        "stateCode": "WB",
+        "pin": "700001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-03-13",
+      "via": "online",
+      "otpVerifiedAt": "2026-03-13",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-009",
+    "phone": "+919800010009",
+    "name": "Arjun Bose",
+    "email": "arjun.bose@example.test",
+    "addresses": [
+      {
+        "name": "Arjun Bose",
+        "line": "19, Demo Lane",
+        "city": "Jaipur",
+        "stateCode": "RJ",
+        "pin": "302001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-03-14",
+      "via": "store",
+      "otpVerifiedAt": "2026-03-14",
+      "tier": "member",
+      "consent": {
+        "whatsapp": false,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-010",
+    "phone": "+919800010010",
+    "name": "Saanvi Gupta",
+    "addresses": [],
+    "member": {
+      "joinedAt": "2026-04-15",
+      "via": "online",
+      "otpVerifiedAt": "2026-04-15",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-011",
+    "phone": "+919800010011",
+    "name": "Kiran Rao",
+    "email": "kiran.rao@example.test",
+    "addresses": [
+      {
+        "name": "Kiran Rao",
+        "line": "21, Demo Lane",
+        "city": "Pune",
+        "stateCode": "MH",
+        "pin": "411001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-04-16",
+      "via": "online",
+      "otpVerifiedAt": "2026-04-16",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": true
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-012",
+    "phone": "+919800010012",
+    "name": "Tara Banerjee",
+    "addresses": [
+      {
+        "name": "Tara Banerjee",
+        "line": "22, Demo Lane",
+        "city": "Delhi",
+        "stateCode": "DL",
+        "pin": "110001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-04-17",
+      "via": "store",
+      "otpVerifiedAt": "2026-04-17",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-013",
+    "phone": "+919800010013",
+    "name": "Neil Fernandes",
+    "email": "neil.fernandes@example.test",
+    "addresses": [
+      {
+        "name": "Neil Fernandes",
+        "line": "23, Demo Lane",
+        "city": "Gurugram",
+        "stateCode": "HR",
+        "pin": "122001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-05-18",
+      "via": "online",
+      "otpVerifiedAt": "2026-05-18",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": true
+      },
+      "preferredChannel": "email"
+    }
+  },
+  {
+    "id": "cus-014",
+    "phone": "+919800010014",
+    "name": "Riya Sethi",
+    "addresses": [
+      {
+        "name": "Riya Sethi",
+        "line": "24, Demo Lane",
+        "city": "Bengaluru",
+        "stateCode": "KA",
+        "pin": "560001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-05-19",
+      "via": "online",
+      "otpVerifiedAt": "2026-05-19",
+      "tier": "member",
+      "consent": {
+        "whatsapp": false,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-015",
+    "phone": "+919800010015",
+    "name": "Aditya Joshi",
+    "email": "aditya.joshi@example.test",
+    "addresses": [],
+    "member": {
+      "joinedAt": "2026-05-20",
+      "via": "store",
+      "otpVerifiedAt": "2026-05-20",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-016",
+    "phone": "+919800010016",
+    "name": "Naina Chopra",
+    "addresses": [
+      {
+        "name": "Naina Chopra",
+        "line": "26, Demo Lane",
+        "city": "Chennai",
+        "stateCode": "TN",
+        "pin": "600001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-06-21",
+      "via": "online",
+      "otpVerifiedAt": "2026-06-21",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-017",
+    "phone": "+919800010017",
+    "name": "Yash Patil",
+    "email": "yash.patil@example.test",
+    "addresses": [
+      {
+        "name": "Yash Patil",
+        "line": "27, Demo Lane",
+        "city": "Kolkata",
+        "stateCode": "WB",
+        "pin": "700001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-06-22",
+      "via": "online",
+      "otpVerifiedAt": "2026-06-22",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": true
+      },
+      "preferredChannel": "email"
+    }
+  },
+  {
+    "id": "cus-018",
+    "phone": "+919800010018",
+    "name": "Zoya Khan",
+    "addresses": [
+      {
+        "name": "Zoya Khan",
+        "line": "28, Demo Lane",
+        "city": "Jaipur",
+        "stateCode": "RJ",
+        "pin": "302001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-06-23",
+      "via": "store",
+      "otpVerifiedAt": "2026-06-23",
+      "tier": "member",
+      "consent": {
+        "whatsapp": false,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-019",
+    "phone": "+919800010019",
+    "name": "Dev Agarwal",
+    "email": "dev.agarwal@example.test",
+    "addresses": [
+      {
+        "name": "Dev Agarwal",
+        "line": "29, Demo Lane",
+        "city": "Mumbai",
+        "stateCode": "MH",
+        "pin": "400001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-07-24",
+      "via": "online",
+      "otpVerifiedAt": "2026-07-24",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": true
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-020",
+    "phone": "+919800010020",
+    "name": "Pooja Venkat",
+    "addresses": [],
+    "member": {
+      "joinedAt": "2026-07-05",
+      "via": "online",
+      "otpVerifiedAt": "2026-07-05",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-021",
+    "phone": "+919800010021",
+    "name": "Sameer Kulkarni",
+    "email": "sameer.kulkarni@example.test",
+    "addresses": [
+      {
+        "name": "Sameer Kulkarni",
+        "line": "31, Demo Lane",
+        "city": "Delhi",
+        "stateCode": "DL",
+        "pin": "110001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-07-06",
+      "via": "store",
+      "otpVerifiedAt": "2026-07-06",
+      "tier": "member",
+      "consent": {
+        "whatsapp": false,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-022",
+    "phone": "+919800010022",
+    "name": "Lata Mukherjee",
+    "addresses": [
+      {
+        "name": "Lata Mukherjee",
+        "line": "32, Demo Lane",
+        "city": "Gurugram",
+        "stateCode": "HR",
+        "pin": "122001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-08-07",
+      "via": "online",
+      "otpVerifiedAt": "2026-08-07",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-023",
+    "phone": "+919800010023",
+    "name": "Varun Bhatia",
+    "email": "varun.bhatia@example.test",
+    "addresses": [
+      {
+        "name": "Varun Bhatia",
+        "line": "33, Demo Lane",
+        "city": "Bengaluru",
+        "stateCode": "KA",
+        "pin": "560001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-08-08",
+      "via": "online",
+      "otpVerifiedAt": "2026-08-08",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": true
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-024",
+    "phone": "+919800010024",
+    "name": "Mira Pillai",
+    "addresses": [
+      {
+        "name": "Mira Pillai",
+        "line": "34, Demo Lane",
+        "city": "Hyderabad",
+        "stateCode": "TG",
+        "pin": "500001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-08-09",
+      "via": "store",
+      "otpVerifiedAt": "2026-08-09",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-025",
+    "phone": "+919800010025",
+    "name": "Harsh Vora",
+    "email": "harsh.vora@example.test",
+    "addresses": [],
+    "member": {
+      "joinedAt": "2026-09-10",
+      "via": "online",
+      "otpVerifiedAt": "2026-09-10",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": true
+      },
+      "preferredChannel": "email"
+    }
+  },
+  {
+    "id": "cus-026",
+    "phone": "+919800010026",
+    "name": "Sneha Das",
+    "addresses": [
+      {
+        "name": "Sneha Das",
+        "line": "36, Demo Lane",
+        "city": "Kolkata",
+        "stateCode": "WB",
+        "pin": "700001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-09-11",
+      "via": "online",
+      "otpVerifiedAt": "2026-09-11",
+      "tier": "member",
+      "consent": {
+        "whatsapp": true,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-027",
+    "phone": "+919800010027",
+    "name": "Tanvi Rathore",
+    "email": "tanvi.rathore@example.test",
+    "addresses": [
+      {
+        "name": "Tanvi Rathore",
+        "line": "37, Demo Lane",
+        "city": "Jaipur",
+        "stateCode": "RJ",
+        "pin": "302001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-09-12",
+      "via": "store",
+      "otpVerifiedAt": "2026-09-12",
+      "tier": "member",
+      "consent": {
+        "whatsapp": false,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-028",
+    "phone": "+919800010028",
+    "name": "Omkar Jadhav",
+    "addresses": [
+      {
+        "name": "Omkar Jadhav",
+        "line": "38, Demo Lane",
+        "city": "Mumbai",
+        "stateCode": "MH",
+        "pin": "400001"
+      }
+    ],
+    "member": {
+      "joinedAt": "2026-10-13",
+      "via": "online",
+      "otpVerifiedAt": "2026-10-13",
+      "tier": "member",
+      "consent": {
+        "whatsapp": false,
+        "email": false
+      },
+      "preferredChannel": "whatsapp"
+    }
+  },
+  {
+    "id": "cus-029",
+    "phone": "+919800010029",
+    "name": "Ira Sengupta",
+    "email": "ira.sengupta@example.test",
+    "addresses": [
+      {
+        "name": "Ira Sengupta",
+        "line": "39, Demo Lane",
+        "city": "Pune",
+        "stateCode": "MH",
+        "pin": "411001"
+      }
+    ]
+  },
+  {
+    "id": "cus-030",
+    "phone": "+919800010030",
+    "name": "Rahul Verma",
+    "addresses": [
+      {
+        "name": "Rahul Verma",
+        "line": "40, Demo Lane",
+        "city": "Delhi",
+        "stateCode": "DL",
+        "pin": "110001"
+      }
+    ]
+  },
+  {
+    "id": "cus-031",
+    "phone": "+919800010031",
+    "name": "Kavya Subramanian",
+    "email": "kavya.subramanian@example.test",
+    "addresses": [
+      {
+        "name": "Kavya Subramanian",
+        "line": "41, Demo Lane",
+        "city": "Gurugram",
+        "stateCode": "HR",
+        "pin": "122001"
+      }
+    ]
+  },
+  {
+    "id": "cus-032",
+    "phone": "+919800010032",
+    "name": "Nikhil Chawla",
+    "email": "nikhil.chawla@example.test",
+    "addresses": [
+      {
+        "name": "Nikhil Chawla",
+        "line": "42, Demo Lane",
+        "city": "Bengaluru",
+        "stateCode": "KA",
+        "pin": "560001"
+      }
+    ]
+  },
+  {
+    "id": "cus-033",
+    "phone": "+919800010033",
+    "name": "Anika Sharma",
+    "email": "anika.sharma@example.test",
+    "addresses": [
+      {
+        "name": "Anika Sharma",
+        "line": "43, Demo Lane",
+        "city": "Hyderabad",
+        "stateCode": "TG",
+        "pin": "500001"
+      }
+    ]
+  },
+  {
+    "id": "cus-034",
+    "phone": "+919800010034",
+    "name": "Ishaan Roy",
+    "addresses": [
+      {
+        "name": "Ishaan Roy",
+        "line": "44, Demo Lane",
+        "city": "Chennai",
+        "stateCode": "TN",
+        "pin": "600001"
+      }
+    ]
+  },
+  {
+    "id": "cus-035",
+    "phone": "+919800010035",
+    "name": "Pranav Hegde",
+    "email": "pranav.hegde@example.test",
+    "addresses": [
+      {
+        "name": "Pranav Hegde",
+        "line": "45, Demo Lane",
+        "city": "Kolkata",
+        "stateCode": "WB",
+        "pin": "700001"
+      }
+    ]
+  },
+  {
+    "id": "cus-036",
+    "phone": "+919800010036",
+    "name": "Simran Kaur",
+    "email": "simran.kaur@example.test",
+    "addresses": [
+      {
+        "name": "Simran Kaur",
+        "line": "46, Demo Lane",
+        "city": "Jaipur",
+        "stateCode": "RJ",
+        "pin": "302001"
+      }
+    ]
+  },
+  {
+    "id": "cus-037",
+    "phone": "+919800010037",
+    "name": "Mohit Saxena",
+    "email": "mohit.saxena@example.test",
+    "addresses": [
+      {
+        "name": "Mohit Saxena",
+        "line": "47, Demo Lane",
+        "city": "Mumbai",
+        "stateCode": "MH",
+        "pin": "400001"
+      }
+    ]
+  },
+  {
+    "id": "cus-038",
+    "phone": "+919800010038",
+    "name": "Divya Krishnan",
+    "addresses": [
+      {
+        "name": "Divya Krishnan",
+        "line": "48, Demo Lane",
+        "city": "Pune",
+        "stateCode": "MH",
+        "pin": "411001"
+      }
+    ]
+  },
+  {
+    "id": "cus-039",
+    "phone": "+919800010039",
+    "name": "Rehan Ali",
+    "email": "rehan.ali@example.test",
+    "addresses": [
+      {
+        "name": "Rehan Ali",
+        "line": "49, Demo Lane",
+        "city": "Delhi",
+        "stateCode": "DL",
+        "pin": "110001"
+      }
+    ]
+  },
+  {
+    "id": "cus-040",
+    "phone": "+919800010040",
+    "name": "Jiya Mehra",
+    "email": "jiya.mehra@example.test",
+    "addresses": [
+      {
+        "name": "Jiya Mehra",
+        "line": "50, Demo Lane",
+        "city": "Gurugram",
+        "stateCode": "HR",
+        "pin": "122001"
+      }
+    ]
+  }
+]
