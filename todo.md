@@ -145,7 +145,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - S3.3.6 Till sessions and end of day + finance review (dev C) 50a5e37 [x]
 - S3.4.1 Customer returns screens: web + RTO, inspection, refund, exchange (dev A) [ ]
 - S3.4.2 Selling attention items: late shipment, failed delivery, negative review, till difference (dev A) (building) [.]
-- S3.4.3 Real store sales replace the 4-week stand-in in replenishment (dev B) (committed, gate queued) [.]
+- S3.4.3 Real store sales replace the 4-week stand-in in replenishment (dev B) 0a988df [x]
 - S3.4.4 Selling overview + reports (dev B) [ ]
 - S3.4.5 Returns at the till (dev C) (committed, gate queued) [.]
 - S3.4.6 Search covers Selling (dev C) [ ]
