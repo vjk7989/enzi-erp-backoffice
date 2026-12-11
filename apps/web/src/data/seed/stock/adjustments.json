@@ -1,0 +1,36 @@
+[
+  {
+    "id": "adj-seed-1",
+    "number": "ADJ-000001",
+    "reason": "damaged",
+    "note": "Water mark found when unpacking",
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-bone-m",
+        "locationId": "loc-store-bandra",
+        "state": "ready",
+        "ownerId": "co-in",
+        "qty": -1
+      }
+    ],
+    "by": "Sujith",
+    "at": "2026-12-09T11:30:00.000Z"
+  },
+  {
+    "id": "adj-seed-2",
+    "number": "ADJ-000002",
+    "reason": "found",
+    "note": "Two pieces found behind rack B",
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-ember-s",
+        "locationId": "loc-bhiwandi",
+        "state": "ready",
+        "ownerId": "co-in",
+        "qty": 2
+      }
+    ],
+    "by": "Sujith",
+    "at": "2026-12-09T15:00:00.000Z"
+  }
+]

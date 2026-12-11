@@ -1,0 +1,686 @@
+[
+  {
+    "id": "cnt-seed-1",
+    "number": "CNT-000001",
+    "type": "section",
+    "locationId": "loc-store-bandra",
+    "zones": [],
+    "bins": [],
+    "dueDate": "2026-12-12",
+    "counterId": "usr-priya",
+    "status": "planned",
+    "lines": [],
+    "createdBy": "usr-sujith"
+  },
+  {
+    "id": "cnt-seed-2",
+    "number": "CNT-000002",
+    "type": "section",
+    "locationId": "loc-store-khan",
+    "zones": [],
+    "bins": [],
+    "dueDate": "2026-12-10",
+    "counterId": "usr-rajesh",
+    "status": "submitted",
+    "frozenAt": "2026-12-09T08:00:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 9,
+        "counted": 9
+      },
+      {
+        "skuId": "sku-base-layer-navy-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 10,
+        "counted": 8
+      },
+      {
+        "skuId": "sku-base-layer-navy-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 6,
+        "counted": 6
+      },
+      {
+        "skuId": "sku-base-layer-navy-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 5,
+        "counted": 6
+      },
+      {
+        "skuId": "sku-base-layer-navy-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-base-layer-navy-xxl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-drift-crew-stone-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 6,
+        "counted": 6
+      },
+      {
+        "skuId": "sku-drift-crew-stone-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 6,
+        "counted": 6
+      },
+      {
+        "skuId": "sku-drift-crew-stone-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 4,
+        "counted": 4
+      },
+      {
+        "skuId": "sku-drift-crew-stone-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-drift-crew-stone-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 16,
+        "counted": 16
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 17,
+        "counted": 17
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 11,
+        "counted": 11
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 8,
+        "counted": 8
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 5,
+        "counted": 5
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-xxl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 4,
+        "counted": 4
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 9,
+        "counted": 9
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 6,
+        "counted": 6
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 5,
+        "counted": 5
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-xxl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-pace-tee-bone-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 12,
+        "counted": 12
+      },
+      {
+        "skuId": "sku-pace-tee-bone-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 13,
+        "counted": 13
+      },
+      {
+        "skuId": "sku-pace-tee-bone-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 8,
+        "counted": 8
+      },
+      {
+        "skuId": "sku-pace-tee-bone-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 6,
+        "counted": 6
+      },
+      {
+        "skuId": "sku-pace-tee-bone-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-pace-tee-bone-xxl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 17,
+        "counted": 17
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 18,
+        "counted": 18
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 11,
+        "counted": 11
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 9,
+        "counted": 9
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 5,
+        "counted": 5
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-xxl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 4,
+        "counted": 4
+      },
+      {
+        "skuId": "sku-pace-tee-ember-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-pace-tee-ember-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-pace-tee-ember-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-pace-tee-ember-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 6,
+        "counted": 6
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 6,
+        "counted": 6
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 4,
+        "counted": 4
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-xxl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 7,
+        "counted": 7
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 5,
+        "counted": 5
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 4,
+        "counted": 4
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      }
+    ],
+    "submittedAt": "2026-12-10T10:00:00.000Z",
+    "createdBy": "usr-sujith"
+  },
+  {
+    "id": "cnt-seed-3",
+    "number": "CNT-000003",
+    "type": "full",
+    "locationId": "loc-store-indira",
+    "zones": [],
+    "bins": [],
+    "dueDate": "2026-12-09",
+    "counterId": "usr-rajesh",
+    "status": "approved",
+    "frozenAt": "2026-12-08T06:00:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 4,
+        "counted": 4
+      },
+      {
+        "skuId": "sku-base-layer-navy-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 5,
+        "counted": 5
+      },
+      {
+        "skuId": "sku-base-layer-navy-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-base-layer-navy-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-base-layer-navy-xxl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-drift-crew-stone-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-drift-crew-stone-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-drift-crew-stone-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-drift-crew-stone-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 8,
+        "counted": 8
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 8,
+        "counted": 8
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 4,
+        "counted": 4
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-xxl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 4,
+        "counted": 4
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 5,
+        "counted": 5
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-flex-jogger-sage-xxl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-pace-tee-bone-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 6,
+        "counted": 6
+      },
+      {
+        "skuId": "sku-pace-tee-bone-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 6,
+        "counted": 6
+      },
+      {
+        "skuId": "sku-pace-tee-bone-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 4,
+        "counted": 4
+      },
+      {
+        "skuId": "sku-pace-tee-bone-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-pace-tee-bone-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-pace-tee-bone-xxl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 8,
+        "counted": 8
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 9,
+        "counted": 9
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 5,
+        "counted": 5
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-xxl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-pace-tee-ember-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-pace-tee-ember-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-pace-tee-ember-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-pace-tee-ember-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-l",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 3,
+        "counted": 3
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-m",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 4,
+        "counted": 4
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-s",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-xl",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 2,
+        "counted": 2
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-xs",
+        "state": "ready",
+        "ownerId": "co-in",
+        "expected": 1,
+        "counted": 1
+      }
+    ],
+    "submittedAt": "2026-12-08T12:00:00.000Z",
+    "decidedAt": "2026-12-09T09:00:00.000Z",
+    "decidedBy": "usr-sujith",
+    "createdBy": "usr-sujith"
+  }
+]

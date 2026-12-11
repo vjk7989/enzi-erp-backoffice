@@ -20,6 +20,7 @@ import type { Requisition } from "@enzi/domain/procurement/requisition";
 import type { Rfq } from "@enzi/domain/procurement/quote-request";
 import { awaitingSlot, canActOnSlot, type Sample } from "@enzi/domain/procurement/sample";
 import { supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
+import { DECIDE_WITHIN_DAYS, differencePieces, type Count } from "@enzi/domain/stock/count";
 import { formatDate, formatINR, formatMoney, formatQty } from "@enzi/ui";
 import { recordHref, compareHref } from "@/src/shell/links";
 
@@ -80,6 +81,10 @@ export interface AttentionData {
   /** Debit notes, credit note requests and goods returns; they take claimed shortfalls off Today. */
   returns?: ReturnNote[];
   invoices?: SupplierInvoice[];
+  /** Stock counts; a difference waits for the approver and a count about to fall due for its counter. */
+  counts?: Count[];
+  /** Name of a place, for the sentence on a count. */
+  placeName?: (id: string) => string;
   users: Person[];
   supplierName: (id: string) => string;
   /** "Single jersey 180 gsm" */
@@ -456,6 +461,67 @@ function contractItems(d: AttentionData, today: string): Attention[] {
   );
 }
 
+/** Days ahead that a count not yet started turns up on its counter's Today. */
+const COUNT_LEAD_DAYS = 2;
+
+const countHref = (id: string) => `/stock/counts/view?id=${encodeURIComponent(id)}`;
+
+/** A submitted count with a difference is the approver's; a planned count due within two days is the counter's. */
+function countItems(d: AttentionData, user: Person, today: string): Attention[] {
+  const where = (c: Count) => d.placeName?.(c.locationId) ?? "the place";
+  return (d.counts ?? []).flatMap((c) => {
+    const href = countHref(c.id);
+    if ((c.status === "submitted" || c.status === "review") && c.submittedAt) {
+      const pieces = differencePieces(c.lines);
+      if (pieces === 0) return [];
+      const mine = can(user, "stock.adjust");
+      return [
+        make(
+          {
+            id: `count-${c.id}-difference`,
+            kind: "count-difference",
+            title: `Stock difference at count ${c.number}: ${pieces} ${pieces === 1 ? "piece" : "pieces"}`,
+            detail: `${where(c)} · ${c.lines.length} lines counted`,
+            recordHref: href,
+            ownerId: firstWithRole(d.users, "founder"),
+            dueAt: addDays(c.submittedAt, DECIDE_WITHIN_DAYS),
+            severity: "warning",
+            pill: "Count difference",
+            recordId: c.id,
+            ref: c.number,
+            body: `The count at ${where(c)} does not match the ledger. Approve it to post the corrections or send lines back for a recount.`,
+            actions: [{ label: mine ? "Review the count" : "Open the count", variant: "primary", href }],
+          },
+          today,
+        ),
+      ];
+    }
+    if (c.status === "planned" && c.dueDate <= addDays(today, COUNT_LEAD_DAYS)) {
+      return [
+        make(
+          {
+            id: `count-${c.id}-due`,
+            kind: "count-due",
+            title: `Count ${where(c)}`,
+            detail: `${c.number} · due ${formatDate(c.dueDate)}`,
+            recordHref: href,
+            ownerId: resolveOwner(c.counterId, "warehouse", d.users),
+            dueAt: c.dueDate,
+            severity: c.dueDate < today ? "warning" : "info",
+            pill: "Count due",
+            recordId: c.id,
+            ref: c.number,
+            body: `Start the count to freeze what the ledger expects, then enter what is on the shelves.`,
+            actions: [{ label: "Open the count", variant: "primary", href }],
+          },
+          today,
+        ),
+      ];
+    }
+    return [];
+  });
+}
+
 const SEVERITY_RANK = { critical: 0, warning: 1, info: 2 } as const;
 
 /** Everything that needs someone, soonest deadline first, with actions that suit `user`. */
@@ -469,6 +535,7 @@ export function buildAttention(d: AttentionData, user: Person, today: string = l
     ...contractItems(d, today),
     ...invoiceDifferenceItems(d, user, today),
     ...unacknowledgedReturnItems(d, today),
+    ...countItems(d, user, today),
     ...(d.invoiceItems ?? []),
   ].sort((a, b) => a.dueAt.localeCompare(b.dueAt) || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.id.localeCompare(b.id));
 }
