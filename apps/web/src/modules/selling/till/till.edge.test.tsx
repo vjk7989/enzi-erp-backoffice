@@ -433,3 +433,43 @@ describe("receipt", () => {
     expect(screen.queryByRole("link", { name: /^MH-/ })).not.toBeInTheDocument();
   });
 });
+
+describe("till page: enrol dialog (fix round S3.5.1)", () => {
+  it("closed with Not now mid-code, then reopened, the dialog is blank and the number can be typed", async () => {
+    await openTill(BANDRA);
+    renderAs(<TillPage />, PRIYA);
+    fireEvent.click(await screen.findByRole("button", { name: "Enrol" }));
+    let d = await screen.findByRole("dialog");
+    fireEvent.change(within(d).getByLabelText("Mobile number"), { target: { value: "9876543219" } });
+    fireEvent.click(within(d).getByRole("button", { name: "Send code" }));
+    fireEvent.change(await within(d).findByLabelText("Code"), { target: { value: "24" } });
+    fireEvent.click(within(d).getByLabelText("WhatsApp messages"));
+    fireEvent.click(within(d).getByRole("button", { name: "Not now" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Enrol" }));
+    d = await screen.findByRole("dialog");
+    expect(within(d).getByLabelText("Mobile number")).toHaveValue("");
+    expect(within(d).getByLabelText("Mobile number")).toBeEnabled();
+    expect(within(d).queryByLabelText("Code")).not.toBeInTheDocument();
+    expect(within(d).queryByText(/Code sent/)).not.toBeInTheDocument();
+    expect(within(d).queryByRole("alert")).not.toBeInTheDocument();
+    expect(within(d).getByRole("button", { name: "Send code" })).toBeInTheDocument();
+  });
+
+  it("a refused send (bad number) does not survive a close and reopen", async () => {
+    await openTill(BANDRA);
+    renderAs(<TillPage />, PRIYA);
+    fireEvent.click(await screen.findByRole("button", { name: "Enrol" }));
+    let d = await screen.findByRole("dialog");
+    fireEvent.change(within(d).getByLabelText("Mobile number"), { target: { value: "12" } });
+    fireEvent.click(within(d).getByRole("button", { name: "Send code" }));
+    expect(await within(d).findByRole("alert")).toHaveTextContent("Enter a 10-digit Indian mobile number");
+    fireEvent.click(within(d).getByRole("button", { name: "Not now" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Enrol" }));
+    d = await screen.findByRole("dialog");
+    expect(within(d).queryByRole("alert")).not.toBeInTheDocument();
+    expect(within(d).getByLabelText("Mobile number")).toHaveValue("");
+  });
+});

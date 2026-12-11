@@ -273,7 +273,7 @@ function Counter({ storeId }: { storeId: string }) {
           </CardContent>
         </Card>
       </div>
-      <EnrolDialog open={enrolOpen} onOpenChange={setEnrolOpen} via="store" onEnrolled={(c) => { setCustomerId(c.id); setPhone(c.phone); setNote(""); }} />
+      {enrolOpen && <EnrolDialog open onOpenChange={setEnrolOpen} via="store" onEnrolled={(c) => { setCustomerId(c.id); setPhone(c.phone); setNote(""); }} />}
       {payOpen && <TenderDialog open onOpenChange={setPayOpen} total={total} availablePoints={points} availableCredit={credit} onComplete={complete} />}
     </div>
   );

@@ -129,6 +129,14 @@ describe("CustomerDetail", () => {
     expect(screen.getByText(/Balance: ₹999\.50/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Points" })).not.toBeInTheDocument();
   });
+  it("shows the return number, not the internal id, as the store credit reference", async () => {
+    await creditRepo.create({ at: "2026-12-11", customerId: "cus-033", kind: "issue", amount: 10, ref: "ret-seed-01" });
+    await creditRepo.create({ at: "2026-12-11", customerId: "cus-033", kind: "issue", amount: 20, ref: "ret-unknown" });
+    renderAs(<CustomerDetail id="cus-033" />);
+    expect(await screen.findByText("RET-000001")).toBeInTheDocument();
+    expect(screen.queryByText("ret-seed-01")).not.toBeInTheDocument();
+    expect(screen.getByText("ret-unknown")).toBeInTheDocument();
+  });
   it("says so when the customer is not found", async () => {
     renderAs(<CustomerDetail id="nope" />);
     expect(await screen.findByText("We could not find this customer.")).toBeInTheDocument();

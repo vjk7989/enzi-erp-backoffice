@@ -8,6 +8,7 @@ import Link from "next/link";
 import { MessagesPanel } from "../messages/messages-panel";
 import { ReviewsCard } from "./reviews-card";
 import { PageHeader } from "@/src/shell/page-header";
+import { customerReturnHooks } from "../customer-returns/data";
 import { ALL, creditHooks, customerHooks, pointsHooks } from "./data";
 
 const back = { label: "Selling · Customers", href: "/selling/customers" };
@@ -18,6 +19,9 @@ export function CustomerDetail({ id }: { id: string }) {
   const { data: c, isLoading } = customerHooks.useOne(id);
   const { data: pts } = pointsHooks.useList({ filters: { customerId: id }, ...ALL });
   const { data: cr } = creditHooks.useList({ filters: { customerId: id }, ...ALL });
+
+  const { data: rets } = customerReturnHooks.useList(ALL);
+  const returnNumbers = new Map((rets?.items ?? []).flatMap((r) => (r.number ? [[r.id, r.number] as const] : [])));
 
   if (isLoading) return <Skeleton className="h-64 w-full" aria-busy />;
   if (!c) {
@@ -119,7 +123,7 @@ export function CustomerDetail({ id }: { id: string }) {
             { accessorKey: "at", header: "Date", cell: ({ row }) => formatDate(row.original.at) },
             { id: "kind", header: "What", accessorFn: (e) => KIND[e.kind] },
             { id: "amount", header: "Amount", meta: { numeric: true }, accessorFn: (e) => e.amount, cell: ({ row }) => rupees(row.original.amount) },
-            { accessorKey: "ref", header: "Reference" },
+            { id: "ref", header: "Reference", accessorFn: (e) => returnNumbers.get(e.ref) ?? e.ref },
           ]}
           caption={`${credit.length} store credit entries`}
           emptyText="No store credit."

@@ -9,7 +9,7 @@ import { SESSION_KEY } from "@/src/data/session";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import seedStyles from "@/src/data/seed/stock/styles.json";
 import { ledgerRepo } from "@/src/modules/stock/ledger/data";
-import { creditRepo, pointsRepo } from "../customers/data";
+import { ALL as ALL_CUSTOMERS, creditRepo, customerRepo, pointsRepo } from "../customers/data";
 import { taxInvoiceRepo } from "../tax-invoices/data";
 import { ALL, saleRepo, sessionRepo, useSell } from "./data";
 import { SaleView } from "./sale-view";
@@ -274,6 +274,27 @@ describe("till page", () => {
     renderAs(<TillPage />, PRIYA);
     fireEvent.click(await screen.findByRole("button", { name: "Enrol" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent("Enrol a member");
+  });
+
+  it("starts every enrolment blank, so a second customer can be enrolled", async () => {
+    await openTill(BANDRA);
+    renderAs(<TillPage />, PRIYA);
+    const enrolOne = async (phone: string) => {
+      fireEvent.click(await screen.findByRole("button", { name: "Enrol" }));
+      const d = await screen.findByRole("dialog");
+      const field = within(d).getByLabelText("Mobile number");
+      expect(field).toHaveValue("");
+      expect(field).toBeEnabled();
+      expect(within(d).queryByText(/Code sent/)).not.toBeInTheDocument();
+      fireEvent.change(field, { target: { value: phone } });
+      fireEvent.click(within(d).getByRole("button", { name: "Send code" }));
+      fireEvent.change(await within(d).findByLabelText("Code"), { target: { value: "246810" } });
+      fireEvent.click(within(d).getByRole("button", { name: "Enrol" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    };
+    await enrolOne("9876543210");
+    await enrolOne("9876543211");
+    expect(await customerRepo.list(ALL_CUSTOMERS)).toMatchObject({ items: expect.arrayContaining([expect.objectContaining({ phone: "+919876543211" })]) });
   });
 });
 

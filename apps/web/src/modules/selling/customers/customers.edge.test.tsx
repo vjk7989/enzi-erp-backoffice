@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppProviders } from "@/src/data/providers";
 import { SESSION_KEY } from "@/src/data/session";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
+import { customerReturnRepo } from "../customer-returns/data";
 import { messageRepo } from "../messages/data";
 import { RulesPage } from "../membership/rules-page";
-import { ALL, customerRepo, pointsRepo, useEnrol } from "./data";
+import { ALL, creditRepo, customerRepo, pointsRepo, useEnrol } from "./data";
 import { CustomerDetail } from "./customer-detail";
 import { CustomerList } from "./customer-list";
 
@@ -419,5 +420,37 @@ describe("rules page edges", () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem("enzi:v1:loyalty-rules") ?? "[]")[0]).toMatchObject({ pointValue: 0.5, rupeesPerPoint: 10 }));
     expect(LOYALTY_RULES.rupeesPerPoint).toBe(100);
     expect(earn("c1", 1000, "member", "o", "2026-12-11")?.points).toBe(10);
+  });
+});
+
+describe("detail: store-credit reference (fix round S3.5.1)", () => {
+  const credit = (ref: string, amount: number) => creditRepo.create({ at: "2026-12-11", customerId: "cus-033", kind: "issue", amount, ref });
+  const refCells = async () => {
+    renderAs(<CustomerDetail id="cus-033" />);
+    const table = await screen.findByRole("table", { name: /store credit entries$/ });
+    await waitFor(() => expect(within(table).getAllByRole("row").length).toBeGreaterThan(3));
+    return within(table).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").at(-1)!.textContent);
+  };
+
+  it("a return with no number, an unknown ret- ref and a non-return ref all show the stored ref; never 'undefined'", async () => {
+    await customerReturnRepo.createWithId("ret-no-number", {
+      orderId: "ord-seed-25", orderNumber: "ENZ-100254", customerId: "cus-033", type: "web", status: "refunded",
+      lines: [{ skuId: "sku-flex-jogger-sage-s", qty: 1, reason: "too-small" }], locationId: "loc-bhiwandi",
+    } as never);
+    await credit("ret-no-number", 11);
+    await credit("ret-does-not-exist", 12);
+    await credit("demo-ord-12e", 13);
+    await credit("RET-000001", 14); // already a number: not mapped again
+    const refs = await refCells();
+    expect(refs).toEqual(expect.arrayContaining(["ret-no-number", "ret-does-not-exist", "demo-ord-12e", "RET-000001"]));
+    expect(refs.join(" ")).not.toMatch(/undefined|null/);
+  });
+
+  it("a known return id maps to its RET- number, exactly once per entry", async () => {
+    await credit("ret-seed-02", 21);
+    await credit("ret-seed-02", 22);
+    const refs = await refCells();
+    expect(refs.filter((r) => r === "RET-000002")).toHaveLength(2);
+    expect(refs).not.toContain("ret-seed-02");
   });
 });
