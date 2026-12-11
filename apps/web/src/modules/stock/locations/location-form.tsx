@@ -21,6 +21,8 @@ import { PageHeader } from "@/src/shell/page-header";
 import { locationHooks } from "./data";
 
 const FormSchema = LocationBaseSchema.omit({ id: true, createdAt: true, updatedAt: true }).superRefine(checkLocationLayout);
+/** A bin as typed: the max stays text until save. */
+type BinRow = Bin & { max: string };
 const BACK = "/stock/locations";
 
 export function LocationForm({ id }: { id?: string }) {
@@ -55,11 +57,11 @@ function FormBody({ existing }: { existing?: Location }) {
   const [city, setCity] = useState(existing?.city ?? "");
   const [status, setStatus] = useState<NonNullable<Location["status"]>>(existing?.status ?? "active");
   const [zones, setZones] = useState<Zone[]>(existing?.zones ?? []);
-  const [bins, setBins] = useState<Bin[]>(existing?.bins ?? []);
+  const [bins, setBins] = useState<BinRow[]>((existing?.bins ?? []).map((b) => ({ ...b, max: b.maxPieces === undefined ? "" : String(b.maxPieces) })));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const setZone = (i: number, patch: Partial<Zone>) => setZones(zones.map((z, j) => (j === i ? { ...z, ...patch } : z)));
-  const setBin = (i: number, patch: Partial<Bin>) => setBins(bins.map((b, j) => (j === i ? { ...b, ...patch } : b)));
+  const setBin = (i: number, patch: Partial<BinRow>) => setBins(bins.map((b, j) => (j === i ? { ...b, ...patch } : b)));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -70,11 +72,14 @@ function FormBody({ existing }: { existing?: Location }) {
       city: city.trim() || undefined,
       status,
       zones,
-      bins,
+      bins: bins.map(({ max, ...b }) => ({ ...b, maxPieces: max.trim() === "" ? undefined : Number(max) })),
     });
-    if (!parsed.success) {
-      const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) next[issue.path.join(".")] ??= issue.message;
+    const next: Record<string, string> = {};
+    if (!parsed.success) for (const issue of parsed.error.issues) next[issue.path.join(".")] ??= issue.message;
+    bins.forEach((b, i) => {
+      if (Number.isNaN(Number(b.max))) next[`bins.${i}.maxPieces`] = "Enter a whole number above zero, or leave it blank";
+    });
+    if (!parsed.success || Object.keys(next).length > 0) {
       setErrors(next);
       return;
     }
@@ -183,7 +188,7 @@ function FormBody({ existing }: { existing?: Location }) {
           Bins
         </h2>
         {bins.map((b, i) => (
-          <div key={i} className="grid items-start gap-3 sm:grid-cols-[1fr_12rem_auto]">
+          <div key={i} className="grid items-start gap-3 sm:grid-cols-[1fr_12rem_8rem_auto_auto]">
             <Field label={`Bin ${i + 1} code`} htmlFor={`b-code-${i}`} hint={i === 0 ? "Rack-aisle-shelf, like A-01-03." : undefined} error={errors[`bins.${i}.code`]}>
               <Input id={`b-code-${i}`} value={b.code} onChange={(e) => setBin(i, { code: e.target.value })} />
             </Field>
@@ -201,13 +206,26 @@ function FormBody({ existing }: { existing?: Location }) {
                 </SelectContent>
               </Select>
             </Field>
+            <Field label={`Bin ${i + 1} max pieces`} htmlFor={`b-max-${i}`} hint="Blank is no limit." error={errors[`bins.${i}.maxPieces`]}>
+              <Input
+                id={`b-max-${i}`}
+                inputMode="numeric"
+                value={b.max}
+                onChange={(e) => setBin(i, { max: e.target.value.trim() })}
+              />
+            </Field>
+            <label className="flex items-center gap-2 text-sm sm:mt-7">
+              <input type="checkbox" checked={b.oneStyleColour ?? false} onChange={(e) => setBin(i, { oneStyleColour: e.target.checked || undefined })} />
+              One style and colour only
+              <span className="sr-only"> for bin {i + 1}</span>
+            </label>
             <Button type="button" variant="outline" className="sm:mt-6" onClick={() => setBins(bins.filter((_, j) => j !== i))}>
               Remove bin {i + 1}
             </Button>
           </div>
         ))}
         <div>
-          <Button type="button" variant="outline" onClick={() => setBins([...bins, { code: "", zone: zones[0]?.code.trim() ?? "" }])}>
+          <Button type="button" variant="outline" onClick={() => setBins([...bins, { code: "", zone: zones[0]?.code.trim() ?? "", max: "" }])}>
             Add bin
           </Button>
         </div>

@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { balances } from "@enzi/domain/stock/ledger";
 import { resetAll } from "@/src/data/local-store";
 import { AppProviders } from "@/src/data/providers";
 import { SESSION_KEY } from "@/src/data/session";
+import { ledgerRepo } from "../ledger/data";
+import { locationRepo } from "./data";
 import { LocationDetail } from "./location-detail";
 import { LocationForm } from "./location-form";
 import { LocationsList } from "./locations-list";
@@ -104,6 +107,53 @@ describe("Location form", () => {
     expect(screen.getByLabelText("Bin 24 code")).toHaveValue("R-01-04");
     fireEvent.change(city, { target: { value: "Thane" } });
     fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/stock/locations/view?id=loc-bhiwandi"));
+  });
+});
+
+describe("Bin storage rules", () => {
+  const addRules = async () => {
+    as(founder, <LocationForm id="loc-bhiwandi" />);
+    fireEvent.change(await screen.findByLabelText("Bin 1 max pieces"), { target: { value: "10" } });
+    fireEvent.click(screen.getAllByRole("checkbox", { name: /One style and colour only/ })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/stock/locations/view?id=loc-bhiwandi"));
+  };
+  it("saves max pieces and the one-style flag on a bin", async () => {
+    await addRules();
+    const { items } = await locationRepo.list({ pageSize: 100 });
+    const bin = items.find((l) => l.id === "loc-bhiwandi")?.bins?.[0];
+    expect(bin).toMatchObject({ maxPieces: 10, oneStyleColour: true });
+  });
+  it("refuses a max that is not a whole number above zero", async () => {
+    as(founder, <LocationForm id="loc-bhiwandi" />);
+    fireEvent.change(await screen.findByLabelText("Bin 1 max pieces"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+    await waitFor(() => expect(push).not.toHaveBeenCalled());
+    expect(await screen.findByText(/greater than 0|too small|positive/i)).toBeInTheDocument();
+  });
+  it("hides the rules from a store manager", async () => {
+    as("usr-priya", <LocationForm id="loc-bhiwandi" />);
+    expect(await screen.findByText(READ_ONLY)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Bin 1 max pieces")).not.toBeInTheDocument();
+  });
+  it("detail shows pieces against the max and flags both breaches", async () => {
+    await addRules();
+    // Bin 1 (A-01-01) already holds more than 10 pieces of one style and colour; bring 3 pieces of another style in from a bin that has them.
+    const stock = (await ledgerRepo.list({ pageSize: 100000 })).items;
+    const from = balances(stock, { locationId: "loc-bhiwandi", state: "ready" }).find((b) => b.binId && b.binId !== "A-01-01" && b.qty >= 3 && !b.skuId.startsWith("sku-flex-jogger-charcoal"))!;
+    const base = { skuId: from.skuId, locationId: "loc-bhiwandi", state: "ready", ownerId: "co-in", kind: "bin-move", refType: "bin-move", refId: "bm-test", by: "Test" } as const;
+    await ledgerRepo.append([
+      { ...base, qty: -3, binId: from.binId, at: "2026-12-01T00:00:00.000Z" },
+      { ...base, qty: 3, binId: "A-01-01", at: "2026-12-01T00:00:00.000Z" },
+    ] as never);
+    render(<LocationDetail id="loc-bhiwandi" />, { wrapper: AppProviders });
+    expect(await screen.findByText(/Over the limit by \d+/)).toBeInTheDocument();
+    expect(screen.getByText("Holds more than one style and colour")).toBeInTheDocument();
+  });
+  it("an old location without rules still loads and saves", async () => {
+    as(founder, <LocationForm id="loc-bhiwandi" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Save location" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/stock/locations/view?id=loc-bhiwandi"));
   });
 });

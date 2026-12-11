@@ -1,16 +1,19 @@
 "use client";
 
 import type { Bin, Zone } from "@enzi/domain";
+import { parseSkuId } from "@enzi/domain/product/style";
 import { Button, Card, CardContent, CardHeader, CardTitle, DataTable, DetailPanel, EmptyState } from "@enzi/ui";
 import Link from "next/link";
 import { useSession } from "@/src/data/session";
 import { editHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
+import { useBalances } from "../ledger/data";
 import { locationHooks } from "./data";
 
 export function LocationDetail({ id }: { id: string }) {
   const { can } = useSession();
   const { data: loc, isPending } = locationHooks.useOne(id);
+  const { data: held } = useBalances({ locationId: id });
 
   if (isPending) return <PageHeader eyebrow="Stock" title="Location" />;
   if (!loc) {
@@ -27,6 +30,9 @@ export function LocationDetail({ id }: { id: string }) {
   }
   const zones = loc.zones ?? [];
   const bins = loc.bins ?? [];
+  const inBin = (code: string) => (held ?? []).filter((r) => r.binId === code && r.qty > 0);
+  const styleColours = (code: string) => new Set(inBin(code).map((r) => { const p = parseSkuId(r.skuId); return p ? `${p.styleCode}/${p.colourCode}` : r.skuId; }));
+  const pieces = (code: string) => inBin(code).reduce((n, r) => n + r.qty, 0);
   const zoneName = (code: string) => zones.find((z) => z.code === code)?.name ?? code;
 
   return (
@@ -79,6 +85,27 @@ export function LocationDetail({ id }: { id: string }) {
                 columns={[
                   { accessorKey: "code", header: "Bin" },
                   { id: "zone", header: "Zone", accessorFn: (b) => zoneName(b.zone) },
+                  {
+                    id: "pieces",
+                    header: "Pieces now",
+                    accessorFn: (b) => pieces(b.code),
+                    cell: ({ row: { original: b } }) => (b.maxPieces ? `${pieces(b.code)} of ${b.maxPieces}` : `${pieces(b.code)}`),
+                  },
+                  {
+                    id: "rules",
+                    header: "Rules",
+                    accessorFn: (b) => (b.oneStyleColour ? "One style and colour" : "None"),
+                    cell: ({ row: { original: b } }) => {
+                      const over = b.maxPieces ? pieces(b.code) - b.maxPieces : 0;
+                      return (
+                        <span className="flex flex-col">
+                          <span>{b.oneStyleColour ? "One style and colour" : "None"}</span>
+                          {over > 0 && <span role="alert" className="text-destructive">Over the limit by {over}</span>}
+                          {b.oneStyleColour && styleColours(b.code).size > 1 && <span role="alert" className="text-destructive">Holds more than one style and colour</span>}
+                        </span>
+                      );
+                    },
+                  },
                 ]}
               />
             </CardContent>
