@@ -6,6 +6,8 @@ import {
   onHand,
   ownerChange,
   reverse,
+  saleOut,
+  saleReturnIn,
   sellable,
   stateChange,
   stockFlag,
@@ -233,5 +235,26 @@ describe("bin moves and lots", () => {
     expect(binMove({ ...bm, lotId: "lot-1" }).map((m) => m.lotId)).toEqual(["lot-1", "lot-1"]);
     expect(reverse(open({ lotId: "lot-1" }), "x", "y", AT).lotId).toBe("lot-1");
     expect(validateMovementBatch([open({ lotId: "lot-1", qty: 1 })], [transferOut({ ...common, qty: 1 })])).toHaveLength(1);
+  });
+});
+
+describe("sale kinds", () => {
+  it("saleOut leaves ready or reserved; saleReturnIn waits for inspection", () => {
+    expect(saleOut({ ...common, qty: 2 })).toMatchObject({ kind: "sale", state: "ready", qty: -2 });
+    expect(saleOut({ ...common, qty: 2, state: "reserved" })).toMatchObject({ state: "reserved", qty: -2 });
+    expect(saleReturnIn({ ...common, qty: 1 })).toMatchObject({ kind: "sale-return", state: "awaiting-inspection", qty: 1 });
+  });
+
+  it("refuse zero and negative quantities", () => {
+    expect(() => saleOut({ ...common, qty: 0 })).toThrow();
+    expect(() => saleReturnIn({ ...common, qty: -1 })).toThrow();
+    expect(() => saleOut({ ...common, qty: 1.5 })).toThrow();
+    expect(() => saleReturnIn({ ...common, qty: 0.5 })).toThrow();
+  });
+
+  it("the guard refuses a sale below zero", () => {
+    const existing = [open({ qty: 1 })];
+    expect(validateMovementBatch(existing, [saleOut({ ...common, qty: 2 })])).toHaveLength(1);
+    expect(validateMovementBatch(existing, [saleOut({ ...common, qty: 1 })])).toEqual([]);
   });
 });

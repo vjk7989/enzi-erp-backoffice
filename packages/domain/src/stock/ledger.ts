@@ -26,6 +26,8 @@ export const MOVEMENT_KINDS = [
   "reversal",
   "sale-reservation",
   "bin-move",
+  "sale",
+  "sale-return",
 ] as const;
 export type MovementKind = (typeof MOVEMENT_KINDS)[number];
 
@@ -144,6 +146,11 @@ export function stockFlag(qty: number, min: number): "out" | "low" | "ok" {
   return qty <= min ? "low" : "ok";
 }
 
+function wholePieces(qty: number): number {
+  if (!Number.isInteger(qty) || qty <= 0) throw new Error("Quantity must be a whole number of pieces above zero.");
+  return qty;
+}
+
 function pieces(qty: number): number {
   if (!Number.isFinite(qty) || qty <= 0) throw new Error("Quantity must be a number above zero.");
   return qty;
@@ -219,6 +226,16 @@ export function transferOut(i: Common & { qty: number; state?: StockState }): Ne
 /** Arrives at the destination as on-the-way; receiving it is a state change to ready. */
 export function transferIn(i: Common & { qty: number }): NewMovement {
   return { ...base(i, "transfer-in"), state: "on-the-way", qty: pieces(i.qty) };
+}
+
+/** Pieces sold leave the place: out of ready (till) or out of reserved (shipped order). */
+export function saleOut(i: Common & { qty: number; state?: "ready" | "reserved" }): NewMovement {
+  return { ...base(i, "sale"), state: i.state ?? "ready", qty: -wholePieces(i.qty) };
+}
+
+/** Pieces come back from a customer and wait for inspection. */
+export function saleReturnIn(i: Common & { qty: number }): NewMovement {
+  return { ...base(i, "sale-return"), state: "awaiting-inspection", qty: wholePieces(i.qty) };
 }
 
 /** The opposite movement, so a mistake is corrected without editing history. */

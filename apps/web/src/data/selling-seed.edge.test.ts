@@ -1,0 +1,90 @@
+// S3.1.2 edge: the three empty selling movement seeds and the order domain against the real seed ledger.
+import { balances, MovementSchema, validateMovementBatch, type Movement, type NewMovement } from "@enzi/domain/stock/ledger";
+import { cancelLines, changeSize, reserve, WEB_LOCATION_ID, WEB_OWNER_ID } from "@enzi/domain/sales/order";
+import { describe, expect, it } from "vitest";
+import orderMoves from "./seed/selling/order-movements.json";
+import posMoves from "./seed/selling/pos-movements.json";
+import returnMoves from "./seed/selling/return-movements.json";
+import opening from "./seed/stock/movements.json";
+import receiptMoves from "./seed/stock/receipt-movements.json";
+import transferMoves from "./seed/stock/transfer-movements.json";
+
+const AT = "2026-12-11T10:00:00.000Z";
+const ctx = { at: AT, by: "edge" };
+/** The store stamps seed records with createdAt/updatedAt when it loads them. */
+const all = [...opening, ...transferMoves, ...receiptMoves, ...orderMoves, ...posMoves, ...returnMoves].map((m) => ({
+  ...m,
+  createdAt: "t",
+  updatedAt: "t",
+})) as unknown as Movement[];
+let n = 0;
+const apply = (ledger: readonly Movement[], ms: readonly NewMovement[]) => [
+  ...ledger,
+  ...ms.map((m) => ({ ...m, id: `mv-edge-${++n}`, createdAt: AT, updatedAt: AT })),
+];
+const line = (skuId: string, qty: number) => ({ skuId, qty, unitPrice: 999, reservedQty: 0, shippedQty: 0, cancelledQty: 0, returnedQty: 0 });
+/** Ready co-in totals per SKU at Bhiwandi in the real seed. */
+const readyBySku = () => {
+  const m = new Map<string, number>();
+  for (const r of balances(all, { locationId: WEB_LOCATION_ID, ownerId: WEB_OWNER_ID, state: "ready" })) m.set(r.skuId, (m.get(r.skuId) ?? 0) + r.qty);
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+};
+
+describe("edge: selling movement seeds", () => {
+  it("the three selling seed files are empty arrays", () => {
+    expect(orderMoves).toEqual([]);
+    expect(posMoves).toEqual([]);
+    expect(returnMoves).toEqual([]);
+  });
+
+  it("every seed movement still parses", () => {
+    for (const m of all) expect(MovementSchema.safeParse(m).success, JSON.stringify(m)).toBe(true);
+  });
+
+  it("the seed ledger has no negative balance", () => {
+    expect(balances(all).filter((r) => r.negative)).toEqual([]);
+  });
+
+  it("the ledger repository seed has exactly opening + transfer + receipt (the selling seeds add nothing)", async () => {
+    const { ledgerRepo } = await import("@/src/modules/stock/ledger/data");
+    const { total } = await ledgerRepo.list({ pageSize: 1_000_000 });
+    expect(total).toBe(opening.length + transferMoves.length + receiptMoves.length);
+  });
+});
+
+describe("edge: order steps on the real seed are never negative", () => {
+  it("the seed has ready co-in stock at Bhiwandi to work with", () => {
+    expect(readyBySku().length).toBeGreaterThan(1);
+  });
+
+  it("reserving more than every SKU holds passes the guard and keeps 2 back per SKU", () => {
+    const skus = readyBySku().slice(0, 10);
+    const lines = skus.map(([sku, qty]) => line(sku, Math.ceil(qty) + 5));
+    const r = reserve({ id: "o-seed", lines }, all, ctx);
+    if (!r.ok) throw new Error(r.error);
+    expect(validateMovementBatch(all, r.movements)).toEqual([]);
+    const after = apply(all, r.movements);
+    for (const [sku, qty] of skus) {
+      const left = balances(after, { skuId: sku, locationId: WEB_LOCATION_ID, ownerId: WEB_OWNER_ID, state: "ready" }).reduce((s, b) => s + b.qty, 0);
+      expect(left).toBeCloseTo(Math.min(qty, 2), 3);
+    }
+  });
+
+  it("reserve, change size, then cancel everything: each batch passes the guard and ends with nothing reserved", () => {
+    const [[a], [b]] = readyBySku();
+    const first = reserve({ id: "o-seed2", lines: [line(a, 1)] }, all, ctx);
+    if (!first.ok) throw new Error(first.error);
+    expect(validateMovementBatch(all, first.movements)).toEqual([]);
+    const l1 = apply(all, first.movements);
+    const swap = changeSize({ id: "o-seed2", lines: first.patch.lines }, 0, b, l1, ctx);
+    if (!swap.ok) throw new Error(swap.error);
+    expect(validateMovementBatch(l1, swap.movements)).toEqual([]);
+    const l2 = apply(l1, swap.movements);
+    const cancel = cancelLines({ id: "o-seed2", lines: swap.patch.lines }, [{ line: 0, qty: 1 }], l2, ctx);
+    if (!cancel.ok) throw new Error(cancel.error);
+    expect(validateMovementBatch(l2, cancel.movements)).toEqual([]);
+    const l3 = apply(l2, cancel.movements);
+    expect(balances(l3).filter((r) => r.negative)).toEqual([]);
+    expect(balances(l3.filter((m) => m.refId === "o-seed2"))).toEqual([]);
+  });
+});

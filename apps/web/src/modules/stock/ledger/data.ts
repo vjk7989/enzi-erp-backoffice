@@ -9,6 +9,9 @@ import {
 } from "@enzi/domain/stock/ledger";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createLocalRepository } from "@/src/data/local-store";
+import orderSeed from "@/src/data/seed/selling/order-movements.json";
+import posSeed from "@/src/data/seed/selling/pos-movements.json";
+import returnSeed from "@/src/data/seed/selling/return-movements.json";
 import openingSeed from "@/src/data/seed/stock/movements.json";
 import receiptSeed from "@/src/data/seed/stock/receipt-movements.json";
 import transferSeed from "@/src/data/seed/stock/transfer-movements.json";
@@ -24,7 +27,7 @@ export interface LedgerRepository {
 const store = createLocalRepository<Movement>({
   name: "stock-movements",
   schema: MovementSchema,
-  seed: [...openingSeed, ...transferSeed, ...receiptSeed] as never,
+  seed: [...openingSeed, ...transferSeed, ...receiptSeed, ...orderSeed, ...posSeed, ...returnSeed] as never,
   version: 1,
   idPrefix: "mv",
 });
