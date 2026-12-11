@@ -26,4 +26,12 @@ describe("Location layout", () => {
     expect(LocationSchema.safeParse({ ...base, zones: [{ code: "A", name: "x", kind: "attic" }] }).success).toBe(false);
     expect(LocationSchema.safeParse({ ...base, zones, bins: [{ code: " ", zone: "A" }] }).success).toBe(false);
   });
+  it("bin rules are optional, maxPieces a positive whole number", () => {
+    const bin = (extra: object) => LocationSchema.safeParse({ ...base, zones, bins: [{ code: "A-01-01", zone: "A", ...extra }] }).success;
+    expect(bin({})).toBe(true);
+    expect(bin({ maxPieces: 50, oneStyleColour: true })).toBe(true);
+    expect(bin({ maxPieces: 0 })).toBe(false);
+    expect(bin({ maxPieces: 1.5 })).toBe(false);
+    expect(bin({ oneStyleColour: "yes" })).toBe(false);
+  });
 });

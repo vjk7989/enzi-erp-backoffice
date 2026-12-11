@@ -206,9 +206,9 @@ export function ownerChange(
   ];
 }
 
-/** Moves pieces between bins of one location; state and owner stay. */
+/** Moves pieces between bins of one location, or from no bin into a bin; state and owner stay. */
 export function binMove(
-  i: Omit<Common, "binId"> & { fromBin: string; toBin: string; state: StockState; qty: number },
+  i: Omit<Common, "binId"> & { fromBin?: string; toBin: string; state: StockState; qty: number },
 ): [NewMovement, NewMovement] {
   const qty = pieces(i.qty);
   if (i.fromBin === i.toBin) throw new Error("Nothing to change.");

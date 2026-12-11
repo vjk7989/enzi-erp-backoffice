@@ -443,11 +443,12 @@ describe("bin move edges", () => {
     ]);
   });
 
-  it("a store moving held stock is refused, even mixed with a ready line; other states are allowed", () => {
+  it("a store moving held stock is refused, even mixed with a ready line; reserved is refused for everyone (S4.1.3)", () => {
     const me = { name: "s", role: "store" as const, locationId: WH };
     expect(STORE_CANNOT_MOVE).toEqual(["held", "rejected"]);
     expect(planBinMove({ ...input, lines: [ln(), ln({ skuId: "s2", state: "held" })] }, me, AT, "x")).toEqual({ ok: false, error: "A store cannot move held or rejected stock." });
-    expect(planBinMove({ ...input, lines: [ln({ state: "reserved" })] }, me, AT, "x").ok).toBe(true);
+    expect(planBinMove({ ...input, lines: [ln({ state: "reserved" })] }, me, AT, "x")).toEqual({ ok: false, error: "Reserved stock is tied to its order or transfer, so it cannot move between bins." });
+    expect(planBinMove({ ...input, lines: [ln({ state: "rework" })] }, me, AT, "x").ok).toBe(true);
   });
 
   it("a store with no place, the auditor and the designer cannot move", () => {

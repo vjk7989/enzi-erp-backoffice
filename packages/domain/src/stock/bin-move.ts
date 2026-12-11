@@ -33,6 +33,8 @@ export function planBinMove(i: BinMoveInput, user: Mover & { name: string }, at:
   if (i.lines.length === 0) return { ok: false, error: "Add at least one line." };
   if (i.lines.some((l) => !(l.qty > 0))) return { ok: false, error: "Every line needs a quantity above zero." };
   if (user.role === "store" && i.lines.some((l) => STORE_CANNOT_MOVE.includes(l.state))) return { ok: false, error: "A store cannot move held or rejected stock." };
+  if (i.lines.some((l) => l.state === "reserved")) return { ok: false, error: "Reserved stock is tied to its order or transfer, so it cannot move between bins." };
+  if (i.lines.some((l) => l.state === "on-the-way")) return { ok: false, error: "Stock on the way is not in a bin yet, so it cannot be moved." };
   return {
     ok: true,
     movements: i.lines.flatMap((l) =>

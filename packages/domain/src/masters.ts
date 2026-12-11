@@ -35,6 +35,10 @@ export const BinSchema = z.object({
   /** Rack-aisle-shelf, for example "A-01-03". */
   code: z.string().trim().min(1, "Enter a bin code"),
   zone: z.string().trim().min(1),
+  /** Most pieces the bin may hold. */
+  maxPieces: z.number().int().positive().optional(),
+  /** The bin holds one style and colour only. */
+  oneStyleColour: z.boolean().optional(),
 });
 export type Zone = z.infer<typeof ZoneSchema>;
 export type Bin = z.infer<typeof BinSchema>;

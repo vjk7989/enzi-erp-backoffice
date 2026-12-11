@@ -17,6 +17,7 @@ import openingSeed from "@/src/data/seed/stock/movements.json";
 import historySeed from "@/src/data/seed/stock/sales-history-movements.json";
 import receiptSeed from "@/src/data/seed/stock/receipt-movements.json";
 import transferSeed from "@/src/data/seed/stock/transfer-movements.json";
+import putawaySeed from "@/src/data/seed/warehouse/putaway-movements.json";
 
 /** The ledger is append-only: a mistake is corrected with a reversing movement, never an edit. */
 export interface LedgerRepository {
@@ -29,7 +30,7 @@ export interface LedgerRepository {
 const store = createLocalRepository<Movement>({
   name: "stock-movements",
   schema: MovementSchema,
-  seed: [...openingSeed, ...transferSeed, ...receiptSeed, ...orderSeed, ...shippedSeed, ...posSeed, ...returnSeed, ...historySeed] as never,
+  seed: [...openingSeed, ...transferSeed, ...receiptSeed, ...orderSeed, ...shippedSeed, ...posSeed, ...returnSeed, ...putawaySeed, ...historySeed] as never,
   version: 1,
   idPrefix: "mv",
 });
