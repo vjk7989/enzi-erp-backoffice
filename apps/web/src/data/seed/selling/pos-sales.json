@@ -1,0 +1,728 @@
+[
+  {
+    "id": "sale-seed-01",
+    "number": "BD-R-0001",
+    "storeId": "loc-store-bandra",
+    "sessionId": "ses-seed-01",
+    "at": "2026-11-28T04:30:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-s",
+        "qty": 1,
+        "unitPrice": 3799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 3800
+      }
+    ],
+    "changeGiven": 1
+  },
+  {
+    "id": "sale-seed-02",
+    "number": "BD-R-0002",
+    "storeId": "loc-store-bandra",
+    "sessionId": "ses-seed-01",
+    "at": "2026-11-28T09:08:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-s",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 4499,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-03",
+    "number": "BD-R-0003",
+    "storeId": "loc-store-bandra",
+    "sessionId": "ses-seed-01",
+    "at": "2026-11-28T12:36:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-s",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 4499,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-04",
+    "number": "KM-R-0001",
+    "storeId": "loc-store-khan",
+    "sessionId": "ses-seed-05",
+    "at": "2026-11-29T09:01:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-s",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 4499,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-05",
+    "number": "KM-R-0002",
+    "storeId": "loc-store-khan",
+    "sessionId": "ses-seed-05",
+    "at": "2026-11-29T10:05:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-xl",
+        "qty": 1,
+        "unitPrice": 2799
+      },
+      {
+        "skuId": "sku-drift-crew-stone-m",
+        "qty": 1,
+        "unitPrice": 3799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 6598,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-06",
+    "number": "KM-R-0003",
+    "storeId": "loc-store-khan",
+    "sessionId": "ses-seed-05",
+    "at": "2026-11-29T12:45:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-m",
+        "qty": 2,
+        "unitPrice": 3799
+      },
+      {
+        "skuId": "sku-base-layer-navy-m",
+        "qty": 1,
+        "unitPrice": 2799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 10400
+      }
+    ],
+    "changeGiven": 3
+  },
+  {
+    "id": "sale-seed-07",
+    "number": "IN-R-0001",
+    "storeId": "loc-store-indira",
+    "sessionId": "ses-seed-08",
+    "at": "2026-11-30T06:49:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-bone-s",
+        "qty": 1,
+        "unitPrice": 4499
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-xl",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 9000
+      }
+    ],
+    "changeGiven": 2
+  },
+  {
+    "id": "sale-seed-08",
+    "number": "IN-R-0002",
+    "storeId": "loc-store-indira",
+    "sessionId": "ses-seed-08",
+    "at": "2026-11-30T13:02:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-m",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 4499,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-09",
+    "number": "JH-R-0001",
+    "storeId": "loc-store-jubilee",
+    "sessionId": "ses-seed-11",
+    "at": "2026-12-01T07:42:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-s",
+        "qty": 1,
+        "unitPrice": 3799
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-s",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 8500
+      }
+    ],
+    "changeGiven": 202
+  },
+  {
+    "id": "sale-seed-10",
+    "number": "JH-R-0002",
+    "storeId": "loc-store-jubilee",
+    "sessionId": "ses-seed-11",
+    "at": "2026-12-01T10:15:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-xl",
+        "qty": 1,
+        "unitPrice": 4499
+      },
+      {
+        "skuId": "sku-drift-crew-stone-l",
+        "qty": 1,
+        "unitPrice": 3799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 8298,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-11",
+    "number": "BD-R-0004",
+    "storeId": "loc-store-bandra",
+    "sessionId": "ses-seed-02",
+    "at": "2026-12-02T05:14:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-s",
+        "qty": 1,
+        "unitPrice": 3799
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-xs",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 8298,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-12",
+    "number": "BD-R-0005",
+    "storeId": "loc-store-bandra",
+    "sessionId": "ses-seed-02",
+    "at": "2026-12-02T09:02:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-bone-s",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 4500
+      }
+    ],
+    "changeGiven": 1
+  },
+  {
+    "id": "sale-seed-13",
+    "number": "BD-R-0006",
+    "storeId": "loc-store-bandra",
+    "sessionId": "ses-seed-02",
+    "at": "2026-12-02T10:17:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-s",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 4499,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-14",
+    "number": "KM-R-0004",
+    "storeId": "loc-store-khan",
+    "sessionId": "ses-seed-06",
+    "at": "2026-12-03T05:21:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-l",
+        "qty": 1,
+        "unitPrice": 2799
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-xs",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 7500
+      }
+    ],
+    "changeGiven": 202
+  },
+  {
+    "id": "sale-seed-15",
+    "number": "KM-R-0005",
+    "storeId": "loc-store-khan",
+    "sessionId": "ses-seed-06",
+    "at": "2026-12-03T06:30:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-l",
+        "qty": 1,
+        "unitPrice": 4499
+      },
+      {
+        "skuId": "sku-base-layer-navy-xs",
+        "qty": 1,
+        "unitPrice": 2799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 7300
+      }
+    ],
+    "changeGiven": 2
+  },
+  {
+    "id": "sale-seed-16",
+    "number": "KM-R-0006",
+    "storeId": "loc-store-khan",
+    "sessionId": "ses-seed-06",
+    "at": "2026-12-03T08:47:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-bone-s",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 4499,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-17",
+    "number": "IN-R-0003",
+    "storeId": "loc-store-indira",
+    "sessionId": "ses-seed-09",
+    "at": "2026-12-04T09:39:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-bone-xl",
+        "qty": 1,
+        "unitPrice": 4499
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-xs",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 9000
+      }
+    ],
+    "changeGiven": 2
+  },
+  {
+    "id": "sale-seed-18",
+    "number": "IN-R-0004",
+    "storeId": "loc-store-indira",
+    "sessionId": "ses-seed-09",
+    "at": "2026-12-04T11:09:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-s",
+        "qty": 1,
+        "unitPrice": 2799
+      },
+      {
+        "skuId": "sku-base-layer-navy-xl",
+        "qty": 1,
+        "unitPrice": 2799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 5600
+      }
+    ],
+    "changeGiven": 2
+  },
+  {
+    "id": "sale-seed-19",
+    "number": "IN-R-0005",
+    "storeId": "loc-store-indira",
+    "sessionId": "ses-seed-09",
+    "at": "2026-12-04T13:16:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-xl",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 4500
+      }
+    ],
+    "changeGiven": 1
+  },
+  {
+    "id": "sale-seed-20",
+    "number": "BD-R-0007",
+    "storeId": "loc-store-bandra",
+    "sessionId": "ses-seed-03",
+    "at": "2026-12-05T10:57:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-bone-s",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 4500
+      }
+    ],
+    "changeGiven": 1
+  },
+  {
+    "id": "sale-seed-21",
+    "number": "BD-R-0008",
+    "storeId": "loc-store-bandra",
+    "sessionId": "ses-seed-03",
+    "at": "2026-12-05T12:34:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-m",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 4499,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-22",
+    "number": "JH-R-0003",
+    "storeId": "loc-store-jubilee",
+    "sessionId": "ses-seed-12",
+    "at": "2026-12-06T09:10:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-xl",
+        "qty": 1,
+        "unitPrice": 2799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 2799,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-23",
+    "number": "JH-R-0004",
+    "storeId": "loc-store-jubilee",
+    "sessionId": "ses-seed-12",
+    "at": "2026-12-06T09:22:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-m",
+        "qty": 1,
+        "unitPrice": 2799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 2800
+      }
+    ],
+    "changeGiven": 1
+  },
+  {
+    "id": "sale-seed-24",
+    "number": "KM-R-0007",
+    "storeId": "loc-store-khan",
+    "sessionId": "ses-seed-07",
+    "at": "2026-12-08T05:16:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-bone-xl",
+        "qty": 2,
+        "unitPrice": 4499
+      },
+      {
+        "skuId": "sku-base-layer-navy-l",
+        "qty": 2,
+        "unitPrice": 2799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 14596,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-25",
+    "number": "KM-R-0008",
+    "storeId": "loc-store-khan",
+    "sessionId": "ses-seed-07",
+    "at": "2026-12-08T10:27:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-xs",
+        "qty": 1,
+        "unitPrice": 3799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 3799,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-26",
+    "number": "BD-R-0009",
+    "storeId": "loc-store-bandra",
+    "sessionId": "ses-seed-04",
+    "at": "2026-12-09T08:27:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-xl",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 4499,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-27",
+    "number": "BD-R-0010",
+    "storeId": "loc-store-bandra",
+    "sessionId": "ses-seed-04",
+    "at": "2026-12-09T08:27:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-xxl",
+        "qty": 1,
+        "unitPrice": 3799
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-s",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 8300
+      }
+    ],
+    "changeGiven": 2
+  },
+  {
+    "id": "sale-seed-28",
+    "number": "BD-R-0011",
+    "storeId": "loc-store-bandra",
+    "sessionId": "ses-seed-04",
+    "at": "2026-12-09T13:09:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-shift-hoodie-ember-l",
+        "qty": 1,
+        "unitPrice": 4499
+      },
+      {
+        "skuId": "sku-shift-hoodie-ember-xl",
+        "qty": 1,
+        "unitPrice": 4499
+      },
+      {
+        "skuId": "sku-shift-hoodie-bone-xxl",
+        "qty": 1,
+        "unitPrice": 4499
+      }
+    ],
+    "tenders": [
+      {
+        "method": "cash",
+        "amount": 13500
+      }
+    ],
+    "changeGiven": 3
+  },
+  {
+    "id": "sale-seed-29",
+    "number": "IN-R-0006",
+    "storeId": "loc-store-indira",
+    "sessionId": "ses-seed-10",
+    "at": "2026-12-10T07:12:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-base-layer-navy-xs",
+        "qty": 1,
+        "unitPrice": 2799
+      },
+      {
+        "skuId": "sku-base-layer-navy-m",
+        "qty": 1,
+        "unitPrice": 2799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 5598,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  },
+  {
+    "id": "sale-seed-30",
+    "number": "IN-R-0007",
+    "storeId": "loc-store-indira",
+    "sessionId": "ses-seed-10",
+    "at": "2026-12-10T09:13:00.000Z",
+    "lines": [
+      {
+        "skuId": "sku-drift-crew-stone-xl",
+        "qty": 1,
+        "unitPrice": 3799
+      },
+      {
+        "skuId": "sku-drift-crew-stone-xs",
+        "qty": 1,
+        "unitPrice": 3799
+      }
+    ],
+    "tenders": [
+      {
+        "method": "card",
+        "amount": 7598,
+        "ref": "DEMO-APPROVED"
+      }
+    ],
+    "changeGiven": 0
+  }
+]

@@ -22,16 +22,21 @@ const paise = (n: number) => Math.round(n * 100);
 const invoices = async () => (await taxInvoiceRepo.list({ pageSize: 1000 })).items;
 const notes = async () => (await creditNoteRepo.list({ pageSize: 1000 })).items;
 
-beforeEach(() => localStorage.clear());
+// S3.3.5 seeds the till invoices; these tests count numbers from an empty register.
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem("enzi:v1:tax-invoices", "[]");
+});
 afterEach(() => vi.useRealTimers());
 
-describe("empty seeds", () => {
-  it("all three seed files are empty arrays", () => {
+describe("seeds", () => {
+  it("the web and credit-note seeds are empty; the till seed (S3.3.5) holds only pos-sale invoices", () => {
     expect(webSeed).toEqual([]);
-    expect(posSeed).toEqual([]);
+    expect(posSeed.length).toBeGreaterThan(0);
+    expect(posSeed.every((i) => i.refType === "pos-sale")).toBe(true);
     expect(creditSeed).toEqual([]);
   });
-  it("the repositories start empty and an unknown id reads as undefined", async () => {
+  it("a reset register starts empty and an unknown id reads as undefined", async () => {
     expect((await taxInvoiceRepo.list()).total).toBe(0);
     expect((await creditNoteRepo.list()).total).toBe(0);
     expect(await taxInvoiceRepo.get("tin-nope")).toBeUndefined();

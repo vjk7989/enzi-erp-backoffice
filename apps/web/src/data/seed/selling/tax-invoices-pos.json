@@ -1,1 +1,1334 @@
-[]
+[
+  {
+    "id": "tin-pos-001",
+    "number": "MH-BD-2627-00001",
+    "date": "2026-11-28",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Mumbai, MH"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Drift Crew · Stone · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 289.75,
+        "sgst": 289.76,
+        "igst": 0,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3219.49,
+      "cgst": 289.75,
+      "sgst": 289.76,
+      "igst": 0,
+      "total": 3799
+    },
+    "refType": "pos-sale",
+    "refId": "BD-R-0001"
+  },
+  {
+    "id": "tin-pos-002",
+    "number": "MH-BD-2627-00002",
+    "date": "2026-11-28",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Mumbai, MH"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3812.71,
+      "cgst": 343.14,
+      "sgst": 343.15,
+      "igst": 0,
+      "total": 4499
+    },
+    "refType": "pos-sale",
+    "refId": "BD-R-0002"
+  },
+  {
+    "id": "tin-pos-003",
+    "number": "MH-BD-2627-00003",
+    "date": "2026-11-28",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Mumbai, MH"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3812.71,
+      "cgst": 343.14,
+      "sgst": 343.15,
+      "igst": 0,
+      "total": 4499
+    },
+    "refType": "pos-sale",
+    "refId": "BD-R-0003"
+  },
+  {
+    "id": "tin-pos-004",
+    "number": "DL-KM-2627-00001",
+    "date": "2026-11-29",
+    "supplierGstin": "07AAEZD1234A1Z6",
+    "supplierAddress": "Khan Market, New Delhi, Delhi",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Delhi, DL"
+    },
+    "placeOfSupply": {
+      "name": "Delhi",
+      "stateCode": "07"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3812.71,
+      "cgst": 343.14,
+      "sgst": 343.15,
+      "igst": 0,
+      "total": 4499
+    },
+    "refType": "pos-sale",
+    "refId": "KM-R-0001"
+  },
+  {
+    "id": "tin-pos-005",
+    "number": "DL-KM-2627-00002",
+    "date": "2026-11-29",
+    "supplierGstin": "07AAEZD1234A1Z6",
+    "supplierAddress": "Khan Market, New Delhi, Delhi",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Delhi, DL"
+    },
+    "placeOfSupply": {
+      "name": "Delhi",
+      "stateCode": "07"
+    },
+    "lines": [
+      {
+        "description": "Base Layer · Navy · XL",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2372.03,
+        "rate": 18,
+        "cgst": 213.48,
+        "sgst": 213.49,
+        "igst": 0,
+        "total": 2799,
+        "skuId": "sku-base-layer-navy-xl"
+      },
+      {
+        "description": "Drift Crew · Stone · M",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 289.75,
+        "sgst": 289.76,
+        "igst": 0,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-m"
+      }
+    ],
+    "totals": {
+      "taxable": 5591.52,
+      "cgst": 503.23,
+      "sgst": 503.25,
+      "igst": 0,
+      "total": 6598
+    },
+    "refType": "pos-sale",
+    "refId": "KM-R-0002"
+  },
+  {
+    "id": "tin-pos-006",
+    "number": "DL-KM-2627-00003",
+    "date": "2026-11-29",
+    "supplierGstin": "07AAEZD1234A1Z6",
+    "supplierAddress": "Khan Market, New Delhi, Delhi",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Delhi, DL"
+    },
+    "placeOfSupply": {
+      "name": "Delhi",
+      "stateCode": "07"
+    },
+    "lines": [
+      {
+        "description": "Drift Crew · Stone · M",
+        "hsn": "6110",
+        "qty": 2,
+        "taxable": 6438.98,
+        "rate": 18,
+        "cgst": 579.51,
+        "sgst": 579.51,
+        "igst": 0,
+        "total": 7598,
+        "skuId": "sku-drift-crew-stone-m"
+      },
+      {
+        "description": "Base Layer · Navy · M",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2372.03,
+        "rate": 18,
+        "cgst": 213.48,
+        "sgst": 213.49,
+        "igst": 0,
+        "total": 2799,
+        "skuId": "sku-base-layer-navy-m"
+      }
+    ],
+    "totals": {
+      "taxable": 8811.01,
+      "cgst": 792.99,
+      "sgst": 793,
+      "igst": 0,
+      "total": 10397
+    },
+    "refType": "pos-sale",
+    "refId": "KM-R-0003"
+  },
+  {
+    "id": "tin-pos-007",
+    "number": "KA-IN-2627-00001",
+    "date": "2026-11-30",
+    "supplierGstin": "29AAEZD1234A1Z3",
+    "supplierAddress": "Indiranagar, Bengaluru, Karnataka",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Bengaluru, KA"
+    },
+    "placeOfSupply": {
+      "name": "Karnataka",
+      "stateCode": "29"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Bone · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-bone-s"
+      },
+      {
+        "description": "Shift Hoodie · Ember · XL",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-xl"
+      }
+    ],
+    "totals": {
+      "taxable": 7625.42,
+      "cgst": 686.28,
+      "sgst": 686.3,
+      "igst": 0,
+      "total": 8998
+    },
+    "refType": "pos-sale",
+    "refId": "IN-R-0001"
+  },
+  {
+    "id": "tin-pos-008",
+    "number": "KA-IN-2627-00002",
+    "date": "2026-11-30",
+    "supplierGstin": "29AAEZD1234A1Z3",
+    "supplierAddress": "Indiranagar, Bengaluru, Karnataka",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Bengaluru, KA"
+    },
+    "placeOfSupply": {
+      "name": "Karnataka",
+      "stateCode": "29"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · M",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-m"
+      }
+    ],
+    "totals": {
+      "taxable": 3812.71,
+      "cgst": 343.14,
+      "sgst": 343.15,
+      "igst": 0,
+      "total": 4499
+    },
+    "refType": "pos-sale",
+    "refId": "IN-R-0002"
+  },
+  {
+    "id": "tin-pos-009",
+    "number": "TG-JH-2627-00001",
+    "date": "2026-12-01",
+    "supplierGstin": "36AAEZD1234A1Z8",
+    "supplierAddress": "Jubilee Hills, Hyderabad, Telangana",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Hyderabad, TG"
+    },
+    "placeOfSupply": {
+      "name": "Telangana",
+      "stateCode": "36"
+    },
+    "lines": [
+      {
+        "description": "Drift Crew · Stone · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 289.75,
+        "sgst": 289.76,
+        "igst": 0,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-s"
+      },
+      {
+        "description": "Shift Hoodie · Ember · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-s"
+      }
+    ],
+    "totals": {
+      "taxable": 7032.2,
+      "cgst": 632.89,
+      "sgst": 632.91,
+      "igst": 0,
+      "total": 8298
+    },
+    "refType": "pos-sale",
+    "refId": "JH-R-0001"
+  },
+  {
+    "id": "tin-pos-010",
+    "number": "TG-JH-2627-00002",
+    "date": "2026-12-01",
+    "supplierGstin": "36AAEZD1234A1Z8",
+    "supplierAddress": "Jubilee Hills, Hyderabad, Telangana",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Hyderabad, TG"
+    },
+    "placeOfSupply": {
+      "name": "Telangana",
+      "stateCode": "36"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · XL",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-xl"
+      },
+      {
+        "description": "Drift Crew · Stone · L",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 289.75,
+        "sgst": 289.76,
+        "igst": 0,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-l"
+      }
+    ],
+    "totals": {
+      "taxable": 7032.2,
+      "cgst": 632.89,
+      "sgst": 632.91,
+      "igst": 0,
+      "total": 8298
+    },
+    "refType": "pos-sale",
+    "refId": "JH-R-0002"
+  },
+  {
+    "id": "tin-pos-011",
+    "number": "MH-BD-2627-00004",
+    "date": "2026-12-02",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Mumbai, MH"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Drift Crew · Stone · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 289.75,
+        "sgst": 289.76,
+        "igst": 0,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-s"
+      },
+      {
+        "description": "Shift Hoodie · Bone · XS",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-bone-xs"
+      }
+    ],
+    "totals": {
+      "taxable": 7032.2,
+      "cgst": 632.89,
+      "sgst": 632.91,
+      "igst": 0,
+      "total": 8298
+    },
+    "refType": "pos-sale",
+    "refId": "BD-R-0004"
+  },
+  {
+    "id": "tin-pos-012",
+    "number": "MH-BD-2627-00005",
+    "date": "2026-12-02",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Mumbai, MH"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Bone · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-bone-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3812.71,
+      "cgst": 343.14,
+      "sgst": 343.15,
+      "igst": 0,
+      "total": 4499
+    },
+    "refType": "pos-sale",
+    "refId": "BD-R-0005"
+  },
+  {
+    "id": "tin-pos-013",
+    "number": "MH-BD-2627-00006",
+    "date": "2026-12-02",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Mumbai, MH"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3812.71,
+      "cgst": 343.14,
+      "sgst": 343.15,
+      "igst": 0,
+      "total": 4499
+    },
+    "refType": "pos-sale",
+    "refId": "BD-R-0006"
+  },
+  {
+    "id": "tin-pos-014",
+    "number": "DL-KM-2627-00004",
+    "date": "2026-12-03",
+    "supplierGstin": "07AAEZD1234A1Z6",
+    "supplierAddress": "Khan Market, New Delhi, Delhi",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Delhi, DL"
+    },
+    "placeOfSupply": {
+      "name": "Delhi",
+      "stateCode": "07"
+    },
+    "lines": [
+      {
+        "description": "Base Layer · Navy · L",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2372.03,
+        "rate": 18,
+        "cgst": 213.48,
+        "sgst": 213.49,
+        "igst": 0,
+        "total": 2799,
+        "skuId": "sku-base-layer-navy-l"
+      },
+      {
+        "description": "Shift Hoodie · Ember · XS",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-xs"
+      }
+    ],
+    "totals": {
+      "taxable": 6184.74,
+      "cgst": 556.62,
+      "sgst": 556.64,
+      "igst": 0,
+      "total": 7298
+    },
+    "refType": "pos-sale",
+    "refId": "KM-R-0004"
+  },
+  {
+    "id": "tin-pos-015",
+    "number": "DL-KM-2627-00005",
+    "date": "2026-12-03",
+    "supplierGstin": "07AAEZD1234A1Z6",
+    "supplierAddress": "Khan Market, New Delhi, Delhi",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Delhi, DL"
+    },
+    "placeOfSupply": {
+      "name": "Delhi",
+      "stateCode": "07"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · L",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-l"
+      },
+      {
+        "description": "Base Layer · Navy · XS",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2372.03,
+        "rate": 18,
+        "cgst": 213.48,
+        "sgst": 213.49,
+        "igst": 0,
+        "total": 2799,
+        "skuId": "sku-base-layer-navy-xs"
+      }
+    ],
+    "totals": {
+      "taxable": 6184.74,
+      "cgst": 556.62,
+      "sgst": 556.64,
+      "igst": 0,
+      "total": 7298
+    },
+    "refType": "pos-sale",
+    "refId": "KM-R-0005"
+  },
+  {
+    "id": "tin-pos-016",
+    "number": "DL-KM-2627-00006",
+    "date": "2026-12-03",
+    "supplierGstin": "07AAEZD1234A1Z6",
+    "supplierAddress": "Khan Market, New Delhi, Delhi",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Delhi, DL"
+    },
+    "placeOfSupply": {
+      "name": "Delhi",
+      "stateCode": "07"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Bone · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-bone-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3812.71,
+      "cgst": 343.14,
+      "sgst": 343.15,
+      "igst": 0,
+      "total": 4499
+    },
+    "refType": "pos-sale",
+    "refId": "KM-R-0006"
+  },
+  {
+    "id": "tin-pos-017",
+    "number": "KA-IN-2627-00003",
+    "date": "2026-12-04",
+    "supplierGstin": "29AAEZD1234A1Z3",
+    "supplierAddress": "Indiranagar, Bengaluru, Karnataka",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Bengaluru, KA"
+    },
+    "placeOfSupply": {
+      "name": "Karnataka",
+      "stateCode": "29"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Bone · XL",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-bone-xl"
+      },
+      {
+        "description": "Shift Hoodie · Ember · XS",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-xs"
+      }
+    ],
+    "totals": {
+      "taxable": 7625.42,
+      "cgst": 686.28,
+      "sgst": 686.3,
+      "igst": 0,
+      "total": 8998
+    },
+    "refType": "pos-sale",
+    "refId": "IN-R-0003"
+  },
+  {
+    "id": "tin-pos-018",
+    "number": "KA-IN-2627-00004",
+    "date": "2026-12-04",
+    "supplierGstin": "29AAEZD1234A1Z3",
+    "supplierAddress": "Indiranagar, Bengaluru, Karnataka",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Bengaluru, KA"
+    },
+    "placeOfSupply": {
+      "name": "Karnataka",
+      "stateCode": "29"
+    },
+    "lines": [
+      {
+        "description": "Base Layer · Navy · S",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2372.03,
+        "rate": 18,
+        "cgst": 213.48,
+        "sgst": 213.49,
+        "igst": 0,
+        "total": 2799,
+        "skuId": "sku-base-layer-navy-s"
+      },
+      {
+        "description": "Base Layer · Navy · XL",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2372.03,
+        "rate": 18,
+        "cgst": 213.48,
+        "sgst": 213.49,
+        "igst": 0,
+        "total": 2799,
+        "skuId": "sku-base-layer-navy-xl"
+      }
+    ],
+    "totals": {
+      "taxable": 4744.06,
+      "cgst": 426.96,
+      "sgst": 426.98,
+      "igst": 0,
+      "total": 5598
+    },
+    "refType": "pos-sale",
+    "refId": "IN-R-0004"
+  },
+  {
+    "id": "tin-pos-019",
+    "number": "KA-IN-2627-00005",
+    "date": "2026-12-04",
+    "supplierGstin": "29AAEZD1234A1Z3",
+    "supplierAddress": "Indiranagar, Bengaluru, Karnataka",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Bengaluru, KA"
+    },
+    "placeOfSupply": {
+      "name": "Karnataka",
+      "stateCode": "29"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · XL",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-xl"
+      }
+    ],
+    "totals": {
+      "taxable": 3812.71,
+      "cgst": 343.14,
+      "sgst": 343.15,
+      "igst": 0,
+      "total": 4499
+    },
+    "refType": "pos-sale",
+    "refId": "IN-R-0005"
+  },
+  {
+    "id": "tin-pos-020",
+    "number": "MH-BD-2627-00007",
+    "date": "2026-12-05",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Mumbai, MH"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Bone · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-bone-s"
+      }
+    ],
+    "totals": {
+      "taxable": 3812.71,
+      "cgst": 343.14,
+      "sgst": 343.15,
+      "igst": 0,
+      "total": 4499
+    },
+    "refType": "pos-sale",
+    "refId": "BD-R-0007"
+  },
+  {
+    "id": "tin-pos-021",
+    "number": "MH-BD-2627-00008",
+    "date": "2026-12-05",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Mumbai, MH"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · M",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-m"
+      }
+    ],
+    "totals": {
+      "taxable": 3812.71,
+      "cgst": 343.14,
+      "sgst": 343.15,
+      "igst": 0,
+      "total": 4499
+    },
+    "refType": "pos-sale",
+    "refId": "BD-R-0008"
+  },
+  {
+    "id": "tin-pos-022",
+    "number": "TG-JH-2627-00003",
+    "date": "2026-12-06",
+    "supplierGstin": "36AAEZD1234A1Z8",
+    "supplierAddress": "Jubilee Hills, Hyderabad, Telangana",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Hyderabad, TG"
+    },
+    "placeOfSupply": {
+      "name": "Telangana",
+      "stateCode": "36"
+    },
+    "lines": [
+      {
+        "description": "Base Layer · Navy · XL",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2372.03,
+        "rate": 18,
+        "cgst": 213.48,
+        "sgst": 213.49,
+        "igst": 0,
+        "total": 2799,
+        "skuId": "sku-base-layer-navy-xl"
+      }
+    ],
+    "totals": {
+      "taxable": 2372.03,
+      "cgst": 213.48,
+      "sgst": 213.49,
+      "igst": 0,
+      "total": 2799
+    },
+    "refType": "pos-sale",
+    "refId": "JH-R-0003"
+  },
+  {
+    "id": "tin-pos-023",
+    "number": "TG-JH-2627-00004",
+    "date": "2026-12-06",
+    "supplierGstin": "36AAEZD1234A1Z8",
+    "supplierAddress": "Jubilee Hills, Hyderabad, Telangana",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Hyderabad, TG"
+    },
+    "placeOfSupply": {
+      "name": "Telangana",
+      "stateCode": "36"
+    },
+    "lines": [
+      {
+        "description": "Base Layer · Navy · M",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2372.03,
+        "rate": 18,
+        "cgst": 213.48,
+        "sgst": 213.49,
+        "igst": 0,
+        "total": 2799,
+        "skuId": "sku-base-layer-navy-m"
+      }
+    ],
+    "totals": {
+      "taxable": 2372.03,
+      "cgst": 213.48,
+      "sgst": 213.49,
+      "igst": 0,
+      "total": 2799
+    },
+    "refType": "pos-sale",
+    "refId": "JH-R-0004"
+  },
+  {
+    "id": "tin-pos-024",
+    "number": "DL-KM-2627-00007",
+    "date": "2026-12-08",
+    "supplierGstin": "07AAEZD1234A1Z6",
+    "supplierAddress": "Khan Market, New Delhi, Delhi",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Delhi, DL"
+    },
+    "placeOfSupply": {
+      "name": "Delhi",
+      "stateCode": "07"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Bone · XL",
+        "hsn": "6110",
+        "qty": 2,
+        "taxable": 7625.42,
+        "rate": 18,
+        "cgst": 686.29,
+        "sgst": 686.29,
+        "igst": 0,
+        "total": 8998,
+        "skuId": "sku-shift-hoodie-bone-xl"
+      },
+      {
+        "description": "Base Layer · Navy · L",
+        "hsn": "6109",
+        "qty": 2,
+        "taxable": 4744.07,
+        "rate": 18,
+        "cgst": 426.96,
+        "sgst": 426.97,
+        "igst": 0,
+        "total": 5598,
+        "skuId": "sku-base-layer-navy-l"
+      }
+    ],
+    "totals": {
+      "taxable": 12369.49,
+      "cgst": 1113.25,
+      "sgst": 1113.26,
+      "igst": 0,
+      "total": 14596
+    },
+    "refType": "pos-sale",
+    "refId": "KM-R-0007"
+  },
+  {
+    "id": "tin-pos-025",
+    "number": "DL-KM-2627-00008",
+    "date": "2026-12-08",
+    "supplierGstin": "07AAEZD1234A1Z6",
+    "supplierAddress": "Khan Market, New Delhi, Delhi",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Delhi, DL"
+    },
+    "placeOfSupply": {
+      "name": "Delhi",
+      "stateCode": "07"
+    },
+    "lines": [
+      {
+        "description": "Drift Crew · Stone · XS",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 289.75,
+        "sgst": 289.76,
+        "igst": 0,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-xs"
+      }
+    ],
+    "totals": {
+      "taxable": 3219.49,
+      "cgst": 289.75,
+      "sgst": 289.76,
+      "igst": 0,
+      "total": 3799
+    },
+    "refType": "pos-sale",
+    "refId": "KM-R-0008"
+  },
+  {
+    "id": "tin-pos-026",
+    "number": "MH-BD-2627-00009",
+    "date": "2026-12-09",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Mumbai, MH"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · XL",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-xl"
+      }
+    ],
+    "totals": {
+      "taxable": 3812.71,
+      "cgst": 343.14,
+      "sgst": 343.15,
+      "igst": 0,
+      "total": 4499
+    },
+    "refType": "pos-sale",
+    "refId": "BD-R-0009"
+  },
+  {
+    "id": "tin-pos-027",
+    "number": "MH-BD-2627-00010",
+    "date": "2026-12-09",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Mumbai, MH"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Drift Crew · Stone · XXL",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 289.75,
+        "sgst": 289.76,
+        "igst": 0,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-xxl"
+      },
+      {
+        "description": "Shift Hoodie · Bone · S",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-bone-s"
+      }
+    ],
+    "totals": {
+      "taxable": 7032.2,
+      "cgst": 632.89,
+      "sgst": 632.91,
+      "igst": 0,
+      "total": 8298
+    },
+    "refType": "pos-sale",
+    "refId": "BD-R-0010"
+  },
+  {
+    "id": "tin-pos-028",
+    "number": "MH-BD-2627-00011",
+    "date": "2026-12-09",
+    "supplierGstin": "27AAEZD1234A1Z5",
+    "supplierAddress": "Bhiwandi warehouse, Bhiwandi, Maharashtra",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Mumbai, MH"
+    },
+    "placeOfSupply": {
+      "name": "Maharashtra",
+      "stateCode": "27"
+    },
+    "lines": [
+      {
+        "description": "Shift Hoodie · Ember · L",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-l"
+      },
+      {
+        "description": "Shift Hoodie · Ember · XL",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-ember-xl"
+      },
+      {
+        "description": "Shift Hoodie · Bone · XXL",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3812.71,
+        "rate": 18,
+        "cgst": 343.14,
+        "sgst": 343.15,
+        "igst": 0,
+        "total": 4499,
+        "skuId": "sku-shift-hoodie-bone-xxl"
+      }
+    ],
+    "totals": {
+      "taxable": 11438.13,
+      "cgst": 1029.42,
+      "sgst": 1029.45,
+      "igst": 0,
+      "total": 13497
+    },
+    "refType": "pos-sale",
+    "refId": "BD-R-0011"
+  },
+  {
+    "id": "tin-pos-029",
+    "number": "KA-IN-2627-00006",
+    "date": "2026-12-10",
+    "supplierGstin": "29AAEZD1234A1Z3",
+    "supplierAddress": "Indiranagar, Bengaluru, Karnataka",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Bengaluru, KA"
+    },
+    "placeOfSupply": {
+      "name": "Karnataka",
+      "stateCode": "29"
+    },
+    "lines": [
+      {
+        "description": "Base Layer · Navy · XS",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2372.03,
+        "rate": 18,
+        "cgst": 213.48,
+        "sgst": 213.49,
+        "igst": 0,
+        "total": 2799,
+        "skuId": "sku-base-layer-navy-xs"
+      },
+      {
+        "description": "Base Layer · Navy · M",
+        "hsn": "6109",
+        "qty": 1,
+        "taxable": 2372.03,
+        "rate": 18,
+        "cgst": 213.48,
+        "sgst": 213.49,
+        "igst": 0,
+        "total": 2799,
+        "skuId": "sku-base-layer-navy-m"
+      }
+    ],
+    "totals": {
+      "taxable": 4744.06,
+      "cgst": 426.96,
+      "sgst": 426.98,
+      "igst": 0,
+      "total": 5598
+    },
+    "refType": "pos-sale",
+    "refId": "IN-R-0006"
+  },
+  {
+    "id": "tin-pos-030",
+    "number": "KA-IN-2627-00007",
+    "date": "2026-12-10",
+    "supplierGstin": "29AAEZD1234A1Z3",
+    "supplierAddress": "Indiranagar, Bengaluru, Karnataka",
+    "recipient": {
+      "name": "Walk-in customer",
+      "address": "Counter sale, Bengaluru, KA"
+    },
+    "placeOfSupply": {
+      "name": "Karnataka",
+      "stateCode": "29"
+    },
+    "lines": [
+      {
+        "description": "Drift Crew · Stone · XL",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 289.75,
+        "sgst": 289.76,
+        "igst": 0,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-xl"
+      },
+      {
+        "description": "Drift Crew · Stone · XS",
+        "hsn": "6110",
+        "qty": 1,
+        "taxable": 3219.49,
+        "rate": 18,
+        "cgst": 289.75,
+        "sgst": 289.76,
+        "igst": 0,
+        "total": 3799,
+        "skuId": "sku-drift-crew-stone-xs"
+      }
+    ],
+    "totals": {
+      "taxable": 6438.98,
+      "cgst": 579.5,
+      "sgst": 579.52,
+      "igst": 0,
+      "total": 7598
+    },
+    "refType": "pos-sale",
+    "refId": "IN-R-0007"
+  }
+]

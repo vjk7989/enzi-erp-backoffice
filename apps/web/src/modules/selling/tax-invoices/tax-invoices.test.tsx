@@ -27,6 +27,7 @@ const base: InvoiceSource = {
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem("enzi:v1:tax-invoices", "[]"); // the till invoices are seeded; these tests start from an empty register
   push.mockClear();
   replace.mockClear();
   search = "";

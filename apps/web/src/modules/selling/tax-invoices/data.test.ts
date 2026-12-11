@@ -14,7 +14,11 @@ const src = (over: Partial<InvoiceSource> = {}): InvoiceSource => ({
   ...over,
 });
 
-beforeEach(() => localStorage.clear());
+// The till sales are seeded with their invoices; these tests count numbers from an empty register.
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem("enzi:v1:tax-invoices", "[]");
+});
 
 describe("tax invoices", () => {
   it("splits CGST + SGST inside the state", async () => {

@@ -1,0 +1,290 @@
+[
+  {
+    "id": "ses-seed-01",
+    "storeId": "loc-store-bandra",
+    "openedAt": "2026-11-28T04:30:00.000Z",
+    "openedBy": "Priya Nair",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-11-28T15:30:00.000Z",
+    "closedBy": "Priya Nair",
+    "counted": {
+      "cash": 5799,
+      "card": 8998,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 5799,
+      "card": 8998,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-02",
+    "storeId": "loc-store-bandra",
+    "openedAt": "2026-12-02T04:30:00.000Z",
+    "openedBy": "Priya Nair",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-12-02T15:30:00.000Z",
+    "closedBy": "Priya Nair",
+    "counted": {
+      "cash": 6499,
+      "card": 12797,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 6499,
+      "card": 12797,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-03",
+    "storeId": "loc-store-bandra",
+    "openedAt": "2026-12-05T04:30:00.000Z",
+    "openedBy": "Priya Nair",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-12-05T15:30:00.000Z",
+    "closedBy": "Priya Nair",
+    "counted": {
+      "cash": 6499,
+      "card": 4499,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 6499,
+      "card": 4499,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-04",
+    "storeId": "loc-store-bandra",
+    "openedAt": "2026-12-09T04:30:00.000Z",
+    "openedBy": "Priya Nair",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-12-09T15:30:00.000Z",
+    "closedBy": "Priya Nair",
+    "counted": {
+      "cash": 23795,
+      "card": 4499,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 23795,
+      "card": 4499,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-05",
+    "storeId": "loc-store-khan",
+    "openedAt": "2026-11-29T04:30:00.000Z",
+    "openedBy": "Sujith",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-11-29T15:30:00.000Z",
+    "closedBy": "Sujith",
+    "counted": {
+      "cash": 12397,
+      "card": 11097,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 12397,
+      "card": 11097,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-06",
+    "storeId": "loc-store-khan",
+    "openedAt": "2026-12-03T04:30:00.000Z",
+    "openedBy": "Sujith",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-12-03T15:30:00.000Z",
+    "closedBy": "Sujith",
+    "counted": {
+      "cash": 16596,
+      "card": 4499,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 16596,
+      "card": 4499,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-07",
+    "storeId": "loc-store-khan",
+    "openedAt": "2026-12-08T04:30:00.000Z",
+    "openedBy": "Sujith",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-12-08T15:30:00.000Z",
+    "closedBy": "Sujith",
+    "counted": {
+      "cash": 2000,
+      "card": 18395,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 2000,
+      "card": 18395,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-08",
+    "storeId": "loc-store-indira",
+    "openedAt": "2026-11-30T04:30:00.000Z",
+    "openedBy": "Sujith",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-11-30T15:30:00.000Z",
+    "closedBy": "Sujith",
+    "counted": {
+      "cash": 10998,
+      "card": 4499,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 10998,
+      "card": 4499,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-09",
+    "storeId": "loc-store-indira",
+    "openedAt": "2026-12-04T04:30:00.000Z",
+    "openedBy": "Sujith",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-12-04T15:30:00.000Z",
+    "closedBy": "Sujith",
+    "counted": {
+      "cash": 21095,
+      "card": 0,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 21095,
+      "card": 0,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-10",
+    "storeId": "loc-store-indira",
+    "openedAt": "2026-12-10T04:30:00.000Z",
+    "openedBy": "Sujith",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-12-10T15:30:00.000Z",
+    "closedBy": "Sujith",
+    "counted": {
+      "cash": 2000,
+      "card": 13196,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 2000,
+      "card": 13196,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-11",
+    "storeId": "loc-store-jubilee",
+    "openedAt": "2026-12-01T04:30:00.000Z",
+    "openedBy": "Sujith",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-12-01T15:30:00.000Z",
+    "closedBy": "Sujith",
+    "counted": {
+      "cash": 10298,
+      "card": 8298,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 10298,
+      "card": 8298,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  },
+  {
+    "id": "ses-seed-12",
+    "storeId": "loc-store-jubilee",
+    "openedAt": "2026-12-06T04:30:00.000Z",
+    "openedBy": "Sujith",
+    "float": 2000,
+    "status": "reviewed",
+    "closedAt": "2026-12-06T15:30:00.000Z",
+    "closedBy": "Sujith",
+    "counted": {
+      "cash": 4799,
+      "card": 2799,
+      "store-credit": 0,
+      "points": 0
+    },
+    "expected": {
+      "cash": 4799,
+      "card": 2799,
+      "store-credit": 0,
+      "points": 0
+    },
+    "reviewNote": "Counted matches; no difference",
+    "reviewedBy": "Farah Khan"
+  }
+]

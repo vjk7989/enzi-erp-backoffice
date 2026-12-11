@@ -1,0 +1,267 @@
+"use client";
+
+import { localToday } from "@enzi/domain/dates";
+import { skusOf, type Style } from "@enzi/domain/product/style";
+import { normalisePhone } from "@enzi/domain/sales/customer";
+import { balance } from "@enzi/domain/sales/loyalty";
+import { priceFor } from "@enzi/domain/sales/pricing";
+import { STORE_OWNER_ID } from "@enzi/domain/sales/pos-sale";
+import { creditBalance } from "@enzi/domain/sales/store-credit";
+import { onHand } from "@enzi/domain/stock/ledger";
+import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Field, FilterChips, Input, Skeleton } from "@enzi/ui";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { useSession } from "@/src/data/session";
+import { PageHeader } from "@/src/shell/page-header";
+import { recordHref } from "@/src/shell/links";
+import { locationHooks, ALL as PLACES } from "@/src/modules/stock/locations/data";
+import { useMovements } from "@/src/modules/stock/ledger/data";
+import { stylesHooks, ALL as STYLES } from "@/src/modules/stock/styles/data";
+import { creditHooks, customerHooks, pointsHooks, ALL as PEOPLE } from "../customers/data";
+import { EnrolDialog } from "../customers/enrol-dialog";
+import { ALL, canSellAt, sessionHooks, useOpenSession, useSell } from "./data";
+import { TenderDialog, type Tenders } from "./tender-dialog";
+
+const money = (n: number) => `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const WAREHOUSE = "loc-bhiwandi";
+type CartLine = { skuId: string; qty: number };
+
+/** The till: open it, ring up items, find the customer, take payment. A sale ends on its receipt. */
+export function TillPage() {
+  const { user, can } = useSession();
+  const { data: places } = locationHooks.useList(PLACES);
+  const stores = (places?.items ?? []).filter((l) => l.kind === "store");
+  const [chosen, setChosen] = useState("");
+  const storeId = user.role === "store" ? (user.locationId ?? "") : chosen || stores[0]?.id || "";
+
+  if (!can("pos.sell")) {
+    return <EmptyState title="You can look at sales but not ring them up." description="Selling at the till is for the founder and store managers." action={<Button asChild variant="outline"><Link href="/today">Go to Today</Link></Button>} />;
+  }
+  if (!places) return <Skeleton className="h-40 w-full" />;
+  const store = stores.find((s) => s.id === storeId);
+  if (!store) return <EmptyState title="No store is set for you." description="Ask the founder to give your account a store." />;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader eyebrow="Selling" title="Till" subtitle={store.name} />
+      {user.role !== "store" && (
+        <FilterChips aria-label="Store" options={stores.map((s) => ({ value: s.id, label: s.name }))} value={storeId} onValueChange={setChosen} />
+      )}
+      {canSellAt(user, can, storeId) && <Till key={storeId} storeId={storeId} />}
+    </div>
+  );
+}
+
+function Till({ storeId }: { storeId: string }) {
+  const { data: sessions } = sessionHooks.useList(ALL);
+  if (!sessions) return <Skeleton className="h-40 w-full" />;
+  const open = sessions.items.find((s) => s.storeId === storeId && s.status === "open");
+  return open ? <Counter storeId={storeId} /> : <OpenTill storeId={storeId} />;
+}
+
+function OpenTill({ storeId }: { storeId: string }) {
+  const open = useOpenSession();
+  const [float, setFloat] = useState("");
+  const [error, setError] = useState("");
+  const submit = async () => {
+    const n = float.trim() === "" ? NaN : Number(float);
+    const res = await open(storeId, n);
+    setError(res.ok ? "" : res.error);
+  };
+  return (
+    <Card className="max-w-md">
+      <CardHeader>
+        <CardTitle>Open the till</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <p className="text-sm text-muted-foreground">No till session is open at this store. Count the cash in the drawer and enter it as the float.</p>
+        <Field label="Float (₹)" htmlFor="till-float">
+          <Input id="till-float" inputMode="decimal" value={float} onChange={(e) => setFloat(e.target.value)} />
+        </Field>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <Button onClick={submit}>Open till</Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function Counter({ storeId }: { storeId: string }) {
+  const router = useRouter();
+  const sell = useSell();
+  const { data: styleData } = stylesHooks.useList(STYLES);
+  const { data: placeData } = locationHooks.useList(PLACES);
+  const { data: ledger } = useMovements();
+  const { data: people } = customerHooks.useList(PEOPLE);
+  const { data: pts } = pointsHooks.useList(PEOPLE);
+  const { data: cr } = creditHooks.useList(PEOPLE);
+
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [code, setCode] = useState("");
+  const [styleId, setStyleId] = useState("");
+  const [colour, setColour] = useState("");
+  const [phone, setPhone] = useState("");
+  const [customerId, setCustomerId] = useState("");
+  const [note, setNote] = useState("");
+  const [enrolOpen, setEnrolOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
+
+  const styles: Style[] = useMemo(() => styleData?.items ?? [], [styleData]);
+  const skus = useMemo(() => styles.flatMap((s) => skusOf(s).map((k) => ({ ...k, style: s }))), [styles]);
+  const moves = ledger ?? [];
+  const ready = (skuId: string, at = storeId) => onHand(moves, { skuId, locationId: at, state: "ready", ownerId: STORE_OWNER_ID });
+  const places = placeData?.items ?? [];
+  const elsewhere = (skuId: string) =>
+    places
+      .filter((l) => l.id !== storeId && (l.kind === "store" || l.id === WAREHOUSE))
+      .map((l) => ({ name: l.name, qty: ready(skuId, l.id) }))
+      .filter((r) => r.qty > 0);
+
+  const customer = (people?.items ?? []).find((c) => c.id === customerId);
+  const member = customer?.member !== undefined;
+  const priceOf = (skuId: string) => priceFor(skus.find((k) => k.id === skuId)!.style, { member });
+  const total = Math.round(cart.reduce((s, l) => s + priceOf(l.skuId) * l.qty, 0) * 100) / 100;
+  const today = localToday();
+  const points = customer && member ? balance(pts?.items ?? [], customer.id, today) : undefined;
+  const credit = customer ? creditBalance(cr?.items ?? [], customer.id) : undefined;
+
+  const add = (skuId: string) => {
+    const have = ready(skuId);
+    const inCart = cart.find((l) => l.skuId === skuId)?.qty ?? 0;
+    if (inCart + 1 > have) return setNote(`Only ${have} ready at this store`);
+    setNote("");
+    setCart(inCart ? cart.map((l) => (l.skuId === skuId ? { ...l, qty: l.qty + 1 } : l)) : [...cart, { skuId, qty: 1 }]);
+  };
+  const addByCode = () => {
+    const c = code.trim().toUpperCase();
+    const hit = skus.find((k) => k.code === c || k.id.toUpperCase() === c);
+    if (!hit) return setNote(`No item with the code ${code.trim() || "(empty)"}`);
+    setCode("");
+    add(hit.id);
+  };
+  const lower = (skuId: string) => setCart(cart.flatMap((l) => (l.skuId !== skuId ? [l] : l.qty > 1 ? [{ ...l, qty: l.qty - 1 }] : [])));
+
+  const findCustomer = () => {
+    const p = normalisePhone(phone);
+    if (!p) return setNote("Enter a 10-digit Indian mobile number");
+    const found = (people?.items ?? []).find((c) => c.phone === p);
+    setCustomerId(found?.id ?? "");
+    setNote(found ? "" : "No customer with that number. Enrol them, or sell without one.");
+  };
+
+  const complete = async (tenders: Tenders) => {
+    const res = await sell({ storeId, lines: cart, tenders, ...(customer ? { customer } : {}) });
+    if (!res.ok) return res.error;
+    router.push(recordHref("sales", res.sale.id));
+    return undefined;
+  };
+
+  const style = styles.find((s) => s.id === styleId);
+  const colours = style?.colours ?? [];
+  const sizes = style && colour ? skusOf(style).filter((k) => k.colour.code === colour) : [];
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <div className="flex flex-col gap-4">
+        <Field label="SKU code" htmlFor="till-code" hint="Scan the label, or type the code and press Enter.">
+          <Input id="till-code" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addByCode()} />
+        </Field>
+        <Button variant="outline" onClick={addByCode}>
+          Add item
+        </Button>
+        <FilterChips aria-label="Style" options={styles.map((s) => ({ value: s.id, label: s.name }))} value={styleId} onValueChange={(v) => { setStyleId(v); setColour(""); }} />
+        {style && <FilterChips aria-label="Colour" options={colours.map((c) => ({ value: c.code, label: c.name }))} value={colour} onValueChange={setColour} />}
+        {sizes.length > 0 && (
+          <ul className="flex flex-col gap-2">
+            {sizes.map((k) => {
+              const have = ready(k.id);
+              const other = elsewhere(k.id);
+              return (
+                <li key={k.id} className="flex items-center justify-between gap-3 text-sm">
+                  <Button variant="outline" disabled={have <= 0} onClick={() => add(k.id)}>
+                    {k.size}
+                  </Button>
+                  {have > 0 ? (
+                    <span>{have} ready here</span>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      Sold out here. Ready elsewhere: {other.length ? other.map((r) => `${r.name} ${r.qty}`).join(", ") : "none"}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+      <div className="flex flex-col gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>Customer</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <Field label="Customer mobile number" htmlFor="till-phone">
+              <Input id="till-phone" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} onKeyDown={(e) => e.key === "Enter" && findCustomer()} />
+            </Field>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={findCustomer}>
+                Find customer
+              </Button>
+              <Button variant="outline" onClick={() => setEnrolOpen(true)}>
+                Enrol
+              </Button>
+            </div>
+            {customer && (
+              <p className="text-sm" role="status">
+                {customer.name ?? customer.phone} · {member ? "Member" : "Guest"} · {points ?? 0} points · store credit {money(credit ?? 0)}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Basket</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {cart.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nothing in the basket yet.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {cart.map((l) => {
+                  const k = skus.find((x) => x.id === l.skuId)!;
+                  return (
+                    <li key={l.skuId} className="flex items-center justify-between gap-3 text-sm">
+                      <span>
+                        {k.style.name} · {k.colour.name} · {k.size} × {l.qty}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        {money(priceOf(l.skuId) * l.qty)}
+                        <Button variant="outline" aria-label={`Remove one ${k.style.name} ${k.colour.name} ${k.size}`} onClick={() => lower(l.skuId)}>
+                          Remove
+                        </Button>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p className="text-base font-semibold">Total {money(total)}</p>
+            {note && (
+              <p role="alert" className="text-sm text-destructive">
+                {note}
+              </p>
+            )}
+            <Button disabled={cart.length === 0} onClick={() => setPayOpen(true)}>
+              Take payment
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+      <EnrolDialog open={enrolOpen} onOpenChange={setEnrolOpen} via="store" onEnrolled={(c) => { setCustomerId(c.id); setPhone(c.phone); setNote(""); }} />
+      {payOpen && <TenderDialog open onOpenChange={setPayOpen} total={total} availablePoints={points} availableCredit={credit} onComplete={complete} />}
+    </div>
+  );
+}

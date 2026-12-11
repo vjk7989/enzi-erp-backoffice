@@ -28,11 +28,12 @@ const base: InvoiceSource = {
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem("enzi:v1:tax-invoices", "[]"); // S3.3.5 seeds till invoices; these tests start from an empty register
   state.query = "";
 });
 
 describe("selling tax-invoice routes", () => {
-  it("the register page renders the list (empty seeds: empty state)", async () => {
+  it("the register page renders the list (empty register: empty state)", async () => {
     renderAs(<RegisterPage />);
     expect(await screen.findByText("No tax invoices yet.")).toBeInTheDocument();
   });

@@ -35,6 +35,7 @@ const khan = { ...base, series: "KM", locationId: "loc-store-khan", placeOfSuppl
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem("enzi:v1:tax-invoices", "[]"); // S3.3.5 seeds till invoices; these tests start from an empty register
   push.mockClear();
   replace.mockClear();
   csv.calls = [];
@@ -44,7 +45,7 @@ beforeEach(() => {
 const exportBtn = () => screen.getByRole("button", { name: /Export CSV/ });
 
 describe("register: chips and params", () => {
-  it("empty seeds: the empty state and Export disabled", async () => {
+  it("an empty register: the empty state and Export disabled", async () => {
     renderAs(<TaxInvoiceList />);
     expect(await screen.findByText("No tax invoices yet.")).toBeInTheDocument();
     expect(exportBtn()).toBeDisabled();
