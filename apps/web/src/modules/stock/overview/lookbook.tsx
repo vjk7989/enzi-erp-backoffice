@@ -116,7 +116,7 @@ export function Lookbook({ data }: { data: StockData }) {
                     {c.style.name} · {c.colour.name}
                   </span>
                   <span className="flex gap-3">
-                    {sizeGrid(data.rows, c, places).map(({ sku, qty, flag }) => (
+                    {sizeGrid(data.rows, c, places, data.levels).map(({ sku, qty, flag }) => (
                       <span key={sku.id} className="flex flex-col items-center text-xs text-muted-foreground">
                         {sku.size}
                         <QtyCell qty={qty} flag={flag} />

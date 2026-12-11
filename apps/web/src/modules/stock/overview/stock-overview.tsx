@@ -56,7 +56,7 @@ function SkuLink({ skuId, data }: { skuId: string; data: StockData }) {
 
 function StyleSizeGrid({ data }: { data: StockData }) {
   const places = data.locations.filter(isSellingPlace).map((l) => l.id);
-  const rows = styleColours(data.styles).map((c) => ({ c, grid: sizeGrid(data.rows, c, places) }));
+  const rows = styleColours(data.styles).map((c) => ({ c, grid: sizeGrid(data.rows, c, places, data.levels) }));
   return (
     <DataTable
       data={rows}

@@ -1,0 +1,1906 @@
+[
+ {
+  "id": "lvl-bandra-pace-tee-ember-xs",
+  "skuId": "sku-pace-tee-ember-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-pace-tee-ember-s",
+  "skuId": "sku-pace-tee-ember-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-ember-m",
+  "skuId": "sku-pace-tee-ember-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-ember-l",
+  "skuId": "sku-pace-tee-ember-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-ember-xl",
+  "skuId": "sku-pace-tee-ember-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-ember-xxl",
+  "skuId": "sku-pace-tee-ember-xxl",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-pace-tee-bone-xs",
+  "skuId": "sku-pace-tee-bone-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-pace-tee-bone-s",
+  "skuId": "sku-pace-tee-bone-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-bone-m",
+  "skuId": "sku-pace-tee-bone-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-bone-l",
+  "skuId": "sku-pace-tee-bone-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-bone-xl",
+  "skuId": "sku-pace-tee-bone-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-bone-xxl",
+  "skuId": "sku-pace-tee-bone-xxl",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-pace-tee-charcoal-xs",
+  "skuId": "sku-pace-tee-charcoal-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-pace-tee-charcoal-s",
+  "skuId": "sku-pace-tee-charcoal-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-charcoal-m",
+  "skuId": "sku-pace-tee-charcoal-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-charcoal-l",
+  "skuId": "sku-pace-tee-charcoal-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-charcoal-xl",
+  "skuId": "sku-pace-tee-charcoal-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pace-tee-charcoal-xxl",
+  "skuId": "sku-pace-tee-charcoal-xxl",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-bone-xs",
+  "skuId": "sku-shift-hoodie-bone-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-bone-s",
+  "skuId": "sku-shift-hoodie-bone-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-bone-m",
+  "skuId": "sku-shift-hoodie-bone-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-bone-l",
+  "skuId": "sku-shift-hoodie-bone-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-bone-xl",
+  "skuId": "sku-shift-hoodie-bone-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-bone-xxl",
+  "skuId": "sku-shift-hoodie-bone-xxl",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-ember-xs",
+  "skuId": "sku-shift-hoodie-ember-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-ember-s",
+  "skuId": "sku-shift-hoodie-ember-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-ember-m",
+  "skuId": "sku-shift-hoodie-ember-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-ember-l",
+  "skuId": "sku-shift-hoodie-ember-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-ember-xl",
+  "skuId": "sku-shift-hoodie-ember-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-shift-hoodie-ember-xxl",
+  "skuId": "sku-shift-hoodie-ember-xxl",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-sage-xs",
+  "skuId": "sku-flex-jogger-sage-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-sage-s",
+  "skuId": "sku-flex-jogger-sage-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-sage-m",
+  "skuId": "sku-flex-jogger-sage-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-sage-l",
+  "skuId": "sku-flex-jogger-sage-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-sage-xl",
+  "skuId": "sku-flex-jogger-sage-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-sage-xxl",
+  "skuId": "sku-flex-jogger-sage-xxl",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-charcoal-xs",
+  "skuId": "sku-flex-jogger-charcoal-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-charcoal-s",
+  "skuId": "sku-flex-jogger-charcoal-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-charcoal-m",
+  "skuId": "sku-flex-jogger-charcoal-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-charcoal-l",
+  "skuId": "sku-flex-jogger-charcoal-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-charcoal-xl",
+  "skuId": "sku-flex-jogger-charcoal-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-flex-jogger-charcoal-xxl",
+  "skuId": "sku-flex-jogger-charcoal-xxl",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-base-layer-navy-xs",
+  "skuId": "sku-base-layer-navy-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-base-layer-navy-s",
+  "skuId": "sku-base-layer-navy-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-base-layer-navy-m",
+  "skuId": "sku-base-layer-navy-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-base-layer-navy-l",
+  "skuId": "sku-base-layer-navy-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-base-layer-navy-xl",
+  "skuId": "sku-base-layer-navy-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-drift-crew-stone-xs",
+  "skuId": "sku-drift-crew-stone-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-drift-crew-stone-s",
+  "skuId": "sku-drift-crew-stone-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-drift-crew-stone-m",
+  "skuId": "sku-drift-crew-stone-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-drift-crew-stone-l",
+  "skuId": "sku-drift-crew-stone-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-drift-crew-stone-xl",
+  "skuId": "sku-drift-crew-stone-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-drift-crew-stone-xxl",
+  "skuId": "sku-drift-crew-stone-xxl",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-bone-xs",
+  "skuId": "sku-pulse-tank-bone-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-bone-s",
+  "skuId": "sku-pulse-tank-bone-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-bone-m",
+  "skuId": "sku-pulse-tank-bone-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-bone-l",
+  "skuId": "sku-pulse-tank-bone-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-bone-xl",
+  "skuId": "sku-pulse-tank-bone-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-navy-xs",
+  "skuId": "sku-pulse-tank-navy-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-navy-s",
+  "skuId": "sku-pulse-tank-navy-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-navy-m",
+  "skuId": "sku-pulse-tank-navy-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-navy-l",
+  "skuId": "sku-pulse-tank-navy-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-navy-xl",
+  "skuId": "sku-pulse-tank-navy-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-charcoal-xs",
+  "skuId": "sku-pulse-tank-charcoal-xs",
+  "locationId": "loc-store-bandra",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-charcoal-s",
+  "skuId": "sku-pulse-tank-charcoal-s",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-charcoal-m",
+  "skuId": "sku-pulse-tank-charcoal-m",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-charcoal-l",
+  "skuId": "sku-pulse-tank-charcoal-l",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-bandra-pulse-tank-charcoal-xl",
+  "skuId": "sku-pulse-tank-charcoal-xl",
+  "locationId": "loc-store-bandra",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-ember-xs",
+  "skuId": "sku-pace-tee-ember-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-pace-tee-ember-s",
+  "skuId": "sku-pace-tee-ember-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-ember-m",
+  "skuId": "sku-pace-tee-ember-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-ember-l",
+  "skuId": "sku-pace-tee-ember-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-ember-xl",
+  "skuId": "sku-pace-tee-ember-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-ember-xxl",
+  "skuId": "sku-pace-tee-ember-xxl",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-pace-tee-bone-xs",
+  "skuId": "sku-pace-tee-bone-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-pace-tee-bone-s",
+  "skuId": "sku-pace-tee-bone-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-bone-m",
+  "skuId": "sku-pace-tee-bone-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-bone-l",
+  "skuId": "sku-pace-tee-bone-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-bone-xl",
+  "skuId": "sku-pace-tee-bone-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-bone-xxl",
+  "skuId": "sku-pace-tee-bone-xxl",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-pace-tee-charcoal-xs",
+  "skuId": "sku-pace-tee-charcoal-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-pace-tee-charcoal-s",
+  "skuId": "sku-pace-tee-charcoal-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-charcoal-m",
+  "skuId": "sku-pace-tee-charcoal-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-charcoal-l",
+  "skuId": "sku-pace-tee-charcoal-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-charcoal-xl",
+  "skuId": "sku-pace-tee-charcoal-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pace-tee-charcoal-xxl",
+  "skuId": "sku-pace-tee-charcoal-xxl",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-bone-xs",
+  "skuId": "sku-shift-hoodie-bone-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-bone-s",
+  "skuId": "sku-shift-hoodie-bone-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-bone-m",
+  "skuId": "sku-shift-hoodie-bone-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-bone-l",
+  "skuId": "sku-shift-hoodie-bone-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-bone-xl",
+  "skuId": "sku-shift-hoodie-bone-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-bone-xxl",
+  "skuId": "sku-shift-hoodie-bone-xxl",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-ember-xs",
+  "skuId": "sku-shift-hoodie-ember-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-ember-s",
+  "skuId": "sku-shift-hoodie-ember-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-ember-m",
+  "skuId": "sku-shift-hoodie-ember-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-ember-l",
+  "skuId": "sku-shift-hoodie-ember-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-ember-xl",
+  "skuId": "sku-shift-hoodie-ember-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-shift-hoodie-ember-xxl",
+  "skuId": "sku-shift-hoodie-ember-xxl",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-flex-jogger-sage-xs",
+  "skuId": "sku-flex-jogger-sage-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-flex-jogger-sage-s",
+  "skuId": "sku-flex-jogger-sage-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-flex-jogger-sage-m",
+  "skuId": "sku-flex-jogger-sage-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-flex-jogger-sage-l",
+  "skuId": "sku-flex-jogger-sage-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-flex-jogger-sage-xl",
+  "skuId": "sku-flex-jogger-sage-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-flex-jogger-sage-xxl",
+  "skuId": "sku-flex-jogger-sage-xxl",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-flex-jogger-charcoal-xs",
+  "skuId": "sku-flex-jogger-charcoal-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-flex-jogger-charcoal-s",
+  "skuId": "sku-flex-jogger-charcoal-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-flex-jogger-charcoal-m",
+  "skuId": "sku-flex-jogger-charcoal-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-flex-jogger-charcoal-l",
+  "skuId": "sku-flex-jogger-charcoal-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-flex-jogger-charcoal-xl",
+  "skuId": "sku-flex-jogger-charcoal-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-flex-jogger-charcoal-xxl",
+  "skuId": "sku-flex-jogger-charcoal-xxl",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-base-layer-navy-xs",
+  "skuId": "sku-base-layer-navy-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-base-layer-navy-s",
+  "skuId": "sku-base-layer-navy-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-base-layer-navy-m",
+  "skuId": "sku-base-layer-navy-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-base-layer-navy-l",
+  "skuId": "sku-base-layer-navy-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-base-layer-navy-xl",
+  "skuId": "sku-base-layer-navy-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-drift-crew-stone-xs",
+  "skuId": "sku-drift-crew-stone-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-drift-crew-stone-s",
+  "skuId": "sku-drift-crew-stone-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-drift-crew-stone-m",
+  "skuId": "sku-drift-crew-stone-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-drift-crew-stone-l",
+  "skuId": "sku-drift-crew-stone-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-drift-crew-stone-xl",
+  "skuId": "sku-drift-crew-stone-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-drift-crew-stone-xxl",
+  "skuId": "sku-drift-crew-stone-xxl",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-pulse-tank-bone-xs",
+  "skuId": "sku-pulse-tank-bone-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-pulse-tank-bone-s",
+  "skuId": "sku-pulse-tank-bone-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pulse-tank-bone-m",
+  "skuId": "sku-pulse-tank-bone-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pulse-tank-bone-l",
+  "skuId": "sku-pulse-tank-bone-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pulse-tank-bone-xl",
+  "skuId": "sku-pulse-tank-bone-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pulse-tank-navy-xs",
+  "skuId": "sku-pulse-tank-navy-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-pulse-tank-navy-s",
+  "skuId": "sku-pulse-tank-navy-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pulse-tank-navy-m",
+  "skuId": "sku-pulse-tank-navy-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pulse-tank-navy-l",
+  "skuId": "sku-pulse-tank-navy-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pulse-tank-navy-xl",
+  "skuId": "sku-pulse-tank-navy-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pulse-tank-charcoal-xs",
+  "skuId": "sku-pulse-tank-charcoal-xs",
+  "locationId": "loc-store-khan",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-khan-pulse-tank-charcoal-s",
+  "skuId": "sku-pulse-tank-charcoal-s",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pulse-tank-charcoal-m",
+  "skuId": "sku-pulse-tank-charcoal-m",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pulse-tank-charcoal-l",
+  "skuId": "sku-pulse-tank-charcoal-l",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-khan-pulse-tank-charcoal-xl",
+  "skuId": "sku-pulse-tank-charcoal-xl",
+  "locationId": "loc-store-khan",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-ember-xs",
+  "skuId": "sku-pace-tee-ember-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-pace-tee-ember-s",
+  "skuId": "sku-pace-tee-ember-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-ember-m",
+  "skuId": "sku-pace-tee-ember-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-ember-l",
+  "skuId": "sku-pace-tee-ember-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-ember-xl",
+  "skuId": "sku-pace-tee-ember-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-ember-xxl",
+  "skuId": "sku-pace-tee-ember-xxl",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-pace-tee-bone-xs",
+  "skuId": "sku-pace-tee-bone-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-pace-tee-bone-s",
+  "skuId": "sku-pace-tee-bone-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-bone-m",
+  "skuId": "sku-pace-tee-bone-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-bone-l",
+  "skuId": "sku-pace-tee-bone-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-bone-xl",
+  "skuId": "sku-pace-tee-bone-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-bone-xxl",
+  "skuId": "sku-pace-tee-bone-xxl",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-pace-tee-charcoal-xs",
+  "skuId": "sku-pace-tee-charcoal-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-pace-tee-charcoal-s",
+  "skuId": "sku-pace-tee-charcoal-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-charcoal-m",
+  "skuId": "sku-pace-tee-charcoal-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-charcoal-l",
+  "skuId": "sku-pace-tee-charcoal-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-charcoal-xl",
+  "skuId": "sku-pace-tee-charcoal-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pace-tee-charcoal-xxl",
+  "skuId": "sku-pace-tee-charcoal-xxl",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-bone-xs",
+  "skuId": "sku-shift-hoodie-bone-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-bone-s",
+  "skuId": "sku-shift-hoodie-bone-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-bone-m",
+  "skuId": "sku-shift-hoodie-bone-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-bone-l",
+  "skuId": "sku-shift-hoodie-bone-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-bone-xl",
+  "skuId": "sku-shift-hoodie-bone-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-bone-xxl",
+  "skuId": "sku-shift-hoodie-bone-xxl",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-ember-xs",
+  "skuId": "sku-shift-hoodie-ember-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-ember-s",
+  "skuId": "sku-shift-hoodie-ember-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-ember-m",
+  "skuId": "sku-shift-hoodie-ember-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-ember-l",
+  "skuId": "sku-shift-hoodie-ember-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-ember-xl",
+  "skuId": "sku-shift-hoodie-ember-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-shift-hoodie-ember-xxl",
+  "skuId": "sku-shift-hoodie-ember-xxl",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-flex-jogger-sage-xs",
+  "skuId": "sku-flex-jogger-sage-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-flex-jogger-sage-s",
+  "skuId": "sku-flex-jogger-sage-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-flex-jogger-sage-m",
+  "skuId": "sku-flex-jogger-sage-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-flex-jogger-sage-l",
+  "skuId": "sku-flex-jogger-sage-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-flex-jogger-sage-xl",
+  "skuId": "sku-flex-jogger-sage-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-flex-jogger-sage-xxl",
+  "skuId": "sku-flex-jogger-sage-xxl",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-flex-jogger-charcoal-xs",
+  "skuId": "sku-flex-jogger-charcoal-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-flex-jogger-charcoal-s",
+  "skuId": "sku-flex-jogger-charcoal-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-flex-jogger-charcoal-m",
+  "skuId": "sku-flex-jogger-charcoal-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-flex-jogger-charcoal-l",
+  "skuId": "sku-flex-jogger-charcoal-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-flex-jogger-charcoal-xl",
+  "skuId": "sku-flex-jogger-charcoal-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-flex-jogger-charcoal-xxl",
+  "skuId": "sku-flex-jogger-charcoal-xxl",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-base-layer-navy-xs",
+  "skuId": "sku-base-layer-navy-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-base-layer-navy-s",
+  "skuId": "sku-base-layer-navy-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-base-layer-navy-m",
+  "skuId": "sku-base-layer-navy-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-base-layer-navy-l",
+  "skuId": "sku-base-layer-navy-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-base-layer-navy-xl",
+  "skuId": "sku-base-layer-navy-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-drift-crew-stone-xs",
+  "skuId": "sku-drift-crew-stone-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-drift-crew-stone-s",
+  "skuId": "sku-drift-crew-stone-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-drift-crew-stone-m",
+  "skuId": "sku-drift-crew-stone-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-drift-crew-stone-l",
+  "skuId": "sku-drift-crew-stone-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-drift-crew-stone-xl",
+  "skuId": "sku-drift-crew-stone-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-drift-crew-stone-xxl",
+  "skuId": "sku-drift-crew-stone-xxl",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-pulse-tank-bone-xs",
+  "skuId": "sku-pulse-tank-bone-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-pulse-tank-bone-s",
+  "skuId": "sku-pulse-tank-bone-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pulse-tank-bone-m",
+  "skuId": "sku-pulse-tank-bone-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pulse-tank-bone-l",
+  "skuId": "sku-pulse-tank-bone-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pulse-tank-bone-xl",
+  "skuId": "sku-pulse-tank-bone-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pulse-tank-navy-xs",
+  "skuId": "sku-pulse-tank-navy-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-pulse-tank-navy-s",
+  "skuId": "sku-pulse-tank-navy-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pulse-tank-navy-m",
+  "skuId": "sku-pulse-tank-navy-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pulse-tank-navy-l",
+  "skuId": "sku-pulse-tank-navy-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pulse-tank-navy-xl",
+  "skuId": "sku-pulse-tank-navy-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pulse-tank-charcoal-xs",
+  "skuId": "sku-pulse-tank-charcoal-xs",
+  "locationId": "loc-store-indira",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-indira-pulse-tank-charcoal-s",
+  "skuId": "sku-pulse-tank-charcoal-s",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pulse-tank-charcoal-m",
+  "skuId": "sku-pulse-tank-charcoal-m",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pulse-tank-charcoal-l",
+  "skuId": "sku-pulse-tank-charcoal-l",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-indira-pulse-tank-charcoal-xl",
+  "skuId": "sku-pulse-tank-charcoal-xl",
+  "locationId": "loc-store-indira",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-ember-xs",
+  "skuId": "sku-pace-tee-ember-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-ember-s",
+  "skuId": "sku-pace-tee-ember-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-ember-m",
+  "skuId": "sku-pace-tee-ember-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-ember-l",
+  "skuId": "sku-pace-tee-ember-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-ember-xl",
+  "skuId": "sku-pace-tee-ember-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-ember-xxl",
+  "skuId": "sku-pace-tee-ember-xxl",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-bone-xs",
+  "skuId": "sku-pace-tee-bone-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-bone-s",
+  "skuId": "sku-pace-tee-bone-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-bone-m",
+  "skuId": "sku-pace-tee-bone-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-bone-l",
+  "skuId": "sku-pace-tee-bone-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-bone-xl",
+  "skuId": "sku-pace-tee-bone-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-bone-xxl",
+  "skuId": "sku-pace-tee-bone-xxl",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-charcoal-xs",
+  "skuId": "sku-pace-tee-charcoal-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-charcoal-s",
+  "skuId": "sku-pace-tee-charcoal-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-charcoal-m",
+  "skuId": "sku-pace-tee-charcoal-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-charcoal-l",
+  "skuId": "sku-pace-tee-charcoal-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-charcoal-xl",
+  "skuId": "sku-pace-tee-charcoal-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pace-tee-charcoal-xxl",
+  "skuId": "sku-pace-tee-charcoal-xxl",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-bone-xs",
+  "skuId": "sku-shift-hoodie-bone-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-bone-s",
+  "skuId": "sku-shift-hoodie-bone-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-bone-m",
+  "skuId": "sku-shift-hoodie-bone-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-bone-l",
+  "skuId": "sku-shift-hoodie-bone-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-bone-xl",
+  "skuId": "sku-shift-hoodie-bone-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-bone-xxl",
+  "skuId": "sku-shift-hoodie-bone-xxl",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-ember-xs",
+  "skuId": "sku-shift-hoodie-ember-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-ember-s",
+  "skuId": "sku-shift-hoodie-ember-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-ember-m",
+  "skuId": "sku-shift-hoodie-ember-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-ember-l",
+  "skuId": "sku-shift-hoodie-ember-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-ember-xl",
+  "skuId": "sku-shift-hoodie-ember-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-shift-hoodie-ember-xxl",
+  "skuId": "sku-shift-hoodie-ember-xxl",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-sage-xs",
+  "skuId": "sku-flex-jogger-sage-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-sage-s",
+  "skuId": "sku-flex-jogger-sage-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-sage-m",
+  "skuId": "sku-flex-jogger-sage-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-sage-l",
+  "skuId": "sku-flex-jogger-sage-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-sage-xl",
+  "skuId": "sku-flex-jogger-sage-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-sage-xxl",
+  "skuId": "sku-flex-jogger-sage-xxl",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-charcoal-xs",
+  "skuId": "sku-flex-jogger-charcoal-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-charcoal-s",
+  "skuId": "sku-flex-jogger-charcoal-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-charcoal-m",
+  "skuId": "sku-flex-jogger-charcoal-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-charcoal-l",
+  "skuId": "sku-flex-jogger-charcoal-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-charcoal-xl",
+  "skuId": "sku-flex-jogger-charcoal-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-flex-jogger-charcoal-xxl",
+  "skuId": "sku-flex-jogger-charcoal-xxl",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-base-layer-navy-xs",
+  "skuId": "sku-base-layer-navy-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-base-layer-navy-s",
+  "skuId": "sku-base-layer-navy-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-base-layer-navy-m",
+  "skuId": "sku-base-layer-navy-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-base-layer-navy-l",
+  "skuId": "sku-base-layer-navy-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-base-layer-navy-xl",
+  "skuId": "sku-base-layer-navy-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-drift-crew-stone-xs",
+  "skuId": "sku-drift-crew-stone-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-drift-crew-stone-s",
+  "skuId": "sku-drift-crew-stone-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-drift-crew-stone-m",
+  "skuId": "sku-drift-crew-stone-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-drift-crew-stone-l",
+  "skuId": "sku-drift-crew-stone-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-drift-crew-stone-xl",
+  "skuId": "sku-drift-crew-stone-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-drift-crew-stone-xxl",
+  "skuId": "sku-drift-crew-stone-xxl",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-bone-xs",
+  "skuId": "sku-pulse-tank-bone-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-bone-s",
+  "skuId": "sku-pulse-tank-bone-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-bone-m",
+  "skuId": "sku-pulse-tank-bone-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-bone-l",
+  "skuId": "sku-pulse-tank-bone-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-bone-xl",
+  "skuId": "sku-pulse-tank-bone-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-navy-xs",
+  "skuId": "sku-pulse-tank-navy-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-navy-s",
+  "skuId": "sku-pulse-tank-navy-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-navy-m",
+  "skuId": "sku-pulse-tank-navy-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-navy-l",
+  "skuId": "sku-pulse-tank-navy-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-navy-xl",
+  "skuId": "sku-pulse-tank-navy-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-charcoal-xs",
+  "skuId": "sku-pulse-tank-charcoal-xs",
+  "locationId": "loc-store-jubilee",
+  "min": 1,
+  "max": 4
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-charcoal-s",
+  "skuId": "sku-pulse-tank-charcoal-s",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-charcoal-m",
+  "skuId": "sku-pulse-tank-charcoal-m",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-charcoal-l",
+  "skuId": "sku-pulse-tank-charcoal-l",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ },
+ {
+  "id": "lvl-jubilee-pulse-tank-charcoal-xl",
+  "skuId": "sku-pulse-tank-charcoal-xl",
+  "locationId": "loc-store-jubilee",
+  "min": 2,
+  "max": 8
+ }
+]

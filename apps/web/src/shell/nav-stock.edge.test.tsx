@@ -17,10 +17,37 @@ const stock = () => nav.find((i) => i.label === "Stock")!;
 describe("Stock nav edges", () => {
   beforeEach(() => localStorage.clear());
 
-  it("Stock has exactly its seven children, Overview sharing the Stock href", () => {
-    expect(stock().children!.map((c) => c.label)).toEqual(["Overview", "Styles and sizes", "Locations", "Transfers", "Moves within a place", "Adjustments", "Counts"]);
+  it("Stock has exactly its eleven children, Overview sharing the Stock href", () => {
+    expect(stock().children!.map((c) => c.label)).toEqual([
+      "Overview",
+      "Styles and sizes",
+      "Locations",
+      "Transfers",
+      "Moves within a place",
+      "Adjustments",
+      "Counts",
+      "Stock levels",
+      "Replenishment",
+      "Inspection",
+      "Reports",
+    ]);
     expect(stock().children![0].href).toBe(stock().href);
     expect(stock().href).toBe("/stock");
+  });
+
+  it("Stock child hrefs are unique", () => {
+    const hrefs = stock().children!.map((c) => c.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  it.each([
+    ["/stock/levels", "Stock levels"],
+    ["/stock/replenishment", "Replenishment"],
+  ])("at %s the %s child is the one current link", (path, label) => {
+    at(path);
+    const cur = current();
+    expect(cur).toHaveLength(1);
+    expect(cur[0]).toHaveTextContent(label);
   });
 
   it("every Stock child is /stock or under /stock/", () => {

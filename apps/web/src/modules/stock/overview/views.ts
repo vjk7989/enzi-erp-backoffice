@@ -1,8 +1,9 @@
 import type { Location } from "@enzi/domain";
 import { ONLINE_BUFFER, onHand, sellable, stockFlag, type BalanceRow, type StockState } from "@enzi/domain/stock/ledger";
 import { skusOf, type Sku, type Style } from "@enzi/domain/product/style";
+import type { StockLevel } from "@enzi/domain/stock/levels";
 
-/** Pieces a style-colour-size may fall to before the grid turns amber. Per-SKU minimums arrive with S2.3.1. */
+/** Pieces a style-colour-size may fall to before the grid turns amber, for SKUs that have no stock level. */
 export const RUNNING_LOW = 15;
 
 export const STATE_LABEL: Record<StockState, string> = {
@@ -48,10 +49,25 @@ export function styleColours(styles: readonly Style[]): StyleColourRow[] {
   });
 }
 
-export function sizeGrid(rows: readonly BalanceRow[], row: StyleColourRow, places: readonly string[]) {
+/** The SKU minimum at the places shown (summed when several), or undefined when none of them has a level for it. */
+export function levelMin(levels: readonly Pick<StockLevel, "skuId" | "locationId" | "min">[], skuId: string, places: readonly string[]): number | undefined {
+  const own = levels.filter((l) => l.skuId === skuId && places.includes(l.locationId));
+  return own.length > 0 ? own.reduce((n, l) => n + l.min, 0) : undefined;
+}
+
+/** The amber threshold: the level minimum, else RUNNING_LOW. */
+export const runningLow = (levels: readonly Pick<StockLevel, "skuId" | "locationId" | "min">[], skuId: string, places: readonly string[]) => levelMin(levels, skuId, places) ?? RUNNING_LOW;
+
+/** With a level: out at 0, low below the minimum (the same rule as the levels screen). Without one: stockFlag against RUNNING_LOW. */
+export function lowFlag(qty: number, min: number | undefined): "out" | "low" | "ok" {
+  if (min === undefined) return stockFlag(qty, RUNNING_LOW);
+  return qty <= 0 ? "out" : qty < min ? "low" : "ok";
+}
+
+export function sizeGrid(rows: readonly BalanceRow[], row: StyleColourRow, places: readonly string[], levels: readonly StockLevel[] = []) {
   return row.skus.map((sku) => {
     const qty = readyQty(rows, sku.id, places);
-    return { sku, qty, flag: stockFlag(qty, RUNNING_LOW) };
+    return { sku, qty, flag: lowFlag(qty, levelMin(levels, sku.id, places)) };
   });
 }
 
