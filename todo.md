@@ -110,7 +110,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - SB2.2 Printable PO (WO print moves to SB2.1; discount column added after SB2.3 merges) 706c43d [x]
 - SB2.3 PO cancellation reasons, line discount, attachments (dev C) 50f40f0 [x]
 - SB3.1 E2E Buying v2 (test writer) cfb01a3 [x]
-- SB3.2 Republish + user approval [.]
+- SB3.2 Republish + user approval (approved by user 2026-12-11) [x]
 - S2.1.1 Styles and sizes f2a312c [x]
 - S2.1.2 Locations, zones, bins + store role + Stock actions in access 9d8513b [x]
 - S2.1.3 Stock ledger domain + seed 594bd80 [x]
