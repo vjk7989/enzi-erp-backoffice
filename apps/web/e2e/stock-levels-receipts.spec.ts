@@ -269,63 +269,61 @@ test("customs: Sujith moves Singapore-owned ready stock in India to ENZI India; 
   await expect(m.getByTestId("stock-total")).toBeVisible();
 });
 
+/** Opens the Stock-outs report and returns its CSV lines (the whole report; the table pages at 100 rows at most). */
+async function stockOutLines(page: Page): Promise<string[]> {
+  const m = main(page);
+  await page.goto("/stock/reports");
+  const chip = m.getByRole("radio", { name: "Stock-outs" });
+  await expect(async () => {
+    if ((await chip.getAttribute("aria-checked")) !== "true") await chip.click();
+    await expect(chip).toBeChecked({ timeout: 1_000 });
+  }).toPass();
+  await expect(m.getByRole("heading", { level: 2, name: "Stock-outs" })).toBeVisible();
+  const download = m.getByRole("button", { name: "Download as CSV" });
+  await expect(download).toBeVisible();
+  await expect(m.getByRole("table").locator("caption")).toHaveText(/^\d+ rows?$/);
+  const total = Number((await m.getByRole("table").locator("caption").textContent())!.match(/^\d+/)![0]);
+  const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
+  expect(file.suggestedFilename()).toMatch(/^stock-stock-outs-\d{4}-\d{2}-\d{2}\.csv$/);
+  const lines = readFileSync((await file.path())!, "utf8").split(/\r?\n/).filter((l) => l.trim() !== "").slice(1);
+  expect(lines).toHaveLength(total); // the CSV has every row, not just one page
+  return lines;
+}
+
 test("stock-outs report adds a Hyderabad SKU once its last ready piece goes, and offers the CSV", async ({ page }) => {
   const m = main(page);
-  const hydRows = m.getByRole("table").getByRole("row").filter({ hasText: "Hyderabad Jubilee Hills store" });
-  const charcoalXs = hydRows.filter({ hasText: /PACE-TEE-.*CH.*-XS/ });
-  const stockOuts = async () => {
-    await page.goto("/stock/reports");
-    const chip = m.getByRole("radio", { name: "Stock-outs" });
-    await expect(async () => {
-      if ((await chip.getAttribute("aria-checked")) !== "true") await chip.click();
-      await expect(chip).toBeChecked({ timeout: 1_000 });
-    }).toPass();
-    await expect(m.getByRole("heading", { level: 2, name: "Stock-outs" })).toBeVisible();
-    await pick(page, m.getByRole("combobox", { name: "Rows per page" }), "100");
-  };
+  const hyd = (lines: string[]) => lines.filter((l) => l.includes("Hyderabad Jubilee Hills store"));
+  const isCharcoalXs = (l: string) => /PACE-TEE-CHARCOAL-XS/.test(l);
   await signInAs(page, "Aditi Rao");
 
-  // Before: Hyderabad still has its 1 ready Pace Tee Charcoal XS, so that SKU is not out.
-  await stockOuts();
-  await expect(hydRows.first()).toBeVisible();
-  const before = await hydRows.count();
-  await expect(charcoalXs).toHaveCount(0);
+  // Precondition: Hyderabad has exactly 1 ready Pace Tee Charcoal XS (after the seeded till sales), so it is not out yet.
+  await page.goto("/stock/sku/view?id=sku-pace-tee-charcoal-xs");
+  await expect(placeCells(page, "Hyderabad Jubilee Hills store").first()).toHaveText("1");
+  const before = hyd(await stockOutLines(page));
+  expect(before.length).toBeGreaterThan(0);
+  expect(before.filter(isCharcoalXs)).toHaveLength(0);
 
   // Head office writes it off as damaged.
   await page.goto("/stock/adjustments/new");
-  await pick(page, "SKU", /^ENZ-SS27-PACE-TEE-.*CH.*-XS$/);
+  await pick(page, "SKU", "ENZ-SS27-PACE-TEE-CHARCOAL-XS");
   await pick(page, "Place", "Hyderabad Jubilee Hills store");
   await m.getByLabel("Pieces (+ or -)").fill("-1");
   await m.getByRole("button", { name: "Post adjustment" }).click();
   await expect(page).toHaveURL(/\/stock\/adjustments\/view\/?\?id=/);
 
-  await stockOuts();
-  await expect(charcoalXs).toHaveCount(1);
-  await expect(hydRows).toHaveCount(before + 1);
-  await expect(charcoalXs.getByRole("cell").nth(1)).toHaveText(/^ENZ-SS27-PACE-TEE-.*-XS$/);
-
-  const download = m.getByRole("button", { name: "Download as CSV" });
-  await expect(download).toBeVisible();
-  const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
-  expect(file.suggestedFilename()).toMatch(/^stock-stock-outs-\d{4}-\d{2}-\d{2}\.csv$/);
-  const csv = readFileSync((await file.path())!, "utf8");
-  expect(csv).toMatch(/Hyderabad Jubilee Hills store.*PACE-TEE-.*CH.*-XS/);
+  const after = hyd(await stockOutLines(page));
+  expect(after).toHaveLength(before.length + 1);
+  expect(after.filter(isCharcoalXs)).toHaveLength(1);
 
   // The warehouse owns the Hyderabad stock-outs on Today (no store manager there), now one more.
   await switchTo(page, "Rajesh Patil");
   await page.goto("/today");
-  await expect(m.getByText(`${before + 1} SKUs out at Hyderabad Jubilee Hills store`, { exact: true })).toBeVisible();
+  await expect(m.getByText(`${before.length + 1} SKUs out at Hyderabad Jubilee Hills store`, { exact: true })).toBeVisible();
 });
 
 test("stock-outs on the seed: the Hyderabad SKUs that are out are listed", async ({ page }) => {
-  const m = main(page);
   await signInAs(page, "Sujith");
-  await page.goto("/stock/reports?report=stock-outs");
-  await expect(m.getByRole("heading", { level: 2, name: "Stock-outs" })).toBeVisible();
   // Seed (S2.1.3, Console p3): Hyderabad is out of Pace Tee Ember (it has a stock level with a minimum for it).
-  const hyd = m.getByRole("table").getByRole("row").filter({ hasText: "Hyderabad Jubilee Hills store" });
-  await pick(page, m.getByRole("combobox", { name: "Rows per page" }), "100");
-  await expect(hyd.first()).toBeVisible();
-  await expect(hyd.filter({ hasText: "ENZ-SS27-PACE-TEE-EMBER-M" })).toHaveCount(1);
-  await expect(m.getByRole("button", { name: "Download as CSV" })).toBeVisible();
+  const lines = await stockOutLines(page);
+  expect(lines.filter((l) => l.includes("Hyderabad Jubilee Hills store") && l.includes("ENZ-SS27-PACE-TEE-EMBER-M"))).toHaveLength(1);
 });
