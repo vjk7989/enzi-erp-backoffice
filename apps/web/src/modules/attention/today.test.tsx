@@ -97,6 +97,22 @@ describe("TodayScreen", () => {
     expect(closed[0].status).toBe("closed");
   });
 
+  it("selling items reach their owners: warehouse, support and finance, and not a store user", async () => {
+    const view = as("usr-farah");
+    expect((await screen.findAllByText(/till closed ₹200 short/))[0]).toBeInTheDocument();
+    view.unmount();
+    const neha = as("usr-neha");
+    expect((await screen.findAllByText(/Shipment SHP-00000[5-8]/)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/till closed/)).toBeNull();
+    neha.unmount();
+    const rajesh = as("usr-rajesh");
+    expect((await screen.findAllByText(/not shipped/)).length).toBeGreaterThan(0);
+    rajesh.unmount();
+    as("usr-priya");
+    expect(await screen.findByRole("heading", { level: 1, name: "Good afternoon, Priya" })).toBeInTheDocument();
+    expect(screen.queryByText(/not shipped|till closed|Shipment SHP/)).toBeNull();
+  });
+
   it("switching to the founder shows everyone's items", async () => {
     as("usr-sujith");
     expect(await screen.findByRole("heading", { level: 1, name: "Good afternoon, Sujith" })).toBeInTheDocument();

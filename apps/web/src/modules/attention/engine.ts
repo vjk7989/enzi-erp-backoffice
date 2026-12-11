@@ -28,6 +28,7 @@ import { supplierPerformance } from "@enzi/domain/procurement/supplier-performan
 import { DECIDE_WITHIN_DAYS, differencePieces, type Count } from "@enzi/domain/stock/count";
 import { formatDate, formatINR, formatMoney, formatQty } from "@enzi/ui";
 import { recordHref, compareHref } from "@/src/shell/links";
+import { sellingItems, type SellingData } from "./selling-items";
 
 /** The mutations the Today card can run in place; anything else is a link to the record. */
 export type ActionId = "accept-short" | "approve-requisition" | "approve-sample";
@@ -74,9 +75,11 @@ export interface Person {
   role: UserRole;
   /** The store or warehouse this person works from. */
   locationId?: string;
+  /** Session users carry it; someone inactive never owns an item. */
+  status?: "active" | "inactive";
 }
 
-export interface AttentionData {
+export interface AttentionData extends SellingData {
   pos: PurchaseOrder[];
   rfqs: Rfq[];
   samples: Sample[];
@@ -107,8 +110,11 @@ export interface AttentionData {
 
 const dateOf = (iso: string) => iso.slice(0, 10);
 
+/** The local calendar date of a timestamp; a plain date stays as it is. */
+export const localDate = (iso: string): string => (iso.length > 10 ? localToday(new Date(iso)) : iso);
+
 export function addDays(date: string, days: number): string {
-  const d = new Date(`${dateOf(date)}T00:00:00`);
+  const d = new Date(`${localDate(date)}T00:00:00`);
   d.setDate(d.getDate() + days);
   return localToday(d);
 }
@@ -130,13 +136,13 @@ export function deadlineText(dueAt: string, today: string): string {
 const lastDate = (history: { at: string }[], fallback: string) =>
   history.reduce((latest, h) => (dateOf(h.at) > latest ? dateOf(h.at) : latest), "") || fallback;
 
-const firstWithRole = (users: Person[], role: Person["role"]) => users.find((u) => u.role === role)?.id ?? "";
+export const firstWithRole = (users: Person[], role: Person["role"]) => users.find((u) => u.role === role && u.status !== "inactive")?.id ?? "";
 
 /** The record's owner when they are a known user, otherwise the first user in the fallback role. */
 export const resolveOwner = (id: string, role: Person["role"], users: Person[]): string =>
   users.some((u) => u.id === id) ? id : firstWithRole(users, role);
 
-function make(base: Omit<Attention, "deadline" | "hint" | "facts" | "actions"> & Partial<Pick<Attention, "hint" | "facts" | "actions">>, today: string): Attention {
+export function make(base: Omit<Attention, "deadline" | "hint" | "facts" | "actions"> & Partial<Pick<Attention, "hint" | "facts" | "actions">>, today: string): Attention {
   return { hint: "", facts: [], actions: [], deadline: deadlineText(base.dueAt, today), ...base };
 }
 
@@ -645,6 +651,7 @@ export function buildAttention(d: AttentionData, user: Person, today: string = l
     ...transferItems(d, user, today),
     ...stockOutItems(d, today),
     ...receiptClaimItems(d, today),
+    ...sellingItems(d, today),
     ...(d.invoiceItems ?? []),
   ].sort((a, b) => a.dueAt.localeCompare(b.dueAt) || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.id.localeCompare(b.id));
 }

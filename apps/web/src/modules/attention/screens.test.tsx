@@ -57,7 +57,7 @@ describe("NeedsAttention", () => {
     await choose("What", "Everything");
     await choose("How urgent", "Urgent");
     await waitFor(() => expect(screen.getAllByRole("link").length).toBeLessThan(total));
-    for (const l of screen.getAllByRole("link")) expect(l.textContent).toMatch(/Late|Contract/);
+    for (const l of screen.getAllByRole("link")) expect(l.textContent).toMatch(/Late|Contract|Coming back/);
   });
 
   it("says so when the filters match nothing", async () => {

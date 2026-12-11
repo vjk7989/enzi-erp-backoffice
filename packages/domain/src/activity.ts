@@ -44,6 +44,10 @@ export const ATTENTION_KINDS = [
   "transfer-short",
   "stock-out",
   "receipt-claim",
+  "shipment-late",
+  "delivery-failed",
+  "review-negative",
+  "till-difference",
 ] as const;
 export const ATTENTION_SEVERITIES = ["info", "warning", "critical"] as const;
 

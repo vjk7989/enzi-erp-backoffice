@@ -36,6 +36,10 @@ const KIND_LABEL: Record<(typeof ATTENTION_KINDS)[number], string> = {
   "transfer-short": "Transfers received short",
   "stock-out": "Stock-outs",
   "receipt-claim": "Carrier claims to raise",
+  "shipment-late": "Shipments running late",
+  "delivery-failed": "Failed deliveries",
+  "review-negative": "Negative reviews",
+  "till-difference": "Till differences",
 };
 const SEVERITY_LABEL = { critical: "Urgent", warning: "Soon", info: "Routine" } as const;
 
