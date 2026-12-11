@@ -2,6 +2,9 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
+import customerSeed from "@/src/data/seed/selling/customers.json";
+import orderSeed from "@/src/data/seed/selling/orders.json";
+import shippedSeed from "@/src/data/seed/selling/orders-shipped.json";
 import { ALL, reviewRepo } from "./data";
 import { CustomerDetail } from "./customer-detail";
 
@@ -22,6 +25,9 @@ beforeAll(() => {
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.useRealTimers());
 
+const allOrders: { customerId: string; number: string }[] = [...orderSeed, ...shippedSeed];
+const orderNumbers = (customerId: string) => allOrders.filter((o) => o.customerId === customerId).map((o) => o.number);
+const memberWithoutOrders = customerSeed.find((c) => "member" in c && c.member && orderNumbers(c.id).length === 0)!.id;
 const reviews = async () => (await reviewRepo.list(ALL)).items;
 const openRecord = async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Record a review" }));
@@ -130,12 +136,14 @@ describe("Reviews card — order picker", () => {
     renderAs(<CustomerDetail id="cus-003" />, FOUNDER);
     const dialog = await openRecord();
     const names = await listedOrders(dialog);
-    expect(names).toEqual(expect.arrayContaining(["No order", "ENZ-100230", "ENZ-100234", "ENZ-100242"]));
-    expect(names).toHaveLength(4);
-    expect(names).not.toContain("ENZ-100235");
+    const own = orderNumbers("cus-003");
+    expect(own).toEqual(expect.arrayContaining(["ENZ-100230", "ENZ-100234", "ENZ-100242"]));
+    expect([...names].sort()).toEqual(["No order", ...own].sort());
+    for (const n of allOrders.filter((o) => o.customerId !== "cus-003").map((o) => o.number)) expect(names).not.toContain(n);
   });
   it("shows only 'No order' for a member with no orders", async () => {
-    renderAs(<CustomerDetail id="cus-002" />, FOUNDER);
+    expect(memberWithoutOrders).toBeDefined();
+    renderAs(<CustomerDetail id={memberWithoutOrders} />, FOUNDER);
     const dialog = await openRecord();
     expect(await listedOrders(dialog)).toEqual(["No order"]);
   });
