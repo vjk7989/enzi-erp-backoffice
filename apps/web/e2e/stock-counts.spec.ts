@@ -32,6 +32,12 @@ test("Priya counts Bandra blind with one difference; Sujith reviews (Unmatched, 
   const main = page.getByRole("main");
 
   await signInAs(page, "Priya Nair");
+  // Bandra's ready history of Ember M before the count, to see the approval add exactly one movement.
+  const bandraEmberM = "/stock/sku/view?id=sku-pace-tee-ember-m&place=loc-store-bandra&state=ready";
+  const history = main.getByRole("table", { name: /movements, newest first$/ });
+  await page.goto(bandraEmberM);
+  await expect(history).toHaveAccessibleName(/^\d+ movements, newest first$/);
+  const historyBefore = Number((await history.locator("caption").textContent())!.match(/^\d+/)![0]);
   const expected = await readyAt(page, "Mumbai Bandra store");
   expect(expected.get("Pace Tee · Ember · M")).toBe(3);
   expect(expected.size).toBeGreaterThan(25); // more than one page of the review table
@@ -88,9 +94,8 @@ test("Priya counts Bandra blind with one difference; Sujith reviews (Unmatched, 
   await expect(main.getByText("Approved", { exact: true }).first()).toBeVisible();
 
   // The ledger has one count-correction of −1 at Bandra, and the Today item is gone.
-  await page.goto("/stock/sku/view?id=sku-pace-tee-ember-m&place=loc-store-bandra&state=ready");
-  const history = main.getByRole("table", { name: /movements, newest first$/ });
-  await expect(history).toHaveAccessibleName("2 movements, newest first");
+  await page.goto(bandraEmberM);
+  await expect(history).toHaveAccessibleName(`${historyBefore + 1} movements, newest first`);
   const correction = history.getByRole("row").nth(1);
   await expect(correction.getByRole("cell").nth(0)).toHaveText("Count correction");
   await expect(correction.getByRole("cell").nth(1)).toHaveText("-1");

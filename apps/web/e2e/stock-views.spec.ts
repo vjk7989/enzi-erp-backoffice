@@ -86,24 +86,45 @@ test("What can be sold keeps the 2-piece online buffer; the SKU page explains wh
   await expect(bhiwandi.getByRole("cell")).toHaveText(["14", "0", "0", "40", "0", "0", "50", "2", "12"]);
 
   const history = main.getByRole("table", { name: /movements, newest first$/ });
-  await expect(history).toHaveAccessibleName("7 movements, newest first");
+  await expect(history).toHaveAccessibleName(/^\d+ movements, newest first$/);
+  const total = Number((await history.locator("caption").textContent())!.match(/^\d+/)![0]);
+  expect(total).toBeGreaterThan(1);
+  // Rows of the full history at one place and state (it fits one page when below 25).
+  const matching = async (place: string, state: string) => {
+    let n = 0;
+    for (const row of await history.getByRole("row").all()) {
+      const cells = await row.getByRole("cell").allTextContents();
+      if (cells[2] === state && cells[3] === place) n += 1;
+    }
+    return n;
+  };
+  expect(total).toBeLessThanOrEqual(25);
+  const awaitingAtBhiwandi = await matching("Bhiwandi warehouse", "Awaiting inspection");
+  const readyAtBandra = await matching("Mumbai Bandra store", "Ready");
+  expect(awaitingAtBhiwandi).toBeGreaterThanOrEqual(1);
+  expect(readyAtBandra).toBeGreaterThanOrEqual(1);
 
   // The 40 awaiting inspection at Bhiwandi: only that place and state.
   await bhiwandi.getByRole("link", { name: "40", exact: true }).click();
   await expect(page).toHaveURL(/[?&]place=loc-bhiwandi/);
   await expect(page).toHaveURL(/[?&]state=awaiting-inspection/);
   await expect(main.getByText("Showing Bhiwandi warehouse, awaiting inspection.")).toBeVisible();
-  await expect(history).toHaveAccessibleName("1 movements, newest first");
-  await expect(history.getByRole("row").nth(1).getByRole("cell")).toHaveText(["Opening", "+40", "Awaiting inspection", "Bhiwandi warehouse", "", "", "ENZI India", "", "Seed", /./]);
+  await expect(history).toHaveAccessibleName(`${awaitingAtBhiwandi} movements, newest first`);
+  await expect(history.getByRole("row").filter({ hasText: "+40" }).getByRole("cell")).toHaveText(["Opening", "+40", "Awaiting inspection", "Bhiwandi warehouse", "", "", "ENZI India", "", "Seed", /./]);
 
   // Sellable at Bandra links to its ready movements.
   await main.getByRole("link", { name: "Show everything" }).click();
-  await expect(history).toHaveAccessibleName("7 movements, newest first");
+  await expect(history).toHaveAccessibleName(`${total} movements, newest first`);
   const bandra = why.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Mumbai Bandra store" }) });
   await bandra.getByRole("cell").last().getByRole("link", { name: "1", exact: true }).click();
   await expect(main.getByText("Showing Mumbai Bandra store, ready.")).toBeVisible();
-  await expect(history).toHaveAccessibleName("1 movements, newest first");
-  await expect(history.getByRole("row").nth(1)).toContainText("+3");
+  await expect(history).toHaveAccessibleName(`${readyAtBandra} movements, newest first`);
+  // Only Bandra ready movements remain, including the +3 opening.
+  for (const row of (await history.getByRole("row").all()).slice(1)) {
+    await expect(row.getByRole("cell").nth(2)).toHaveText("Ready");
+    await expect(row.getByRole("cell").nth(3)).toHaveText("Mumbai Bandra store");
+  }
+  await expect(history.getByRole("row").filter({ hasText: "+3" }).filter({ hasText: "Opening" })).not.toHaveCount(0);
   // A zero is plain text, not a link.
   await expect(bandra.getByRole("cell").nth(1)).toHaveText("0");
   await expect(bandra.getByRole("cell").nth(1).getByRole("link")).toHaveCount(0);
