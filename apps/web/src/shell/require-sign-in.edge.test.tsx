@@ -18,6 +18,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn() }
 
 const WEB = process.cwd();
 const CONSOLE = join(WEB, "app", "(console)");
+const HANDHELD = join(WEB, "app", "(handheld)");
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
@@ -71,9 +72,9 @@ describe("guard: signed out", () => {
     const pages = walk(CONSOLE).filter((p) => p.endsWith(`${sep}page.tsx`));
     expect(pages.length).toBeGreaterThan(10);
     expect(readFileSync(join(CONSOLE, "layout.tsx"), "utf8")).toMatch(/<RequireSignIn>[\s\S]*<ConsoleShell>/);
-    // nothing outside (console) but the sign-in page and the root redirect
+    // nothing outside (console) and (handheld) but the sign-in page and the root redirect
     const top = readdirSync(join(WEB, "app")).filter((n) => statSync(join(WEB, "app", n)).isDirectory());
-    expect(top.sort()).toEqual(["(console)", "sign-in"]);
+    expect(top.sort()).toEqual(["(console)", "(handheld)", "sign-in"]);
     for (const item of nav) {
       const dir = join(CONSOLE, ...item.href.split("/").filter(Boolean));
       const hasPage = existsSync(join(dir, "page.tsx")) || existsSync(join(CONSOLE, "[...slug]", "page.tsx"));
@@ -81,6 +82,14 @@ describe("guard: signed out", () => {
     }
     // no nested layout replaces the guard
     expect(walk(CONSOLE).filter((p) => p.endsWith(`${sep}layout.tsx`)).map(rel)).toEqual(["app/(console)/layout.tsx"]);
+  });
+
+  it("every handheld route sits under the one guarded /m layout, and no nested layout replaces the guard", () => {
+    const pages = walk(HANDHELD).filter((p) => p.endsWith(`${sep}page.tsx`));
+    expect(pages.length).toBeGreaterThan(0);
+    for (const p of pages) expect(rel(p), rel(p)).toMatch(/^app\/\(handheld\)\/m\//);
+    expect(walk(HANDHELD).filter((p) => p.endsWith(`${sep}layout.tsx`)).map(rel)).toEqual(["app/(handheld)/m/layout.tsx"]);
+    expect(readFileSync(join(HANDHELD, "m", "layout.tsx"), "utf8")).toMatch(/<AppProviders strictSession>[\s\S]*<RequireSignIn>[\s\S]*<HandheldShell>/);
   });
 });
 
@@ -187,7 +196,7 @@ describe("static export: no server redirects", () => {
   });
 
   it("the guard, the console layout and the sign-in page use no server redirect or cookies", () => {
-    for (const p of ["src/shell/require-sign-in.tsx", "app/(console)/layout.tsx", "app/sign-in/page.tsx", "src/data/session.tsx", "src/data/users.ts"]) {
+    for (const p of ["src/shell/require-sign-in.tsx", "app/(console)/layout.tsx", "app/(handheld)/m/layout.tsx", "app/sign-in/page.tsx", "src/data/session.tsx", "src/data/users.ts"]) {
       const src = readFileSync(join(WEB, p), "utf8");
       expect(src, p).not.toMatch(/\b(permanentRedirect|redirect)\s*\(/);
       expect(src, p).not.toMatch(/next\/headers|cookies\(\)/);
