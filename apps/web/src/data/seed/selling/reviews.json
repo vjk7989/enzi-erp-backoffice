@@ -1,0 +1,55 @@
+[
+  {
+    "id": "rev-001",
+    "customerId": "cus-003",
+    "rating": 5,
+    "source": "website",
+    "text": "Lovely fit and fast delivery.",
+    "orderId": "ord-seed-01",
+    "at": "2026-11-20"
+  },
+  {
+    "id": "rev-002",
+    "customerId": "cus-031",
+    "rating": 4,
+    "source": "google",
+    "text": "Good fabric, colour slightly different from the photo.",
+    "orderId": "ord-seed-02",
+    "at": "2026-11-22"
+  },
+  {
+    "id": "rev-003",
+    "customerId": "cus-007",
+    "rating": 3,
+    "source": "instagram",
+    "text": "Okay for the price.",
+    "at": "2026-11-25"
+  },
+  {
+    "id": "rev-004",
+    "customerId": "cus-012",
+    "rating": 5,
+    "source": "website",
+    "text": "Third order from Enzi, never disappointed.",
+    "orderId": "ord-seed-04",
+    "at": "2026-12-01"
+  },
+  {
+    "id": "rev-005",
+    "customerId": "cus-003",
+    "rating": 2,
+    "source": "google",
+    "text": "Size ran small and the exchange took too long.",
+    "orderId": "ord-seed-05",
+    "at": "2026-12-03"
+  },
+  {
+    "id": "rev-006",
+    "customerId": "cus-035",
+    "rating": 1,
+    "source": "instagram",
+    "text": "Parcel arrived late and the packaging was torn.",
+    "orderId": "ord-seed-06",
+    "at": "2026-12-05"
+  }
+]

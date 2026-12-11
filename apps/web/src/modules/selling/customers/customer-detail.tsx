@@ -6,6 +6,7 @@ import { creditBalance } from "@enzi/domain/sales/store-credit";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, DetailPanel, EmptyState, Skeleton, formatDate } from "@enzi/ui";
 import Link from "next/link";
 import { MessagesPanel } from "../messages/messages-panel";
+import { ReviewsCard } from "./reviews-card";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, creditHooks, customerHooks, pointsHooks } from "./data";
 
@@ -124,6 +125,7 @@ export function CustomerDetail({ id }: { id: string }) {
           emptyText="No store credit."
         />
       </section>
+      <ReviewsCard customerId={c.id} />
       <MessagesPanel customerId={c.id} />
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { CustomerSchema, LOYALTY_RULES, enrol, findOrCreateByPhone, type Customer, type EnrolInput } from "@enzi/domain/sales/customer";
+import { ReviewSchema, type Review } from "@enzi/domain/sales/review";
 import type { CreditEntry } from "@enzi/domain/sales/store-credit";
 import type { PointEntry } from "@enzi/domain/sales/loyalty";
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,6 +11,7 @@ import { createLocalRepository } from "@/src/data/local-store";
 import creditSeed from "@/src/data/seed/selling/credit-entries.json";
 import customerSeed from "@/src/data/seed/selling/customers.json";
 import loyaltySeed from "@/src/data/seed/selling/loyalty-entries.json";
+import reviewSeed from "@/src/data/seed/selling/reviews.json";
 
 export const ALL = { pageSize: 10_000 } as const;
 const stamp = { createdAt: z.string(), updatedAt: z.string() };
@@ -66,6 +68,15 @@ export const creditRepo = createLocalRepository<Row<CreditEntry>>({
   idPrefix: "cr",
 });
 export const creditHooks = createEntityHooks("credit-entries", creditRepo);
+
+export const reviewRepo = createLocalRepository<Row<Review>>({
+  name: "reviews",
+  schema: ReviewSchema,
+  seed: reviewSeed as never,
+  version: 1,
+  idPrefix: "rev",
+});
+export const reviewHooks = createEntityHooks("reviews", reviewRepo);
 
 /** The membership rules as one editable record; the domain functions still read the constant (placeholder values, ENZI to decide). */
 const RulesSchema = z.object({
