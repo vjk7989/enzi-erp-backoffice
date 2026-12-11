@@ -15,6 +15,8 @@ import {
 import { availableQty, canRaiseReturn, type ReturnNote } from "@enzi/domain/procurement/return-note";
 import { matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
 import { can, ROLES } from "@enzi/domain/access";
+import type { Movement } from "@enzi/domain/stock/ledger";
+import { stockOuts } from "@/src/modules/stock/reports/aggregate";
 import { atOwnPlace, totalMissing, type Transfer } from "@enzi/domain/stock/transfer";
 import { canDecide, currentLevel } from "@enzi/domain/procurement/approvals";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
@@ -91,6 +93,8 @@ export interface AttentionData {
   /** Transfers; one that was received short is a decision for the receiving place. */
   transfers?: Transfer[];
   locationName?: (id: string) => string;
+  /** Ledger history, the stores and the active SKUs; a store that ran out of something it held is flagged. */
+  stock?: { movements: Movement[]; stores: { id: string; name: string }[]; activeSkuIds: string[] };
   users: Person[];
   supplierName: (id: string) => string;
   /** "Single jersey 180 gsm" */
@@ -558,6 +562,37 @@ function transferItems(d: AttentionData, user: Person, today: string): Attention
     });
 }
 
+/** One item per store: "N SKUs out at Bandra". Its manager owns it (the warehouse when the store has none); due tomorrow. */
+function stockOutItems(d: AttentionData, today: string): Attention[] {
+  if (!d.stock) return [];
+  const out = stockOuts(d.stock.movements, d.stock.stores.map((s) => s.id), d.stock.activeSkuIds);
+  return d.stock.stores.flatMap((store) => {
+    const n = out.filter((o) => o.storeId === store.id).length;
+    if (n === 0) return [];
+    const href = "/stock/reports?report=stock-outs";
+    return [
+      make(
+        {
+          id: `stock-out-${store.id}`,
+          kind: "stock-out",
+          title: `${n} ${n === 1 ? "SKU" : "SKUs"} out at ${store.name}`,
+          detail: `${store.name} · nothing ready to sell`,
+          recordHref: href,
+          ownerId: d.users.find((u) => u.role === "store" && u.locationId === store.id)?.id ?? (firstWithRole(d.users, "warehouse") || firstWithRole(d.users, "founder")),
+          dueAt: addDays(today, 1),
+          severity: "warning",
+          pill: "Out of stock",
+          recordId: store.id,
+          ref: store.name,
+          body: `${store.name} has nothing ready to sell of ${n} ${n === 1 ? "SKU" : "SKUs"} it held before. Ask for a transfer or reorder.`,
+          actions: [{ label: "See the stock-outs", variant: "primary", href }],
+        },
+        today,
+      ),
+    ];
+  });
+}
+
 const SEVERITY_RANK = { critical: 0, warning: 1, info: 2 } as const;
 
 /** Everything that needs someone, soonest deadline first, with actions that suit `user`. */
@@ -573,6 +608,7 @@ export function buildAttention(d: AttentionData, user: Person, today: string = l
     ...unacknowledgedReturnItems(d, today),
     ...countItems(d, user, today),
     ...transferItems(d, user, today),
+    ...stockOutItems(d, today),
     ...(d.invoiceItems ?? []),
   ].sort((a, b) => a.dueAt.localeCompare(b.dueAt) || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.id.localeCompare(b.id));
 }

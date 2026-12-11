@@ -34,6 +34,7 @@ const KIND_LABEL: Record<(typeof ATTENTION_KINDS)[number], string> = {
   "count-difference": "Count differences",
   "count-due": "Counts to do",
   "transfer-short": "Transfers received short",
+  "stock-out": "Stock-outs",
 };
 const SEVERITY_LABEL = { critical: "Urgent", warning: "Soon", info: "Routine" } as const;
 

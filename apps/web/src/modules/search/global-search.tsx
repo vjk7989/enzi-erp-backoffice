@@ -12,6 +12,9 @@ import { requisitionHooks } from "@/src/modules/buying/requisitions/data";
 import { sampleHooks } from "@/src/modules/buying/samples/data";
 import { ALL as ALL_SUPPLIERS, supplierHooks } from "@/src/modules/buying/suppliers/data";
 
+import { ALL as ALL_STYLES, stylesHooks } from "@/src/modules/stock/styles/data";
+import { ALL as ALL_TRANSFERS, transferHooks } from "@/src/modules/stock/transfers/data";
+
 import { searchAll } from "./search";
 
 const DEBOUNCE_MS = 200;
@@ -33,6 +36,8 @@ export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInput
   const requisitions = requisitionHooks.useList(ALL_ROWS);
   const rfqs = quoteHooks.useList(ALL_ROWS);
   const samples = sampleHooks.useList(ALL_ROWS);
+  const styles = stylesHooks.useList(ALL_STYLES);
+  const transfers = transferHooks.useList(ALL_TRANSFERS);
 
   useEffect(() => {
     const t = setTimeout(() => setQuery(text), DEBOUNCE_MS);
@@ -54,6 +59,8 @@ export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInput
     requisitions: requisitions.data?.items ?? [],
     rfqs: rfqs.data?.items ?? [],
     samples: samples.data?.items ?? [],
+    styles: styles.data?.items ?? [],
+    transfers: transfers.data?.items ?? [],
   };
   const results = searchAll(searchData, query, user ?? null);
   const showing = open && text.trim() !== "";
