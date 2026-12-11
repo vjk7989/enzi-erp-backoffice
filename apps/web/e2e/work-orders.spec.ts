@@ -102,8 +102,33 @@ test("work order PO-IN-000222: warehouse issues in part, over-issue is refused, 
   await main.getByRole("link", { name: "Record a delivery" }).first().click();
   await expect(page).toHaveURL(/\/buying\/receipts\/new\?po=po-in-000222/);
   await page.getByLabel("Quantity received, line 1").fill("500");
+  // Garments need a size split that adds up to the received quantity.
+  await page.getByRole("button", { name: "Post this receipt" }).click();
+  await expect(main.getByText("The sizes add up to 0, not the 500 received.").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/buying\/receipts\/new\?po=/);
+  const split = { S: "100", M: "200", L: "150", XL: "49" };
+  for (const [size, qty] of Object.entries(split)) await page.getByLabel(`Size ${size}, line 1`, { exact: true }).fill(qty);
+  await page.getByRole("button", { name: "Post this receipt" }).click();
+  await expect(main.getByText("The sizes add up to 499, not the 500 received.").first()).toBeVisible();
+  await page.getByLabel("Size XL, line 1", { exact: true }).fill("50");
   await page.getByRole("button", { name: "Post this receipt" }).click();
   await expect(page).toHaveURL(viewRe("receipts"));
+
+  // The posted receipt holds the tees awaiting inspection, and the inspection queue lists each delivered SKU.
+  const receiptNumber = (await main.getByText(/^GRN-\d{6}$/).first().textContent())!.trim();
+  await expect(main.getByRole("row").filter({ hasText: "Pace Tee" })).toContainText("Awaiting inspection");
+  await page.goto("/stock/inspection");
+  const queue = main.locator('[data-slot="card"]').filter({ has: page.getByRole("link", { name: receiptNumber, exact: true }) });
+  const sizes = { S: "100", M: "200", L: "150", XL: "50" };
+  for (const [size, qty] of Object.entries(sizes)) {
+    const row = queue.getByRole("row").filter({ has: page.getByRole("rowheader", { name: `Pace Tee · Ember · ${size}`, exact: true }) });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText("Bhiwandi warehouse");
+    await expect(row).toContainText("Awaiting inspection");
+    await expect(row.getByRole("cell").nth(3)).toHaveText(qty);
+  }
+  await expect(queue.getByRole("rowheader", { name: /^Pace Tee · Ember · / })).toHaveCount(4);
+  await expect(queue.getByRole("rowheader", { name: "Pace Tee · Ember · XS" })).toHaveCount(0);
   await page.goto(woUrl);
   await reload(page);
   await expect(currentStep(page)).toHaveText("Partly received");
