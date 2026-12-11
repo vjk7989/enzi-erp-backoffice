@@ -18,10 +18,17 @@ beforeEach(() => {
 });
 
 describe("style repository with memberPrice", () => {
-  it("seed styles stay valid with no member price", async () => {
+  it("seed has member prices on exactly the 4 agreed styles, each below the MRP", async () => {
     const { items } = await styleRepo.list({ pageSize: 10_000 });
     expect(items.length).toBeGreaterThan(0);
-    for (const s of items) expect(s.memberPrice).toBeUndefined();
+    const priced = items.filter((s) => s.memberPrice !== undefined);
+    expect(Object.fromEntries(priced.map((s) => [s.id, s.memberPrice]))).toEqual({
+      "sty-pace-tee": 2299,
+      "sty-shift-hoodie": 3999,
+      "sty-form-legging": 2699,
+      "sty-flex-jogger": 2999,
+    });
+    for (const s of priced) expect(s.memberPrice!).toBeLessThan(s.mrp);
   });
   it("accepts a member price below the MRP", async () => {
     const row = await styleRepo.update("sty-pace-tee", { memberPrice: 2199 });
@@ -29,7 +36,10 @@ describe("style repository with memberPrice", () => {
   });
   it("refuses a member price equal to the MRP and keeps the stored style", async () => {
     await expect(styleRepo.update("sty-pace-tee", { memberPrice: 2499 })).rejects.toThrow();
-    expect((await styleRepo.get("sty-pace-tee"))!.memberPrice).toBeUndefined();
+    expect((await styleRepo.get("sty-pace-tee"))!.memberPrice).toBe(2299);
+    // a style with no seeded member price stays without one
+    await expect(styleRepo.update("sty-base-layer", { memberPrice: 2799 })).rejects.toThrow();
+    expect((await styleRepo.get("sty-base-layer"))!.memberPrice).toBeUndefined();
   });
   it("refuses lowering the MRP to or below an existing member price", async () => {
     await styleRepo.update("sty-pace-tee", { memberPrice: 2199 });
@@ -60,6 +70,6 @@ describe("style form with memberPrice", () => {
     expect(push).not.toHaveBeenCalled();
     expect((await styleRepo.get("sty-pace-tee"))!.mrp).toBe(2499);
     // the user is told why (today the repo's ValidationError escapes as an unhandled rejection)
-    expect(await screen.findByText(/member price/i)).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/member price/i);
   });
 });

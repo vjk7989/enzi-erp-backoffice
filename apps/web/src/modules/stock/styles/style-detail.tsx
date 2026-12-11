@@ -73,6 +73,7 @@ function Body({ style, manage }: { style: Style; manage: boolean }) {
         <FactCell label="Status" value={<StatusPill tone={statusTone(style.status)}>{style.status === "active" ? "Active" : "Discontinued"}</StatusPill>} />
         <FactCell label="Category" value={<span className="capitalize">{style.category}</span>} />
         <FactCell label="MRP" value={formatINR(style.mrp)} />
+        <FactCell label="Member price" value={style.memberPrice === undefined ? "None" : formatINR(style.memberPrice)} />
         <FactCell label="Cost" value={formatINR(style.cost)} />
         <FactCell label="HSN" value={style.hsn} />
         <FactCell label="SKUs" value={skus.length} />

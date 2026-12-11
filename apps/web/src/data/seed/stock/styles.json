@@ -32,6 +32,7 @@
       "XXL"
     ],
     "mrp": 2499,
+    "memberPrice": 2299,
     "cost": 820,
     "hsn": "6109",
     "status": "active"
@@ -64,6 +65,7 @@
       "XXL"
     ],
     "mrp": 4499,
+    "memberPrice": 3999,
     "cost": 1560,
     "hsn": "6110",
     "status": "active"
@@ -96,6 +98,7 @@
       "XXL"
     ],
     "mrp": 3299,
+    "memberPrice": 2999,
     "cost": 1120,
     "hsn": "6103",
     "status": "active"
@@ -416,6 +419,7 @@
       "XL"
     ],
     "mrp": 2999,
+    "memberPrice": 2699,
     "cost": 980,
     "hsn": "6104",
     "status": "active"

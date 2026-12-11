@@ -65,6 +65,7 @@ function FormBody({ existing }: { existing?: Style }) {
   const [gender, setGender] = useState<Style["gender"]>(existing?.gender ?? "unisex");
   const [season, setSeason] = useState(existing?.season ?? "SS27");
   const [mrp, setMrp] = useState(existing?.mrp.toString() ?? "");
+  const [memberPrice, setMemberPrice] = useState(existing?.memberPrice?.toString() ?? "");
   const [cost, setCost] = useState(existing?.cost.toString() ?? "");
   const [hsn, setHsn] = useState(existing?.hsn ?? "");
   const [status, setStatus] = useState<Style["status"]>(existing?.status ?? "active");
@@ -89,7 +90,7 @@ function FormBody({ existing }: { existing?: Style }) {
       cost: num(cost),
       hsn: hsn.trim(),
       status,
-      memberPrice: existing?.memberPrice,
+      memberPrice: num(memberPrice),
     });
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -164,6 +165,9 @@ function FormBody({ existing }: { existing?: Style }) {
         {pick("For", "s-gender", gender, STYLE_GENDERS, setGender)}
         <Field label="MRP in rupees" htmlFor="s-mrp" error={errors.mrp}>
           <Input id="s-mrp" inputMode="decimal" value={mrp} onChange={(e) => setMrp(e.target.value)} />
+        </Field>
+        <Field label="Member price (same in every store and online)" htmlFor="s-member-price" hint="Optional; must stay below the MRP.">
+          <Input id="s-member-price" inputMode="decimal" value={memberPrice} onChange={(e) => setMemberPrice(e.target.value)} />
         </Field>
         <Field label="Cost in rupees" htmlFor="s-cost" error={errors.cost}>
           <Input id="s-cost" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
