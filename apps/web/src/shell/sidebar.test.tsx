@@ -108,7 +108,7 @@ describe("Sidebar", () => {
   });
 
   it("the Today badge follows the user: someone with nothing waiting has none", async () => {
-    localStorage.setItem("enzi:v1:session", "usr-rajesh");
+    localStorage.setItem("enzi:v1:session", "usr-meera");
     at("/stock");
     await new Promise((r) => setTimeout(r, 300));
     expect(within(screen.getByRole("link", { name: /Today/ })).queryByText(/^\d+$/)).toBeNull();
