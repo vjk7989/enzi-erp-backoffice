@@ -31,6 +31,12 @@ describe("record links", () => {
   });
 });
 
+describe("warehouse record kinds", () => {
+  it.each<RecordKind>(["arrivals", "transfer-batches", "manifests"])("%s lives under /warehouse", (kind) => {
+    expect(recordHref(kind, "x")).toBe(`/warehouse/${kind}/view?id=x`);
+  });
+});
+
 describe("skuHref", () => {
   it("builds the SKU page link with optional place and state", async () => {
     const { skuHref } = await import("./links");

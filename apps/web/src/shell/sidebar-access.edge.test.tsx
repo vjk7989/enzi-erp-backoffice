@@ -49,11 +49,11 @@ describe("menu by role", () => {
     }
   });
 
-  // S3.1.1: the auditor now reads Selling too.
-  it("the auditor sees Buying, Stock, Selling, Money and Reports and not Warehouse or Making", () => {
+  // S3.1.1: the auditor now reads Selling too. S4.1.1 (ADR-035 d1): and Warehouse, read-only.
+  it("the auditor sees Buying, Stock, Warehouse, Selling, Money and Reports and not Making", () => {
     as("auditor", <Sidebar />);
-    expect(topLinks()).toEqual(expect.arrayContaining(["Today", "Buying", "Stock", "Selling", "Money", "Reports", "Settings"]));
-    for (const hidden of ["Warehouse", "Making"]) expect(topLinks()).not.toContain(hidden);
+    expect(topLinks()).toEqual(expect.arrayContaining(["Today", "Buying", "Stock", "Warehouse", "Selling", "Money", "Reports", "Settings"]));
+    for (const hidden of ["Making"]) expect(topLinks()).not.toContain(hidden);
   });
 
   it.each(["sourcing", "designer", "qc"] as const)("%s still does not see Selling, not even as a group label", (role) => {

@@ -49,11 +49,11 @@ describe("Sidebar", () => {
     await waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBeNull());
   });
 
-  it("an auditor sees Today, Needs attention, Buying, Stock, Selling, Money, Reports and Settings only", () => {
+  it("an auditor sees Today, Needs attention, Buying, Stock, Warehouse, Selling, Money, Reports and Settings only", () => {
     localStorage.setItem(SESSION_KEY, "usr-anil");
     at("/today");
     const names = screen.getAllByRole("link").map((a) => a.textContent?.replace(/\d+$/, ""));
-    expect(names).toEqual(["Today", "Needs attention", "Buying", "Stock", "Selling", "Money", "Reports", "Settings"]);
+    expect(names).toEqual(["Today", "Needs attention", "Buying", "Stock", "Warehouse", "Selling", "Money", "Reports", "Settings"]);
     expect(screen.queryByText("Making")).toBeNull();
   });
 

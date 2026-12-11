@@ -69,8 +69,23 @@ describe("nav config", () => {
     }
   });
 
-  it("only Buying, Stock and Selling have children", () => {
-    expect(nav.filter((i) => i.children).map((i) => i.label)).toEqual(["Buying", "Stock", "Selling"]);
+  it("Warehouse has nine children in order", () => {
+    const wh = nav.find((i) => i.label === "Warehouse")!;
+    expect(wh.children!.map((c) => [c.label, c.href])).toEqual([
+      ["Overview", "/warehouse"],
+      ["My tasks", "/warehouse/tasks"],
+      ["Arrivals", "/warehouse/arrivals"],
+      ["Put away", "/warehouse/putaway"],
+      ["Transfer picks", "/warehouse/transfer-batches"],
+      ["Online picks", "/warehouse/order-picks"],
+      ["Manifests", "/warehouse/manifests"],
+      ["Labels", "/warehouse/labels"],
+      ["Reports", "/warehouse/reports"],
+    ]);
+  });
+
+  it("only Buying, Stock, Warehouse and Selling have children", () => {
+    expect(nav.filter((i) => i.children).map((i) => i.label)).toEqual(["Buying", "Stock", "Warehouse", "Selling"]);
   });
 
   it("every href starts with '/' and has no trailing slash or whitespace", () => {
@@ -88,12 +103,13 @@ describe("nav config", () => {
     expect(new Set(kids).size).toBe(kids.length);
   });
 
-  it("the only hrefs shared between an item and a child are the Buying, Stock and Selling Overview aliases", () => {
+  it("the only hrefs shared between an item and a child are the Buying, Stock, Warehouse and Selling Overview aliases", () => {
     const items = new Set(nav.map((i) => i.href));
     const shared = nav.flatMap((i) => (i.children ?? []).filter((c) => items.has(c.href)));
     expect(shared).toEqual([
       { label: "Overview", href: "/buying" },
       { label: "Overview", href: "/stock" },
+      { label: "Overview", href: "/warehouse" },
       { label: "Overview", href: "/selling" },
     ]);
   });

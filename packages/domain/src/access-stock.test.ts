@@ -35,4 +35,8 @@ describe("Store manager areas", () => {
     const seen = USER_ROLES.filter((role) => canSee({ role }, "stock"));
     expect([...seen].sort()).toEqual(["auditor", "finance", "founder", "qc", "sourcing", "store", "support", "warehouse"]);
   });
+  it("Warehouse is visible to founder, qc, warehouse and auditor only", () => {
+    const seen = USER_ROLES.filter((role) => canSee({ role }, "warehouse"));
+    expect([...seen].sort()).toEqual(["auditor", "founder", "qc", "warehouse"]);
+  });
 });

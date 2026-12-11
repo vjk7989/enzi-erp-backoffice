@@ -45,7 +45,7 @@ const VISIBLE: Record<DemoUser, readonly Area[]> = {
   "Rajesh Patil": ["Today", "Needs attention", "Buying", "Stock", "Warehouse", "Selling", "Settings"],
   "Priya Nair": ["Today", "Needs attention", "Stock", "Selling", "Settings"],
   "Neha Kulkarni": ["Today", "Needs attention", "Stock", "Selling", "Settings"],
-  "Anil Mehta": ["Today", "Needs attention", "Buying", "Stock", "Selling", "Money", "Reports", "Settings"],
+  "Anil Mehta": ["Today", "Needs attention", "Buying", "Stock", "Warehouse", "Selling", "Money", "Reports", "Settings"],
 };
 
 /** One action the role may take and one it may not, each on a real screen. */
