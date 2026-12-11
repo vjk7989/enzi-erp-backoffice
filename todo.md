@@ -119,6 +119,6 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - S2.2.3 Adjustments and counts + recount and moved-since-freeze (P1-1) dc1ea27 [x]
 - S2.3.1 Stock levels + replenishment (dev A) (building) [.]
 - S2.3.2 Buying receipt → ledger, QC release, owner change at customs + shipped-vs-received carrier claim (P1-6) (building) [.]
-- S2.3.3 Stock attention, reports, search (dev C) (building) [.]
+- S2.3.3 Stock attention, reports, search (dev C) 5d86d02 [x]
 - S2.4.1 E2E per role (test writer) [ ]
 - S2.4.2 Republish GitHub Pages + user approval [ ]
