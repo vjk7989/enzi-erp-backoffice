@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { onHand, type Movement, type NewMovement } from "../stock/ledger";
-import { orderStatus, reserve, type Order } from "./order";
+import { orderStatus, reserve } from "./order";
 import {
   ShipmentSchema, confirmPicked, createShipment, markDelivered, markUndelivered, nextShipmentNumber, outForDelivery, packShipment, pickList, receiveRto, shipShipment,
   type Shipment, type ShipmentStep,
