@@ -1,0 +1,126 @@
+[
+  {
+    "id": "tr-seed-5",
+    "number": "TR-000005",
+    "fromLocationId": "loc-bhiwandi",
+    "toLocationId": "loc-store-khan",
+    "ownerId": "co-in",
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-charcoal-m",
+        "qty": 8
+      },
+      {
+        "skuId": "sku-pace-tee-bone-m",
+        "qty": 6
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-s",
+        "qty": 10
+      }
+    ],
+    "status": "requested",
+    "requestedBy": "usr-rajesh",
+    "requestedAt": "2026-12-10T10:30:00.000Z",
+    "history": [
+      {
+        "at": "2026-12-10T10:30:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Rajesh Patil asked for TR-000005."
+      }
+    ]
+  },
+  {
+    "id": "tr-seed-6",
+    "number": "TR-000006",
+    "fromLocationId": "loc-bhiwandi",
+    "toLocationId": "loc-store-indira",
+    "ownerId": "co-in",
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-charcoal-m",
+        "qty": 10
+      },
+      {
+        "skuId": "sku-pace-tee-charcoal-l",
+        "qty": 8
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-l",
+        "qty": 12
+      }
+    ],
+    "status": "requested",
+    "requestedBy": "usr-rajesh",
+    "requestedAt": "2026-12-10T11:00:00.000Z",
+    "history": [
+      {
+        "at": "2026-12-10T11:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Rajesh Patil asked for TR-000006."
+      }
+    ]
+  },
+  {
+    "id": "tr-seed-7",
+    "number": "TR-000007",
+    "fromLocationId": "loc-bhiwandi",
+    "toLocationId": "loc-store-jubilee",
+    "ownerId": "co-in",
+    "lines": [
+      {
+        "skuId": "sku-pace-tee-bone-l",
+        "qty": 8
+      },
+      {
+        "skuId": "sku-pace-tee-bone-m",
+        "qty": 6
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-s",
+        "qty": 12
+      }
+    ],
+    "status": "requested",
+    "requestedBy": "usr-rajesh",
+    "requestedAt": "2026-12-11T04:30:00.000Z",
+    "history": [
+      {
+        "at": "2026-12-11T04:30:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Rajesh Patil asked for TR-000007."
+      }
+    ]
+  },
+  {
+    "id": "tr-seed-8",
+    "number": "TR-000008",
+    "fromLocationId": "loc-bhiwandi",
+    "toLocationId": "loc-store-bandra",
+    "ownerId": "co-in",
+    "lines": [
+      {
+        "skuId": "sku-flex-jogger-charcoal-m",
+        "qty": 10
+      },
+      {
+        "skuId": "sku-flex-jogger-charcoal-l",
+        "qty": 8
+      },
+      {
+        "skuId": "sku-pace-tee-bone-l",
+        "qty": 6
+      }
+    ],
+    "status": "requested",
+    "requestedBy": "usr-priya",
+    "requestedAt": "2026-12-11T05:00:00.000Z",
+    "history": [
+      {
+        "at": "2026-12-11T05:00:00.000Z",
+        "by": "Priya Nair",
+        "text": "Priya Nair asked for TR-000008."
+      }
+    ]
+  }
+]

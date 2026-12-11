@@ -78,7 +78,7 @@ describe("TransferForm", () => {
     fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Request the transfer" }));
     await waitFor(() => expect(push).toHaveBeenCalled());
-    const made = (await transferRepo.list({ pageSize: 100 })).items.find((t) => t.number === "TR-000005")!;
+    const made = (await transferRepo.list({ pageSize: 100 })).items.find((t) => t.number === "TR-000009")!;
     expect(made).toMatchObject({ status: "requested", fromLocationId: "loc-bhiwandi", toLocationId: BA, lines: [{ skuId: "sku-pace-tee-ember-m", qty: 4 }] });
     expect(push.mock.calls[0][0]).toBe(`/stock/transfers/view?id=${made.id}`);
   });

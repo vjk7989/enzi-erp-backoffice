@@ -77,7 +77,14 @@ test("replenishment: suggestions for two stores become two requested transfers",
 
   const made = m.getByRole("status").filter({ hasText: "Requested:" }).getByRole("link");
   await expect(made).toHaveCount(2);
-  await expect(made).toHaveText(["TR-000005", "TR-000006"]);
+  // The seed sets where the series starts, so read the numbers back: two new TR- numbers above every seeded one, in order.
+  const seeded = ["stock/transfers.json", "warehouse/transfers-requested.json"].flatMap(
+    (f) => JSON.parse(readFileSync(new URL(`../src/data/seed/${f}`, import.meta.url), "utf8")) as { number: string }[],
+  );
+  const highest = Math.max(...seeded.map((t) => Number(t.number.slice(3))));
+  const numbers = await made.allTextContents();
+  for (const n of numbers) expect(n).toMatch(/^TR-\d{6}$/);
+  expect(numbers.map((n) => Number(n.slice(3)))).toEqual([highest + 1, highest + 2]);
   await expect(create).toBeDisabled(); // the ticks are cleared
 
   // One requested transfer per store, numbered in store order.
@@ -86,7 +93,7 @@ test("replenishment: suggestions for two stores become two requested transfers",
     "Mumbai Bandra store": ["Shift Hoodie · Ember · XXL", String(cap)],
   };
   const seen: string[] = [];
-  for (const number of ["TR-000005", "TR-000006"]) {
+  for (const number of numbers) {
     await page.goto("/stock/transfers");
     await m.getByRole("link", { name: number }).click();
     await expect(m.getByRole("heading", { level: 1, name: number })).toBeVisible();

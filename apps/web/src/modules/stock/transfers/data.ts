@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 import seed from "@/src/data/seed/stock/transfers.json";
+import requestedSeed from "@/src/data/seed/warehouse/transfers-requested.json";
 import { ledgerRepo, MOVEMENTS_KEY } from "../ledger/data";
 
 export const ALL = { pageSize: 10_000 } as const;
@@ -13,7 +14,7 @@ export const ALL = { pageSize: 10_000 } as const;
 export const transferRepo = createLocalRepository<Transfer>({
   name: "transfers",
   schema: TransferSchema,
-  seed: seed as never,
+  seed: [...seed, ...requestedSeed] as never,
   version: 1,
   idPrefix: "tr",
 });

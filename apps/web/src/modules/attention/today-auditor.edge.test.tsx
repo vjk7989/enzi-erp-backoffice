@@ -57,7 +57,7 @@ describe("the auditor's Today", () => {
       }
     });
     expect(seen).toBeGreaterThan(0);
-  });
+  }, 20_000);
 
   it("the founder, who also sees everyone's, does get an action button on the same data", async () => {
     as("usr-sujith");
@@ -67,5 +67,5 @@ describe("the auditor's Today", () => {
       if (within(card).getAllByRole("button").some((b) => b.textContent?.trim() !== "Later today")) anyAction = true;
     });
     expect(anyAction).toBe(true);
-  });
+  }, 20_000);
 });

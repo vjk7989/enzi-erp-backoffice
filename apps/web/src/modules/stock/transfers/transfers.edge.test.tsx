@@ -394,7 +394,18 @@ describe("TransferForm ?sku= edges", () => {
     fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Request the transfer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("It has to go to a different place.");
-    expect((await transferRepo.list({ pageSize: 100 })).items).toHaveLength(4);
+    const items = (await transferRepo.list({ pageSize: 100 })).items;
+    const byNumber = Object.fromEntries(items.map((t) => [t.number, t.status]));
+    expect(byNumber).toEqual({
+      "TR-000001": "closed",
+      "TR-000002": "received-short",
+      "TR-000003": "dispatched",
+      "TR-000004": "requested",
+      "TR-000005": "requested",
+      "TR-000006": "requested",
+      "TR-000007": "requested",
+      "TR-000008": "requested",
+    });
   });
 });
 
