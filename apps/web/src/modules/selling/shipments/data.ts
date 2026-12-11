@@ -146,7 +146,9 @@ export function useShipmentAction() {
     return { ok: true, id: shipment.id };
   };
 
-  return (op: ShipmentOp): Promise<Outcome> => {
+  /** `inLine: true` is for a caller already inside the order queue that writes several steps as one unit; queueing again would wait on itself. */
+  return (op: ShipmentOp, opts?: { inLine?: boolean }): Promise<Outcome> => {
+    if (opts?.inLine) return run(op);
     const key = JSON.stringify(op);
     const running = inFlight.get(key);
     if (running) return running;
@@ -154,4 +156,5 @@ export function useShipmentAction() {
     inFlight.set(key, result);
     return result;
   };
+
 }
