@@ -114,7 +114,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - S2.1.1 Styles and sizes f2a312c [x]
 - S2.1.2 Locations, zones, bins + store role + Stock actions in access 9d8513b [x]
 - S2.1.3 Stock ledger domain + seed 594bd80 [x]
-- S2.2.1 Stock views: lookbook, size grid, where, state, sellable, accounting, SKU page + availability card (benchmark P1-5) (building) [.]
+- S2.2.1 Stock views: lookbook, size grid, where, state, sellable, accounting, SKU page + availability card (benchmark P1-5) 6d9efbe [x]
 - S2.2.2 Transfers with resolve-the-difference + bin moves (P1-2), owns Stock nav + `stock.move` (building) [.]
 - S2.2.3 Adjustments and counts + recount and moved-since-freeze (P1-1) (building) [.]
 - S2.3.1 Stock levels + replenishment (dev A) [ ]
