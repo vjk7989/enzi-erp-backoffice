@@ -205,3 +205,13 @@ Decisions:
 9. Not built: pack station / multi-box, separate returns queue, wave picking, routing, pick-face replenishment, yard, device/printer
    APIs (reasons in plan Phase 4 "Out of scope").
 10. Process: empty `seed/warehouse/putaway-movements.json` pre-registered in `ledger/data.ts` (same YAGNI exception as ADR-034 #11).
+
+#### ADR-035 addendum 1 — Warehouse build decisions (2026-12-12)
+- Access: `sourcing` joins the Warehouse area (read access; it holds `receipt.post`, records arrivals and owns "documents missing" items). Actions stay per action.
+- Ledger: putaway, picks and counts handle lots (rows per bin × lot); quantities are whole pieces in every planner; `planBinMove` refuses reserved/on-the-way and never throws. QC release of held stock that sits in a bin first moves it back to no bin, then releases — released ready stock re-enters the putaway queue so it lands in a storage zone (ADR-035 #3).
+- Concurrency: every multi-record warehouse action (batch confirm/dispatch/cartons, online start/confirm picking, manifest close, handheld count save) runs check-then-write inside one serialised queue and re-reads state there; any refusal writes nothing. Buying number generation takes the number at save time behind a synchronous click guard.
+- Cartons: whole pieces; duplicate or badly formed codes and SKUs not on the transfer are refused at save.
+- Handheld: blind counts save only bins visited this session (re-read at save); loose pieces only on whole-place counts; scanning an item at the bin step switches item. A user with an own place works only there (store users never see Bhiwandi put-away).
+- Manifest close records the same "shipped" customer message as a normal ship, after all writes succeed.
+- Lists fall back to their default group for unknown URL filters (arrivals, receipts, invoices, purchase orders).
+- Seeds: putaway seed bins most Bhiwandi stock (bins A-01-01, A-01-02, A-02-01 untouched); four requested transfers TR-000005..008; arrival numbers 6-digit like every other series. Count-based tests read the seed at runtime or build their own data.

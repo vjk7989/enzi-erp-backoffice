@@ -180,6 +180,6 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - S4.4.1 Warehouse attention items (dev A) (committed, gate queued) [.]
 - S4.4.2 Warehouse overview (dev B) (edge tests) [.]
 - S4.4.3 Warehouse reports (dev B, reassigned) (edge tests) [.]
-- S4.4.4 Search covers Warehouse (dev A, reassigned) (perf fix) [.]
+- S4.4.4 Search covers Warehouse (dev A, reassigned) (1 fix round; committed, gate queued) [.]
 - S4.5.1 E2E Warehouse flows per role (test writer) [ ]
 - S4.5.2 Republish GitHub Pages + user approval [ ]
