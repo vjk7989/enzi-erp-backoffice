@@ -166,7 +166,7 @@
     "locationId": "loc-store-bandra",
     "state": "on-the-way",
     "ownerId": "co-in",
-    "qty": -1,
+    "qty": -2,
     "kind": "state-change",
     "refType": "transfer",
     "refId": "tr-seed-1",
@@ -179,7 +179,7 @@
     "locationId": "loc-store-bandra",
     "state": "ready",
     "ownerId": "co-in",
-    "qty": 1,
+    "qty": 2,
     "kind": "state-change",
     "refType": "transfer",
     "refId": "tr-seed-1",
@@ -187,22 +187,8 @@
   },
   {
     "id": "mv-tr-0015",
-    "at": "2026-12-05T09:30:00.000Z",
-    "skuId": "sku-flex-jogger-charcoal-m",
-    "locationId": "loc-store-bandra",
-    "state": "on-the-way",
-    "ownerId": "co-in",
-    "qty": -1,
-    "kind": "adjustment",
-    "reason": "courier claim",
-    "refType": "transfer",
-    "refId": "tr-seed-1",
-    "by": "Priya Nair"
-  },
-  {
-    "id": "mv-tr-0016",
     "at": "2026-12-07T10:00:00.000Z",
-    "skuId": "sku-pace-tee-bone-m",
+    "skuId": "sku-shift-hoodie-bone-m",
     "locationId": "loc-bhiwandi",
     "state": "ready",
     "ownerId": "co-in",
@@ -213,9 +199,9 @@
     "by": "Rajesh Patil"
   },
   {
-    "id": "mv-tr-0017",
+    "id": "mv-tr-0016",
     "at": "2026-12-07T10:00:00.000Z",
-    "skuId": "sku-pace-tee-bone-m",
+    "skuId": "sku-shift-hoodie-bone-m",
     "locationId": "loc-store-bandra",
     "state": "on-the-way",
     "ownerId": "co-in",
@@ -226,9 +212,9 @@
     "by": "Rajesh Patil"
   },
   {
-    "id": "mv-tr-0018",
+    "id": "mv-tr-0017",
     "at": "2026-12-09T10:00:00.000Z",
-    "skuId": "sku-pace-tee-bone-m",
+    "skuId": "sku-shift-hoodie-bone-m",
     "locationId": "loc-store-bandra",
     "state": "on-the-way",
     "ownerId": "co-in",
@@ -239,9 +225,9 @@
     "by": "Priya Nair"
   },
   {
-    "id": "mv-tr-0019",
+    "id": "mv-tr-0018",
     "at": "2026-12-09T10:00:00.000Z",
-    "skuId": "sku-pace-tee-bone-m",
+    "skuId": "sku-shift-hoodie-bone-m",
     "locationId": "loc-store-bandra",
     "state": "ready",
     "ownerId": "co-in",
@@ -252,9 +238,9 @@
     "by": "Priya Nair"
   },
   {
-    "id": "mv-tr-0020",
+    "id": "mv-tr-0019",
     "at": "2026-12-07T10:00:00.000Z",
-    "skuId": "sku-pace-tee-bone-l",
+    "skuId": "sku-shift-hoodie-bone-l",
     "locationId": "loc-bhiwandi",
     "state": "ready",
     "ownerId": "co-in",
@@ -265,9 +251,9 @@
     "by": "Rajesh Patil"
   },
   {
-    "id": "mv-tr-0021",
+    "id": "mv-tr-0020",
     "at": "2026-12-07T10:00:00.000Z",
-    "skuId": "sku-pace-tee-bone-l",
+    "skuId": "sku-shift-hoodie-bone-l",
     "locationId": "loc-store-bandra",
     "state": "on-the-way",
     "ownerId": "co-in",
@@ -278,9 +264,9 @@
     "by": "Rajesh Patil"
   },
   {
-    "id": "mv-tr-0022",
+    "id": "mv-tr-0021",
     "at": "2026-12-09T10:00:00.000Z",
-    "skuId": "sku-pace-tee-bone-l",
+    "skuId": "sku-shift-hoodie-bone-l",
     "locationId": "loc-store-bandra",
     "state": "on-the-way",
     "ownerId": "co-in",
@@ -291,9 +277,9 @@
     "by": "Priya Nair"
   },
   {
-    "id": "mv-tr-0023",
+    "id": "mv-tr-0022",
     "at": "2026-12-09T10:00:00.000Z",
-    "skuId": "sku-pace-tee-bone-l",
+    "skuId": "sku-shift-hoodie-bone-l",
     "locationId": "loc-store-bandra",
     "state": "ready",
     "ownerId": "co-in",
@@ -304,7 +290,7 @@
     "by": "Priya Nair"
   },
   {
-    "id": "mv-tr-0024",
+    "id": "mv-tr-0023",
     "at": "2026-12-10T09:00:00.000Z",
     "skuId": "sku-flex-jogger-sage-m",
     "locationId": "loc-bhiwandi",
@@ -317,7 +303,7 @@
     "by": "Rajesh Patil"
   },
   {
-    "id": "mv-tr-0025",
+    "id": "mv-tr-0024",
     "at": "2026-12-10T09:00:00.000Z",
     "skuId": "sku-flex-jogger-sage-m",
     "locationId": "loc-store-jubilee",
@@ -325,6 +311,19 @@
     "ownerId": "co-in",
     "qty": 6,
     "kind": "transfer-in",
+    "refType": "transfer",
+    "refId": "tr-seed-3",
+    "by": "Rajesh Patil"
+  },
+  {
+    "id": "mv-tr-0025",
+    "at": "2026-12-10T09:00:00.000Z",
+    "skuId": "sku-flex-jogger-sage-l",
+    "locationId": "loc-bhiwandi",
+    "state": "ready",
+    "ownerId": "co-in",
+    "qty": -6,
+    "kind": "transfer-out",
     "refType": "transfer",
     "refId": "tr-seed-3",
     "by": "Rajesh Patil"
@@ -333,19 +332,6 @@
     "id": "mv-tr-0026",
     "at": "2026-12-10T09:00:00.000Z",
     "skuId": "sku-flex-jogger-sage-l",
-    "locationId": "loc-bhiwandi",
-    "state": "ready",
-    "ownerId": "co-in",
-    "qty": -6,
-    "kind": "transfer-out",
-    "refType": "transfer",
-    "refId": "tr-seed-3",
-    "by": "Rajesh Patil"
-  },
-  {
-    "id": "mv-tr-0027",
-    "at": "2026-12-10T09:00:00.000Z",
-    "skuId": "sku-flex-jogger-sage-l",
     "locationId": "loc-store-jubilee",
     "state": "on-the-way",
     "ownerId": "co-in",
@@ -356,7 +342,7 @@
     "by": "Rajesh Patil"
   },
   {
-    "id": "mv-tr-0028",
+    "id": "mv-tr-0027",
     "at": "2026-12-10T09:00:00.000Z",
     "skuId": "sku-flex-jogger-charcoal-l",
     "locationId": "loc-bhiwandi",
@@ -369,7 +355,7 @@
     "by": "Rajesh Patil"
   },
   {
-    "id": "mv-tr-0029",
+    "id": "mv-tr-0028",
     "at": "2026-12-10T09:00:00.000Z",
     "skuId": "sku-flex-jogger-charcoal-l",
     "locationId": "loc-store-jubilee",

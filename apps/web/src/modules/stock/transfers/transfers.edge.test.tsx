@@ -87,13 +87,15 @@ describe("transfer seed edges", () => {
     }
   });
 
-  it("the closed transfer's resolution accounts for every missing piece, line by line", () => {
+  it("the closed transfer's resolution accounts for every missing piece, line by line, all found", () => {
     const closed = ts.find((t) => t.status === "closed")!;
     for (const l of closed.lines) {
       const r = closed.resolution!.lines.find((x) => x.skuId === l.skuId)!;
       expect(r.found + r.claimed + r.writtenOff).toBe(missingQty(l));
     }
-    expect(extra.filter((m) => m.refId === closed.id && m.kind === "adjustment").map((m) => m.reason)).toEqual(["courier claim"]);
+    for (const r of closed.resolution!.lines) expect([r.claimed, r.writtenOff]).toEqual([0, 0]);
+    expect(extra.filter((m) => m.refId === closed.id && m.kind === "adjustment")).toEqual([]);
+    for (const l of closed.lines) expect(onHand(extra.filter((m) => m.refId === closed.id), { skuId: l.skuId, locationId: closed.toLocationId, state: "ready" })).toBe(l.pickedQty);
   });
 
   it("TR-000002 is short by 3 at Bandra; TR-000003 goes to Hyderabad Jubilee; numbers are 1..4", () => {
@@ -252,15 +254,15 @@ describe("TransferDetail edges", () => {
   });
 
   it("found only closes it, moves the found pieces to ready, and a second resolve is not offered", async () => {
-    const ready = await qty("sku-pace-tee-bone-m", BA);
+    const ready = await qty("sku-shift-hoodie-bone-m", BA);
     renderAs(<TransferDetail id="tr-seed-2" />, "usr-priya");
     fireEvent.click(await screen.findByRole("button", { name: "Resolve the difference" }));
     const sheet = await screen.findByRole("dialog");
     fireEvent.change(within(sheet).getByLabelText("Found"), { target: { value: "3" } });
     fireEvent.click(within(sheet).getByRole("button", { name: "Resolve the difference" }));
     await waitFor(async () => expect(await status("tr-seed-2")).toBe("closed"));
-    expect(await qty("sku-pace-tee-bone-m", BA)).toBe(ready + 3);
-    expect(await qty("sku-pace-tee-bone-m", BA, "on-the-way")).toBe(0);
+    expect(await qty("sku-shift-hoodie-bone-m", BA)).toBe(ready + 3);
+    expect(await qty("sku-shift-hoodie-bone-m", BA, "on-the-way")).toBe(0);
     expect((await ledger()).filter((m) => m.refId === "tr-seed-2" && m.kind === "adjustment")).toEqual([]);
     await waitFor(() => expect(screen.queryByRole("button", { name: "Resolve the difference" })).not.toBeInTheDocument());
   });

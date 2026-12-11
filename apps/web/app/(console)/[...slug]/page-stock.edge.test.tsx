@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { nav } from "@/src/shell/nav";
 
-import ComingNextPage, { generateStaticParams } from "./page";
+import { generateStaticParams } from "./page";
 
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
@@ -11,8 +11,15 @@ vi.mock("next/navigation", () => ({
 const paths = () => generateStaticParams().map((p) => `/${p.slug.join("/")}`);
 
 describe("catch-all static params for the Stock sub-pages", () => {
-  it.each(["/stock/adjustments", "/stock/counts"])("%s has no route yet, so it is a placeholder path", (p) => {
-    expect(paths()).toContain(p);
+  it.each(["/stock/adjustments", "/stock/counts"])("%s now has its own route, so it is not a placeholder", (p) => {
+    expect(paths()).not.toContain(p);
+  });
+
+  it("no Stock nav child is a placeholder any more", () => {
+    const stock = nav.find((i) => i.label === "Stock")!;
+    const children = stock.children!.map((c) => c.href).filter((h) => h !== stock.href);
+    expect(children).toHaveLength(6);
+    for (const h of children) expect(paths()).not.toContain(h);
   });
 
   it.each(["/stock/transfers", "/stock/moves", "/stock/styles", "/stock/locations"])("%s has its own route, so it is not a placeholder", (p) => {
@@ -27,12 +34,7 @@ describe("catch-all static params for the Stock sub-pages", () => {
     expect(new Set(paths()).size).toBe(paths().length);
   });
 
-  it.each([
-    ["adjustments", "Adjustments"],
-    ["counts", "Counts"],
-  ])("/stock/%s renders its placeholder titled %s with a way back to Stock", async (slug, title) => {
-    render(await ComingNextPage({ params: Promise.resolve({ slug: ["stock", slug] }) }));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
-    expect(screen.getByRole("link", { name: /Stock · Overview/ })).toHaveAttribute("href", "/stock");
+  it("the Stock overview has its own route too, so no /stock path is a placeholder", () => {
+    expect(paths().filter((p) => p === "/stock" || p.startsWith("/stock/"))).toEqual([]);
   });
 });

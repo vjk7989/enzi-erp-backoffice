@@ -21,8 +21,8 @@
       "lines": [
         {
           "skuId": "sku-flex-jogger-charcoal-m",
-          "found": 1,
-          "claimed": 1,
+          "found": 2,
+          "claimed": 0,
           "writtenOff": 0
         }
       ]
@@ -51,7 +51,7 @@
       {
         "at": "2026-12-05T09:30:00.000Z",
         "by": "Priya Nair",
-        "text": "Priya Nair resolved the difference: 1 found, 1 claimed from the courier, 0 written off."
+        "text": "Priya Nair resolved the difference: 2 found, 0 claimed from the courier, 0 written off."
       }
     ]
   },
@@ -63,13 +63,13 @@
     "ownerId": "co-in",
     "lines": [
       {
-        "skuId": "sku-pace-tee-bone-m",
+        "skuId": "sku-shift-hoodie-bone-m",
         "qty": 12,
         "pickedQty": 12,
         "receivedQty": 9
       },
       {
-        "skuId": "sku-pace-tee-bone-l",
+        "skuId": "sku-shift-hoodie-bone-l",
         "qty": 6,
         "pickedQty": 6,
         "receivedQty": 6

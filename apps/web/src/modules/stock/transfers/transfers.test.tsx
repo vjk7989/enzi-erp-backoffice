@@ -43,10 +43,10 @@ describe("transfers seed", () => {
   });
   it("keeps every balance valid and matches the transfers", () => {
     expect(balances(all).filter((r) => r.negative)).toEqual([]);
-    // the closed transfer: 10 left, 9 became ready, 1 was claimed
+    // the closed transfer: 10 left, all 10 became ready
     expect(onHand(all.filter((m) => m.refId === "tr-seed-1"), { locationId: BA, state: "on-the-way" })).toBe(0);
     // the short one still has 3 on the way
-    expect(onHand(all, { skuId: "sku-pace-tee-bone-m", locationId: BA, state: "on-the-way" })).toBe(3);
+    expect(onHand(all, { skuId: "sku-shift-hoodie-bone-m", locationId: BA, state: "on-the-way" })).toBe(3);
     expect(onHand(all, { locationId: "loc-store-jubilee", state: "on-the-way" })).toBe(22);
   });
 });
@@ -162,8 +162,8 @@ describe("TransferDetail", () => {
     fireEvent.change(within(sheet).getByLabelText("Reason for the write-off"), { target: { value: "Water damage" } });
     fireEvent.click(confirm);
     await waitFor(async () => expect((await transferRepo.get("tr-seed-2"))?.status).toBe("closed"));
-    expect(await READY("sku-pace-tee-bone-m", BA, "on-the-way")()).toBe(0);
-    expect(await READY("sku-pace-tee-bone-m", BA)()).toBe(25 + 1);
+    expect(await READY("sku-shift-hoodie-bone-m", BA, "on-the-way")()).toBe(0);
+    expect(await READY("sku-shift-hoodie-bone-m", BA)()).toBe(8 + 9 + 1);
     const adjustments = (await ledgerRepo.list({ pageSize: 100000 })).items.filter((m) => m.kind === "adjustment" && m.refId === "tr-seed-2");
     expect(adjustments.map((m) => m.reason).sort()).toEqual(["Water damage", "courier claim"]);
   });
