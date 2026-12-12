@@ -1,4 +1,4 @@
-:HL["/enzi-erp-backoffice/_next/static/chunks/40zave333p90q.css","style"]
+:HL["/enzi-erp-backoffice/_next/static/chunks/2g4nk7bjkm5uk.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"X7b76-_g7fQEocrApMHer","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"PBRPsOn8VOewAHsUMTwGM","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
