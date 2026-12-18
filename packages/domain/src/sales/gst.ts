@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { rateFor, type RateRule } from "../product/hsn";
 
 /** The 36 current GST state codes (25, 28, 97 and 99 are not in use). Telangana stays TG. */
 export const STATE_CODES = { JK: "01", HP: "02", PB: "03", CH: "04", UK: "05", HR: "06", DL: "07", RJ: "08", UP: "09", BR: "10", SK: "11", AR: "12", NL: "13", MN: "14", MZ: "15", TR: "16", ML: "17", AS: "18", WB: "19", JH: "20", OD: "21", CG: "22", MP: "23", GJ: "24", DH: "26", MH: "27", KA: "29", GA: "30", LD: "31", KL: "32", TN: "33", PY: "34", AN: "35", TG: "36", AP: "37", LA: "38" } as const;
@@ -196,7 +197,7 @@ export function siteGstProblem(
 }
 
 export type GstSplit = {
-  /** Percent: 5 or 18. */
+  /** Percent: 0, 5, 18 or 40. */
   rate: number;
   taxable: number;
   tax: number;
@@ -206,8 +207,11 @@ export type GstSplit = {
 };
 
 const APPAREL_HSN = /^6[12]/;
-/** Per-piece value before tax up to which apparel is taxed at 5%, in paise. */
-const APPAREL_5_LIMIT = 250000;
+
+/** The rule used when a caller gives none: apparel (61xx, 62xx) is 5% up to Rs 2,500 a piece before tax, else 18%; all else 18%. */
+export function legacyRule(hsn: string): RateRule {
+  return APPAREL_HSN.test(hsn) ? { kind: "band", low: 5, high: 18, upTo: 2500 } : { kind: "flat", rate: 18 };
+}
 
 /** Splits a tax-inclusive price (rupees, per piece) into taxable value and tax. IGST when the place of supply is another state. */
 export function splitGst(
@@ -215,14 +219,14 @@ export function splitGst(
   hsn: string,
   placeOfSupplyState: string,
   registrationState: string,
+  rule: RateRule = legacyRule(hsn),
 ): GstSplit {
   if (!Number.isFinite(price) || price < 0) throw new Error(`Bad price ${price}`);
   for (const st of [placeOfSupplyState, registrationState]) {
     if (!(st in STATE_CODES)) throw new Error(`Unknown state ${st}`);
   }
   const paise = Math.round(price * 100);
-  // exact test of price / 1.05 <= limit, so the boundary does not depend on rounding
-  const rate = APPAREL_HSN.test(hsn) && paise * 100 <= APPAREL_5_LIMIT * 105 ? 5 : 18;
+  const rate = rateFor(rule, price);
   const taxable = Math.floor((paise * 100 * 2 + (100 + rate)) / (2 * (100 + rate)));
   const tax = paise - taxable;
   const inter = placeOfSupplyState !== registrationState;

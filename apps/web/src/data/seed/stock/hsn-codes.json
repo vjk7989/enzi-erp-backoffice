@@ -1,0 +1,374 @@
+[
+  {
+    "id": "hsn-6103",
+    "code": "6103",
+    "description": "Men's suits, trousers and shorts, knitted",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "band",
+          "low": 5,
+          "high": 18,
+          "upTo": 2500
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6104",
+    "code": "6104",
+    "description": "Women's suits, trousers and shorts, knitted",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "band",
+          "low": 5,
+          "high": 18,
+          "upTo": 2500
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6105",
+    "code": "6105",
+    "description": "Men's shirts, knitted",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "band",
+          "low": 5,
+          "high": 18,
+          "upTo": 2500
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6109",
+    "code": "6109",
+    "description": "T-shirts and vests, knitted",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "band",
+          "low": 5,
+          "high": 18,
+          "upTo": 2500
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6110",
+    "code": "6110",
+    "description": "Sweatshirts and pullovers, knitted",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "band",
+          "low": 5,
+          "high": 18,
+          "upTo": 2500
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6115",
+    "code": "6115",
+    "description": "Socks, knitted",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "band",
+          "low": 5,
+          "high": 18,
+          "upTo": 2500
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6201",
+    "code": "6201",
+    "description": "Men's jackets and coats, woven",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "band",
+          "low": 5,
+          "high": 18,
+          "upTo": 2500
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6203",
+    "code": "6203",
+    "description": "Men's suits and trousers, woven",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "band",
+          "low": 5,
+          "high": 18,
+          "upTo": 2500
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6211",
+    "code": "6211",
+    "description": "Track suits and other garments, woven",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "band",
+          "low": 5,
+          "high": 18,
+          "upTo": 2500
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6212",
+    "code": "6212",
+    "description": "Bras and supports",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "band",
+          "low": 5,
+          "high": 18,
+          "upTo": 2500
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6217",
+    "code": "6217",
+    "description": "Other clothing accessories",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "band",
+          "low": 5,
+          "high": 18,
+          "upTo": 2500
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-3215",
+    "code": "3215",
+    "description": "Printing ink",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 18
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-3923",
+    "code": "3923",
+    "description": "Plastic packing",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 18
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-4202",
+    "code": "4202",
+    "description": "Bags and wallets",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 18
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-4819",
+    "code": "4819",
+    "description": "Cartons and paper boxes",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 18
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6505",
+    "code": "6505",
+    "description": "Caps and hats",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 18
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-9606",
+    "code": "9606",
+    "description": "Buttons",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 18
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-9607",
+    "code": "9607",
+    "description": "Zips",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 18
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-5209",
+    "code": "5209",
+    "description": "Woven cotton fabric",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-5309",
+    "code": "5309",
+    "description": "Woven linen fabric",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-5806",
+    "code": "5806",
+    "description": "Narrow woven tape",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-5807",
+    "code": "5807",
+    "description": "Woven labels",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-5808",
+    "code": "5808",
+    "description": "Braids and cords",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6001",
+    "code": "6001",
+    "description": "Pile knit fabric",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "hsn-6006",
+    "code": "6006",
+    "description": "Other knitted fabric",
+    "rates": [
+      {
+        "from": "2017-07-01",
+        "rule": {
+          "kind": "flat",
+          "rate": 5
+        }
+      }
+    ]
+  }
+]

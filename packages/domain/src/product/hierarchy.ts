@@ -1,14 +1,9 @@
 import { z } from "zod";
 import { UOMS } from "../masters";
+import { ITC_ELIGIBILITY } from "./hsn";
 import { STYLE_CATEGORIES, STYLE_GENDERS, STYLE_SIZES, type Style, type StyleSize } from "./style";
 
-export const ITC_ELIGIBILITY = ["inputs", "capital-goods", "ineligible"] as const;
-export type ItcEligibility = (typeof ITC_ELIGIBILITY)[number];
-export const ITC_LABELS: Record<ItcEligibility, string> = {
-  inputs: "Input tax credit allowed",
-  "capital-goods": "Capital goods",
-  ineligible: "Not allowed",
-};
+export { ITC_ELIGIBILITY, ITC_LABELS, type ItcEligibility } from "./hsn";
 export const LEVEL_STATUSES = ["active", "retired"] as const;
 
 const record = {
