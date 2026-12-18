@@ -24,9 +24,9 @@ import { hsnHooks } from "./data";
 type Errors = { code?: string; desc?: string; rule?: string };
 
 const FIRST_RATE_DATE = "2017-07-01";
-const longDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const longDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-function RatePicker({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
+export function RatePicker({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
   return (
     <Field label={label} htmlFor={id}>
       <Select value={value} onValueChange={onChange}>

@@ -13,6 +13,8 @@ import { useProductTree } from "../product-setup/data";
 import { ALL, stylesHooks } from "../styles/data";
 import { useHsnCodes } from "./data";
 import { HsnDialog } from "./hsn-dialog";
+import { MoveHsnDialog } from "./move-hsn-dialog";
+import { RateChangeDialog } from "./rate-change-dialog";
 
 type Columns = ComponentProps<typeof DataTable<HsnCode>>["columns"];
 
@@ -26,6 +28,8 @@ export function TaxPage() {
   const { departments } = useProductTree();
   const { materials } = useMasters();
   const [editing, setEditing] = useState<HsnCode | "new" | null>(null);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [bulk, setBulk] = useState<"rate" | "move" | null>(null);
   const today = localToday();
 
   const usedBy = (code: string) => {
@@ -50,7 +54,7 @@ export function TaxPage() {
       },
     },
     { id: "next", header: "Next change", accessorFn: (r) => nextChange(r, today) },
-    { id: "used", header: "Used by", accessorFn: (r) => usedBy(r.code) },
+    { id: "used", header: "Used by", cell: ({ row: { original: r } }) => usedBy(r.code) },
     ...(manage
       ? [
           {
@@ -73,11 +77,32 @@ export function TaxPage() {
         title="Tax master"
         subtitle="HSN codes and their GST rates. Sales use the rate in force on the sale date."
         back={{ label: "Stock · Styles and sizes", href: "/stock/styles" }}
-        actions={manage && <Button onClick={() => setEditing("new")}>Add HSN code</Button>}
+        actions={
+          manage && (
+            <>
+              {ticked.length > 0 && <Button onClick={() => setBulk("rate")}>Change rate for {plural(ticked.length, "code")}</Button>}
+              <Button variant="outline" onClick={() => setBulk("move")}>
+                Move styles
+              </Button>
+              <Button onClick={() => setEditing("new")}>Add HSN code</Button>
+            </>
+          )
+        }
       />
       {!manage && <p className="text-sm text-muted-foreground">Only finance and the founder can change the tax master.</p>}
-      <DataTable data={codes} columns={columns} caption="HSN codes" searchable emptyText="No HSN codes yet." />
+      <DataTable
+        data={codes}
+        columns={columns}
+        caption="HSN codes"
+        searchable
+        emptyText="No HSN codes yet."
+        selection={manage ? { selected: ticked, onChange: setTicked, rowId: (r) => r.code, label: (r) => `Select ${r.code}` } : undefined}
+      />
       {editing && <HsnDialog record={editing === "new" ? undefined : editing} others={editing === "new" ? codes : codes.filter((c) => c.id !== editing.id)} onClose={() => setEditing(null)} />}
+      {bulk === "rate" && (
+        <RateChangeDialog codes={codes.filter((c) => ticked.includes(c.code))} styleCount={(c) => styles.filter((s) => s.hsn === c).length} onClose={() => setBulk(null)} />
+      )}
+      {bulk === "move" && <MoveHsnDialog codes={codes} styles={styles} departments={departments} onClose={() => setBulk(null)} />}
     </div>
   );
 }
