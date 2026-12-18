@@ -1,14 +1,15 @@
 "use client";
 
-import { GST_REGISTRATIONS } from "@enzi/domain/sales/gst";
 import { Button, EmptyState, formatDate, Skeleton } from "@enzi/ui";
 import Link from "next/link";
+import { useGstRegistrations } from "@/src/modules/settings/gstins/data";
 import { recordHref } from "@/src/shell/links";
 import { useCreditNote, useTaxInvoice } from "./data";
 import { money2 } from "./format";
 
 /** A tax invoice (Rule 46) or, with `credit`, a credit note (Rule 53) that also cites its invoice. */
 export function TaxInvoicePrint({ id, credit = false }: { id: string; credit?: boolean }) {
+  const { registrations } = useGstRegistrations();
   const invoice = useTaxInvoice(credit ? undefined : id);
   const note = useCreditNote(credit ? id : undefined);
   const { data: inv, isLoading } = credit ? note : invoice;
@@ -27,7 +28,7 @@ export function TaxInvoicePrint({ id, credit = false }: { id: string; credit?: b
       />
     );
   }
-  const legalName = GST_REGISTRATIONS.find((r) => r.gstin === inv.supplierGstin)?.legalName ?? "ENZI Apparel";
+  const legalName = registrations.find((r) => r.gstin === inv.supplierGstin)?.legalName ?? "ENZI Apparel";
   const th = "px-2 py-1.5 text-right";
   const td = "px-2 py-1.5 text-right font-mono";
   return (

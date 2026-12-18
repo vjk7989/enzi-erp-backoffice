@@ -1,7 +1,7 @@
 "use client";
 
 import type { CreditNote, TaxInvoice } from "@enzi/domain/sales/invoice";
-import { GST_REGISTRATIONS, registrationFor } from "@enzi/domain/sales/gst";
+import { registrationFor, type GstRegistration } from "@enzi/domain/sales/gst";
 import { Button, DataTable, EmptyState, FilterChips, formatDate, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@enzi/ui";
 import { Download } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,16 +9,18 @@ import { downloadCsv, toCsv } from "@/src/modules/buying/reports/csv";
 import { recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL as PLACES, locationHooks } from "@/src/modules/stock/locations/data";
+import { useGstRegistrations } from "@/src/modules/settings/gstins/data";
 import { STORE_SERIES, useCreditNotes, useTaxInvoices } from "./data";
 import { money2 } from "./format";
 
 type Doc = TaxInvoice | CreditNote;
 const REG_ALL = "all";
-const regLabel = (gstin: string) => `${GST_REGISTRATIONS.find((r) => r.gstin === gstin)?.state ?? ""} ${gstin}`.trim();
+const regLabel = (registrations: readonly GstRegistration[], gstin: string) => `${registrations.find((r) => r.gstin === gstin)?.state ?? ""} ${gstin}`.trim();
 
 export function TaxInvoiceList() {
   const router = useRouter();
   const params = useSearchParams();
+  const { registrations } = useGstRegistrations();
   const invoices = useTaxInvoices();
   const notes = useCreditNotes();
   const places = locationHooks.useList(PLACES).data?.items ?? [];
@@ -30,7 +32,7 @@ export function TaxInvoiceList() {
 
   const gstinOfStore = (id: string) => {
     try {
-      return registrationFor(id).gstin;
+      return registrationFor(id, registrations).gstin;
     } catch {
       return undefined;
     }
@@ -99,9 +101,9 @@ export function TaxInvoiceList() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={REG_ALL}>All registrations</SelectItem>
-            {GST_REGISTRATIONS.map((r) => (
+            {registrations.map((r) => (
               <SelectItem key={r.gstin} value={r.gstin}>
-                {regLabel(r.gstin)}
+                {regLabel(registrations, r.gstin)}
               </SelectItem>
             ))}
           </SelectContent>

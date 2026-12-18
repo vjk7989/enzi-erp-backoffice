@@ -23,6 +23,7 @@ import { creditRepo, pointsRepo } from "../customers/data";
 import { absoluteLink, recordHref } from "@/src/shell/links";
 import { useSendMessages } from "../messages/data";
 import { promotionRepo } from "../promotions/data";
+import { loadRegistrations } from "@/src/modules/settings/gstins/data";
 import { issueTaxInvoice, STORE_SERIES, type StoredInvoice } from "../tax-invoices/data";
 
 export const ALL = { pageSize: 10_000 } as const;
@@ -124,6 +125,7 @@ async function sell(i: SellInput, user: SessionUser): Promise<SellOutcome> {
     { session: sessions.find((s) => s.storeId === i.storeId && s.status === "open"), styleOf: styleOfSku(styles), ledger, points, credit, promotions },
   );
   if (!plan.ok) return plan;
+  const reg = registrationFor(i.storeId, await loadRegistrations()); // before any write: a store with no GSTIN refuses the sale whole
   try {
     await ledgerRepo.append(plan.movements); // the ledger first: if it refuses, nothing else is written
   } catch (e) {
@@ -134,7 +136,6 @@ async function sell(i: SellInput, user: SessionUser): Promise<SellOutcome> {
   const sale = await saleRepo.create(row);
   for (const p of plan.pointsEntries) await pointsRepo.create(p);
   for (const c of plan.creditEntries) await creditRepo.create(c);
-  const reg = registrationFor(i.storeId);
   const styleOf = styleOfSku(styles);
   const home = i.customer?.addresses[0];
   const city = (await locationRepo.get(i.storeId))?.city;

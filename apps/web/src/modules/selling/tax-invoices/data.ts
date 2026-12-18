@@ -1,6 +1,6 @@
 import { ValidationError } from "@enzi/domain";
 import { localToday } from "@enzi/domain/dates";
-import { GST_REGISTRATIONS, registrationFor, splitGst, STATE_CODES, STATE_NAMES, type StateAbbr } from "@enzi/domain/sales/gst";
+import { registrationFor, splitGst, type GstRegistration, STATE_CODES, STATE_NAMES, type StateAbbr } from "@enzi/domain/sales/gst";
 import { CreditNoteSchema, financialYear, InvoiceLineSchema, nextNumber, TaxInvoiceSchema, type NumberSeries, type TaxInvoice } from "@enzi/domain/sales/invoice";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -8,6 +8,7 @@ import { createLocalRepository } from "@/src/data/local-store";
 import creditSeed from "@/src/data/seed/selling/credit-notes.json";
 import posSeed from "@/src/data/seed/selling/tax-invoices-pos.json";
 import webSeed from "@/src/data/seed/selling/tax-invoices-web.json";
+import { loadRegistrations } from "@/src/modules/settings/gstins/data";
 
 /** A stored invoice also names the order, shipment or till sale it bills, so the same one is never billed twice. */
 const stamps = { createdAt: z.string(), updatedAt: z.string() };
@@ -70,8 +71,8 @@ function checkSeries(series: InvoiceSource["series"], locationId: string) {
 }
 
 /** One document body. GST is worked out on the line value in paise: the rate follows the per-piece price, the split follows the line, so CGST and SGST differ by at most one paisa. */
-function build(gstin: string, number: string, date: string, recipient: TaxInvoice["recipient"], state: StateAbbr, source: readonly SourceLine[]) {
-  const reg = GST_REGISTRATIONS.find((r) => r.gstin === gstin)!;
+function build(registrations: readonly GstRegistration[], gstin: string, number: string, date: string, recipient: TaxInvoice["recipient"], state: StateAbbr, source: readonly SourceLine[]) {
+  const reg = registrations.find((r) => r.gstin === gstin)!;
   const inter = state !== reg.state;
   const rows = source.map((l) => {
     const rate = splitGst(l.unitPrice, l.hsn, state, reg.state).rate;
@@ -111,15 +112,22 @@ function serialised<T>(key: string, run: () => Promise<T>): Promise<T> {
 
 const numbersOf = async () => [...(await invoiceStore.list(ALL)).items, ...(await creditStore.list(ALL)).items].map((d) => d.number);
 
+/** The GSTINs that any invoice or credit note carries; those numbers can no longer change. */
+export async function issuedGstins(): Promise<Set<string>> {
+  const docs = [...(await invoiceStore.list(ALL)).items, ...(await creditStore.list(ALL)).items];
+  return new Set(docs.map((d) => d.supplierGstin));
+}
+
 /** Issues a tax invoice with the next number for its GSTIN, year and series. The same order, shipment or sale gets the one invoice it already has. */
 export function issueTaxInvoice(source: InvoiceSource): Promise<StoredInvoice> {
   return serialised(JSON.stringify(["inv", source.refType, source.refId]), async () => {
     const existing = (await invoiceStore.list(ALL)).items.find((i) => i.refType === source.refType && i.refId === source.refId);
     if (existing) return existing;
     checkSeries(source.series, source.locationId);
-    const reg = registrationFor(source.locationId);
-    const number = nextNumber({ gstin: reg.gstin, fy: financialYear(source.date), series: source.series }, await numbersOf());
-    const doc = build(reg.gstin, number, source.date, source.recipient, source.placeOfSupplyState, source.lines);
+    const registrations = await loadRegistrations();
+    const reg = registrationFor(source.locationId, registrations);
+    const number = nextNumber({ gstin: reg.gstin, fy: financialYear(source.date), series: source.series }, await numbersOf(), registrations);
+    const doc = build(registrations, reg.gstin, number, source.date, source.recipient, source.placeOfSupplyState, source.lines);
     return invoiceStore.create({ ...doc, refType: source.refType, refId: source.refId } as never);
   });
 }
@@ -143,8 +151,9 @@ export function issueCreditNote(original: TaxInvoice, lines: SourceLine[], date 
     for (const [sku, qty] of bySku(lines)) {
       if (qty + (credited.get(sku) ?? 0) > (invoiced.get(sku) ?? 0)) refuse(`Cannot credit ${qty} of ${sku}: only ${(invoiced.get(sku) ?? 0) - (credited.get(sku) ?? 0)} left to credit`);
     }
-    const number = nextNumber({ gstin: invoice.supplierGstin, fy: financialYear(date), series: "CN" }, await numbersOf());
-    const doc = build(invoice.supplierGstin, number, date, invoice.recipient, stateOf(invoice.placeOfSupply.stateCode), lines);
+    const registrations = await loadRegistrations();
+    const number = nextNumber({ gstin: invoice.supplierGstin, fy: financialYear(date), series: "CN" }, await numbersOf(), registrations);
+    const doc = build(registrations, invoice.supplierGstin, number, date, invoice.recipient, stateOf(invoice.placeOfSupply.stateCode), lines);
     return creditStore.create({ ...doc, originalInvoiceNumber: invoice.number, originalInvoiceDate: invoice.date } as never);
   });
 }
