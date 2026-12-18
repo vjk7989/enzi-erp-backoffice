@@ -10,6 +10,8 @@ import { binBreach, binUsage } from "./bin-rules";
 import { useBalances, useMovements } from "../ledger/data";
 import { openOpeningTransfer } from "@enzi/domain/stock/opening";
 import { ALL, transferHooks } from "../transfers/data";
+import { STATE_NAMES, type StateAbbr } from "@enzi/domain/sales/gst";
+import { useGstRegistrations } from "@/src/modules/settings/gstins/data";
 import { locationHooks } from "./data";
 
 export function LocationDetail({ id }: { id: string }) {
@@ -18,6 +20,7 @@ export function LocationDetail({ id }: { id: string }) {
   const { data: held } = useBalances({ locationId: id });
   const { data: moved } = useMovements({ locationId: id });
   const { data: transfers } = transferHooks.useList(ALL);
+  const { records } = useGstRegistrations();
 
   if (isPending) return <PageHeader eyebrow="Stock" title="Location" />;
   if (!loc) {
@@ -128,6 +131,13 @@ export function LocationDetail({ id }: { id: string }) {
             { label: "City", value: loc.city ?? "Not set" },
             { label: "Country", value: loc.country },
             { label: "Status", value: <span className="capitalize">{loc.status ?? "active"}</span> },
+            ...(loc.country === "India" && ["store", "warehouse", "office"].includes(loc.kind)
+              ? [
+                  { label: "State", value: loc.state ? `${STATE_NAMES[loc.state as StateAbbr]} (${loc.state})` : "Not set" },
+                  { label: "PIN code", value: loc.pin ?? "Not set" },
+                  { label: "GSTIN", value: records.find((r) => r.state === loc.state)?.gstin ?? "None yet" },
+                ]
+              : []),
           ]}
         />
       </div>

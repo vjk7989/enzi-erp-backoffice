@@ -32,6 +32,19 @@ const PRIYA = "usr-priya";
 const READ_ONLY = "You can view this but not change it.";
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Save location" }));
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+/** E3.6: a new India store needs a state and PIN before it saves. */
+const placeInPune = async () => {
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "State" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: "Maharashtra (MH)" }));
+  type("PIN code", "411001");
+};
+
+beforeAll(() => {
+  // jsdom lacks what Radix Select calls when it opens.
+  Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.hasPointerCapture = vi.fn(() => false);
+  Element.prototype.releasePointerCapture = vi.fn();
+});
 
 /* ---------- seed ---------- */
 
@@ -249,6 +262,7 @@ describe("Location form: zones and bins", () => {
   it("a new location with no zones and no bins saves", async () => {
     as(FOUNDER, <LocationForm />);
     type("Location name", "Pune office");
+    await placeInPune();
     save();
     await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/stock\/locations\/view\?id=./)));
   });
@@ -294,6 +308,7 @@ describe("Location form: zones and bins", () => {
     type("Zone 1 name", "Shop floor");
     fireEvent.click(screen.getByRole("button", { name: "Add bin" }));
     type("Bin 1 code", "F-01");
+    await placeInPune();
     save();
     await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/stock\/locations\/view\?id=./)));
   });
@@ -322,6 +337,7 @@ describe("Location form: zones and bins", () => {
     save();
     expect(await screen.findByText("Enter a zone code")).toBeInTheDocument();
     type("Zone 1 code", "FLOOR");
+    await placeInPune();
     save();
     await waitFor(() => expect(push).toHaveBeenCalled());
     expect(screen.queryByText("Enter a zone code")).not.toBeInTheDocument();

@@ -22,6 +22,13 @@ const as = (userId: string, ui: ReactElement) => {
 const founder = "usr-sujith";
 const READ_ONLY = "You can view this but not change it.";
 
+beforeAll(() => {
+  // jsdom lacks what Radix Select calls when it opens.
+  Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.hasPointerCapture = vi.fn(() => false);
+  Element.prototype.releasePointerCapture = vi.fn();
+});
+
 describe("Locations list", () => {
   it("lists every kind, filters by kind chip and searches", async () => {
     as(founder, <LocationsList />);
@@ -82,6 +89,9 @@ describe("Location form", () => {
   it("rejects a duplicate bin code and a bin in a missing zone, then saves a valid layout", async () => {
     as(founder, <LocationForm />);
     fireEvent.change(await screen.findByLabelText("Location name"), { target: { value: "Pune store" } });
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "State" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: "Maharashtra (MH)" }));
+    fireEvent.change(screen.getByLabelText("PIN code"), { target: { value: "411001" } });
     fireEvent.click(screen.getByRole("button", { name: "Add zone" }));
     fireEvent.change(screen.getByLabelText("Zone 1 code"), { target: { value: "FLOOR" } });
     fireEvent.change(screen.getByLabelText("Zone 1 name"), { target: { value: "Shop floor" } });

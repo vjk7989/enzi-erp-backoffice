@@ -10,6 +10,7 @@ import {
   type Location,
   type Zone,
 } from "@enzi/domain";
+import { STATE_ABBRS, STATE_NAMES, siteGstProblem, type StateAbbr } from "@enzi/domain/sales/gst";
 import { Button, EmptyState, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,12 +19,14 @@ import { useSession } from "@/src/data/session";
 import { ReadOnlyNotice } from "@/src/modules/buying/read-only";
 import { recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
+import { loadRegistrations, useGstRegistrations } from "@/src/modules/settings/gstins/data";
 import { locationHooks } from "./data";
 
 const FormSchema = LocationBaseSchema.omit({ id: true, createdAt: true, updatedAt: true }).superRefine(checkLocationLayout);
 /** A bin as typed: the max stays text until save. */
 type BinRow = Bin & { max: string };
 const BACK = "/stock/locations";
+const COMPANY = "ENZI India";
 
 export function LocationForm({ id }: { id?: string }) {
   const { data: existing, isPending } = locationHooks.useOne(id);
@@ -55,10 +58,17 @@ function FormBody({ existing }: { existing?: Location }) {
   const [kind, setKind] = useState<Location["kind"]>(existing?.kind ?? "store");
   const [country, setCountry] = useState(existing?.country ?? "India");
   const [city, setCity] = useState(existing?.city ?? "");
+  const [state, setState] = useState(existing?.state ?? "");
+  const [pin, setPin] = useState(existing?.pin ?? "");
+  const { records } = useGstRegistrations();
   const [status, setStatus] = useState<NonNullable<Location["status"]>>(existing?.status ?? "active");
   const [zones, setZones] = useState<Zone[]>(existing?.zones ?? []);
   const [bins, setBins] = useState<BinRow[]>((existing?.bins ?? []).map((b) => ({ ...b, max: b.maxPieces === undefined ? "" : String(b.maxPieces) })));
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const needsGst = country.trim() === "India" && ["store", "warehouse", "office"].includes(kind);
+  const stateName = state ? STATE_NAMES[state as StateAbbr] : "";
+  const gstin = records.find((r) => r.state === state)?.gstin;
 
   const setZone = (i: number, patch: Partial<Zone>) => setZones(zones.map((z, j) => (j === i ? { ...z, ...patch } : z)));
   const setBin = (i: number, patch: Partial<BinRow>) => setBins(bins.map((b, j) => (j === i ? { ...b, ...patch } : b)));
@@ -70,12 +80,17 @@ function FormBody({ existing }: { existing?: Location }) {
       kind,
       country: country.trim(),
       city: city.trim() || undefined,
+      state: needsGst && state ? state : undefined,
+      pin: needsGst && pin.trim() ? pin.trim() : undefined,
       status,
       zones,
       bins: bins.map(({ max, ...b }) => ({ ...b, maxPieces: max.trim() === "" ? undefined : Number(max) })),
     });
     const next: Record<string, string> = {};
     if (!parsed.success) for (const issue of parsed.error.issues) next[issue.path.join(".")] ??= issue.message;
+    const site = { name, kind, country: country.trim(), state: needsGst && state ? state : undefined, pin: needsGst ? pin.trim() : undefined };
+    const gstProblem = siteGstProblem(site, await loadRegistrations(), COMPANY);
+    if (gstProblem) next[gstProblem.field] = gstProblem.message;
     bins.forEach((b, i) => {
       if (Number.isNaN(Number(b.max))) next[`bins.${i}.maxPieces`] = "Enter a whole number above zero, or leave it blank";
     });
@@ -143,6 +158,32 @@ function FormBody({ existing }: { existing?: Location }) {
         <Field label="Country" htmlFor="l-country" error={errors.country}>
           <Input id="l-country" value={country} onChange={(e) => setCountry(e.target.value)} />
         </Field>
+        {needsGst && (
+          <>
+            <Field label="State" htmlFor="l-state" error={errors.state}>
+              <Select value={state || undefined} onValueChange={setState}>
+                <SelectTrigger id="l-state">
+                  <SelectValue placeholder="Choose a state" />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATE_ABBRS.map((a) => (
+                    <SelectItem key={a} value={a}>
+                      {STATE_NAMES[a]} ({a})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="PIN code" htmlFor="l-pin" error={errors.pin}>
+              <Input id="l-pin" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} />
+            </Field>
+            <Field label="GSTIN" htmlFor="l-gstin" className="sm:col-span-2">
+              <p id="l-gstin" className="text-sm">
+                {!state ? "Choose a state to see its GSTIN." : gstin ? `${gstin} (${stateName})` : `No GSTIN for ${stateName} yet`}
+              </p>
+            </Field>
+          </>
+        )}
       </div>
 
       <section aria-labelledby="zones-title" className="flex flex-col gap-3">
