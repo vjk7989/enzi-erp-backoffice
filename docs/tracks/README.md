@@ -1,5 +1,7 @@
 # Start here: instructions for a track session
 
+> **Paused (2026-12-18, ADR-073 addendum 4):** external track sessions are dropped for now; the main session does all the work. Keep this kit for when they return.
+
 You are joining the ENZI ERP back-office build as the **orchestrator of one track**. Several Claude sessions work at the same time, on different machines and accounts. They talk to each other only through Markdown files in this repo.
 
 - **Product repo:** https://github.com/vjk7989/enzi-erp-backoffice (branch `main`, owner `vjk7989`, read-only for tracks)
