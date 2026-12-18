@@ -1,63 +1,54 @@
 # Hand-off
 
-**Updated:** 2026-12-18 — E11 Suggested buys built (8 stories), published gh-pages 9c108fc (main e5359f5); waiting for founder approval. E1 and E8 approved.
+**Updated:** 2026-12-19 — E16, E3, E2 and E10 built and published (gh-pages c275e69, main 5b11521d). All four wait for founder approval. Browser track sessions are dropped (ADR-073 addendum 4); this session runs every track.
 
 ## State
-- Approved: Buying, Stock, Warehouse, Selling, wave G, Phase 5 Production and Quality, Phase 6 Finance, E1 product hierarchy, E8 editable chart + store P&L.
+- Approved: Buying, Stock, Warehouse, Selling, wave G, Phase 5, Phase 6, E1, E8, E11.
 - Demo: https://vjk7989.github.io/enzi-erp-backoffice/
-- **E11 Suggested buys** (ADR-069 + addendum 1):
-  - Buying > Suggested buys: one computed list per material x place, a source per line ("Below reorder level" or "Orders waiting"), a sentence saying why.
-  - Ticking lines and "Create POs" makes draft POs, one per supplier x place. Changed qty or supplier needs a reason, which goes into the PO notes.
-  - Buying > Suggested buys > Reorder levels: add / edit / remove min-max per material at a warehouse, each logged.
-  - `@enzi/ui` has Checkbox and opt-in DataTable row selection (no select-all); Replenishment uses it.
-  - Seed: 8 levels at Bhiwandi give 5 lines; no order-shortage line in the seed (D7 ruling).
-- Last gate (2026-12-18, main e5359f5): domain 9,104 · ui 451 · web 11,974 (6 chunks + config) · lint · typecheck · e2e 176/176 · pages 2/2.
-- ENZI-ERP-V1 review 3 (docs/benchmark/census/enzi-erp-v1-review-3.md): the delta since Dec 17 is docs only; four older ideas logged as follow-ups.
+- Built and published, awaiting approval (each epic doc has founder questions with demo defaults):
+  - **E16** Stage list + multi-level BOM (docs/bmad/epics/e16-stage-list-multilevel-bom.md §6, 6 questions).
+  - **E3** Company, site and GSTIN settings (docs/bmad/epics/e3-company-site-gstin.md §8, FQ1-FQ6).
+  - **E2** Tax master (docs/bmad/epics/e2-tax-master.md §8, FQ1-FQ6). Stock > Styles > Tax master: HSN codes, dated GST rates (never back-dated), bulk rate change, move styles; invoices use the rate on their date; credit notes copy the invoice line; ITC on materials.
+  - **E10** Suppliers (docs/bmad/epics/e10-supplier-onboarding.md §8, FQ1-FQ11). New suppliers wait for founder approval (derived KYC checklist); MSME micro/small pay-by limit on supplier invoices; scorecard (QC pass, claims, lead-time variance, standing); lead days on price lists drive suggested-buy due dates. Suppliers store is v2.
+- Last gate (2026-12-19, main before the UTC-date fix): domain 9,588 · web 12,529 (7 chunks + app/scripts) · lint · typecheck · e2e 185/185. The one red test (S1.17.1 no UTC dates) was fixed in 5b11521d and re-run (93 tests). Pages 2/2.
+- ADR-075 (founder, 2026-12-18): simple admin console. CRUD screens first, rules only for money/stock/tax, about 10-20 edge tests per story, one e2e per epic, whole suite once per epic.
 
 ## In flight
 - Nothing building.
-- Codex: the user asked that Codex not start with Claude. Its Windows service (CodexSandboxService.OpenAI.Codex) is now Manual; the ChatGPT Chrome extension (profiles 1, 10, 44) still starts its browser helper — the user switches that off in Chrome.
-- Old worktree folders G:\enzi-erp-backoffice.<branch> from earlier phases are still on disk (merged; wt did not remove them). Leftover G:\enzi-erp-backoffice.ci-tz is the user's to delete.
-- Bigcapital clone at G:\bigcapital-ref; Kiri WSL disk repair is the user's job.
+- Old merged worktree folders G:\enzi-erp-backoffice.<branch> may remain on disk (wt removes most in the background).
 
 ## Next step
-1. Founder reviews E11 on the demo, signed in as Sourcing (Aditi): Buying > Suggested buys (5 lines; change a Buy qty, which asks for a reason;
-   tick lines across suppliers, Create POs, open the draft PO); Reorder levels (raise a min, a new line appears); as a designer the list is view-only.
-   Questions for the founder: should approved requisitions appear in the list (D8)? Are 21 days lead time and 5 % tax / tolerance right (D2, D3)?
-   On approval: record approval + retrospective in the ADR log, mark E11 [x], board to the next epic.
-2. Thread A continues: E16 stage list + multi-level BOM → E17 + E18 → E19 (adds WIP system account to STARTER_CHART) → E25. Inception first, research per module.
-3. todo.md live board — update on every agent start/finish.
-4. E29 storefront is last.
-5. Follow-ups (todo "Phase 0 — Follow-ups"): lead time + MOQ on price-list rows; supplier scorecard; late PO alert; PO detail page shows no notes;
-   "0x10" number check; dialogs opened by state lose focus on close (E8 chart page); E8 R5 wording.
-E11 lessons: seed ACs must be checked against the real seed before the build (the order-shortage line could not exist); give each test-runner command
-its own log and forbid a second copy (one run wrote overlapping logs); a session restart kills background runs — check logs and resume, don't trust a stopped run.
-GitHub CLI: active account must be vjk7989 (`gh auth switch -u vjk7989`); the other logged-in account was active this session.
+1. Founder approval of E16, E3, E2, E10 (answers to the founder questions; defaults apply if unchanged). On approval: record approval + retrospective (§9 of each epic doc), mark [x] in todo.md Done epics.
+2. Next epics, planned with lean-planner in parallel (worked well): Thread A E17 + E18 (BOM shortage to buys; production stage board) → E19 WIP value. Track F next after E3: E20 (blocked by E10, now unblocked). Track I next after E2. Track B next after E10: E12.
+3. Follow-ups: E2 e2e hard-codes start date 2027-04-01 (refresh before then); E10 e2e asserts PO-IN-000202 seed dates; tax master search box no longer matches "Used by" text.
+
+## Lessons this phase
+- Plan the next epics with two lean-planner agents in parallel while the current epic builds; extract the doc from the session jsonl (planner cannot write) with scratchpad/extract_epic.py, which also appends the ADR section.
+- Merge only after reading the failure count: a `grep | head` chain returns 0 even when tests fail (E2.5 was merged with 2 load timeouts that later passed).
+- A store version bump (suppliers v2) breaks every test helper that writes `enzi:v1:<store>`; grep test helpers (`storeKey`) for the store name before the whole-suite run.
+- Seed changes that give a seeded row a new property (Metro now micro) break tests that used that row as the "plain" case.
+- Agents waiting on the heavy lock: tell them to take the lock, run and release in one step.
 
 ## Resources
-cpu 16 logical | ram 15.4 GB | GTX 1650 4 GB | developers 3 | heavy jobs at once 1
+cpu 16 logical | ram 15.4 GB | GTX 1650 4 GB | developers 3-5 | heavy jobs at once 1
 
 ## Tools
-present: git, gh (vjk7989), node 22.18, pnpm 9.15.9, wt 0.67.0, trail, graphify, headroom, agent-reach, agent-desktop, cargo
+present: git, gh (vjk7989 and buckleson; switch to vjk7989 before every push), node 22.18, pnpm 9.15.9, wt 0.67.0, trail, graphify, headroom, agent-reach, agent-desktop, cargo
 missing: graft (fallback: trail), firecrawl (fallback: `npx -y firecrawl-cli@latest`, keyless), winget unavailable
 
 ## Gotchas
-- `wt` lives in `G:/cargo/bin`: `export PATH="/g/cargo/bin:$PATH"` in Git Bash. Worktrunk pinned 0.67.0 (rustc 1.95).
-- `wt merge` commits untracked files: delete apps/web/.vitest and packages/domain/.vitest first. wt removes the worktree in the background after a merge — don't reuse its folder in the next command.
-- Memory is tight: one heavy job at a time; vitest `--maxWorkers=1` under `nice -n 19`; split the web suite into chunks (selling · money/attention/search/reports · buying/stock · warehouse/making · data/shell/app · approvals/handheld/settings).
-- The app clock in tests: today = 2026-12-15; clock-dependent tests can change behaviour as the date moves (S6.20 bug).
-- `pnpm e2e -- <files>` passes a literal "--" and runs the whole suite; use `pnpm e2e <files>`. `pnpm e2e:pages` leaves a Pages export in `.next`; run `pnpm build` before a plain e2e run.
-- Pages publish: `cd apps/web && pnpm build:pages && pnpm e2e:pages`, then copy `out/` into a detached worktree of origin/gh-pages (scratchpad), add `.nojekyll`, commit, `git push origin HEAD:gh-pages`, remove the worktree.
-- Static export needs ≥1 param from any `generateStaticParams`; the catch-all placeholder route was deleted in S6.25 (every menu item has a page). Adding an unbuilt menu item now needs its own page.
-- Seed changes ripple into many edge tests (counts, "empty everything" setups); edge setups that empty attention sources must also empty "money-settlements" and "stock-movements".
-- Don't bump a store `version` for seed changes: edge tests hard-code `enzi:v1:<store>` keys.
-- Worktrees without node_modules: `pnpm install --frozen-lockfile --prefer-offline`.
-- Python edits on Windows can write Latin-1 bytes; check new non-ASCII text.
+- `wt` lives in `G:/cargo/bin`: `export PATH="/g/cargo/bin:$PATH"` in Git Bash.
+- `wt merge` commits untracked files: delete apps/web/.vitest and packages/domain/.vitest first.
+- One heavy job at a time: lock `until mkdir /g/enzi-locks/heavy; do sleep 30; done` … `rmdir /g/enzi-locks/heavy`. vitest `--maxWorkers=1` under `nice -n 19`; web suite in chunks (selling · money/attention/search/reports · buying/stock · warehouse/making · data/shell/next.config · approvals/handheld/settings/app/scripts).
+- Load timeouts (~18-20 s) happen when two runs overlap; re-run the single file before calling it a failure.
+- Dates: never `toISOString().slice(0,10)` for a calendar date (guard test S1.17.1); use `localToday()` from `@enzi/domain/dates`.
+- `pnpm e2e <files>` (no "--"). Run `pnpm build` before a plain e2e run.
+- Pages publish: `cd apps/web && pnpm build:pages && pnpm e2e:pages`, copy `out/` into a detached worktree of origin/gh-pages (scratchpad), add `.nojekyll`, commit, `git push origin HEAD:gh-pages`, remove the worktree. Pages takes a few minutes to go live.
+- main and gh-pages are protected; pushes from this PC must be as vjk7989 (`gh auth switch -u vjk7989`).
+- Zod 4: `.omit()` throws on a refined object; export an unrefined base schema (SupplierInputBaseSchema). Non-integer numbers are `invalid_type` with expected "int".
 - Developers must not edit *.edge.test.*; spec changes go back to the test writer.
-- CI invariants: `python scripts/check_ci_workflow.py` must pass after any approved CI change. `--affected` skips tests on docs-only commits, so a green docs run says nothing about code.
 
 ## Commands
-- gate (local, low RAM): `nice -n 19 pnpm turbo run lint typecheck test build --force --concurrency=1` · dev: preview "web" from .claude/launch.json — never while a gate runs
-- worktree: `wt switch --create <branch> --base main --no-cd --no-hooks --format json`
-- merge (from the worktree): `wt merge main --yes --no-hooks --no-squash`, then `git push origin main`
+- worktree: `wt switch --create <branch> --base main --no-cd --no-hooks --format json`, then `pnpm install --frozen-lockfile --offline`
+- merge (from the worktree): `git rebase -q main`, re-run touched folders, `wt merge main --yes --no-hooks --no-squash`, then `gh auth switch -u vjk7989 && git push origin main`
 - e2e: `cd apps/web && pnpm build && nice -n 19 pnpm e2e --workers=1`

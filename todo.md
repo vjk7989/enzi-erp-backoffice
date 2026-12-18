@@ -3,14 +3,13 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-19 · **Epics:** E2 tax master and E10 suppliers built, epic gate running (E16 and E3 published, awaiting approval) · **Agents working now:** 1
+**Updated:** 2026-12-19 · **Epics:** E16, E3, E2, E10 published and awaiting founder approval · **Agents working now:** 0
 Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 
 ### Agents now
 | Agent | Model | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|---|
-| Orchestrator | Opus | plans, briefs, merges, keeps docs | E2 + E10 epic gate, then publish | main | [.] |
-| Test runner | Haiku | runs checks | E2 + E10 epic gate: whole suite + every e2e spec | main | [.] |
+| Orchestrator | Opus | plans, briefs, merges, keeps docs | waiting for founder approval of E16, E3, E2, E10 | main | [.] |
 
 ### Kanban — I track: E2 Tax master (docs/bmad/epics/e2-tax-master.md)
 | Story | Size | Owner (agent) | Stage | Status |
@@ -19,7 +18,7 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 | E2.2 Tax master page: list, add, edit | M | Dev I-B (Sonnet) | merged 4b6226b (1 fix round: blank band limit showed a raw zod message) | [x] |
 | E2.3 Sales use the rate on the sale date; credit notes copy the invoice | M | Dev I-A (Sonnet) | merged 907e7a3 (15 edge tests; selling 1,469 green) | [x] |
 | E2.4 HSN checked on forms; ITC on materials | M | Dev I-A (Sonnet) | merged 504c362 (21 edge tests) | [x] |
-| E2.5 Bulk rate change, move styles, e2e | L | Dev I-B (Sonnet) | merged b587b57 + e2e aa4d28d (1 fix round: Used by went stale after a move) · epic gate running | [.] testing |
+| E2.5 Bulk rate change, move styles, e2e | L | Dev I-B (Sonnet) | merged b587b57 + e2e aa4d28d (1 fix round: Used by went stale after a move); epic gate fix 5b11521 (UTC dates) | [x] |
 
 ### Kanban — B track: E10 Supplier onboarding, MSME, scorecard (docs/bmad/epics/e10-supplier-onboarding.md)
 | Story | Size | Owner (agent) | Stage | Status |
@@ -28,7 +27,7 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 | E10.4 Scorecard: measures, standing, report, list | M | Dev B-B (Sonnet) | merged 9659579 (26 edge tests; CSV header spec change) | [x] |
 | E10.3 PO gate, MSME due date on invoices, lead days on price lists | M | Dev B-A (Sonnet) | merged 2c5e75b (1 fix round: 1.5 lead days said "Fill this in.") | [x] |
 | E10.2 Supplier screens, onboarding card, approve, suppliers v2 | M | Dev B-B (Sonnet) | merged 65585a0 (1 fix round: double-click approved twice; whole suite: 7 spec changes for the v2 key and Metro now micro) | [x] |
-| E10.5 E2E and publish | M | Dev B-A (Sonnet) | e2e b60ba1a (4 tests) · epic gate running | [.] testing |
+| E10.5 E2E and publish | M | Dev B-A (Sonnet) | e2e b60ba1a (4 tests); epic gate green (e2e 185/185), published gh-pages c275e69 | [x] |
 
 ### Done epics
 | Epic | Result | Status |
@@ -38,6 +37,8 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 | E11 Suggested buys | 8 stories, published gh-pages 9c108fc, approved 2026-12-18 | [x] |
 | E16 Stage list + multi-level BOM | 14 stories, whole suite 21,513/21,513, published gh-pages f8dcd98, founder approval pending | [.] awaiting approval |
 | E3 Company, site and GSTIN settings | 7 stories, published gh-pages f8dcd98, founder approval pending | [.] awaiting approval |
+| E2 Tax master | 5 stories, gate domain 9,588 + web 12,529 + e2e 185, published gh-pages c275e69, founder approval pending | [.] awaiting approval |
+| E10 Supplier onboarding, MSME, scorecard | 5 stories, same gate, published gh-pages c275e69, founder approval pending | [.] awaiting approval |
 
 ### Up next (after E1)
 | Order | Epic | Size | Status |
