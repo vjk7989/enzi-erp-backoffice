@@ -27,13 +27,16 @@ import { longDate, RatePicker } from "./hsn-dialog";
 
 type Columns = ComponentProps<typeof DataTable<HsnCode>>["columns"];
 
-const tomorrow = (today: string) => new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+const tomorrow = () => {
+  const now = new Date();
+  return localToday(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+};
 
 /** Change the GST rate of the ticked codes from a future date. `styleCount` says how many styles use a code. */
 export function RateChangeDialog({ codes, styleCount, onClose }: { codes: HsnCode[]; styleCount: (code: string) => number; onClose: () => void }) {
   const qc = useQueryClient();
   const today = localToday();
-  const [from, setFrom] = useState(tomorrow(today));
+  const [from, setFrom] = useState(tomorrow());
   const [kind, setKind] = useState("flat");
   const [rate, setRate] = useState("18");
   const [low, setLow] = useState("5");

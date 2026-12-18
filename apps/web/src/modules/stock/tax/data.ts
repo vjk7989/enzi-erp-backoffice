@@ -1,5 +1,6 @@
 "use client";
 
+import { localToday } from "@enzi/domain/dates";
 import { HsnCodeSchema, rateText, ruleOn, type HsnCode } from "@enzi/domain/product/hsn";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
@@ -24,7 +25,7 @@ export async function loadHsnCodes(): Promise<HsnCode[]> {
 export function hsnHint(code: string, codes: HsnCode[]): string | undefined {
   const record = codes.find((c) => c.code === code.trim());
   if (!record) return undefined;
-  const hit = ruleOn(record, new Date().toISOString().slice(0, 10));
+  const hit = ruleOn(record, localToday());
   return "rule" in hit ? `${record.description} · ${rateText(hit.rule)}` : record.description;
 }
 
