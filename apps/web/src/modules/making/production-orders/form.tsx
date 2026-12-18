@@ -4,14 +4,17 @@ import { isJobWork } from "@enzi/domain/procurement/purchase-order";
 import { bulkSampleApproved } from "@enzi/domain/procurement/sample";
 import {
   FABRIC_BY,
+  SUPPLY_MODES,
   createProductionOrder,
   defaultPlan,
   piecesFromRatio,
   planProblems,
   type FabricBy,
   type Plan,
+  type SupplyMode,
 } from "@enzi/domain/production/order";
-import type { StyleSize } from "@enzi/domain/product/style";
+import { stageLabel, styleStageLists, type StageListKey } from "@enzi/domain/production/stages";
+import { parseSkuId, type StyleSize } from "@enzi/domain/product/style";
 import {
   Button,
   Card,
@@ -42,18 +45,12 @@ import { ALL_ROWS, poHooks } from "../../buying/purchase-orders/data";
 import { useActor } from "../../buying/requisitions/ctx";
 import { ViewOnly } from "../../buying/requisitions/shared";
 import { sampleHooks } from "../../buying/samples/data";
+import { orderHooks } from "../../selling/orders/data";
 import { ALL, stylesHooks } from "../../stock/styles/data";
 import { serial, techPackHooks, versionLabel } from "../tech-packs/data";
 import { FABRIC_LABELS, colourName, productionOrderHooks, productionOrderRepo } from "./data";
 
-const PLAN_FIELDS = [
-  ["cut", "Cut"],
-  ["stitch", "Stitch"],
-  ["finish", "Finish"],
-  ["pack", "Pack"],
-  ["final", "Final inspection"],
-  ["exFactory", "Ex-factory"],
-] as const;
+const MADE_FOR_LABELS: Record<SupplyMode, string> = { "to-stock": "Stock", "to-order": "Customer order" };
 
 export function ProductionOrderForm({ po: poParam, line: lineParam }: { po?: string; line?: string }) {
   const { can } = useSession();
@@ -65,19 +62,23 @@ export function ProductionOrderForm({ po: poParam, line: lineParam }: { po?: str
   const styles = stylesHooks.useList(ALL);
   const packs = techPackHooks.useList(ALL);
   const samples = sampleHooks.useList(ALL);
+  const salesOrders = orderHooks.useList(ALL);
   const create = productionOrderHooks.useCreate();
   const busy = useRef(false);
 
   const [pick, setPick] = useState(poParam && lineParam ? `${poParam}|${lineParam}` : "");
   const [fabric, setFabric] = useState<FabricBy | "">("");
   const [parts, setParts] = useState<Record<string, string>>({});
+  const [listKey, setListKey] = useState<StageListKey>("standard");
+  const [supply, setSupply] = useState<SupplyMode>("to-stock");
+  const [salesOrderId, setSalesOrderId] = useState("");
   const [plan, setPlan] = useState<Plan | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   if (!can("production.manage")) {
     return <ViewOnly backHref="/making" backLabel="Production" description="Only sourcing or the founder can plan production." />;
   }
-  if ([pos, orders, styles, packs, samples].some((q) => q.isPending) || m.loading) return <Skeleton className="h-40 w-full" />;
+  if ([pos, orders, styles, packs, samples, salesOrders].some((q) => q.isPending) || m.loading) return <Skeleton className="h-40 w-full" />;
 
   const taken = new Set((orders.data?.items ?? []).map((o) => `${o.poId}|${o.poLineId}`));
   const lines = (pos.data?.items ?? [])
@@ -95,8 +96,20 @@ export function ProductionOrderForm({ po: poParam, line: lineParam }: { po?: str
   const fabricBy: FabricBy = fabric || (chosen?.po.components?.length ? "enzi" : "factory");
   const partOf = (s: string) => parts[s] ?? "1";
   const ratio = piecesFromRatio(sizes.map((s) => ({ size: s, parts: Number(partOf(s)) })), chosen?.line.qty ?? 0);
-  const thePlan = plan ?? (chosen ? defaultPlan(chosen.line.dueDate) : null);
-  const problems = thePlan ? planProblems(thePlan) : [];
+  const lists = style ? styleStageLists(style) : [];
+  const list = lists.find((l) => l.key === listKey) ?? lists[0];
+  const stages = list?.stages;
+  const thePlan = plan ?? (chosen ? defaultPlan(chosen.line.dueDate, stages) : null);
+  const problems = thePlan ? planProblems(thePlan, stages) : [];
+  const planFields = [...(stages ?? []).map((s) => [s.name, stageLabel(s.name)] as const), ["final", "Final inspection"] as const, ["exFactory", "Ex-factory"] as const];
+  const colour = chosen?.material?.colourCode;
+  const forOrders = (salesOrders.data?.items ?? []).filter((o) =>
+    o.lines.some((l) => {
+      const sku = parseSkuId(l.skuId);
+      return sku?.styleCode === style?.code && sku?.colourCode === colour && l.qty - l.cancelledQty - l.shippedQty > 0;
+    }),
+  );
+  const salesOrder = supply === "to-order" ? forOrders.find((o) => o.id === salesOrderId) : undefined;
   const total = ratio.ok ? ratio.patch.reduce((s, r) => s + r.qty, 0) : 0;
 
   const choose = (v: string) => {
@@ -104,6 +117,9 @@ export function ProductionOrderForm({ po: poParam, line: lineParam }: { po?: str
     setFabric("");
     setParts({});
     setPlan(null);
+    setListKey("standard");
+    setSupply("to-stock");
+    setSalesOrderId("");
     setError(null);
   };
 
@@ -124,6 +140,9 @@ export function ProductionOrderForm({ po: poParam, line: lineParam }: { po?: str
             bulkSampleApproved: bulk,
             fabricBy,
             sizeRatio: ratio.patch,
+            stageList: list.key,
+            supply,
+            salesOrder,
             plan: thePlan,
             existing,
           },
@@ -200,6 +219,63 @@ export function ProductionOrderForm({ po: poParam, line: lineParam }: { po?: str
                     </div>
                   </dl>
 
+                  <Field label="Stage list" htmlFor="prd-stage-list">
+                    <Select value={list.key} onValueChange={(v) => {
+                      setListKey(v as StageListKey);
+                      setPlan(null);
+                      setError(null);
+                    }}>
+                      <SelectTrigger id="prd-stage-list" aria-label="Stage list">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {lists.map((l) => (
+                          <SelectItem key={l.key} value={l.key}>
+                            {`${l.name} (${l.stages.map((s) => s.name).join(", ")})`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+
+                  <Field label="Made for" htmlFor="prd-made-for">
+                    <Select value={supply} onValueChange={(v) => {
+                      setSupply(v as SupplyMode);
+                      setError(null);
+                    }}>
+                      <SelectTrigger id="prd-made-for" aria-label="Made for">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SUPPLY_MODES.map((m2) => (
+                          <SelectItem key={m2} value={m2}>
+                            {MADE_FOR_LABELS[m2]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+
+                  {supply === "to-order" ? (
+                    <Field label="Customer order" htmlFor="prd-customer-order">
+                      <Select value={salesOrderId} onValueChange={(v) => {
+                        setSalesOrderId(v);
+                        setError(null);
+                      }}>
+                        <SelectTrigger id="prd-customer-order" aria-label="Customer order">
+                          <SelectValue placeholder="Choose a customer order" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {forOrders.map((o) => (
+                            <SelectItem key={o.id} value={o.id}>
+                              {o.number}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  ) : null}
+
                   <Field label="Who supplies the fabric" htmlFor="prd-fabric">
                     <Select value={fabricBy} onValueChange={(v) => {
                       setFabric(v as FabricBy);
@@ -247,9 +323,9 @@ export function ProductionOrderForm({ po: poParam, line: lineParam }: { po?: str
                   <fieldset className="flex flex-col gap-2">
                     <legend className="text-sm font-semibold">Time and action (due {formatDate(chosen.line.dueDate)} on the order)</legend>
                     <div className="grid gap-3 sm:grid-cols-3">
-                      {PLAN_FIELDS.map(([k, name]) => (
-                        <Field key={k} label={name} htmlFor={`prd-plan-${k}`}>
-                          <Input id={`prd-plan-${k}`} type="date" value={thePlan[k]} onChange={(e) => {
+                      {planFields.map(([k, name]) => (
+                        <Field key={k} label={name} htmlFor={`prd-plan-${k.replace(/\s+/g, "-")}`}>
+                          <Input id={`prd-plan-${k.replace(/\s+/g, "-")}`} type="date" value={thePlan[k]} onChange={(e) => {
                             setPlan({ ...thePlan, [k]: e.target.value });
                             setError(null);
                           }} />
