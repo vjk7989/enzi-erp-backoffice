@@ -50,6 +50,7 @@ beforeEach(() => {
 
 describe("Plan production: stage list and made for", () => {
   it("offers one stage list for a style without an alternate and defaults to Stock", async () => {
+    await styleRepo.update("sty-pace-tee", { altStages: undefined }); // the seed gives Pace Tee "With embroidery"
     form();
     expect(await options("Stage list")).toEqual(["Standard (cut, stitch, finish, pack)"]);
     expect(screen.getByRole("combobox", { name: "Made for" })).toHaveTextContent("Stock");

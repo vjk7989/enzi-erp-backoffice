@@ -24,7 +24,7 @@ const pick = (trigger: HTMLElement, option: string) => {
 
 const PANEL = {
   kind: "semi-finished",
-  code: "SF-PRT-PANEL",
+  code: "SF-TEST-PANEL", // the seed already holds SF-PRT-PANEL (Printed front panel)
   name: "Printed panel",
   uom: "pcs",
   needsSample: false,

@@ -19,7 +19,6 @@ vi.mock("@enzi/domain/access", async (orig) => {
 
 const ui = (node: ReactNode) => render(<AppProviders>{node}</AppProviders>);
 const byCode = (code: string) => seed.find((s) => s.code === code)!;
-const pace = () => byCode("pace-tee");
 const ALT = { name: "With embroidery", stages: [{ name: "cut", mode: "in-house" as const }, { name: "embroidery", mode: "job-work" as const, minutes: 12 }, { name: "stitch", mode: "in-house" as const }] };
 
 beforeAll(() => {
@@ -322,7 +321,7 @@ describe("Stage lists: alternate list (R7)", () => {
   });
 
   it("turning the alternate list on for a style without one starts from the default rows and needs a name", async () => {
-    await open();
+    await open({ patch: { altStages: undefined } }); // the seed gives Pace Tee "With embroidery"
     await edit();
     expect(screen.getByRole("checkbox", { name: "Alternate list" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("checkbox", { name: "Alternate list" }));
