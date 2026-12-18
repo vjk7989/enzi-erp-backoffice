@@ -36,7 +36,7 @@ const AT = "2026-12-01T09:00:00.000Z";
 /** Gives the Bandra store two bins and puts 2 ready + 3 held pieces in bin BACK-01. */
 const bandraWithBins = async () => {
   const locs = locations.map((l) => (l.id === BA ? { ...l, bins: [{ code: "BACK-01", zone: "BACK" }, { code: "FLOOR-01", zone: "FLOOR" }] } : l));
-  localStorage.setItem("enzi:v2:locations", JSON.stringify(locs.map((l) => ({ ...l, createdAt: AT, updatedAt: AT }))));
+  localStorage.setItem("enzi:v3:locations", JSON.stringify(locs.map((l) => ({ ...l, createdAt: AT, updatedAt: AT }))));
   await ledgerRepo.append([
     { at: AT, skuId: SKU, locationId: BA, binId: "BACK-01", state: "ready", ownerId: "co-in", qty: 2, kind: "opening", by: "Seed", refId: "op-e" },
     { at: AT, skuId: SKU, locationId: BA, binId: "BACK-01", state: "held", ownerId: "co-in", qty: 3, kind: "opening", by: "Seed", refId: "op-e" },

@@ -5,6 +5,8 @@
     "kind": "office",
     "country": "India",
     "city": "Mumbai",
+    "state": "MH",
+    "pin": "400051",
     "status": "active"
   },
   {
@@ -21,6 +23,8 @@
     "kind": "warehouse",
     "country": "India",
     "city": "Bhiwandi",
+    "state": "MH",
+    "pin": "421302",
     "status": "active",
     "zones": [
       {
@@ -144,6 +148,8 @@
     "kind": "store",
     "country": "India",
     "city": "Mumbai",
+    "state": "MH",
+    "pin": "400050",
     "status": "active",
     "zones": [
       {
@@ -174,6 +180,8 @@
     "kind": "store",
     "country": "India",
     "city": "Delhi",
+    "state": "DL",
+    "pin": "110003",
     "status": "active",
     "zones": [
       {
@@ -204,6 +212,8 @@
     "kind": "store",
     "country": "India",
     "city": "Bengaluru",
+    "state": "KA",
+    "pin": "560038",
     "status": "active",
     "zones": [
       {
@@ -234,6 +244,8 @@
     "kind": "store",
     "country": "India",
     "city": "Hyderabad",
+    "state": "TG",
+    "pin": "500033",
     "status": "active",
     "zones": [
       {

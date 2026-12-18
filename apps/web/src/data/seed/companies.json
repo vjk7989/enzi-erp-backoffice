@@ -3,12 +3,18 @@
     "id": "co-sg",
     "name": "ENZI Singapore",
     "country": "Singapore",
-    "currency": "SGD"
+    "currency": "SGD",
+    "legalName": "ENZI Apparel Pte Ltd (demo)",
+    "address": "Tanjong Pagar, Singapore (demo)",
+    "taxId": "201912345K"
   },
   {
     "id": "co-in",
     "name": "ENZI India",
     "country": "India",
-    "currency": "INR"
+    "currency": "INR",
+    "legalName": "ENZI Apparel Pvt Ltd (demo)",
+    "address": "Bandra Kurla Complex, Mumbai, Maharashtra 400051 (demo)",
+    "taxId": "AAEZD1234A"
   }
 ]

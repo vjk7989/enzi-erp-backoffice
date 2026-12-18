@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { BomLineSchema } from "./production/bom";
-import { GSTIN_FORMAT } from "./sales/gst";
+import { GSTIN_FORMAT, STATE_ABBRS, type StateAbbr } from "./sales/gst";
 
 const record = {
   id: z.string().min(1),
@@ -22,8 +22,23 @@ export const CompanySchema = z.object({
   name: z.string().min(1),
   country: z.string().min(1),
   currency: currencyCode,
+  legalName: z.string().trim().optional(),
+  address: z.string().trim().optional(),
+  taxId: z.string().trim().optional(),
 });
 export type Company = z.infer<typeof CompanySchema>;
+
+const PAN = /^[A-Z]{5}\d{4}[A-Z]$/;
+const UEN = /^(\d{8}[A-Z]|\d{9}[A-Z]|[TSR]\d{2}[A-Z]{2}\d{4}[A-Z])$/;
+/** The first sentence a company edit fails on, or null. The tax ID is a PAN in India and a UEN in Singapore. */
+export function companyProblem(input: { name?: string; taxId?: string }, country: string): string | null {
+  if (!input.name?.trim()) return "Enter the company name.";
+  const taxId = input.taxId?.trim();
+  if (!taxId) return null;
+  if (country === "India" && !PAN.test(taxId)) return "Enter a 10-character PAN, like AAEZD1234A.";
+  if (country === "Singapore" && !UEN.test(taxId)) return "Enter a UEN, like 201912345K.";
+  return null;
+}
 
 export const LOCATION_KINDS = ["mill", "factory", "warehouse", "store", "office"] as const;
 export const ZONE_KINDS = ["floor", "backroom", "returns", "take-back", "storage"] as const;
@@ -50,6 +65,8 @@ export const LocationBaseSchema = z.object({
   kind: z.enum(LOCATION_KINDS),
   country: z.string().min(1),
   city: z.string().optional(),
+  state: z.enum(STATE_ABBRS as [StateAbbr, ...StateAbbr[]]).optional(),
+  pin: z.string().regex(/^[1-9]\d{5}$/, "Enter the 6-digit PIN code, like 400050.").optional(),
   status: z.enum(LOCATION_STATUSES).optional(),
   zones: z.array(ZoneSchema).optional(),
   bins: z.array(BinSchema).optional(),
