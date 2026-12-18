@@ -166,16 +166,21 @@ export function StylesList() {
         title="Styles and sizes"
         subtitle="Every style we sell, with its colours and sizes. Each colour in each size is one SKU."
         actions={
-          manage && (
-            <div className="flex gap-2">
-              <Button asChild variant="outline">
-                <Link href="/stock/styles/setup">Product setup</Link>
-              </Button>
-              <Button asChild>
-                <Link href="/stock/styles/new">New style</Link>
-              </Button>
-            </div>
-          )
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link href="/stock/styles/tax">Tax master</Link>
+            </Button>
+            {manage && (
+              <>
+                <Button asChild variant="outline">
+                  <Link href="/stock/styles/setup">Product setup</Link>
+                </Button>
+                <Button asChild>
+                  <Link href="/stock/styles/new">New style</Link>
+                </Button>
+              </>
+            )}
+          </div>
         }
       />
       <FilterChips aria-label="Category" options={CHIPS} value={category} onValueChange={setCategory} />
