@@ -42,6 +42,7 @@ function FormBody({ existing }: { existing?: PriceListEntry }) {
   const [validFrom, setValidFrom] = useState(existing?.validFrom ?? localToday());
   const [validTo, setValidTo] = useState(existing?.validTo ?? "");
   const [minQty, setMinQty] = useState(existing?.minQty?.toString() ?? "");
+  const [leadDays, setLeadDays] = useState(existing?.leadDays?.toString() ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const submit = async (e: FormEvent) => {
@@ -54,11 +55,12 @@ function FormBody({ existing }: { existing?: PriceListEntry }) {
       validFrom,
       validTo: validTo || undefined,
       minQty: minQty.trim() === "" ? undefined : Number(minQty),
+      leadDays: leadDays.trim() === "" ? undefined : Number(leadDays),
     };
     const parsed = PriceListInputSchema.safeParse(input);
     const next: Record<string, string> = {};
     if (!parsed.success) {
-      for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.code === "invalid_type" ? "Fill this in." : issue.message;
+      for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.code === "invalid_type" && issue.expected !== "int" ? "Fill this in." : issue.message;
     } else {
       const clash = findOverlap(data?.items ?? [], { ...parsed.data, id: existing?.id });
       if (clash) next.validFrom = `This overlaps ${formatRate(clash.rate, clash.currency)} from ${formatDay(clash.validFrom)}${clash.validTo ? ` to ${formatDay(clash.validTo)}` : ""}. End that rate first.`;
@@ -139,6 +141,9 @@ function FormBody({ existing }: { existing?: PriceListEntry }) {
         </Field>
         <Field label="From quantity" htmlFor="pl-min" hint="Leave blank if the rate holds for any quantity." error={errors.minQty}>
           <Input id="pl-min" inputMode="decimal" value={minQty} onChange={(e) => setMinQty(e.target.value)} />
+        </Field>
+        <Field label="Lead time in days" htmlFor="pl-lead" hint="Days from order to arrival. Suggested buys use it for the due date; blank means 21." error={errors.leadDays}>
+          <Input id="pl-lead" inputMode="numeric" value={leadDays} onChange={(e) => setLeadDays(e.target.value)} />
         </Field>
       </div>
       <div className="flex gap-2">

@@ -97,17 +97,19 @@ describe("Suggested buys: creating draft POs", () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it("each PO line has the qty, uom, rate, tax 5 %, tolerance 5 % and due today + 21 days", async () => {
+  it("each PO line has the qty, uom, rate, tax 5 %, tolerance 5 % and due today + the price list's lead days", async () => {
     await ready();
     const jerPrice = within(box(JER).closest("tr")!).getAllByRole("cell").map((c) => c.textContent);
     await buyThreeAcrossTwo(true);
-    const due = addDays(localToday(), 21);
+    const today = localToday();
     const lines = (await drafts()).flatMap((p) => p.lines);
+    // JER from Shree (pl-shree-jer-ember, 30) · LBL from Metro (pl-metro-lbl-wov, 10) · POLY moved to Metro, which
+    // has no polymailer row, so it keeps 21 (§7 item 3). PackCraft's own 7 is checked in the next test.
     expect(lines.map((l) => [l.materialId, l.qty, l.uom, l.taxPct, l.tolerancePct, l.dueDate, l.receivedQty, l.invoicedQty])).toEqual(
       expect.arrayContaining([
-        ["mat-jer-ember", 1260, "kg", 5, 5, due, 0, 0],
-        ["mat-lbl-wov-main", 3500, "pcs", 5, 5, due, 0, 0],
-        ["mat-pkg-polymailer", 3000, "pcs", 5, 5, due, 0, 0],
+        ["mat-jer-ember", 1260, "kg", 5, 5, addDays(today, 30), 0, 0],
+        ["mat-lbl-wov-main", 3500, "pcs", 5, 5, addDays(today, 10), 0, 0],
+        ["mat-pkg-polymailer", 3000, "pcs", 5, 5, addDays(today, 21), 0, 0],
       ]),
     );
     expect(lines).toHaveLength(3);
@@ -115,6 +117,16 @@ describe("Suggested buys: creating draft POs", () => {
     expect(jer.rate).toBeGreaterThan(0);
     expect(jerPrice).toContain(jer.rate.toLocaleString("en-IN"));
     for (const l of lines) expect(l.rate).toBeGreaterThanOrEqual(0);
+  });
+
+  it("polymailers left with PackCraft are due today + 7 (pl-packcraft-polymailer)", async () => {
+    await ready();
+    fireEvent.click(box(POLY));
+    fireEvent.click(createBtn());
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    const [po] = await drafts();
+    expect(po.supplierId).toBe("sup-packcraft");
+    expect(po.lines.map((l) => [l.materialId, l.dueDate])).toEqual([["mat-pkg-polymailer", addDays(localToday(), 7)]]);
   });
 
   it("the notes carry each line's why and the override reason", async () => {

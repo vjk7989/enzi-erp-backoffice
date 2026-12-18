@@ -44,6 +44,7 @@ import { priceListHooks } from "../price-lists/data";
 import { prefillFromQuote, prefillFromRequisition, prefillFromTemplate, type PoPrefill } from "./prefill";
 import { ALL_ROWS, poHooks, poPrefix, poRepo } from "./data";
 import { PO_STATUS_LABELS, amendOrder, isJobWork, canEditPrice, submitOrSend, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { awaitingApproval } from "@enzi/domain/procurement/supplier-kyc";
 import { formatRate, holdSentence, materialLabel } from "./format";
 import { useMasters } from "../masters";
 import { approvalRuleRepo } from "../../approvals/data";
@@ -307,7 +308,8 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
 
   const holdMessage = (supplierId: string) => {
     const s = m.supplier(supplierId) as ((typeof m.suppliers)[number] & { holdReason?: string }) | undefined;
-    return s?.status === "on-hold" ? holdSentence(s.name, s.holdReason) : undefined;
+    if (!s) return undefined;
+    return (s.status === "on-hold" ? holdSentence(s.name, s.holdReason) : awaitingApproval(s)) ?? undefined;
   };
   const pickSupplier = (supplierId: string) => {
     if (partyLocked) return;
@@ -459,7 +461,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
                     {m.suppliers.map((s) => (
                       <SelectItem key={s.id} value={s.id}>
                         {s.name}
-                        {s.status === "on-hold" ? " · on hold" : ""}
+                        {s.status === "on-hold" ? " · on hold" : s.onboarding === "pending" ? " · awaiting approval" : ""}
                       </SelectItem>
                     ))}
                   </SelectContent>

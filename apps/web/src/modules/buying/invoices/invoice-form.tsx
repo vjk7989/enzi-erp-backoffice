@@ -9,6 +9,7 @@ import {
   SupplierInvoiceSchema,
   type SupplierInvoice,
 } from "@enzi/domain/procurement/supplier-invoice";
+import { msmeDueProblem, msmePayBy, termDays } from "@enzi/domain/procurement/supplier-kyc";
 import { nextNumber } from "@enzi/domain";
 import {
   Button,
@@ -25,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
   Skeleton,
+  formatDate,
   formatMoney,
   formatQty,
   toast,
@@ -37,7 +39,9 @@ import { PageHeader } from "@/src/shell/page-header";
 import { useMasters } from "../masters";
 import { ALL_ROWS, poHooks } from "../purchase-orders/data";
 import { addDays } from "../purchase-orders/prefill";
+import type { Receipt } from "@enzi/domain/procurement/receipt";
 import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { receiptHooks } from "../receipts/data";
 import { invoiceHooks, useCreateInvoice } from "./data";
 import { recordHref } from "@/src/shell/links";
 
@@ -53,6 +57,8 @@ export function InvoiceForm() {
   const { user } = useSession();
   const { data, isLoading } = poHooks.useList(ALL_ROWS);
   const saved = invoiceHooks.useList({ pageSize: 10_000 });
+  const receipts = receiptHooks.useList(ALL_ROWS);
+  const m = useMasters();
   const [chosen, setChosen] = useState("");
   const back = { label: "Buying · Supplier invoices", href: "/buying/invoices" };
 
@@ -69,7 +75,7 @@ export function InvoiceForm() {
       />
     );
   }
-  if (isLoading || saved.isPending) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (isLoading || saved.isPending || receipts.isPending || m.loading) return <Skeleton className="h-64 w-full" aria-busy />;
   const all = data?.items ?? [];
   const poId = params.get("po") ?? chosen;
   const po = all.find((p) => p.id === poId);
@@ -117,10 +123,10 @@ export function InvoiceForm() {
       </div>
     );
   }
-  return <Body key={po.id} po={po} existing={saved.data?.items ?? []} />;
+  return <Body key={po.id} po={po} existing={saved.data?.items ?? []} receipts={receipts.data?.items ?? []} />;
 }
 
-function Body({ po, existing }: { po: PurchaseOrder; existing: SupplierInvoice[] }) {
+function Body({ po, existing, receipts }: { po: PurchaseOrder; existing: SupplierInvoice[]; receipts: Receipt[] }) {
   const router = useRouter();
   const { user } = useSession();
   const m = useMasters();
@@ -129,10 +135,14 @@ function Body({ po, existing }: { po: PurchaseOrder; existing: SupplierInvoice[]
   const mine = (existing).filter((i) => i.poId === po.id);
   const billed = invoicedByLine(mine);
 
-  const days = Number(/Net (\d+)/.exec(po.paymentTerms)?.[1] ?? 30);
   const [supplierRef, setSupplierRef] = useState("");
   const [invoiceDate, setInvoiceDate] = useState(localToday());
-  const [dueDate, setDueDate] = useState(addDays(localToday(), days));
+  // MSME pay-by day: counted from the latest posted receipt of this order, or the invoice date when none.
+  const supplier = m.supplier(po.supplierId);
+  const arrived = receipts.filter((r) => r.poId === po.id && r.status === "posted").map((r) => r.receivedOn).sort().at(-1);
+  const pay = supplier ? msmePayBy(supplier, po.paymentTerms, arrived ?? invoiceDate) : null;
+  const termsDue = addDays(localToday(), termDays(po.paymentTerms) ?? 30);
+  const [dueDate, setDueDate] = useState(pay && pay.payBy < termsDue ? pay.payBy : termsDue);
   const open = po.lines.filter((l) => l.receivedQty > 0);
   const [rows, setRows] = useState(() =>
     open.map((l) => ({ poLineId: l.id, qty: String(Math.max(0, Math.round((l.receivedQty - (billed[l.id] ?? 0)) * 100) / 100)), rate: String(l.rate) })),
@@ -173,6 +183,12 @@ function Body({ po, existing }: { po: PurchaseOrder; existing: SupplierInvoice[]
     if ((existing).some((i) => i.supplierId === po.supplierId && i.supplierRef.toLowerCase() === supplierRef.trim().toLowerCase())) {
       setErrors({ supplierRef: "This supplier invoice number is already recorded." });
       toast("That invoice number is already recorded for this supplier.");
+      return;
+    }
+    const tooLate = supplier ? msmeDueProblem(dueDate, supplier, pay, formatDate) : null;
+    if (tooLate) {
+      setErrors({ dueDate: tooLate });
+      toast("The due date is later than the law allows for this supplier.");
       return;
     }
     setErrors({});
@@ -216,7 +232,7 @@ function Body({ po, existing }: { po: PurchaseOrder; existing: SupplierInvoice[]
               <Field label="Invoice date" htmlFor="iv-date" error={e("invoiceDate")}>
                 <Input id="iv-date" type="date" value={invoiceDate} onChange={(ev) => setInvoiceDate(ev.target.value)} />
               </Field>
-              <Field label="Due date" htmlFor="iv-due" error={e("dueDate")} hint={po.paymentTerms ? `Terms: ${po.paymentTerms}.` : undefined}>
+              <Field label="Due date" htmlFor="iv-due" error={e("dueDate")} hint={pay ? `Terms: ${po.paymentTerms}. MSME: pay by ${formatDate(pay.payBy)} at the latest.` : po.paymentTerms ? `Terms: ${po.paymentTerms}.` : undefined}>
                 <Input id="iv-due" type="date" value={dueDate} onChange={(ev) => setDueDate(ev.target.value)} />
               </Field>
             </CardContent>
