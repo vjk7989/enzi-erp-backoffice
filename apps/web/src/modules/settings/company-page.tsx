@@ -1,0 +1,120 @@
+"use client";
+
+import { companyProblem, type Company } from "@enzi/domain";
+import { can } from "@enzi/domain/access";
+import { Button, Card, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Field, Input, Textarea, toast } from "@enzi/ui";
+import Link from "next/link";
+import { useRef, useState } from "react";
+
+import { useSession } from "@/src/data/session";
+import { companyHooks } from "@/src/modules/buying/masters";
+import { PageHeader } from "@/src/shell/page-header";
+
+const taxLabel = (c: Company) => (c.country === "India" ? "PAN" : "UEN");
+
+export function CompanyPage() {
+  const { user } = useSession();
+  const manage = can(user, "money.post");
+  const { data } = companyHooks.useList({ pageSize: 100 });
+  const [editing, setEditing] = useState<Company | null>(null);
+  const companies = data?.items ?? [];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Settings"
+        title="Company"
+        subtitle="Your companies. Country and currency are fixed."
+        back={{ label: "Settings", href: "/settings" }}
+      />
+      {!manage && <p className="text-sm text-muted-foreground">Only finance and the founder can change company details and GSTINs.</p>}
+      {companies.map((c) => (
+        <Card key={c.id} className="flex flex-col gap-3 p-4">
+          <h2 className="font-display text-base font-semibold">{c.name}</h2>
+          <dl className="m-0 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
+            <dt className="text-muted-foreground">Legal name</dt>
+            <dd className="m-0">{c.legalName || "Not set"}</dd>
+            <dt className="text-muted-foreground">Registered address</dt>
+            <dd className="m-0">{c.address || "Not set"}</dd>
+            <dt className="text-muted-foreground">{taxLabel(c)}</dt>
+            <dd className="m-0">{c.taxId || "Not set"}</dd>
+            <dt className="text-muted-foreground">Country</dt>
+            <dd className="m-0">{c.country}</dd>
+            <dt className="text-muted-foreground">Currency</dt>
+            <dd className="m-0">{c.currency}</dd>
+          </dl>
+          <div className="flex items-center gap-4 text-sm">
+            {manage && (
+              <Button variant="outline" onClick={() => setEditing(c)}>
+                Edit {c.name}
+              </Button>
+            )}
+            {c.country === "India" ? (
+              <Link href="/settings/gstins" className="text-primary underline">
+                GSTINs
+              </Link>
+            ) : (
+              <span className="text-muted-foreground">{c.name} holds a UEN, not a GSTIN.</span>
+            )}
+          </div>
+        </Card>
+      ))}
+      {editing && <CompanyDialog company={editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+function CompanyDialog({ company, onClose }: { company: Company; onClose: () => void }) {
+  const update = companyHooks.useUpdate();
+  const [name, setName] = useState(company.name);
+  const [legalName, setLegalName] = useState(company.legalName ?? "");
+  const [address, setAddress] = useState(company.address ?? "");
+  const [taxId, setTaxId] = useState(company.taxId ?? "");
+  const [errors, setErrors] = useState<{ name?: string; taxId?: string }>({});
+  const saving = useRef(false);
+
+  const save = async () => {
+    const input = { name: name.trim(), legalName: legalName.trim(), address: address.trim(), taxId: taxId.trim().toUpperCase() };
+    const problem = companyProblem(input, company.country);
+    if (problem) return setErrors(problem.startsWith("Enter the company") ? { name: problem } : { taxId: problem });
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await update.mutateAsync({ id: company.id, patch: input });
+    } catch (e) {
+      saving.current = false;
+      throw e;
+    }
+    toast(`${input.name} is saved.`);
+    onClose();
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogTitle className="font-display text-base font-semibold">Edit {company.name}</DialogTitle>
+        <DialogDescription className="text-sm text-muted-foreground">
+          Country {company.country}, currency {company.currency}. These cannot be changed.
+        </DialogDescription>
+        <Field label="Company name" htmlFor="co-name" error={errors.name}>
+          <Input id="co-name" value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label="Legal name" htmlFor="co-legal">
+          <Input id="co-legal" value={legalName} onChange={(e) => setLegalName(e.target.value)} />
+        </Field>
+        <Field label="Registered address" htmlFor="co-address">
+          <Textarea id="co-address" value={address} onChange={(e) => setAddress(e.target.value)} />
+        </Field>
+        <Field label={taxLabel(company)} htmlFor="co-taxid" error={errors.taxId}>
+          <Input id="co-taxid" value={taxId} onChange={(e) => setTaxId(e.target.value)} />
+        </Field>
+        <div className="flex justify-end gap-2">
+          <DialogClose asChild>
+            <Button variant="outline">Cancel</Button>
+          </DialogClose>
+          <Button onClick={() => void save()}>Save</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
