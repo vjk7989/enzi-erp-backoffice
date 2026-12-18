@@ -22,6 +22,8 @@
     },
     "gstin": "24AAAPS1234C1ZK",
     "pan": "AAAPS1234C",
+    "msme": "medium",
+    "udyam": "UDYAM-GJ-22-0001234",
     "bank": {
       "accountName": "Shree Textiles Surat Pvt Ltd",
       "accountNo": "50200012345678",
@@ -214,6 +216,8 @@
     },
     "gstin": "33AAACK5678D1Z5",
     "pan": "AAACK5678D",
+    "msme": "micro",
+    "udyam": "UDYAM-TN-27-0004567",
     "bank": {
       "accountName": "Kavya Apparels Tiruppur Pvt Ltd",
       "accountNo": "000405123456",
@@ -347,6 +351,8 @@
     },
     "gstin": "27AAAFM9012E1ZB",
     "pan": "AAAFM9012E",
+    "msme": "micro",
+    "udyam": "UDYAM-MH-19-0012345",
     "bank": {
       "accountName": "Metro Trims Pvt Ltd",
       "accountNo": "31234567890",
@@ -442,6 +448,8 @@
     },
     "gstin": "27AAACP3456F1ZD",
     "pan": "AAACP3456F",
+    "msme": "small",
+    "udyam": "UDYAM-MH-17-0098765",
     "bank": {
       "accountName": "PackCraft Bhiwandi Pvt Ltd",
       "accountNo": "50200098765432",

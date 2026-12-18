@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-const storeKey = (name: string) => `enzi:v${name === "purchase-orders" ? 2 : 1}:${name}`;
+const storeKey = (name: string) => `enzi:v${name === "purchase-orders" || name === "suppliers" ? 2 : 1}:${name}`;
 const put = (name: string, rows: unknown[]) => localStorage.setItem(storeKey(name), JSON.stringify(rows));
 
 /** Every attention source empty (Making and Money too: no suppliers means no unverified bank change), then one pick short, one waiting putaway and one arrival with documents missing. */

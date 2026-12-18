@@ -64,7 +64,7 @@ const storeOldSupplier = (contact: object = { name: "Old Ravi" }) => {
   });
   const i = rows.findIndex((r) => r.id === "sup-shree");
   rows[i] = { ...rows[i], name: "Shree Old Data", contacts: [contact] as never };
-  localStorage.setItem("enzi:v1:suppliers", JSON.stringify(rows));
+  localStorage.setItem("enzi:v2:suppliers", JSON.stringify(rows));
 };
 
 describe("contacts list in the form", () => {
@@ -367,7 +367,7 @@ describe("old data (stored before addresses and contact rules)", () => {
 
   it("saving an old name-only supplier unchanged shows the message on that contact and writes nothing", async () => {
     storeOldSupplier();
-    const before = localStorage.getItem("enzi:v1:suppliers");
+    const before = localStorage.getItem("enzi:v2:suppliers");
     ui(<SupplierForm id="sup-shree" />);
     await screen.findByDisplayValue("Shree Old Data");
     fill("Payment terms", "Net 45");
@@ -376,7 +376,7 @@ describe("old data (stored before addresses and contact rules)", () => {
     expect(screen.getByText("Enter an email or a phone number")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
     expect(toast).not.toHaveBeenCalled();
-    expect(localStorage.getItem("enzi:v1:suppliers")).toBe(before);
+    expect(localStorage.getItem("enzi:v2:suppliers")).toBe(before);
     expect(await supplierRepo.get("sup-shree")).toMatchObject({ paymentTerms: seed.find((s) => s.id === "sup-shree")!.paymentTerms, contacts: [{ name: "Old Ravi" }] });
   });
 

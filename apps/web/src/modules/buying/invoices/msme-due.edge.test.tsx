@@ -72,6 +72,7 @@ describe("MSME due date: the form's default", () => {
 
   it("a supplier with no MSME status keeps today + terms and the plain hint", async () => {
     at(2026, 11, 25);
+    await supplierRepo.update("sup-metro", { msme: undefined, udyam: undefined });
     await open("po-in-000202");
     expect(dueInput().value).toBe("2026-12-25");
     expect(screen.getByText("Terms: Net 30 days.")).toBeInTheDocument();

@@ -54,11 +54,16 @@ function FormBody({ existing }: { existing?: Supplier }) {
   const [pin, setPin] = useState(a?.pin ?? "");
   const [gstin, setGstin] = useState(existing?.gstin ?? "");
   const [pan, setPan] = useState(existing?.pan ?? "");
+  const [msme, setMsme] = useState<string>(existing?.msme ?? "");
+  const [udyam, setUdyam] = useState(existing?.udyam ?? "");
   const [accountName, setAccountName] = useState(existing?.bank?.accountName ?? "");
   const [accountNo, setAccountNo] = useState(existing?.bank?.accountNo ?? "");
   const [ifsc, setIfsc] = useState(existing?.bank?.ifsc ?? "");
   const [swift, setSwift] = useState(existing?.bank?.swift ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const india = country.trim().toLowerCase() === "india";
+  const needsUdyam = india && (msme === "micro" || msme === "small" || msme === "medium");
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -77,6 +82,9 @@ function FormBody({ existing }: { existing?: Supplier }) {
         : undefined,
       gstin: gstin.trim().toUpperCase() || undefined,
       pan: pan.trim().toUpperCase() || undefined,
+      msme: india && msme ? (msme as Supplier["msme"]) : undefined,
+      // A blank Udyam goes in as "" so the schema gives the "Enter the Udyam registration number." sentence.
+      udyam: needsUdyam ? udyam.trim() : undefined,
       bank: accountName.trim() || accountNo.trim() || ifsc.trim() || swift.trim()
         ? { ...existing?.bank, accountName: accountName.trim(), accountNo: accountNo.trim(), ifsc: ifsc.trim().toUpperCase() || undefined, swift: swift.trim().toUpperCase() || undefined }
         : undefined,
@@ -101,7 +109,7 @@ function FormBody({ existing }: { existing?: Supplier }) {
       router.push(recordHref("suppliers", existing.id));
     } else {
       const bank = parsed.data.bank && { ...parsed.data.bank, changedBy: user.id, changedAt: localToday() };
-      const row = await create.mutateAsync({ ...parsed.data, bank });
+      const row = await create.mutateAsync({ ...parsed.data, bank, onboarding: "pending" });
       await log({ recordType: "supplier", recordId: row.id, by: user.name, text: `Added ${row.name} as a supplier` });
       toast(`${row.name} is added to your suppliers.`);
       router.push(recordHref("suppliers", row.id));
@@ -205,6 +213,26 @@ function FormBody({ existing }: { existing?: Supplier }) {
           <Field label="PAN" htmlFor="s-pan" error={errors.pan}>
             <Input id="s-pan" value={pan} onChange={(e) => setPan(e.target.value)} />
           </Field>
+          {india && (
+            <Field label="MSME status" htmlFor="s-msme" error={errors.msme}>
+              <Select value={msme} onValueChange={setMsme}>
+                <SelectTrigger id="s-msme">
+                  <SelectValue placeholder="Choose" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="no">Not an MSME</SelectItem>
+                  <SelectItem value="micro">Micro</SelectItem>
+                  <SelectItem value="small">Small</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+          {needsUdyam && (
+            <Field label="Udyam number" htmlFor="s-udyam" hint="Like UDYAM-MH-19-0012345." error={errors.udyam}>
+              <Input id="s-udyam" value={udyam} onChange={(e) => setUdyam(e.target.value)} />
+            </Field>
+          )}
           <Field label="Bank account name" htmlFor="s-bank-name" error={errors["bank.accountName"]}>
             <Input id="s-bank-name" value={accountName} onChange={(e) => setAccountName(e.target.value)} />
           </Field>

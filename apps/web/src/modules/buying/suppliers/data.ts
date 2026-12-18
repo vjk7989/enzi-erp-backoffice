@@ -11,7 +11,7 @@ export const supplierRepo = createLocalRepository<Supplier>({
   name: "suppliers",
   schema: SupplierSchema,
   seed: seed as Array<Omit<Supplier, "createdAt" | "updatedAt">>,
-  version: 1,
+  version: 2,
 });
 
 export const supplierHooks = createEntityHooks("suppliers", supplierRepo);

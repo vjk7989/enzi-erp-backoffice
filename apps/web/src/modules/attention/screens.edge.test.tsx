@@ -32,8 +32,8 @@ const choose = async (label: string, option: string) => {
   fireEvent.click(await screen.findByRole("option", { name: option }));
 };
 
-/** Storage key of a demo store; purchase orders moved to v2 with work orders (SB2.1). */
-const storeKey = (name: string) => `enzi:v${name === "purchase-orders" ? 2 : 1}:${name}`;
+/** Storage key of a demo store; purchase orders moved to v2 with work orders (SB2.1), suppliers with MSME data (E10.2). */
+const storeKey = (name: string) => `enzi:v${name === "purchase-orders" || name === "suppliers" ? 2 : 1}:${name}`;
 
 /** Empty every store that feeds attention (buying, stock counts and transfers, the ledger and stock levels behind stock-outs, and the selling orders, shipments, reviews and till sessions, and the warehouse arrivals and pick shorts, and the Making tech packs, production orders and inspections; the putaway seed lives in stock-movements), so the screens see no records at all. */
 const emptyBook = () => {

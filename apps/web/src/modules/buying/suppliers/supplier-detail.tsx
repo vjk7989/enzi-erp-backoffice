@@ -5,6 +5,7 @@ import { supplierOrderLines } from "@enzi/domain/procurement/receipt";
 import { isCommitted } from "@enzi/domain/procurement/purchase-order";
 import { leadTimeLabel, supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
 import { contractStatus } from "@enzi/domain/procurement/contract";
+import { approveProblem, kycChecklist } from "@enzi/domain/procurement/supplier-kyc";
 import {
   Button,
   Card,
@@ -48,12 +49,14 @@ import { SupplierStatusPill } from "./status-pill";
 import { READ_ONLY } from "../read-only";
 import { editHref, recordHref } from "@/src/shell/links";
 
+const MSME_LABEL = { micro: "Micro", small: "Small", medium: "Medium" } as const;
 const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
 
 export function SupplierDetail({ id }: { id: string }) {
   const router = useRouter();
   const { user, users, can } = useSession();
   const verifying = useRef(false);
+  const approving = useRef(false);
   const qc = useQueryClient();
   const manage = can("supplier.manage");
   const { data: supplier, isPending } = supplierHooks.useOne(id);
@@ -68,6 +71,7 @@ export function SupplierDetail({ id }: { id: string }) {
   const [holdOpen, setHoldOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [showBlocked, setShowBlocked] = useState(false);
+  const [approveError, setApproveError] = useState("");
 
   if (isPending) return <PageHeader eyebrow="Buying" title="Supplier" />;
   if (!supplier) {
@@ -107,6 +111,19 @@ export function SupplierDetail({ id }: { id: string }) {
     await update.mutateAsync({ id, patch: { status: "active", holdReason: undefined } });
     await log({ recordType: "supplier", recordId: id, by: user.name, text: "Released from hold" });
     toast(`${supplier.name} is released and can get new purchase orders.`);
+  };
+  const approve = async () => {
+    const problem = approveProblem(supplier, user);
+    setApproveError(problem ?? "");
+    if (problem || approving.current) return;
+    approving.current = true;
+    try {
+      await update.mutateAsync({ id, patch: { onboarding: undefined } });
+      await log({ recordType: "supplier", recordId: id, by: user.name, text: "Approved the supplier" });
+      toast(`${supplier.name} is approved. Orders can be raised now.`);
+    } finally {
+      approving.current = false;
+    }
   };
   const verify = async () => {
     if (!supplier.bank || verifying.current) return;
@@ -178,6 +195,11 @@ export function SupplierDetail({ id }: { id: string }) {
           <span>{supplier.holdReason || "No reason was written down."}</span>
         </p>
       )}
+      {supplier.onboarding === "pending" && supplier.status !== "on-hold" && (
+        <p className="flex items-center gap-2 text-sm">
+          <SupplierStatusPill supplier={supplier} />
+        </p>
+      )}
       {showBlocked && (
         <p role="status" className="rounded-md bg-highlight p-3 text-sm text-status-amber-foreground">
           {supplier.name} cannot be deleted because{" "}
@@ -193,6 +215,38 @@ export function SupplierDetail({ id }: { id: string }) {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="flex flex-col gap-6">
+          {supplier.onboarding === "pending" && (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <h2>Onboarding</h2>
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">The founder approves a new supplier before the first order.</p>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <ul className="m-0 list-none p-0">
+                  {kycChecklist(supplier).map((i) => (
+                    <li key={i.label} className="flex items-center justify-between gap-3 border-b border-border py-2 text-sm last:border-b-0">
+                      {i.label}
+                      <StatusPill tone={i.done ? "green" : "amber"}>{i.done ? "Done" : "Missing"}</StatusPill>
+                    </li>
+                  ))}
+                </ul>
+                {can("supplier.approve") ? (
+                  <Button className="w-fit" onClick={approve}>
+                    Approve supplier
+                  </Button>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Only the founder approves new suppliers.</p>
+                )}
+                {approveError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {approveError}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
           <section aria-labelledby="perf-title" className="flex flex-col gap-3">
             <h2 id="perf-title" className="font-display text-base font-semibold">
               How they perform
@@ -289,6 +343,9 @@ export function SupplierDetail({ id }: { id: string }) {
               { label: "Currency", value: supplier.currency },
               { label: "Terms", value: supplier.paymentTerms },
               { label: "Rating", value: `${supplier.rating} of 5` },
+              ...(supplier.country.trim().toLowerCase() === "india"
+                ? [{ label: "MSME", value: supplier.msme === "no" ? "Not an MSME" : supplier.msme ? `${MSME_LABEL[supplier.msme]} · ${supplier.udyam}` : "Not recorded" }]
+                : []),
               { label: "Status", value: <SupplierStatusPill supplier={supplier} /> },
             ]}
           />

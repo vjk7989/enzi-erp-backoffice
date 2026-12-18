@@ -49,6 +49,7 @@ describe("MSME due date on a supplier invoice", () => {
   });
 
   it("a supplier with no MSME status has no limit", async () => {
+    await supplierRepo.update("sup-metro", { msme: undefined, udyam: undefined });
     await fill("2027-06-01");
     await waitFor(() => expect(push).toHaveBeenCalled());
   });

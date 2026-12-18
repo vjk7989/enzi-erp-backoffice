@@ -72,7 +72,7 @@ const storeOldSupplier = () => {
   });
   const i = rows.findIndex((r) => r.id === "sup-shree");
   rows[i] = { ...rows[i], name: "Shree Old Data", contacts: [{ name: "Old Ravi" }] as never };
-  localStorage.setItem("enzi:v1:suppliers", JSON.stringify(rows));
+  localStorage.setItem("enzi:v2:suppliers", JSON.stringify(rows));
 };
 
 describe("old supplier data on PO screens", () => {
