@@ -575,3 +575,30 @@ Addendum 2 (2026-12-18): the touched-folder run must run on the rebased branch, 
 ## ADR-134 The tax master is edited with `money.post` and lives at `/stock/styles/tax` — 2026-12-18 — Accepted (founder approval of the epic pending)
 - It adds no permission and no nav entry. It is reached from the Styles list.
 - An HSN must be in the master before a style, department or material can save it, or a sale can tax it.
+
+## ADR-160 New suppliers wait for the founder's approval; the KYC checklist is derived — 2026-12-18 — Accepted (founder approval of the epic pending)
+- Suppliers created after E10 carry `onboarding: "pending"`. A supplier without the field is approved, so existing suppliers are unaffected.
+- The checklist is computed from fields the supplier already has: GSTIN, PAN, MSME status (India), bank, second-person bank verification, and a contact. There are no document uploads.
+- The founder approves (new permission `supplier.approve`). Approval removes the marker, and the activity log is the record.
+- A pending supplier is refused by the PO form and by suggested buys, the same places as the hold. Payment runs are unchanged.
+- Editing an approved supplier does not reset approval (ADR-075).
+
+## ADR-161 MSME status and the statutory pay-by limit on supplier invoices (demo default until the adviser confirms) — 2026-12-18 — Accepted (founder approval of the epic pending)
+- Indian suppliers get `msme` (micro, small, medium or no) and a Udyam number.
+- For micro and small suppliers, an invoice due date may not pass acceptance + 45 days, or + 15 days when the terms state no "Net N" (MSMED s.15).
+- Acceptance = the latest posted receipt date of the order. Medium is recorded with no limit (MSMED s.2(n)).
+- Only invoices saved from now on are checked. There is no MSME-1 list and no attention item yet.
+- The suppliers store goes to v2 to seed the MSME values.
+
+## ADR-162 Supplier scorecard: RULE-B1-34 measures and a display-only standing — 2026-12-18 — Accepted (founder approval of the epic pending)
+- On time in full reuses `onTimePct`.
+- QC pass rate comes from receipt-line QC quantities, excluding awaiting.
+- Claims = return-note value ÷ order value.
+- Lead-time variance = the average of last receipt − due over fully received lines.
+- Standing New (< 3 orders) / Watch (< 80 % on time, < 90 % QC, > 5 % claims) / Good. These are demo thresholds.
+- The standing never blocks or warns on a PO. Blocking stays the manual hold. The factory scorecard (ADR-051) is unchanged.
+
+## ADR-163 Lead time lives on the price-list row and drives suggested-buy due dates — 2026-12-18 — Accepted (founder approval of the epic pending)
+- `PriceListEntry.leadDays` (1-365, optional).
+- `draftPos` uses the matched row's lead days, falling back to 21 (supersedes ADR-069's fixed "due today + 21 days" for rows that have it).
+- `minQty` stays a price break, not an MOQ. Late POs (RULE-B1-21) were already built, so nothing is added.
