@@ -547,3 +547,4 @@ The founder (2026-12-18): "this is just a simple ERP… a dashboard with some CR
 - Edge tests: about 10–20 focused cases per story, aimed at the AC and the money/stock/tax rules. No brute-force or random sweeps.
 - E2E: one spec per epic (the happy path plus the key refusals).
 Applied at once to the rest of E16 and E3 (see the note at the top of the E3 epic doc). CLAUDE.md R3 gains one line.
+Addendum 1 (2026-12-18), speed: the founder expects screens in hours, not days. The bottleneck is the whole-suite test run: about 11,800 web tests at one worker take about an hour on this PC. From now on, each story runs only the folders it touches, plus lint and typecheck. The whole suite (all 6 chunks plus e2e) runs once per epic, before publishing, or for a story that changes seeds, shared domain code or the menu.
