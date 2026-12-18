@@ -536,3 +536,14 @@ Claude Code in the browser could not push to this repo, so the founder dropped t
 ## ADR-104 The state table has the 36 current GST state codes; Telangana stays TG — 2026-12-18 — Accepted (E3; founder approval of the epic pending)
 - Replaces the 8-state table. Abbreviations follow V1's `india-gst.ts` (ISO 3166-2:IN), except 36 = `TG`, because stored data and tests use `TG`.
 - Codes 25, 28, 97 and 99 are refused.
+
+## ADR-075 The back office is a simple admin console; keep scope and tests lean — 2026-12-18 — Accepted
+The founder (2026-12-18): "this is just a simple ERP… a dashboard with some CRUD operations or an admin console… don't make it too complicated."
+**Why:** plans and tests kept growing beyond the screens the founder needs. E3 was sized S in the initiative but was planned at 14 points, and test writers wrote thousands of brute-force cases.
+**Rules from now on:**
+- Each epic delivers list / form / detail screens first.
+- A domain rule is added only when it protects money, stock or tax correctness, or when the founder asked for it. Optional locks, freezes and extra validations are cut.
+- Plans prefer fewer, larger-grained stories. The planner states the initiative size, and must justify any plan above it.
+- Edge tests: about 10–20 focused cases per story, aimed at the AC and the money/stock/tax rules. No brute-force or random sweeps.
+- E2E: one spec per epic (the happy path plus the key refusals).
+Applied at once to the rest of E16 and E3 (see the note at the top of the E3 epic doc). CLAUDE.md R3 gains one line.

@@ -8,6 +8,12 @@ Founder answers that apply (`initiative-back-office.md` §5):
 - Q11: cost centres per store only.
 - Q9 (adviser) is open, but it blocks E20 and E21, not E3.
 
+> **Simplified 2026-12-18 (ADR-075, founder: "simple admin console, basic CRUD").** E3.1 and E3.2 are built as written. For the rest:
+> - **E3.6:** drop the "state and country are fixed once saved" lock (D2, R7 last sentence). State and PIN are plain fields.
+> - **E3.7:** one Playwright spec. The happy path, plus two refusals (wrong check digit, and a store in a state with no GSTIN). Drop the separate edge spec.
+> - **E3.3, E3.4 and E3.5:** keep the screens plain: a list, a dialog form, and inline refusals. No extra polish.
+> - **Edge tests:** about 10-20 focused cases per story.
+
 ## 0. Inputs and what they say
 
 | Source | Finding used here |

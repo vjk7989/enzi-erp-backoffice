@@ -28,6 +28,7 @@ Developer count = `resources.py` output (3–5), capped by sub-tasks that can ru
 ## R3 YAGNI
 Build only what the current AC needs. No speculative options, flags, abstractions, deps or "future" hooks.
 New dependency = ADR. Delete code your change makes dead.
+The back office is a simple admin console (ADR-075): list / form / detail screens first; a domain rule only when it protects money, stock or tax correctness or the founder asked; about 10-20 focused edge tests per story, no brute-force sweeps.
 
 ## R4 Repo, branches, worktrees
 - GitHub repo `vjk7989/enzi-erp-backoffice` (public), default branch `main`.
