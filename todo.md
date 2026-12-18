@@ -3,36 +3,32 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-19 · **Epics:** I-track E2 tax master, B-track E10 suppliers (E16 and E3 published, awaiting approval) · **Agents working now:** 6
+**Updated:** 2026-12-19 · **Epics:** E2 tax master and E10 suppliers built, epic gate running (E16 and E3 published, awaiting approval) · **Agents working now:** 1
 Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 
 ### Agents now
 | Agent | Model | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|---|
-| Orchestrator | Opus | plans, briefs, merges, keeps docs | E2 wave 2, E10 wave 2 | main | [.] |
-| Dev I-B | Sonnet | developer | E2.2 Tax master page (built) | i-e2-2-tax-page | [.] testing |
-| Dev I-A | Sonnet | developer | E2.3 Sales use the rate on the sale date (built) | i-e2-3-sale-rates | [.] testing |
-| Test writers | Opus | edge tests | E2.2, E2.3 | as above | [.] |
-| Dev B-A | Sonnet | developer | E10.3 PO gate, MSME due date, lead days | b-e10-3-gate-msme-lead | [.] |
-| Dev B-B | Sonnet | developer | E10.2 Supplier screens, onboarding, approve | b-e10-2-supplier-screens | [.] |
+| Orchestrator | Opus | plans, briefs, merges, keeps docs | E2 + E10 epic gate, then publish | main | [.] |
+| Test runner | Haiku | runs checks | E2 + E10 epic gate: whole suite + every e2e spec | main | [.] |
 
 ### Kanban — I track: E2 Tax master (docs/bmad/epics/e2-tax-master.md)
 | Story | Size | Owner (agent) | Stage | Status |
 |---|---|---|---|---|
 | E2.1 Domain HSN master, rate by date, seed, store | M | Dev I-A (Sonnet) | merged a30793d (26 edge tests; one flaky timeout passed on re-run) | [x] |
-| E2.2 Tax master page: list, add, edit | M | Dev I-B (Sonnet) | edge tests | [.] testing |
-| E2.3 Sales use the rate on the sale date; credit notes copy the invoice | M | Dev I-A (Sonnet) | edge tests | [.] testing |
-| E2.4 HSN checked on forms; ITC on materials | M | Dev I-A (Sonnet) | after E2.3 | [ ] |
-| E2.5 Bulk rate change, move styles, e2e | L | Dev I-B (Sonnet) | after E2.2 | [ ] |
+| E2.2 Tax master page: list, add, edit | M | Dev I-B (Sonnet) | merged 4b6226b (1 fix round: blank band limit showed a raw zod message) | [x] |
+| E2.3 Sales use the rate on the sale date; credit notes copy the invoice | M | Dev I-A (Sonnet) | merged 907e7a3 (15 edge tests; selling 1,469 green) | [x] |
+| E2.4 HSN checked on forms; ITC on materials | M | Dev I-A (Sonnet) | merged 504c362 (21 edge tests) | [x] |
+| E2.5 Bulk rate change, move styles, e2e | L | Dev I-B (Sonnet) | merged b587b57 + e2e aa4d28d (1 fix round: Used by went stale after a move) · epic gate running | [.] testing |
 
 ### Kanban — B track: E10 Supplier onboarding, MSME, scorecard (docs/bmad/epics/e10-supplier-onboarding.md)
 | Story | Size | Owner (agent) | Stage | Status |
 |---|---|---|---|---|
 | E10.1 Domain: KYC, MSME, approve permission, lead days | M | Dev B-A (Sonnet) | merged 60cc815 (1 fix round: refined schema broke the supplier form's omit; 18 edge tests) | [x] |
 | E10.4 Scorecard: measures, standing, report, list | M | Dev B-B (Sonnet) | merged 9659579 (26 edge tests; CSV header spec change) | [x] |
-| E10.3 PO gate, MSME due date on invoices, lead days on price lists | M | Dev B-A (Sonnet) | building | [.] |
-| E10.2 Supplier screens, onboarding card, approve, suppliers v2 | M | Dev B-B (Sonnet) | building | [.] |
-| E10.5 E2E and publish | M | Dev B-A (Sonnet) | after all | [ ] |
+| E10.3 PO gate, MSME due date on invoices, lead days on price lists | M | Dev B-A (Sonnet) | merged 2c5e75b (1 fix round: 1.5 lead days said "Fill this in.") | [x] |
+| E10.2 Supplier screens, onboarding card, approve, suppliers v2 | M | Dev B-B (Sonnet) | merged 65585a0 (1 fix round: double-click approved twice; whole suite: 7 spec changes for the v2 key and Metro now micro) | [x] |
+| E10.5 E2E and publish | M | Dev B-A (Sonnet) | e2e b60ba1a (4 tests) · epic gate running | [.] testing |
 
 ### Done epics
 | Epic | Result | Status |
