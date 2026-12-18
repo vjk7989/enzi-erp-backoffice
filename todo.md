@@ -11,9 +11,8 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 |---|---|---|---|---|---|
 | Orchestrator | Opus | plans, briefs, merges, keeps docs | E16 + Finance track | main | [.] |
 | Test runner | Haiku | runs checks | E16.10 whole web suite, lint, typecheck | e16-10-order-stage-screens | [.] |
-| Dev C | Sonnet | developer | E16.11 Plan production form | e16-11-plan-form | [.] |
-| Dev D | Sonnet | developer | E16.13 Close-out uses exploded materials | e16-13-close-out-explode | [.] |
-| Planner | Opus | epic doc | Finance E3 epic doc (research done adafcac) | main (read-only) | [.] |
+| Dev F-A | Sonnet | developer | E3.1 GSTIN domain rules | f-e3-1-gstin-domain | [.] |
+| Dev F-B | Sonnet | developer | E3.2 Company fields, site state/PIN, seeds | f-e3-2-masters-seeds | [.] |
 | (queued) | Haiku | runs checks | E16.9, E16.8, E16.11, E16.13 full runs, one at a time | worktrees | [ ] |
 
 ### Kanban — E16 Stage list + multi-level BOM (docs/bmad/epics/e16-stage-list-multilevel-bom.md)
@@ -29,10 +28,21 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 | E16.8 Material form: semi-finished items | M | Dev A (Sonnet) | edge tests green (46) · full run queued | [.] |
 | E16.9 Style detail: stage lists | M | Dev C (Sonnet) | edge tests green (53) · full run queued | [.] |
 | E16.10 Production screens follow the order's stages | L | Dev B (Sonnet) | edge tests green (12) · whole web run (Haiku) | [.] |
-| E16.11 Plan production: stage list, made to order or stock | M | Dev C (Sonnet) | edge tests green (15) · fixing round 1: stage input ids | [.] |
+| E16.11 Plan production: stage list, made to order or stock | M | Dev C (Sonnet) | 1 fix round (stage input ids) · 151 tests green · full run queued | [.] |
 | E16.12 Order detail: raw materials, Made for | M | Dev B (Sonnet) | after E16.1 + E16.4 + E16.10 | [ ] |
-| E16.13 Close-out uses exploded materials | S | Dev D (Sonnet) | edge tests green (27) · fixing round 1: Close disabled while loading | [.] |
+| E16.13 Close-out uses exploded materials | S | Dev D (Sonnet) | 1 fix round (Close disabled while loading) · 163 tests green · full run queued | [.] |
 | E16.14 E2E and publish | M | Dev C (Sonnet) | after all | [ ] |
+
+### Kanban — F track: E3 Company, site and GSTIN settings (docs/bmad/epics/e3-company-site-gstin.md)
+| Story | Size | Owner (agent) | Stage | Status |
+|---|---|---|---|---|
+| E3.1 Domain: state table, GSTIN rules, registrations, GST account map | M | Dev F-A (Sonnet) | building | [.] |
+| E3.2 Masters and seeds: company fields, site state and PIN, locations v3 | M | Dev F-B (Sonnet) | building | [.] |
+| E3.3 GSTIN store and every reader | L | Dev F-A (Sonnet) | after E3.1 + E3.2 | [ ] |
+| E3.4 Company page | S | Dev F-B (Sonnet) | after E3.2 | [ ] |
+| E3.5 GSTIN register page and settings cards | M | Dev F-A (Sonnet) | after E3.3 + E3.4 | [ ] |
+| E3.6 Location form and detail: state, PIN, derived GSTIN | M | Dev F-B (Sonnet) | after E3.3 | [ ] |
+| E3.7 E2E and publish | M | Dev F-B (Sonnet) | after all | [ ] |
 
 ### Done epics
 | Epic | Result | Status |
