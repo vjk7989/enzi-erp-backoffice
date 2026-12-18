@@ -1,6 +1,6 @@
 "use client";
 
-import { HsnCodeSchema, type HsnCode } from "@enzi/domain/product/hsn";
+import { HsnCodeSchema, rateText, ruleOn, type HsnCode } from "@enzi/domain/product/hsn";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 import seed from "@/src/data/seed/stock/hsn-codes.json";
@@ -18,6 +18,14 @@ export const hsnHooks = createEntityHooks("hsn-codes", hsnRepo);
 
 export async function loadHsnCodes(): Promise<HsnCode[]> {
   return (await hsnRepo.list(ALL)).items;
+}
+
+/** "T-shirts and vests, knitted · 5% up to ₹2,500 a piece, else 18%" for a known code, else undefined. */
+export function hsnHint(code: string, codes: HsnCode[]): string | undefined {
+  const record = codes.find((c) => c.code === code.trim());
+  if (!record) return undefined;
+  const hit = ruleOn(record, new Date().toISOString().slice(0, 10));
+  return "rule" in hit ? `${record.description} · ${rateText(hit.rule)}` : record.description;
 }
 
 export function useHsnCodes() {

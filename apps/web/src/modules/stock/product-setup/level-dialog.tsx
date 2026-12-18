@@ -1,7 +1,9 @@
 "use client";
 
+import { hsnUseProblem } from "@enzi/domain/product/hsn";
 import {
   DepartmentSchema,
+  ITC_LABELS,
   DivisionSchema,
   SectionSchema,
   siblingNameTaken,
@@ -30,6 +32,7 @@ import {
 } from "@enzi/ui";
 import { useState, type FormEvent } from "react";
 import type { z } from "zod";
+import { hsnHint, loadHsnCodes, useHsnCodes } from "../tax/data";
 
 const DivisionForm = DivisionSchema.pick({ name: true });
 const SectionForm = SectionSchema.pick({ name: true, gender: true });
@@ -39,7 +42,6 @@ export type SectionValues = z.infer<typeof SectionForm>;
 export type DepartmentValues = z.infer<typeof DepartmentForm>;
 export type LevelValues = DivisionValues | SectionValues | DepartmentValues;
 
-const ITC_LABELS: Record<Department["itc"], string> = { inputs: "Inputs", "capital-goods": "Capital goods", ineligible: "Not eligible" };
 const STYLE_LEVEL_FIELDS = STANDARD_ATTRIBUTES.filter((a) => a.appliesTo === "style");
 const GROUPS = [...new Set(STYLE_LEVEL_FIELDS.map((a) => a.group))];
 
@@ -67,6 +69,7 @@ export function LevelDialog({ kind, existing, parentId, tree, locked, onSave, on
   const [sizes, setSizes] = useState<StyleSize[]>(existing?.sizes ?? []);
   const [required, setRequired] = useState<string[]>(existing?.requiredKeys ?? []);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const { codes } = useHsnCodes();
 
   const toggle = <T extends string>(list: T[], set: (v: T[]) => void, v: T) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -83,6 +86,13 @@ export function LevelDialog({ kind, existing, parentId, tree, locked, onSave, on
       for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.path[0] === "hsn" ? "Enter an HSN code" : issue.message;
       setErrors(next);
       return;
+    }
+    if (kind === "department") {
+      const problem = hsnUseProblem(hsn, await loadHsnCodes(), "form");
+      if (problem) {
+        setErrors({ hsn: problem });
+        return;
+      }
     }
     if (siblingNameTaken(kind, parsed.data.name, parentId, tree, existing?.id)) {
       setErrors({ name: `Another ${kind} here already has this name.` });
@@ -137,7 +147,7 @@ export function LevelDialog({ kind, existing, parentId, tree, locked, onSave, on
                   </Select>
                 </Field>
               )}
-              <Field label="HSN code" htmlFor="lv-hsn" error={errors.hsn}>
+              <Field label="HSN code" htmlFor="lv-hsn" error={errors.hsn} hint={hsnHint(hsn, codes)}>
                 <Input id="lv-hsn" value={hsn} onChange={(e) => setHsn(e.target.value)} />
               </Field>
               <Field label="ITC eligibility" htmlFor="lv-itc">

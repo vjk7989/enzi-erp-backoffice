@@ -2,6 +2,7 @@
 
 import { ValidationError } from "@enzi/domain";
 import { STANDARD_ATTRIBUTES, checkValues, fieldsFor } from "@enzi/domain/product/attributes";
+import { hsnUseProblem } from "@enzi/domain/product/hsn";
 import { ITC_LABELS, departmentDefaults, isPickable, levelPath } from "@enzi/domain/product/hierarchy";
 import {
   STYLE_SIZES,
@@ -34,6 +35,7 @@ import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { ReadOnlyNotice } from "../../buying/read-only";
 import { useProductTree } from "../product-setup/data";
+import { hsnHint, loadHsnCodes, useHsnCodes } from "../tax/data";
 import { canManageStyles } from "./access";
 import { AttributeInput, groupFields } from "./attribute-inputs";
 import { ALL, styleRepo, stylesHooks } from "./data";
@@ -65,6 +67,7 @@ function FormBody({ existing, tree }: { existing?: Style; tree: ReturnType<typeo
   const create = stylesHooks.useCreate();
   const update = stylesHooks.useUpdate();
   const log = useLogActivity();
+  const { codes } = useHsnCodes();
 
   const [code, setCode] = useState(existing?.code ?? "");
   const [name, setName] = useState(existing?.name ?? "");
@@ -145,6 +148,11 @@ function FormBody({ existing, tree }: { existing?: Style; tree: ReturnType<typeo
       if (!defaults) next.department = "Pick a department.";
       if (others.some((g) => g.fields.some((f) => attrErrors[f.key]))) setMoreOpen(true);
       setErrors(next);
+      return;
+    }
+    const hsnProblem = hsnUseProblem(parsed.data.hsn, await loadHsnCodes(), "form");
+    if (hsnProblem) {
+      setErrors({ hsn: hsnProblem });
       return;
     }
     const taken = (await styleRepo.list(ALL)).items.some((s) => s.id !== existing?.id && s.code === parsed.data.code);
@@ -243,7 +251,7 @@ function FormBody({ existing, tree }: { existing?: Style; tree: ReturnType<typeo
         <Field label="Cost in rupees" htmlFor="s-cost" error={errors.cost}>
           <Input id="s-cost" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
         </Field>
-        <Field label="HSN code" htmlFor="s-hsn" error={errors.hsn}>
+        <Field label="HSN code" htmlFor="s-hsn" error={errors.hsn} hint={hsnHint(hsn, codes)}>
           <Input id="s-hsn" value={hsn} onChange={(e) => setHsn(e.target.value)} />
         </Field>
         {pick("Status", "s-status", status, STYLE_STATUSES, setStatus)}

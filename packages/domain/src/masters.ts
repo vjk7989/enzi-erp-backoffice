@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ITC_ELIGIBILITY } from "./product/hsn";
 import { BomLineSchema } from "./production/bom";
 import { GSTIN_FORMAT, STATE_ABBRS, type StateAbbr } from "./sales/gst";
 
@@ -184,6 +185,7 @@ export const MaterialSchema = z.object({
   gsm: z.number().positive().optional(),
   composition: z.string().optional(),
   hsn: z.string().optional(),
+  itc: z.enum(ITC_ELIGIBILITY).optional(),
   /** A PO line for this material cannot be confirmed without an approved sample. */
   needsSample: z.boolean().optional(),
   preferredSupplierId: z.string().optional(),

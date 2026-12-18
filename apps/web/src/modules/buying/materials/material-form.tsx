@@ -1,6 +1,7 @@
 "use client";
 
 import { MATERIAL_KINDS, MaterialSchema, UOMS, type Material } from "@enzi/domain";
+import { ITC_ELIGIBILITY, ITC_LABELS, hsnUseProblem, type ItcEligibility } from "@enzi/domain/product/hsn";
 import { semiFinishedProblems, type BomLine } from "@enzi/domain/production/bom";
 import {
   Button,
@@ -25,6 +26,7 @@ import { ReadOnlyNotice } from "../read-only";
 import { ALL as ALL_STYLES, stylesHooks } from "../../stock/styles/data";
 import { ALL_COLOURS, BomRows, type BomRow } from "../../making/tech-packs/bom-rows";
 import { PageHeader } from "@/src/shell/page-header";
+import { hsnHint, loadHsnCodes, useHsnCodes } from "../../stock/tax/data";
 import { ALL, supplierHooks } from "../suppliers/data";
 import { materialHooks, materialRepo } from "./data";
 
@@ -55,6 +57,7 @@ function FormBody({ existing }: { existing?: Material }) {
   const { data: allMaterials } = materialHooks.useList(ALL);
   const { data: styles } = stylesHooks.useList(ALL_STYLES);
   const log = useLogActivity();
+  const { codes } = useHsnCodes();
 
   const [kind, setKind] = useState<Material["kind"]>(existing?.kind ?? "fabric");
   const [code, setCode] = useState(existing?.code ?? "");
@@ -66,6 +69,7 @@ function FormBody({ existing }: { existing?: Material }) {
   const [gsm, setGsm] = useState(existing?.gsm?.toString() ?? "");
   const [composition, setComposition] = useState(existing?.composition ?? "");
   const [hsn, setHsn] = useState(existing?.hsn ?? "");
+  const [itc, setItc] = useState<ItcEligibility>(existing?.itc ?? "inputs");
   const [needsSample, setNeedsSample] = useState(existing?.needsSample ? "yes" : "no");
   const [preferred, setPreferred] = useState(existing?.preferredSupplierId ?? NONE);
   const [bom, setBom] = useState<BomRow[]>(
@@ -104,6 +108,7 @@ function FormBody({ existing }: { existing?: Material }) {
       gsm: num(gsm),
       composition: text(composition),
       hsn: text(hsn),
+      itc,
       needsSample: needsSample === "yes",
       preferredSupplierId: preferred === NONE ? undefined : preferred,
       ...(semi ? { bom: lines } : {}),
@@ -114,6 +119,13 @@ function FormBody({ existing }: { existing?: Material }) {
       if (bomError) next.bom = bomError;
       setErrors(next);
       return;
+    }
+    if (parsed.data.hsn) {
+      const hsnProblem = hsnUseProblem(parsed.data.hsn, await loadHsnCodes(), "form");
+      if (hsnProblem) {
+        setErrors({ hsn: hsnProblem });
+        return;
+      }
     }
     const taken = (await materialRepo.list({ pageSize: 10_000 })).items.some(
       (m) => m.id !== existing?.id && m.code.trim().toLowerCase() === parsed.data.code.toLowerCase(),
@@ -195,8 +207,22 @@ function FormBody({ existing }: { existing?: Material }) {
         <Field label="Weight in GSM" htmlFor="m-gsm" error={errors.gsm}>
           <Input id="m-gsm" inputMode="decimal" value={gsm} onChange={(e) => setGsm(e.target.value)} />
         </Field>
-        <Field label="HSN code" htmlFor="m-hsn">
+        <Field label="HSN code" htmlFor="m-hsn" error={errors.hsn} hint={hsnHint(hsn, codes)}>
           <Input id="m-hsn" value={hsn} onChange={(e) => setHsn(e.target.value)} />
+        </Field>
+        <Field label="ITC eligibility" htmlFor="m-itc">
+          <Select value={itc} onValueChange={(v) => setItc(v as ItcEligibility)}>
+            <SelectTrigger id="m-itc">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ITC_ELIGIBILITY.map((v) => (
+                <SelectItem key={v} value={v}>
+                  {ITC_LABELS[v]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Field>
         <Field label="Composition" htmlFor="m-comp" className="sm:col-span-2">
           <Input id="m-comp" value={composition} onChange={(e) => setComposition(e.target.value)} />
