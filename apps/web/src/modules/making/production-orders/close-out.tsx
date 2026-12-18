@@ -1,10 +1,11 @@
 "use client";
 
+import { explodeBom } from "@enzi/domain/production/bom";
 import { consumptionPlan, type ConsumptionRow } from "@enzi/domain/production/close-out";
 import { finalPassedQty } from "@enzi/domain/production/inspection";
 import { issuedQty } from "@enzi/domain/procurement/work-order";
 import type { ProductionOrder } from "@enzi/domain/production/order";
-import { Button, DataTable, Input, formatDate, formatQty, toast } from "@enzi/ui";
+import { Button, DataTable, FieldError, Input, formatDate, formatQty, toast } from "@enzi/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
@@ -62,9 +63,11 @@ export function CloseOutSection({ order }: { order: ProductionOrder }) {
 
   const receivedGood = po.lines.find((l) => l.id === order.poLineId)?.receivedQty ?? 0;
   const entered = Object.fromEntries(Object.entries(typed).filter(([, v]) => v.trim() !== "" && Number.isFinite(Number(v))).map(([k, v]) => [k, Number(v)]));
+  const explodeProblem = m.loading ? null : explodeBom(pack.bom, order.colourCode, m.materials, receivedGood).problem;
   const plan = consumptionPlan({
     order,
     techPack: pack,
+    materials: m.materials,
     receivedGood,
     issuedByMaterial: Object.fromEntries((po.components ?? []).map((c) => [c.materialId, issuedQty(po, c.materialId)])),
     fabricBy: order.fabricBy,
@@ -122,6 +125,7 @@ export function CloseOutSection({ order }: { order: ProductionOrder }) {
         Received good: <span className="font-mono font-semibold">{receivedGood}</span> · passed final inspection: <span className="font-mono font-semibold">{passed}</span>
       </p>
       <DataTable caption="Consumption against plan" data={plan} columns={columns} />
+      {explodeProblem ? <FieldError>{explodeProblem}</FieldError> : null}
       {problem ? (
         <p role="alert" className="text-sm text-destructive">
           {problem}
@@ -129,7 +133,7 @@ export function CloseOutSection({ order }: { order: ProductionOrder }) {
       ) : null}
       {manage ? (
         <div>
-          <Button onClick={() => void close()}>Close out</Button>
+          <Button disabled={m.loading || explodeProblem !== null} onClick={() => void close()}>Close out</Button>
         </div>
       ) : null}
     </section>

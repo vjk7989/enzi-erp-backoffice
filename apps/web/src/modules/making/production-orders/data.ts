@@ -6,6 +6,7 @@ import { ValidationError } from "@enzi/domain";
 import { issuedQty } from "@enzi/domain/procurement/work-order";
 import { applyTransition } from "@enzi/domain/procurement/purchase-order";
 import type { Ctx, Result } from "@enzi/domain/procurement/requisition";
+import { explodeBom } from "@enzi/domain/production/bom";
 import { closeOut, consumptionPlan } from "@enzi/domain/production/close-out";
 import { finalPassedQty } from "@enzi/domain/production/inspection";
 import { balances } from "@enzi/domain/stock/ledger";
@@ -110,9 +111,12 @@ export function closeOutOrder(orderId: string, consumed: Record<string, number>,
     if (!po || !pack || !factoryLocationId) return { ok: false as const, error: "The purchase order, tech pack or factory place of this order is missing." };
     const receivedGood = po.lines.find((l) => l.id === order.poLineId)?.receivedQty ?? 0;
     const materials = (await materialRepo.list(ALL)).items;
+    const exploded = explodeBom(pack.bom, order.colourCode, materials, receivedGood);
+    if (exploded.problem) return { ok: false as const, error: exploded.problem };
     const plan = consumptionPlan({
       order,
       techPack: pack,
+      materials,
       receivedGood,
       issuedByMaterial: Object.fromEntries(po.components?.map((c) => [c.materialId, issuedQty(po, c.materialId)]) ?? []),
       fabricBy: order.fabricBy,
