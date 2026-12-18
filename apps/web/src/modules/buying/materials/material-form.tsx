@@ -1,10 +1,12 @@
 "use client";
 
 import { MATERIAL_KINDS, MaterialSchema, UOMS, type Material } from "@enzi/domain";
+import { semiFinishedProblems, type BomLine } from "@enzi/domain/production/bom";
 import {
   Button,
   EmptyState,
   Field,
+  FieldError,
   Input,
   Select,
   SelectContent,
@@ -20,6 +22,8 @@ import { useState, type FormEvent } from "react";
 import { useLogActivity } from "@/src/data/activity";
 import { useSession } from "@/src/data/session";
 import { ReadOnlyNotice } from "../read-only";
+import { ALL as ALL_STYLES, stylesHooks } from "../../stock/styles/data";
+import { ALL_COLOURS, BomRows, type BomRow } from "../../making/tech-packs/bom-rows";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "../suppliers/data";
 import { materialHooks, materialRepo } from "./data";
@@ -48,6 +52,8 @@ function FormBody({ existing }: { existing?: Material }) {
   const create = materialHooks.useCreate();
   const update = materialHooks.useUpdate();
   const { data: suppliers } = supplierHooks.useList(ALL);
+  const { data: allMaterials } = materialHooks.useList(ALL);
+  const { data: styles } = stylesHooks.useList(ALL_STYLES);
   const log = useLogActivity();
 
   const [kind, setKind] = useState<Material["kind"]>(existing?.kind ?? "fabric");
@@ -62,10 +68,31 @@ function FormBody({ existing }: { existing?: Material }) {
   const [hsn, setHsn] = useState(existing?.hsn ?? "");
   const [needsSample, setNeedsSample] = useState(existing?.needsSample ? "yes" : "no");
   const [preferred, setPreferred] = useState(existing?.preferredSupplierId ?? NONE);
+  const [bom, setBom] = useState<BomRow[]>(
+    (existing?.bom ?? []).map((b) => ({ materialId: b.materialId, qty: String(b.qtyPerGarment), uom: b.uom, colourCode: b.colourCode ?? ALL_COLOURS, shrinkage: b.shrinkagePct ? String(b.shrinkagePct) : "" })),
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const colours = [...new Map((styles?.items ?? []).flatMap((s) => s.colours).map((c) => [c.code, { code: c.code, name: c.name }])).values()];
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const semi = kind === "semi-finished";
+    const lines: BomLine[] = bom.map((b) => ({
+      materialId: b.materialId,
+      qtyPerGarment: num(b.qty) as number,
+      uom: b.uom,
+      ...(b.colourCode !== ALL_COLOURS ? { colourCode: b.colourCode } : {}),
+      ...(b.shrinkage.trim() ? { shrinkagePct: /^\d+(\.\d+)?$/.test(b.shrinkage.trim()) ? Number(b.shrinkage) : NaN } : {}),
+    }));
+    const bomError = !semi
+      ? undefined
+      : bom.some((b) => !b.materialId)
+        ? "Choose a material for every line of the materials list."
+        : (() => {
+            const candidate = { id: existing?.id ?? "new", kind, name: name.trim(), bom: lines };
+            return semiFinishedProblems(candidate, [...(allMaterials?.items ?? []).filter((m) => m.id !== candidate.id), candidate]) ?? undefined;
+          })();
     const parsed = FormSchema.safeParse({
       kind,
       code: code.trim(),
@@ -79,10 +106,12 @@ function FormBody({ existing }: { existing?: Material }) {
       hsn: text(hsn),
       needsSample: needsSample === "yes",
       preferredSupplierId: preferred === NONE ? undefined : preferred,
+      ...(semi ? { bom: lines } : {}),
     });
-    if (!parsed.success) {
+    if (!parsed.success || bomError) {
       const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.message;
+      if (!parsed.success) for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.message;
+      if (bomError) next.bom = bomError;
       setErrors(next);
       return;
     }
@@ -96,7 +125,7 @@ function FormBody({ existing }: { existing?: Material }) {
     setErrors({});
     if (existing) {
       // A cleared optional field must replace the stored value, so name each one.
-      const cleared = { colour: undefined, mPerKg: undefined, mPerRoll: undefined, gsm: undefined, composition: undefined, hsn: undefined, preferredSupplierId: undefined };
+      const cleared = { colour: undefined, mPerKg: undefined, mPerRoll: undefined, gsm: undefined, composition: undefined, hsn: undefined, preferredSupplierId: undefined, bom: undefined };
       await update.mutateAsync({ id: existing.id, patch: { ...cleared, ...parsed.data } });
       await log({ recordType: "material", recordId: existing.id, by: user.name, text: "Edited the material" });
       toast(`${parsed.data.name} is saved.`);
@@ -199,6 +228,13 @@ function FormBody({ existing }: { existing?: Material }) {
           </Select>
         </Field>
       </div>
+      {kind === "semi-finished" && (
+        <fieldset className="flex flex-col gap-3" aria-describedby={errors.bom ? "sf-error" : undefined}>
+          <legend className="mb-2 text-sm font-medium">Made from</legend>
+          <BomRows rows={bom} onChange={setBom} materials={allMaterials?.items ?? []} colours={colours} idPrefix="sf" />
+          {errors.bom && <FieldError id="sf-error">{errors.bom}</FieldError>}
+        </fieldset>
+      )}
       <div className="flex gap-2">
         <Button type="submit">Save material</Button>
         <Button variant="outline" asChild>

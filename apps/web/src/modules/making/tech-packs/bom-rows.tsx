@@ -79,13 +79,13 @@ export function BomRows({ rows, onChange, materials, colours, idPrefix = "bom" }
           <Field label="Shrinkage %" htmlFor={`${idPrefix}-shr-${i}`}>
             <Input id={`${idPrefix}-shr-${i}`} inputMode="decimal" value={b.shrinkage} onChange={(e) => set(i, { shrinkage: e.target.value })} />
           </Field>
-          <Button variant="outline" onClick={() => onChange(rows.filter((_, j) => j !== i))}>
+          <Button type="button" variant="outline" onClick={() => onChange(rows.filter((_, j) => j !== i))}>
             Remove
           </Button>
         </div>
       ))}
       <div>
-        <Button variant="outline" onClick={() => onChange([...rows, BLANK_BOM_ROW])}>
+        <Button type="button" variant="outline" onClick={() => onChange([...rows, BLANK_BOM_ROW])}>
           Add a material
         </Button>
       </div>
