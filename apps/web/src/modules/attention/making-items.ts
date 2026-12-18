@@ -1,5 +1,6 @@
 import { LATE_REASON_LABELS } from "@enzi/domain/procurement/purchase-order";
-import { lateStages, type DueStage, type ProductionOrder } from "@enzi/domain/production/order";
+import { lateStages, type ProductionOrder } from "@enzi/domain/production/order";
+import { stageLabel } from "@enzi/domain/production/stages";
 import type { Inspection } from "@enzi/domain/production/inspection";
 import type { TechPack } from "@enzi/domain/production/tech-pack";
 import { recordHref } from "@/src/shell/links";
@@ -12,7 +13,7 @@ export interface MakingData {
 }
 
 const KIND_LABELS: Record<Inspection["kind"], string> = { mill: "Mill", incoming: "Incoming", inline: "In-line", final: "Final", warehouse: "Warehouse" };
-const STAGE_LABELS: Record<DueStage, string> = { cut: "Cut", stitch: "Stitch", finish: "Finish", pack: "Pack", exFactory: "Ex-factory" };
+const stageName = (stage: string) => (stage === "exFactory" ? "Ex-factory" : stageLabel(stage));
 
 const qcUsers = (users: Person[]) => users.filter((u) => u.role === "qc" && u.status !== "inactive").map((u) => u.id);
 
@@ -52,10 +53,10 @@ function productionLateItems(d: AttentionData, today: string): Attention[] {
     if (late.length === 0) return [];
     const owner = d.pos.find((p) => p.id === o.poId)?.ownerId;
     const ownerId = (owner && d.users.some((u) => u.id === owner && u.status !== "inactive") ? owner : "") || firstWithRole(d.users, "sourcing") || firstWithRole(d.users, "founder");
-    const names = late.map((l) => STAGE_LABELS[l.stage]);
+    const names = late.map((l) => stageName(l.stage));
     const reasons = late.flatMap((l) => {
       const r = o.lateReasons[l.stage];
-      return r ? [`${STAGE_LABELS[l.stage]}: ${LATE_REASON_LABELS[r.reason]}${r.note ? ` (${r.note})` : ""}`] : [];
+      return r ? [`${stageName(l.stage)}: ${LATE_REASON_LABELS[r.reason]}${r.note ? ` (${r.note})` : ""}`] : [];
     });
     const href = recordHref("production-orders", o.id);
     return [

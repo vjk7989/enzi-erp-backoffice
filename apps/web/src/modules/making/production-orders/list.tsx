@@ -1,7 +1,8 @@
 "use client";
 
 import { localToday } from "@enzi/domain/dates";
-import { STAGES, lateStages, wipByStage, type ProductionOrder } from "@enzi/domain/production/order";
+import { lateStages, wipByStage, type ProductionOrder } from "@enzi/domain/production/order";
+import { stageLabel, stagesOf } from "@enzi/domain/production/stages";
 import { Button, DataTable, ErrorState, FilterChips, StatusPill, formatDate } from "@enzi/ui";
 import { Plus } from "lucide-react";
 import Link from "next/link";
@@ -75,14 +76,14 @@ export function ProductionOrderList() {
       id: "wip",
       header: "Work in progress (in / good / rejected)",
       enableSorting: false,
-      accessorFn: (o) => STAGES.map((s) => wipByStage(o)[s].in).join(" "),
+      accessorFn: (o) => stagesOf(o).map((s) => wipByStage(o)[s.name].in).join(" "),
       cell: ({ row: { original: o } }) => {
         const wip = wipByStage(o);
         return (
           <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
-            {STAGES.map((s) => (
-              <span key={s} data-numeric className="font-mono">
-                <span className="font-sans font-semibold capitalize">{s}</span> {wip[s].in}/{wip[s].good}/{wip[s].rejected}
+            {stagesOf(o).map(({ name }) => (
+              <span key={name} data-numeric className="font-mono">
+                <span className="font-sans font-semibold">{stageLabel(name)}</span> {wip[name].in}/{wip[name].good}/{wip[name].rejected}
               </span>
             ))}
           </span>

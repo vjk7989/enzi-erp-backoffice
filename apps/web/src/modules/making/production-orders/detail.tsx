@@ -3,7 +3,8 @@
 import { localToday } from "@enzi/domain/dates";
 import { LATE_REASON_LABELS, type LateReason } from "@enzi/domain/procurement/purchase-order";
 import { requiredQty, issuedQty, toIssueQty } from "@enzi/domain/procurement/work-order";
-import { STAGES, lateStages, stageDone, wipByStage, type DueStage, type StageReportInput } from "@enzi/domain/production/order";
+import { lateStages, stageDone, wipByStage, type DueStage, type StageReportInput } from "@enzi/domain/production/order";
+import { stageLabel, stagesOf } from "@enzi/domain/production/stages";
 import {
   Button,
   Card,
@@ -47,12 +48,12 @@ import {
   reportStage,
 } from "./data";
 import { CloseOutSection } from "./close-out";
-import { STAGE_LABELS, StageLateDialog, StageReportDialog } from "./stage-report-dialog";
+import { StageLateDialog, StageReportDialog } from "./stage-report-dialog";
 
 const link = "font-mono text-primary-text underline";
-const DUE_LABELS: Record<DueStage, string> = { ...STAGE_LABELS, exFactory: "Ex-factory" };
+const dueLabel = (stage: DueStage) => (stage === "exFactory" ? "Ex-factory" : stageLabel(stage));
 
-type Row = { stage: DueStage; due: string; in?: number; good?: number; rejected?: number; done?: boolean; late?: { daysLate: number } };
+type Row = { stage: DueStage; due: string; in?: number; good?: number; rejected?: number; done?: boolean; jobWork?: boolean; late?: { daysLate: number } };
 
 /** Who hears about a late order: the PO owner, else the first active sourcing user, else the founder. */
 const sourcingLead = (ownerId: string) => {
@@ -86,8 +87,9 @@ export function ProductionOrderDetail({ id }: { id: string }) {
   const manage = can("production.manage");
   const late = lateStages(order, today);
   const wip = wipByStage(order);
-  const inProgress = STAGES.reduce((s, st) => s + Math.max(0, wip[st].in - wip[st].good - wip[st].rejected), 0);
-  const rejected = STAGES.reduce((s, st) => s + wip[st].rejected, 0);
+  const stages = stagesOf(order);
+  const inProgress = stages.reduce((s, st) => s + Math.max(0, wip[st.name].in - wip[st.name].good - wip[st.name].rejected), 0);
+  const rejected = stages.reduce((s, st) => s + wip[st.name].rejected, 0);
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["production-orders"] }), qc.invalidateQueries({ queryKey: ["purchase-orders"] })]);
 
   const report = async (input: StageReportInput) => {
@@ -114,7 +116,7 @@ export function ProductionOrderDetail({ id }: { id: string }) {
     if (!lead) return void toast("There is nobody to tell yet.");
     notifying.current = true;
     try {
-      const lines = late.map((l) => `${DUE_LABELS[l.stage]}: ${l.daysLate} ${l.daysLate === 1 ? "day" : "days"} late${order.lateReasons[l.stage] ? ` (${LATE_REASON_LABELS[order.lateReasons[l.stage].reason]})` : ""}`);
+      const lines = late.map((l) => `${dueLabel(l.stage)}: ${l.daysLate} ${l.daysLate === 1 ? "day" : "days"} late${order.lateReasons[l.stage] ? ` (${LATE_REASON_LABELS[order.lateReasons[l.stage].reason]})` : ""}`);
       const path = recordHref("production-orders", order.id);
       const written = await send.mutateAsync({
         refType: "production-orders",
@@ -132,12 +134,12 @@ export function ProductionOrderDetail({ id }: { id: string }) {
   };
 
   const rows: Row[] = [
-    ...STAGES.map((s) => ({ stage: s as DueStage, due: order.plan[s], in: wip[s].in, good: wip[s].good, rejected: wip[s].rejected, done: stageDone(order, s) })),
+    ...stages.map((s) => ({ stage: s.name as DueStage, due: order.plan[s.name], in: wip[s.name].in, good: wip[s.name].good, rejected: wip[s.name].rejected, done: stageDone(order, s.name), jobWork: s.mode === "job-work" })),
     { stage: "exFactory" as DueStage, due: order.plan.exFactory },
   ].map((r) => ({ ...r, late: late.find((l) => l.stage === r.stage) }));
   const num = (v: number | undefined) => (v === undefined ? "—" : String(v));
   const columns: Columns<Row> = [
-    { id: "stage", header: "Stage", accessorFn: (r) => DUE_LABELS[r.stage] },
+    { id: "stage", header: "Stage", accessorFn: (r) => dueLabel(r.stage) + (r.jobWork ? " (job work)" : "") },
     { id: "due", header: "Due", accessorFn: (r) => r.due, cell: ({ row }) => formatDate(row.original.due) },
     { id: "in", header: "In", accessorFn: (r) => r.in ?? 0, cell: ({ row }) => num(row.original.in), meta: { numeric: true } },
     { id: "good", header: "Good", accessorFn: (r) => r.good ?? 0, cell: ({ row }) => num(row.original.good), meta: { numeric: true } },
@@ -163,7 +165,7 @@ export function ProductionOrderDetail({ id }: { id: string }) {
               </span>
             ) : null}
             {manage ? (
-              <Button size="sm" variant="outline" aria-label={`Record late reason for ${DUE_LABELS[r.stage]}`} onClick={() => setLateFor(r.stage)}>
+              <Button size="sm" variant="outline" aria-label={`Record late reason for ${dueLabel(r.stage)}`} onClick={() => setLateFor(r.stage)}>
                 {why ? "Change reason" : "Record late reason"}
               </Button>
             ) : null}
@@ -270,7 +272,7 @@ export function ProductionOrderDetail({ id }: { id: string }) {
 
       {reporting ? <StageReportDialog order={order} today={today} onSubmit={report} onClose={() => setReporting(false)} /> : null}
       {lateFor ? (
-        <StageLateDialog title={`Record late reason: ${DUE_LABELS[lateFor]}`} onSubmit={(i) => saveLate(lateFor, i)} onClose={() => setLateFor(null)} />
+        <StageLateDialog title={`Record late reason: ${dueLabel(lateFor)}`} onSubmit={(i) => saveLate(lateFor, i)} onClose={() => setLateFor(null)} />
       ) : null}
     </div>
   );

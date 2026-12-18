@@ -1,7 +1,8 @@
 "use client";
 
 import { LATE_REASONS, LATE_REASON_LABELS, type LateReason } from "@enzi/domain/procurement/purchase-order";
-import { STAGES, stageDone, type ProductionOrder, type Stage, type StageReportInput } from "@enzi/domain/production/order";
+import { stageDone, type ProductionOrder, type Stage, type StageReportInput } from "@enzi/domain/production/order";
+import { stageLabel, stagesOf } from "@enzi/domain/production/stages";
 import {
   Button,
   Dialog,
@@ -21,8 +22,6 @@ import {
 } from "@enzi/ui";
 import { useState } from "react";
 
-export const STAGE_LABELS: Record<Stage, string> = { cut: "Cut", stitch: "Stitch", finish: "Finish", pack: "Pack" };
-
 const whole = (v: string) => (v.trim() === "" ? NaN : Number(v));
 
 /** Asks for one stage report. The domain checks the numbers; its message (from `onSubmit`) shows under the form. */
@@ -38,8 +37,9 @@ export function StageReportDialog({
   onSubmit: (input: StageReportInput) => Promise<string | null>;
   onClose: () => void;
 }) {
-  const open = STAGES.filter((s) => !stageDone(order, s));
-  const [stage, setStage] = useState<Stage>(open[0] ?? "cut");
+  const names = stagesOf(order).map((s) => s.name);
+  const open = names.filter((s) => !stageDone(order, s));
+  const [stage, setStage] = useState<Stage>(open[0] ?? names[0] ?? "cut");
   const [on, setOn] = useState(today);
   const [qtyIn, setIn] = useState("");
   const [good, setGood] = useState("");
@@ -74,9 +74,9 @@ export function StageReportDialog({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {STAGES.map((s) => (
+              {names.map((s) => (
                 <SelectItem key={s} value={s}>
-                  {STAGE_LABELS[s]}
+                  {stageLabel(s)}
                 </SelectItem>
               ))}
             </SelectContent>
