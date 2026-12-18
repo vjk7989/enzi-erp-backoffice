@@ -3,16 +3,16 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-18 · **Epic:** E16 Stage list + multi-level BOM, plus Finance E3 research · **Agents working now:** 2
+**Updated:** 2026-12-18 · **Epic:** E16 Stage list + multi-level BOM, plus Finance E3 research · **Agents working now:** 3
 Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 
 ### Agents now
 | Agent | Model | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|---|
-| Orchestrator | Opus | plans, briefs, merges, keeps docs | E16 + E3 | main | [.] |
-| Test runner | Haiku | runs checks | E16.10 whole web suite (last part) | e16-10-order-stage-screens | [.] |
-| (queued) | Haiku | runs checks | E3.1 selling + domain run | f-e3-1-gstin-domain | [ ] |
-| (next) | Sonnet | developer | E16.12 after E16.10; E3.3 after E3.1 | | [ ] |
+| Orchestrator | Opus | plans, briefs, merges, keeps docs | E16 gate + E3 wave 3 | main | [.] |
+| Test runner | Haiku | runs checks | E16 epic gate: the whole suite once | e16-14-e2e | [.] |
+| Dev F-A | Sonnet | developer | E3.5 GSTIN register page | f-e3-5-gstin-page | [.] |
+| Dev F-B | Sonnet | developer | E3.6 Location state, PIN, GSTIN | f-e3-6-location-gst | [.] |
 
 ### Kanban — E16 Stage list + multi-level BOM (docs/bmad/epics/e16-stage-list-multilevel-bom.md)
 | Story | Size | Owner (agent) | Stage | Status |
@@ -26,21 +26,21 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 | E16.7 Tech pack: shrinkage, semi-finished lines, exploded cost sheet | L | Dev A (Sonnet) | merged b28ab03 (1 fix round: double full stop, colour picker, hex shrinkage; 768 web + 4 e2e) | [x] |
 | E16.8 Material form: semi-finished items | M | Dev A (Sonnet) | merged 9e7d73d (46 edge tests; touched-folder run per ADR-075) | [x] |
 | E16.9 Style detail: stage lists | M | Dev C (Sonnet) | merged bbd44ac (53 edge tests) | [x] |
-| E16.10 Production screens follow the order's stages | L | Dev B (Sonnet) | edge tests green (12) · whole web run (Haiku) | [.] |
+| E16.10 Production screens follow the order's stages | L | Dev B (Sonnet) | merged 4d62c2c (whole web run 11,775/11,776; the 1 timeout passed on re-run) | [x] |
 | E16.11 Plan production: stage list, made to order or stock | M | Dev C (Sonnet) | merged 3f18afb (1 fix round: stage input ids; 151 tests) | [x] |
-| E16.12 Order detail: raw materials, Made for | M | Dev B (Sonnet) | after E16.1 + E16.4 + E16.10 | [ ] |
+| E16.12 Order detail: raw materials, Made for | M | Dev B (Sonnet) | merged 3eea3b6 (13 edge tests) | [x] |
 | E16.13 Close-out uses exploded materials | S | Dev D (Sonnet) | merged fecc576 (1 fix round: Close disabled while loading; 163 tests) | [x] |
-| E16.14 E2E and publish | M | Dev C (Sonnet) | after all | [ ] |
+| E16.14 E2E and publish | M | Dev C (Sonnet) | e2e 20/20 green · epic whole-suite gate running | [.] |
 
 ### Kanban — F track: E3 Company, site and GSTIN settings (docs/bmad/epics/e3-company-site-gstin.md)
 | Story | Size | Owner (agent) | Stage | Status |
 |---|---|---|---|---|
-| E3.1 Domain: state table, GSTIN rules, registrations, GST account map | M | Dev F-A (Sonnet) | edge tests green (2,620 domain) · selling run queued behind E16.10 | [.] |
+| E3.1 Domain: state table, GSTIN rules, registrations, GST account map | M | Dev F-A (Sonnet) | merged 43a3ccc (2,838 domain + 1,729 web) | [x] |
 | E3.2 Masters and seeds: company fields, site state and PIN, locations v3 | M | Dev F-B (Sonnet) | merged 4250923 (20 edge tests) | [x] |
-| E3.3 GSTIN store and every reader | L | Dev F-A (Sonnet) | after E3.1 + E3.2 | [ ] |
+| E3.3 GSTIN store and every reader | L | Dev F-A (Sonnet) | merged 5c8a334 (1 fix round: till wrote the sale before the GSTIN check; 1,552 tests) | [x] |
 | E3.4 Company page | S | Dev F-B (Sonnet) | merged f148d12 (1 fix round: double-click saved twice; 131 tests) | [x] |
-| E3.5 GSTIN register page and settings cards | M | Dev F-A (Sonnet) | after E3.3 + E3.4 | [ ] |
-| E3.6 Location form and detail: state, PIN, derived GSTIN | M | Dev F-B (Sonnet) | after E3.3 | [ ] |
+| E3.5 GSTIN register page and settings cards | M | Dev F-A (Sonnet) | building | [.] |
+| E3.6 Location form and detail: state, PIN, derived GSTIN | M | Dev F-B (Sonnet) | building | [.] |
 | E3.7 E2E and publish | M | Dev F-B (Sonnet) | after all | [ ] |
 
 ### Done epics
