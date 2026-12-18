@@ -29,6 +29,8 @@ test("a new store gets 'Plan opening stock': the request is one transfer from Bh
     await expect(main.getByLabel("Location name")).toHaveValue("E2E Pune store", { timeout: 500 });
   }).toPass();
   await main.getByLabel("City").fill("Pune");
+  await pick(page, "State", "Maharashtra (MH)");
+  await main.getByLabel("PIN code").fill("411001");
   await main.getByRole("button", { name: "Save location" }).click();
   await expect(page).toHaveURL(/\/stock\/locations\/view\/?\?id=/);
   await expect(main.getByRole("heading", { level: 1, name: "E2E Pune store" })).toBeVisible();
