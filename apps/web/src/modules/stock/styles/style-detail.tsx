@@ -4,8 +4,9 @@ import { fieldsFor } from "@enzi/domain/product/attributes";
 import { ITC_LABELS, departmentDefaults, isPickable, levelPath } from "@enzi/domain/product/hierarchy";
 import { skusOf, type Style } from "@enzi/domain/product/style";
 import { Button, Card, CardContent, CardHeader, CardTitle, DataTable, EmptyState, FactCell, FactRow, StatusPill, Swatch, formatINR, statusTone } from "@enzi/ui";
+import { stageLabel, styleStageLists, type StageDef } from "@enzi/domain/production/stages";
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { useSession } from "@/src/data/session";
 import { editHref, recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
@@ -14,6 +15,7 @@ import { techPackHooks } from "../../making/tech-packs/data";
 import { canManageStyles } from "./access";
 import { groupFields } from "./attribute-inputs";
 import { ALL, launchText, stylesHooks } from "./data";
+import { StageListsDialog } from "./stage-lists-dialog";
 
 export function StyleDetail({ id }: { id: string }) {
   const { user } = useSession();
@@ -25,10 +27,13 @@ export function StyleDetail({ id }: { id: string }) {
   return <Body style={style} manage={canManageStyles(user)} />;
 }
 
+const stageText = (s: Readonly<StageDef>) => `${stageLabel(s.name)}${s.mode === "job-work" ? " (job work)" : ""}${s.minutes === undefined ? "" : ` · ${s.minutes} min`}`;
+
 type Row = { colour: Style["colours"][number]; codes: Record<string, string> };
 
 function Body({ style, manage }: { style: Style; manage: boolean }) {
   const tree = useProductTree();
+  const [editingStages, setEditingStages] = useState(false);
   const packs = techPackHooks.useList(ALL);
   const mine = (packs.data?.items ?? []).filter((t) => t.styleId === style.id);
   const newestFirst = (a: { version: number }, b: { version: number }) => b.version - a.version;
@@ -149,6 +154,26 @@ function Body({ style, manage }: { style: Style; manage: boolean }) {
           </CardContent>
         </Card>
       )}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>
+            <h2>Stages</h2>
+          </CardTitle>
+          {manage && (
+            <Button variant="outline" onClick={() => setEditingStages(true)}>
+              Edit stage lists
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          {styleStageLists(style).map((l) => (
+            <p key={l.key} className="m-0 text-sm">
+              {l.name}: {l.stages.map(stageText).join(" → ")}
+            </p>
+          ))}
+        </CardContent>
+      </Card>
+      {editingStages && <StageListsDialog style={style} onClose={() => setEditingStages(false)} />}
       <DataTable data={rows} columns={columns} caption={`${style.colours.length} colours × ${sizes.length} sizes`} emptyText="This style has no colours." />
     </div>
   );
