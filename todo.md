@@ -3,16 +3,18 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-17 · **Epic:** E8 Editable chart of accounts + store P&L · **Agents working now:** 2
+**Updated:** 2026-12-18 · **Epic:** E16 Stage list + multi-level BOM, plus Finance E3 research · **Agents working now:** 7
+Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 
 ### Agents now
 | Agent | Model | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|---|
-| Orchestrator | Opus | plans, briefs, merges, keeps docs | E16 waves 3-4 | main | [.] |
-| Test runner | Haiku | runs checks | E16.6 whole web suite (6 chunks), lint, typecheck | e16-6-seed | [.] |
-| Dev A | Sonnet | developer | E16.8 Material form: semi-finished items | e16-8-semi-finished-form | [.] |
-| Dev C | Sonnet | developer | E16.9 Style detail: stage lists | e16-9-style-stage-lists | [.] |
-| (queued) | Haiku | runs checks | E16.10 full run, after E16.6 | e16-10-order-stage-screens | [ ] |
+| Orchestrator | Opus | plans, briefs, merges, keeps docs | E16 + Finance track | main | [.] |
+| Test runner | Haiku | runs checks | E16.6 re-run after the fixture fix (making, data, lint, typecheck) | e16-6-seed | [.] |
+| Dev C | Sonnet | developer | E16.11 Plan production form | e16-11-plan-form | [.] |
+| Dev D | Sonnet | developer | E16.13 Close-out uses exploded materials | e16-13-close-out-explode | [.] |
+| Explorer | Sonnet | research | Finance E3: company, site, GSTIN research | main (read-only) | [.] |
+| (queued) | Haiku | runs checks | E16.10, E16.9, E16.8 full runs, one at a time | e16-10 / e16-9 / e16-8 | [ ] |
 
 ### Kanban — E16 Stage list + multi-level BOM (docs/bmad/epics/e16-stage-list-multilevel-bom.md)
 | Story | Size | Owner (agent) | Stage | Status |
@@ -22,14 +24,14 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E16.3 Domain: production order follows its stage list | L | Dev B (Sonnet) | merged 96c271e (1 fix round: extra plan keys; 9,301 domain + 1,874 web tests) | [x] |
 | E16.4 Domain: make-to-order / make-to-stock | S | Dev B (Sonnet) | merged 55bc7d4 (9,404 domain + 133 web tests) | [x] |
 | E16.5 Domain: cost sheet + consumption plan use explode | M | Dev A (Sonnet) | merged 0fd53b4 (1 fix round: cost sheet keeps exact qty; 9,361 domain + 449 web tests) | [x] |
-| E16.6 Seed: printed panel, ink, hoodie BOM, Pace Tee alternate list | M | Dev C (Sonnet) | edge tests green (26) + spec changes 42→44 · whole web run (Haiku) | [.] |
+| E16.6 Seed: printed panel, ink, hoodie BOM, Pace Tee alternate list | M | Dev C (Sonnet) | whole web run: 11,800/11,806, E16.7 fixture clash fixed · re-run (Haiku) | [.] |
 | E16.7 Tech pack: shrinkage, semi-finished lines, exploded cost sheet | L | Dev A (Sonnet) | merged b28ab03 (1 fix round: double full stop, colour picker, hex shrinkage; 768 web + 4 e2e) | [x] |
-| E16.8 Material form: semi-finished items | M | Dev A (Sonnet) | building | [.] |
-| E16.9 Style detail: stage lists | M | Dev C (Sonnet) | building | [.] |
+| E16.8 Material form: semi-finished items | M | Dev A (Sonnet) | edge tests green (46) · full run queued | [.] |
+| E16.9 Style detail: stage lists | M | Dev C (Sonnet) | edge tests green (53) · full run queued | [.] |
 | E16.10 Production screens follow the order's stages | L | Dev B (Sonnet) | edge tests green (12) · full run queued | [.] |
-| E16.11 Plan production: stage list, made to order or stock | M | Dev C (Sonnet) | after E16.3 + E16.4 | [ ] |
+| E16.11 Plan production: stage list, made to order or stock | M | Dev C (Sonnet) | building | [.] |
 | E16.12 Order detail: raw materials, Made for | M | Dev B (Sonnet) | after E16.1 + E16.4 + E16.10 | [ ] |
-| E16.13 Close-out uses exploded materials | S | Dev C (Sonnet) | after E16.5 | [ ] |
+| E16.13 Close-out uses exploded materials | S | Dev D (Sonnet) | building | [.] |
 | E16.14 E2E and publish | M | Dev C (Sonnet) | after all | [ ] |
 
 ### Done epics
