@@ -125,6 +125,10 @@ export const SupplierBankSchema = z
     verifiedAt: z.string().optional(),
   })
   .refine((b) => !!b.ifsc || !!b.swift, { message: "Enter an IFSC or a SWIFT code", path: ["ifsc"] });
+/** UDYAM-<state>-<district>-<7 digits>. Input is trimmed and upper-cased before it is checked. */
+export const UDYAM_FORMAT = /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/;
+const UDYAM_BLANK = "Enter the Udyam registration number.";
+const UDYAM_BAD = "Enter a Udyam number like UDYAM-MH-19-0012345.";
 export const SupplierSchema = z.object({
   ...record,
   name: z.string().min(1),
@@ -144,10 +148,24 @@ export const SupplierSchema = z.object({
   rating: z.number().min(1).max(5),
   /** A job worker's place in the ledger: where issued materials go. */
   locationId: z.string().min(1).optional(),
+  /** Indian suppliers: micro, small or medium need a Udyam number (E10, ADR-161). */
+  msme: z.enum(["micro", "small", "medium", "no"]).optional(),
+  udyam: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(UDYAM_FORMAT, { error: (i) => (i.input === "" ? UDYAM_BLANK : UDYAM_BAD) })
+    .optional(),
+  /** A supplier added after E10 waits for the founder's approval; none means approved (ADR-160). */
+  onboarding: z.literal("pending").optional(),
 });
 export type Supplier = z.infer<typeof SupplierSchema>;
 /** What the supplier form submits. */
-export const SupplierInputSchema = SupplierSchema.extend({ contacts: z.array(ContactInputSchema) });
+export const SupplierInputBaseSchema = SupplierSchema.extend({ contacts: z.array(ContactInputSchema) });
+export const SupplierInputSchema = SupplierInputBaseSchema.superRefine((s, ctx) => {
+  if (s.msme !== "micro" && s.msme !== "small" && s.msme !== "medium") return;
+  if (s.udyam === undefined) ctx.addIssue({ code: "custom", path: ["udyam"], message: UDYAM_BLANK });
+});
 
 export const MATERIAL_KINDS = ["fabric", "trim", "packaging", "garment", "semi-finished"] as const;
 export const UOMS = ["m", "kg", "roll", "pcs"] as const;

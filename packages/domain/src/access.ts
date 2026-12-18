@@ -62,6 +62,7 @@ export const ACTIONS = [
   { key: "quote.manage", area: "buying", label: "Run quote requests", description: "Send a request to suppliers, record their quotes, cancel a request.", roles: BUYERS },
   { key: "quote.award", area: "buying", label: "Award a quote request", description: "Pick the winning supplier and start the order.", roles: BUYERS },
   { key: "supplier.manage", area: "buying", label: "Add, edit, hold and delete suppliers", description: "Keep the supplier list and put a supplier on hold.", roles: BUYERS },
+  { key: "supplier.approve", area: "buying", label: "Approve new suppliers", description: "Check the KYC list and allow the first order.", roles: ["founder"] },
   { key: "material.manage", area: "buying", label: "Add and edit materials", description: "Keep the materials list, units, sample rule and preferred supplier.", roles: BUYERS },
   { key: "contract.manage", area: "buying", label: "Add, edit, renew and delete contracts", description: "Keep supplier contracts and renew them before they end.", roles: BUYERS },
   { key: "attention.seeAll", area: "today", label: "See everyone's items on Today and Needs attention", description: "Founder and auditor see what is waiting on every person, not only on themselves.", roles: ["founder", "auditor"] },

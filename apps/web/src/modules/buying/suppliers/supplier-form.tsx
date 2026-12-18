@@ -1,7 +1,7 @@
 "use client";
 
 import { localToday } from "@enzi/domain/dates";
-import { SUPPLIER_KINDS, SupplierInputSchema, type Supplier } from "@enzi/domain";
+import { SUPPLIER_KINDS, SupplierInputBaseSchema, type Supplier } from "@enzi/domain";
 import { Button, EmptyState, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,7 @@ import { PageHeader } from "@/src/shell/page-header";
 import { supplierHooks } from "./data";
 import { recordHref } from "@/src/shell/links";
 
-const FormSchema = SupplierInputSchema.omit({ id: true, createdAt: true, updatedAt: true });
+const FormSchema = SupplierInputBaseSchema.omit({ id: true, createdAt: true, updatedAt: true });
 
 type ContactRow = { name: string; role: string; email: string; phone: string };
 const blankContact = (): ContactRow => ({ name: "", role: "", email: "", phone: "" });

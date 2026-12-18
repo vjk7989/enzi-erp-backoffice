@@ -28,6 +28,7 @@ export function pickProblem(p: PickedBuy, suppliers: readonly Supplier[]): strin
   const s = suppliers.find((x) => x.id === p.supplierId);
   if (!s) return `Choose a supplier for ${p.materialCode}.`;
   if (s.status === "on-hold") return `${s.name} is on hold: pick another supplier for ${p.materialCode}.`;
+  if (s.onboarding === "pending") return `${s.name} is waiting for approval: pick another supplier for ${p.materialCode}.`;
   if (!Number.isFinite(p.qty) || !(p.qty > 0) || (p.uom === "pcs" && !Number.isInteger(p.qty))) {
     return p.uom === "pcs" ? `Enter a whole number of pieces above zero for ${p.materialCode}.` : `Enter a quantity above zero for ${p.materialCode}.`;
   }
@@ -49,6 +50,7 @@ type Ctx = {
   user: { id: string; name: string };
   at: string;
   today: string;
+  /** Due-date days when the price-list row has no lead time. */
   leadDays?: number;
   companyOf: (locationId: string) => string;
 };
@@ -56,7 +58,7 @@ type Ctx = {
 /** Draft goods orders, one per supplier and delivery place in the order first ticked. Every line is checked before anything is built. */
 export function draftPos(picked: readonly PickedBuy[], ctx: Ctx): { ok: true; orders: DraftOrder[] } | { ok: false; error: string } {
   if (picked.length === 0) return { ok: false, error: "Tick at least one line to buy." };
-  const { suppliers, priceLists, pos, fx, user, at, today, leadDays = 21, companyOf } = ctx;
+  const { suppliers, priceLists, pos, fx, user, at, today, companyOf } = ctx;
   for (const p of picked) {
     const problem = pickProblem(p, suppliers);
     if (problem) return { ok: false, error: problem };
@@ -84,7 +86,8 @@ export function draftPos(picked: readonly PickedBuy[], ctx: Ctx): { ok: true; or
   for (const [key, lines] of groups) {
     const s = suppliers.find((x) => x.id === lines[0].supplierId)!;
     const sentences = lines.map((p) => {
-      const rate = agreedRate(priceLists, s.id, p.materialId, today, p.qty)?.rate ?? lastPoRate(s.id, p.materialId) ?? 0;
+      const row = agreedRate(priceLists, s.id, p.materialId, today, p.qty);
+      const rate = row?.rate ?? lastPoRate(s.id, p.materialId) ?? 0;
       let text = `${p.materialCode}: ${p.why}`;
       if (isOverride(p)) {
         const parts: string[] = [];
@@ -93,7 +96,7 @@ export function draftPos(picked: readonly PickedBuy[], ctx: Ctx): { ok: true; or
         text += ` ${parts.join(" and ")}: ${p.overrideReason!.trim()}.`;
       }
       if (rate === 0) text += " No agreed price; set it on the PO.";
-      return { text, rate, p };
+      return { text, rate, p, leadDays: row?.leadDays ?? ctx.leadDays ?? 21 };
     });
     orders.push({
       status: "draft",
@@ -106,7 +109,7 @@ export function draftPos(picked: readonly PickedBuy[], ctx: Ctx): { ok: true; or
       purpose: `Suggested buys, ${today}`,
       ownerId: user.id,
       orderDate: today,
-      lines: sentences.map(({ p, rate }) => ({
+      lines: sentences.map(({ p, rate, leadDays }) => ({
         id: crypto.randomUUID(),
         materialId: p.materialId,
         qty: p.qty,

@@ -14,6 +14,8 @@ const fields = z.object({
   validTo: date.optional(),
   /** The smallest quantity this rate applies to; none means every quantity. */
   minQty: z.number().positive().optional(),
+  /** Days from order to delivery; suggested buys use it for the due date. */
+  leadDays: z.number().int("Enter lead time as whole days from 1 to 365.").min(1, "Enter lead time as whole days from 1 to 365.").max(365, "Enter lead time as whole days from 1 to 365.").optional(),
 });
 const endsAfterStart = (p: { validFrom: string; validTo?: string }) => !p.validTo || p.validTo >= p.validFrom;
 const endMessage = { path: ["validTo"], message: "The end date cannot be before the start date" };
