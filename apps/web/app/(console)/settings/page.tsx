@@ -56,6 +56,30 @@ export default function SettingsPage() {
             <CardDescription>Which orders need approval, and who decides.</CardDescription>
           </CardHeader>
         </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>
+                <Link href="/settings/company" className="text-primary-text underline">
+                  Company
+                </Link>
+              </h2>
+            </CardTitle>
+            <CardDescription>Names, addresses and tax IDs of your companies.</CardDescription>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>
+                <Link href="/settings/gstins" className="text-primary-text underline">
+                  GSTINs
+                </Link>
+              </h2>
+            </CardTitle>
+            <CardDescription>GST registrations per state, and the GST accounts they post to.</CardDescription>
+          </CardHeader>
+        </Card>
         {can(user, "audit.view") && (
           <Card>
             <CardHeader>
