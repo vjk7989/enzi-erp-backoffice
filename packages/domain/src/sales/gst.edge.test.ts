@@ -155,7 +155,7 @@ describe("splitGst states", () => {
     for (const st of STATE_ABBRS) expect(splitGst(2499, "6109", st, st).igst).toBe(0);
   });
   it("an unknown place-of-supply or registration state is refused", () => {
-    for (const st of ["XX", "", "GJ"]) {
+    for (const st of ["XX", "", "XY"]) {
       expect(() => splitGst(2499, "6109", st, "MH"), `pos ${st}`).toThrow();
       expect(() => splitGst(2499, "6109", "MH", st), `reg ${st}`).toThrow();
     }
@@ -172,9 +172,19 @@ describe("splitGst states", () => {
 });
 
 describe("STATE_CODES", () => {
-  it("is exactly MH, DL, HR, KA, TG, TN, WB, RJ with the GST state codes", () => {
-    expect(STATE_CODES).toEqual({ MH: "27", DL: "07", HR: "06", KA: "29", TG: "36", TN: "33", WB: "19", RJ: "08" });
-    expect(STATE_ABBRS).toEqual(["MH", "DL", "HR", "KA", "TG", "TN", "WB", "RJ"]);
+  it("is the 36 current GST state codes, TG for Telangana", () => {
+    const expected = {
+      JK: "01", HP: "02", PB: "03", CH: "04", UK: "05", HR: "06", DL: "07", RJ: "08", UP: "09", BR: "10", SK: "11", AR: "12",
+      NL: "13", MN: "14", MZ: "15", TR: "16", ML: "17", AS: "18", WB: "19", JH: "20", OD: "21", CG: "22", MP: "23", GJ: "24",
+      DH: "26", MH: "27", KA: "29", GA: "30", LD: "31", KL: "32", TN: "33", PY: "34", AN: "35", TG: "36", AP: "37", LA: "38",
+    };
+    expect(STATE_CODES).toEqual(expected);
+    expect(Object.entries(STATE_CODES)).toEqual(Object.entries(expected));
+    expect(STATE_ABBRS).toEqual(Object.keys(expected));
+    expect(STATE_ABBRS).toHaveLength(36);
+    expect(STATE_ABBRS[0]).toBe("JK");
+    expect(STATE_ABBRS[35]).toBe("LA");
+    expect(STATE_CODES.TG).toBe("36");
   });
 });
 

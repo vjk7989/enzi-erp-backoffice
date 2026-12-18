@@ -1,6 +1,6 @@
 import { ValidationError } from "@enzi/domain";
 import { localToday } from "@enzi/domain/dates";
-import { GST_REGISTRATIONS, registrationFor, splitGst, STATE_CODES, type StateAbbr } from "@enzi/domain/sales/gst";
+import { GST_REGISTRATIONS, registrationFor, splitGst, STATE_CODES, STATE_NAMES, type StateAbbr } from "@enzi/domain/sales/gst";
 import { CreditNoteSchema, financialYear, InvoiceLineSchema, nextNumber, TaxInvoiceSchema, type NumberSeries, type TaxInvoice } from "@enzi/domain/sales/invoice";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -41,17 +41,6 @@ export const useTaxInvoice = (id: string | undefined) =>
 export const useCreditNotes = () => useQuery({ queryKey: [CREDIT_NOTES_KEY, "list"], queryFn: async () => (await creditStore.list(ALL)).items });
 export const useCreditNote = (id: string | undefined) =>
   useQuery({ queryKey: [CREDIT_NOTES_KEY, "one", id], queryFn: async () => (await creditStore.get(id as string)) ?? null, enabled: !!id });
-
-const STATE_NAMES: Record<StateAbbr, string> = {
-  MH: "Maharashtra",
-  DL: "Delhi",
-  HR: "Haryana",
-  KA: "Karnataka",
-  TG: "Telangana",
-  TN: "Tamil Nadu",
-  WB: "West Bengal",
-  RJ: "Rajasthan",
-};
 
 /** Each store has its own till series. */
 export const STORE_SERIES: Record<string, Exclude<NumberSeries, "W" | "CN">> = { "loc-store-bandra": "BD", "loc-store-khan": "KM", "loc-store-indira": "IN", "loc-store-jubilee": "JH" };

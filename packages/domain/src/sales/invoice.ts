@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GST_REGISTRATIONS, GSTIN_FORMAT } from "./gst";
+import { GST_REGISTRATIONS, GSTIN_FORMAT, type GstRegistration } from "./gst";
 
 export const NUMBER_SERIES = ["W", "BD", "KM", "IN", "JH", "CN"] as const;
 export type NumberSeries = (typeof NUMBER_SERIES)[number];
@@ -17,8 +17,8 @@ export function financialYear(date: string): string {
  * The next number for a GSTIN x financial year x series, like MH-W-2627-000001 (16 characters at most).
  * Takes one more than the highest number ever issued, so a number is never reused, even after a gap.
  */
-export function nextNumber(scope: { gstin: string; fy: string; series: NumberSeries }, existing: readonly string[]): string {
-  const reg = GST_REGISTRATIONS.find((r) => r.gstin === scope.gstin);
+export function nextNumber(scope: { gstin: string; fy: string; series: NumberSeries }, existing: readonly string[], registrations: readonly GstRegistration[] = GST_REGISTRATIONS): string {
+  const reg = registrations.find((r) => r.gstin === scope.gstin);
   if (!reg) throw new Error(`Unknown GSTIN ${scope.gstin}`);
   if (!/^\d{4}$/.test(scope.fy)) throw new Error(`Bad financial year ${scope.fy}`);
   const prefix = `${reg.state}-${scope.series}-${scope.fy}-`;

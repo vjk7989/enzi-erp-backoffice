@@ -100,7 +100,7 @@ describe("LocationBaseSchema state and PIN", () => {
   });
 
   it("refuses an unknown or lowercase state; accepts every seeded state", () => {
-    for (const state of ["KL", "mh", "Maharashtra", ""]) expect(ok({ state }), state).toBe(false);
-    for (const state of ["MH", "DL", "KA", "TG"]) expect(ok({ state }), state).toBe(true);
+    for (const state of ["XY", "mh", "Maharashtra", ""]) expect(ok({ state }), state).toBe(false);
+    for (const state of ["MH", "DL", "KA", "TG", "KL"]) expect(ok({ state }), state).toBe(true);
   });
 });

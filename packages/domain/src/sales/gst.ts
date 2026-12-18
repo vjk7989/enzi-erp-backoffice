@@ -1,23 +1,96 @@
 import { z } from "zod";
 
-/** The Indian state codes ENZI needs (GST state code table, small). */
-export const STATE_CODES = { MH: "27", DL: "07", HR: "06", KA: "29", TG: "36", TN: "33", WB: "19", RJ: "08" } as const;
+/** The 36 current GST state codes (25, 28, 97 and 99 are not in use). Telangana stays TG. */
+export const STATE_CODES = { JK: "01", HP: "02", PB: "03", CH: "04", UK: "05", HR: "06", DL: "07", RJ: "08", UP: "09", BR: "10", SK: "11", AR: "12", NL: "13", MN: "14", MZ: "15", TR: "16", ML: "17", AS: "18", WB: "19", JH: "20", OD: "21", CG: "22", MP: "23", GJ: "24", DH: "26", MH: "27", KA: "29", GA: "30", LD: "31", KL: "32", TN: "33", PY: "34", AN: "35", TG: "36", AP: "37", LA: "38" } as const;
 export type StateAbbr = keyof typeof STATE_CODES;
 export const STATE_ABBRS = Object.keys(STATE_CODES) as StateAbbr[];
+export const STATE_NAMES: Record<StateAbbr, string> = {
+  JK: "Jammu and Kashmir",
+  HP: "Himachal Pradesh",
+  PB: "Punjab",
+  CH: "Chandigarh",
+  UK: "Uttarakhand",
+  HR: "Haryana",
+  DL: "Delhi",
+  RJ: "Rajasthan",
+  UP: "Uttar Pradesh",
+  BR: "Bihar",
+  SK: "Sikkim",
+  AR: "Arunachal Pradesh",
+  NL: "Nagaland",
+  MN: "Manipur",
+  MZ: "Mizoram",
+  TR: "Tripura",
+  ML: "Meghalaya",
+  AS: "Assam",
+  WB: "West Bengal",
+  JH: "Jharkhand",
+  OD: "Odisha",
+  CG: "Chhattisgarh",
+  MP: "Madhya Pradesh",
+  GJ: "Gujarat",
+  DH: "Dadra and Nagar Haveli and Daman and Diu",
+  MH: "Maharashtra",
+  KA: "Karnataka",
+  GA: "Goa",
+  LD: "Lakshadweep",
+  KL: "Kerala",
+  TN: "Tamil Nadu",
+  PY: "Puducherry",
+  AN: "Andaman and Nicobar Islands",
+  TG: "Telangana",
+  AP: "Andhra Pradesh",
+  LA: "Ladakh",
+};
 
 export const GSTIN_FORMAT = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
-export const GstRegistrationSchema = z.object({
-  /** Fictional demo GSTIN, valid 15-character format. */
+const CHARSET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/** The GSTN check character of the first 14 characters of a GSTIN. */
+export function gstinCheckChar(first14: string): string {
+  let sum = 0;
+  for (let i = 0; i < 14; i++) {
+    const p = CHARSET.indexOf(first14[i]) * (i % 2 === 0 ? 1 : 2);
+    sum += Math.floor(p / 36) + (p % 36);
+  }
+  return CHARSET[(36 - (sum % 36)) % 36];
+}
+
+/** Right shape and the right check character. */
+export function isValidGstin(s: string): boolean {
+  return GSTIN_FORMAT.test(s) && gstinCheckChar(s.slice(0, 14)) === s[14];
+}
+
+const stateOfCode = (code: string): StateAbbr | undefined => STATE_ABBRS.find((a) => STATE_CODES[a] === code);
+
+/** The GSTIN's own checks: the code is the state's and the prefix, and the check character holds unless it is a demo. */
+function checkRegistration(r: { gstin: string; state: StateAbbr; stateCode: string; demo?: boolean }, ctx: z.RefinementCtx): void {
+  if (r.stateCode !== STATE_CODES[r.state] || r.gstin.slice(0, 2) !== r.stateCode) {
+    ctx.addIssue({ code: "custom", path: ["stateCode"], message: "The state code must match the state and the GSTIN prefix" });
+  }
+  if (!r.demo && !isValidGstin(r.gstin)) {
+    ctx.addIssue({ code: "custom", path: ["gstin"], message: "The GSTIN's last character is wrong" });
+  }
+}
+
+export const GstRegistrationBaseSchema = z.object({
   gstin: z.string().regex(GSTIN_FORMAT),
   state: z.enum(STATE_ABBRS),
   stateCode: z.string().length(2),
   legalName: z.string().min(1),
   address: z.string().min(1),
   locationIds: z.array(z.string().min(1)).min(1),
-  demo: z.literal(true),
+  /** Fictional demo GSTIN, exempt from the check character while its number is unchanged. */
+  demo: z.boolean().optional(),
 });
+export const GstRegistrationSchema = GstRegistrationBaseSchema.superRefine(checkRegistration);
 export type GstRegistration = z.infer<typeof GstRegistrationSchema>;
+
+export const GstinRecordSchema = GstRegistrationBaseSchema.omit({ locationIds: true })
+  .extend({ id: z.string().min(1), createdAt: z.string(), updatedAt: z.string() })
+  .superRefine(checkRegistration);
+export type GstinRecord = z.infer<typeof GstinRecordSchema>;
 
 /** Demo registrations, one per state. The same list is the seed `data/seed/selling/gst-registrations.json`. */
 export const GST_REGISTRATIONS: GstRegistration[] = [
@@ -59,10 +132,67 @@ export const GST_REGISTRATIONS: GstRegistration[] = [
   },
 ];
 
-export function registrationFor(locationId: string): GstRegistration {
-  const r = GST_REGISTRATIONS.find((x) => x.locationIds.includes(locationId));
+export function registrationFor(locationId: string, registrations: readonly GstRegistration[] = GST_REGISTRATIONS): GstRegistration {
+  const r = registrations.find((x) => x.locationIds.includes(locationId));
   if (!r) throw new Error(`No GST registration for location ${locationId}`);
   return r;
+}
+
+type Site = { id: string; kind: string; country: string; state?: string; pin?: string };
+const GST_SITE_KINDS = ["store", "warehouse", "office"];
+const needsGstin = (l: { kind: string; country: string }) => l.country === "India" && GST_SITE_KINDS.includes(l.kind);
+
+/** Registrations from the stored GSTINs: each one's sites are the India stores, warehouses and offices in its state, in locations order. */
+export function registrationsFrom(records: readonly Omit<GstinRecord, "id" | "createdAt" | "updatedAt">[], locations: readonly Site[]): GstRegistration[] {
+  return records.map((r) => ({
+    gstin: r.gstin,
+    state: r.state,
+    stateCode: r.stateCode,
+    legalName: r.legalName,
+    address: r.address,
+    locationIds: locations.filter((l) => needsGstin(l) && l.state === r.state).map((l) => l.id),
+    ...(r.demo === undefined ? {} : { demo: r.demo }),
+  }));
+}
+
+/** The first problem with a GSTIN being added (no `before`) or edited, or null. `issued` is true when a tax document carries `before`'s number. */
+export function gstinProblem(
+  next: { gstin: string; legalName: string; address: string },
+  ctx: { records: readonly { gstin: string; state: StateAbbr }[]; before?: { gstin: string; demo?: boolean }; issued: boolean; companyName: string },
+): string | null {
+  const gstin = next.gstin.trim().toUpperCase();
+  if (!gstin) return "Enter the GSTIN.";
+  const { before } = ctx;
+  const changed = !!before && before.gstin !== gstin;
+  if (changed && ctx.issued) return `Tax invoices already carry ${before.gstin}, so its number cannot change.`;
+  if (!GSTIN_FORMAT.test(gstin)) return "Enter a 15-character GSTIN, like 27AAPFU0939F1ZV.";
+  const code = gstin.slice(0, 2);
+  const state = stateOfCode(code);
+  if (!state) return `${code} is not a GST state code in use.`;
+  if (before && before.gstin.slice(0, 2) !== code) return `A GSTIN cannot move to another state. Add a new GSTIN for ${STATE_NAMES[state]} instead.`;
+  const exempt = !!before?.demo && !changed;
+  if (!exempt && gstinCheckChar(gstin.slice(0, 14)) !== gstin[14]) return `This GSTIN's last character is wrong. It should be ${gstinCheckChar(gstin.slice(0, 14))}.`;
+  const same = ctx.records.find((r) => r.state === state && r.gstin !== before?.gstin);
+  if (same) return `${ctx.companyName} already has a GSTIN for ${STATE_NAMES[state]} (${same.gstin}).`;
+  if (!next.legalName.trim()) return "Enter the legal name.";
+  if (!next.address.trim()) return "Enter the registered address.";
+  return null;
+}
+
+/** The first problem with a site's state and PIN (only sites that need a GSTIN), or null. */
+export function siteGstProblem(
+  site: Omit<Site, "id">,
+  registrations: readonly { state: StateAbbr }[],
+  companyName: string,
+): { field: "state" | "pin"; message: string } | null {
+  if (!needsGstin(site)) return null;
+  if (!site.state) return { field: "state", message: "Choose the state this site is in." };
+  if (!/^[1-9]\d{5}$/.test(site.pin ?? "")) return { field: "pin", message: "Enter the 6-digit PIN code, like 400050." };
+  if (!registrations.some((r) => r.state === site.state)) {
+    const name = STATE_NAMES[site.state as StateAbbr] ?? site.state;
+    return { field: "state", message: `${companyName} has no GSTIN for ${name}. Add one in Settings, GSTINs first.` };
+  }
+  return null;
 }
 
 export type GstSplit = {
