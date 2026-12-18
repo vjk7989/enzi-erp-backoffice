@@ -11,9 +11,17 @@ import {
   type PurchaseOrder,
 } from "@enzi/domain/procurement/purchase-order";
 import { returnTotals, type ReturnNote } from "@enzi/domain/procurement/return-note";
-import type { Receipt } from "@enzi/domain/procurement/receipt";
+import { supplierOrderLines, type Receipt } from "@enzi/domain/procurement/receipt";
 import { invoiceSubtotal, matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
-import { supplierPerformance, type SupplierOrderLine } from "@enzi/domain/procurement/supplier-performance";
+import {
+  claimPct,
+  leadTimeVarianceDays,
+  qcPassPct,
+  standing,
+  supplierPerformance,
+  type SupplierOrderLine,
+  type SupplierStanding,
+} from "@enzi/domain/procurement/supplier-performance";
 
 export interface ReportFilter {
   /** YYYY-MM-DD, inclusive. */
@@ -167,6 +175,38 @@ export function supplierRows(
       };
     })
     .sort((a, b) => b.spendInr - a.spendInr || a.supplierId.localeCompare(b.supplierId));
+}
+
+export interface ScorecardRow extends SupplierRow {
+  qcPassPct: number | null;
+  claimPct: number | null;
+  leadVarianceDays: number | null;
+  standing: SupplierStanding;
+  reason: string;
+}
+
+/** `supplierRows` plus QC pass rate, claims, lead-time variance and standing, over the same committed orders. */
+export function scorecardRows(
+  pos: readonly PurchaseOrder[],
+  receipts: readonly Receipt[],
+  returns: readonly ReturnNote[],
+  today: string,
+): ScorecardRow[] {
+  return supplierRows(pos, receipts, today).map((row) => {
+    const orders = pos.filter((p) => committed(p) && p.supplierId === row.supplierId);
+    const ids = new Set(orders.map((p) => p.id));
+    const qcLines = receipts.filter((r) => r.status === "posted" && ids.has(r.poId)).flatMap((r) => r.lines);
+    const claims = returns.filter((n) => ids.has(n.poId)).reduce((s, n) => s + returnTotals(n).totalInr, 0);
+    const claim = claimPct(claims, orders.reduce((s, p) => s + poTotals(p).totalInr, 0));
+    const qc = qcPassPct(qcLines);
+    return {
+      ...row,
+      qcPassPct: qc,
+      claimPct: claim,
+      leadVarianceDays: leadTimeVarianceDays(supplierOrderLines(orders, receipts)),
+      ...standing({ orders: row.orders, onTimePct: row.onTimePct, qcPassPct: qc, claimPct: claim }),
+    };
+  });
 }
 
 /* ---------- spend ---------- */

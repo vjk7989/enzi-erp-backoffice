@@ -1,12 +1,17 @@
 "use client";
 
 import type { Supplier } from "@enzi/domain";
+import { localToday } from "@enzi/domain/dates";
 import { Button, DataTable, FilterChips, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@enzi/ui";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "./data";
+import { ALL_ROWS, poHooks } from "../purchase-orders/data";
+import { receiptHooks } from "../receipts/data";
+import { returnHooks } from "../returns/data";
+import { scorecardRows } from "../reports/aggregate";
 import { SupplierStatusPill } from "./status-pill";
 import { recordHref } from "@/src/shell/links";
 
@@ -24,7 +29,7 @@ const STATUS_CHIPS = [
   { value: "on-hold", label: "On hold" },
 ];
 
-const columns: ComponentProps<typeof DataTable<Supplier>>["columns"] = [
+const makeColumns = (standingOf: (id: string) => string): ComponentProps<typeof DataTable<Supplier>>["columns"] => [
   {
     accessorKey: "name",
     header: "Supplier",
@@ -39,11 +44,17 @@ const columns: ComponentProps<typeof DataTable<Supplier>>["columns"] = [
   { accessorKey: "currency", header: "Currency" },
   { accessorKey: "paymentTerms", header: "Payment terms" },
   { accessorKey: "status", header: "Status", cell: ({ row }) => <SupplierStatusPill supplier={row.original} /> },
+  { id: "standing", header: "Standing", accessorFn: (s) => standingOf(s.id) },
 ];
 
 export function SuppliersList() {
   const { can } = useSession();
   const { data, isPending } = supplierHooks.useList(ALL);
+  const { data: pos } = poHooks.useList(ALL_ROWS);
+  const { data: receipts } = receiptHooks.useList(ALL_ROWS);
+  const { data: returns } = returnHooks.useList(ALL_ROWS);
+  const standings = new Map(scorecardRows(pos?.items ?? [], receipts?.items ?? [], returns?.items ?? [], localToday()).map((r) => [r.supplierId, r.standing]));
+  const columns = makeColumns((id) => standings.get(id) ?? "New");
   const [kind, setKind] = useState("all");
   const [status, setStatus] = useState("all");
   const [country, setCountry] = useState("all");

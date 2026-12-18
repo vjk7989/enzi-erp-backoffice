@@ -38,7 +38,7 @@ import {
   receiptRegister,
   spendByKind,
   spendBySupplier,
-  supplierRows,
+  scorecardRows,
   type ReportFilter,
 } from "./aggregate";
 import { downloadCsv, toCsv, type CsvCell } from "./csv";
@@ -169,19 +169,27 @@ export function ReportsPage() {
       case "performance":
         return {
           title: "Supplier performance",
-          note: "Orders placed in the range. An order not yet due is not counted as late or short.",
+          note: "Orders placed in the range. An order not yet due is not counted as late or short. Standing: Watch below 80 % on time, 90 % QC pass, or above 5 % claims (demo targets).",
           cols: [
             { header: "Supplier" },
             { header: "Orders", numeric: true },
             { header: "On time", numeric: true, show: pct },
             { header: "Short", numeric: true, show: pct },
+            { header: "QC pass", numeric: true, show: pct },
+            { header: "Claims", numeric: true, show: pct },
+            { header: "Lead-time variance (days)", numeric: true, show: (v) => (v === "" ? "–" : String(v)) },
+            { header: "Standing" },
             { header: "Spend", numeric: true, show: inr },
           ],
-          rows: supplierRows(inPeriod, receipts, today).map((r) => [
+          rows: scorecardRows(inPeriod, receipts, retData?.items ?? [], today).map((r) => [
             supplier(r.supplierId),
             r.orders,
             r.onTimePct ?? "",
             r.shortPct ?? "",
+            r.qcPassPct ?? "",
+            r.claimPct ?? "",
+            r.leadVarianceDays ?? "",
+            r.standing,
             r.spendInr,
           ]),
         };

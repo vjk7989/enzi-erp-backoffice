@@ -3,7 +3,7 @@
 import { localToday } from "@enzi/domain/dates";
 import { supplierOrderLines } from "@enzi/domain/procurement/receipt";
 import { isCommitted } from "@enzi/domain/procurement/purchase-order";
-import { supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
+import { leadTimeLabel, supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
 import { contractStatus } from "@enzi/domain/procurement/contract";
 import {
   Button,
@@ -40,6 +40,8 @@ import { contractHooks, today } from "../contracts/data";
 import { poHooks } from "../purchase-orders/data";
 import { PoStatusPill } from "../purchase-orders/ui";
 import { receiptHooks } from "../receipts/data";
+import { returnHooks } from "../returns/data";
+import { scorecardRows } from "../reports/aggregate";
 import { formatDay } from "../contracts/format";
 import { ALL, supplierHooks, verifyBank } from "./data";
 import { SupplierStatusPill } from "./status-pill";
@@ -60,6 +62,7 @@ export function SupplierDetail({ id }: { id: string }) {
   const { data: contracts = { items: [] } } = contractHooks.useList({ ...ALL, filters: { supplierId: id } });
   const { data: orders = { items: [] } } = poHooks.useList({ ...ALL, filters: { supplierId: id } });
   const { data: receipts = { items: [] } } = receiptHooks.useList(ALL);
+  const { data: returns = { items: [] } } = returnHooks.useList(ALL);
   const { data: history = [] } = useActivity("supplier", id);
   const log = useLogActivity();
   const [holdOpen, setHoldOpen] = useState(false);
@@ -88,6 +91,7 @@ export function SupplierDetail({ id }: { id: string }) {
   const perf = supplierPerformance(supplierOrderLines(finished, receipts.items));
   const spend = supplierPerformance(supplierOrderLines(live.filter((p) => p.orderDate.startsWith(thisYear)), receipts.items)).spendInr;
   const open = live.filter((p) => !finished.includes(p));
+  const card = scorecardRows(live, receipts.items, returns.items, localToday())[0];
 
   const hold = async () => {
     if (!manage) return void toast(READ_ONLY);
@@ -198,11 +202,21 @@ export function SupplierDetail({ id }: { id: string }) {
                 <EmptyState title="No orders yet with this supplier." description="On-time, short and spend figures appear after the first order." />
               </Card>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-3">
-                <KpiTile label="Delivered on time" value={pct(perf.onTimePct)} />
-                <KpiTile label="Short on quantity" value={pct(perf.shortPct)} />
-                <KpiTile label="Spend this year" value={formatINRCompact(spend)} />
-              </div>
+              <>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <KpiTile label="Delivered on time" value={pct(perf.onTimePct)} />
+                  <KpiTile label="Short on quantity" value={pct(perf.shortPct)} />
+                  <KpiTile label="Spend this year" value={formatINRCompact(spend)} />
+                  <KpiTile label="QC pass rate" value={pct(card?.qcPassPct ?? null)} />
+                  <KpiTile label="Claims" value={pct(card?.claimPct ?? null)} />
+                  <KpiTile label="Lead-time variance" value={leadTimeLabel(card?.leadVarianceDays ?? null)} />
+                </div>
+                {card && (
+                  <p className="text-sm">
+                    Standing: {card.standing} — {card.reason}
+                  </p>
+                )}
+              </>
             )}
           </section>
 

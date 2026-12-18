@@ -236,9 +236,26 @@ describe("edge: CSV from the page", () => {
     fireEvent.click(csvButton()!);
     await waitFor(() => expect(dl.names).toHaveLength(1));
     const text = await dl.text();
-    expect(text.split("\r\n")[0]).toBe("Supplier,Orders,On time,Short,Spend");
+    expect(text.split("\r\n")[0]).toBe("Supplier,Orders,On time,Short,QC pass,Claims,Lead-time variance (days),Standing,Spend");
     expect(text).not.toContain("–");
     expect(text).not.toContain("%");
+  });
+
+  it("E10.4: scorecard CSV rows carry standing, leave empty cells for null QC and lead time, and keep a minus sign", async () => {
+    const dl = spyDownload();
+    renderAs(<ReportsPage />);
+    await ready();
+    fireEvent.click(chip("Supplier performance"));
+    await screen.findByRole("heading", { name: "Supplier performance" });
+    expect(screen.getByText(/Standing: Watch below 80 % on time, 90 % QC pass, or above 5 % claims \(demo targets\)\./)).toBeInTheDocument();
+    fireEvent.click(csvButton()!);
+    await waitFor(() => expect(dl.names).toHaveLength(1));
+    const rows = (await dl.text()).split("\r\n");
+    const row = (name: string) => rows.find((r) => r.startsWith(`${name},`))?.split(",");
+    // Valbiella: 2 orders, nothing inspected, nothing fully received.
+    expect(row("Tessitura Valbiella")?.slice(1, 8)).toEqual(["2", "0", "40", "", "21.4", "", "New"]);
+    // Kavya: 7 orders, 50 % on time, arrives 6 days early on average.
+    expect(row("Kavya Apparels Tiruppur")?.slice(6, 8)).toEqual(["-6", "Watch"]);
   });
 
   it("the CSV follows the company filter", async () => {
