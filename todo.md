@@ -3,45 +3,36 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-18 · **Epic:** E16 Stage list + multi-level BOM, plus Finance E3 research · **Agents working now:** 3
+**Updated:** 2026-12-19 · **Epics:** I-track E2 tax master, B-track E10 suppliers (E16 and E3 published, awaiting approval) · **Agents working now:** 6
 Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 
 ### Agents now
 | Agent | Model | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|---|
-| Orchestrator | Opus | plans, briefs, merges, keeps docs | E16 gate + E3 wave 3 | main | [.] |
-| Test runner | Haiku | runs checks | E16 epic gate: the whole suite once | e16-14-e2e | [.] |
-| Dev F-A | Sonnet | developer | E3.5 GSTIN register page | f-e3-5-gstin-page | [.] |
-| Dev F-B | Sonnet | developer | E3.6 Location state, PIN, GSTIN | f-e3-6-location-gst | [.] |
+| Orchestrator | Opus | plans, briefs, merges, keeps docs | E2 wave 2, E10 wave 2 | main | [.] |
+| Dev I-B | Sonnet | developer | E2.2 Tax master page (built) | i-e2-2-tax-page | [.] testing |
+| Dev I-A | Sonnet | developer | E2.3 Sales use the rate on the sale date (built) | i-e2-3-sale-rates | [.] testing |
+| Test writers | Opus | edge tests | E2.2, E2.3 | as above | [.] |
+| Dev B-A | Sonnet | developer | E10.3 PO gate, MSME due date, lead days | b-e10-3-gate-msme-lead | [.] |
+| Dev B-B | Sonnet | developer | E10.2 Supplier screens, onboarding, approve | b-e10-2-supplier-screens | [.] |
 
-### Kanban — E16 Stage list + multi-level BOM (docs/bmad/epics/e16-stage-list-multilevel-bom.md)
+### Kanban — I track: E2 Tax master (docs/bmad/epics/e2-tax-master.md)
 | Story | Size | Owner (agent) | Stage | Status |
 |---|---|---|---|---|
-| E16.1 Domain: BOM module, shrinkage, semi-finished kind | L | Dev A (Sonnet) | merged 96bd048 (9,241 domain + 3,447 web tests) | [x] |
-| E16.2 Domain: stage lists on the style | M | Dev B (Sonnet) | merged 5161f8d (1 fix round: shared Standard list could be changed; 9,162 domain tests) | [x] |
-| E16.3 Domain: production order follows its stage list | L | Dev B (Sonnet) | merged 96c271e (1 fix round: extra plan keys; 9,301 domain + 1,874 web tests) | [x] |
-| E16.4 Domain: make-to-order / make-to-stock | S | Dev B (Sonnet) | merged 55bc7d4 (9,404 domain + 133 web tests) | [x] |
-| E16.5 Domain: cost sheet + consumption plan use explode | M | Dev A (Sonnet) | merged 0fd53b4 (1 fix round: cost sheet keeps exact qty; 9,361 domain + 449 web tests) | [x] |
-| E16.6 Seed: printed panel, ink, hoodie BOM, Pace Tee alternate list | M | Dev C (Sonnet) | merged 8702172 (1 fix round: E16.7 fixture id clash; 11,806 web tests) | [x] |
-| E16.7 Tech pack: shrinkage, semi-finished lines, exploded cost sheet | L | Dev A (Sonnet) | merged b28ab03 (1 fix round: double full stop, colour picker, hex shrinkage; 768 web + 4 e2e) | [x] |
-| E16.8 Material form: semi-finished items | M | Dev A (Sonnet) | merged 9e7d73d (46 edge tests; touched-folder run per ADR-075) | [x] |
-| E16.9 Style detail: stage lists | M | Dev C (Sonnet) | merged bbd44ac (53 edge tests) | [x] |
-| E16.10 Production screens follow the order's stages | L | Dev B (Sonnet) | merged 4d62c2c (whole web run 11,775/11,776; the 1 timeout passed on re-run) | [x] |
-| E16.11 Plan production: stage list, made to order or stock | M | Dev C (Sonnet) | merged 3f18afb (1 fix round: stage input ids; 151 tests) | [x] |
-| E16.12 Order detail: raw materials, Made for | M | Dev B (Sonnet) | merged 3eea3b6 (13 edge tests) | [x] |
-| E16.13 Close-out uses exploded materials | S | Dev D (Sonnet) | merged fecc576 (1 fix round: Close disabled while loading; 163 tests) | [x] |
-| E16.14 E2E and publish | M | Dev C (Sonnet) | e2e 20/20 green · epic whole-suite gate running | [.] |
+| E2.1 Domain HSN master, rate by date, seed, store | M | Dev I-A (Sonnet) | merged a30793d (26 edge tests; one flaky timeout passed on re-run) | [x] |
+| E2.2 Tax master page: list, add, edit | M | Dev I-B (Sonnet) | edge tests | [.] testing |
+| E2.3 Sales use the rate on the sale date; credit notes copy the invoice | M | Dev I-A (Sonnet) | edge tests | [.] testing |
+| E2.4 HSN checked on forms; ITC on materials | M | Dev I-A (Sonnet) | after E2.3 | [ ] |
+| E2.5 Bulk rate change, move styles, e2e | L | Dev I-B (Sonnet) | after E2.2 | [ ] |
 
-### Kanban — F track: E3 Company, site and GSTIN settings (docs/bmad/epics/e3-company-site-gstin.md)
+### Kanban — B track: E10 Supplier onboarding, MSME, scorecard (docs/bmad/epics/e10-supplier-onboarding.md)
 | Story | Size | Owner (agent) | Stage | Status |
 |---|---|---|---|---|
-| E3.1 Domain: state table, GSTIN rules, registrations, GST account map | M | Dev F-A (Sonnet) | merged 43a3ccc (2,838 domain + 1,729 web) | [x] |
-| E3.2 Masters and seeds: company fields, site state and PIN, locations v3 | M | Dev F-B (Sonnet) | merged 4250923 (20 edge tests) | [x] |
-| E3.3 GSTIN store and every reader | L | Dev F-A (Sonnet) | merged 5c8a334 (1 fix round: till wrote the sale before the GSTIN check; 1,552 tests) | [x] |
-| E3.4 Company page | S | Dev F-B (Sonnet) | merged f148d12 (1 fix round: double-click saved twice; 131 tests) | [x] |
-| E3.5 GSTIN register page and settings cards | M | Dev F-A (Sonnet) | building | [.] |
-| E3.6 Location form and detail: state, PIN, derived GSTIN | M | Dev F-B (Sonnet) | building | [.] |
-| E3.7 E2E and publish | M | Dev F-B (Sonnet) | after all | [ ] |
+| E10.1 Domain: KYC, MSME, approve permission, lead days | M | Dev B-A (Sonnet) | merged 60cc815 (1 fix round: refined schema broke the supplier form's omit; 18 edge tests) | [x] |
+| E10.4 Scorecard: measures, standing, report, list | M | Dev B-B (Sonnet) | merged 9659579 (26 edge tests; CSV header spec change) | [x] |
+| E10.3 PO gate, MSME due date on invoices, lead days on price lists | M | Dev B-A (Sonnet) | building | [.] |
+| E10.2 Supplier screens, onboarding card, approve, suppliers v2 | M | Dev B-B (Sonnet) | building | [.] |
+| E10.5 E2E and publish | M | Dev B-A (Sonnet) | after all | [ ] |
 
 ### Done epics
 | Epic | Result | Status |
@@ -49,13 +40,15 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 | E1 Product hierarchy + named attributes | 10 stories, published gh-pages 838fcc5, approved 2026-12-17 | [x] |
 | E8 Editable chart of accounts + store P&L | 9 stories, published gh-pages 51ac41e, approved 2026-12-18 | [x] |
 | E11 Suggested buys | 8 stories, published gh-pages 9c108fc, approved 2026-12-18 | [x] |
+| E16 Stage list + multi-level BOM | 14 stories, whole suite 21,513/21,513, published gh-pages f8dcd98, founder approval pending | [.] awaiting approval |
+| E3 Company, site and GSTIN settings | 7 stories, published gh-pages f8dcd98, founder approval pending | [.] awaiting approval |
 
 ### Up next (after E1)
 | Order | Epic | Size | Status |
 |---|---|---|---|
 | 1 | E8 Editable chart of accounts + store P&L | L | [.] |
 | 2 | E11 Suggested buys | M | [x] approved 2026-12-18 |
-| 3 | E16 Stage list + multi-level BOM | L | [.] (building) |
+| 3 | E16 Stage list + multi-level BOM | L | [.] awaiting approval |
 | 4 | E17 + E18 BOM shortage to buys; production stage board | S + L | [ ] |
 | 5 | E19 WIP value | M | [ ] |
 | 6 | E25 Deliver on the order (B2B) | L | [ ] |
