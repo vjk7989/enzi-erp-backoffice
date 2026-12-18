@@ -48,6 +48,7 @@ import {
   reportStage,
 } from "./data";
 import { CloseOutSection } from "./close-out";
+import { MadeFor, RawMaterialsSection } from "./raw-materials";
 import { StageLateDialog, StageReportDialog } from "./stage-report-dialog";
 
 const link = "font-mono text-primary-text underline";
@@ -230,6 +231,7 @@ export function ProductionOrderDetail({ id }: { id: string }) {
             </Link>
           }
         />
+        <FactCell label="Made for" value={<MadeFor order={order} />} />
         <FactCell label="Fabric by" value={FABRIC_LABELS[order.fabricBy]} />
         <FactCell label="Size ratio" value={order.sizeRatio.map((r) => `${r.size} ${r.qty}`).join(" · ")} />
       </FactRow>
@@ -263,6 +265,8 @@ export function ProductionOrderDetail({ id }: { id: string }) {
           <DataTable caption="Materials supplied by ENZI" data={components} columns={materialColumns} />
         )}
       </section>
+
+      <RawMaterialsSection order={order} pack={pack} />
 
       <CloseOutSection order={order} />
 
