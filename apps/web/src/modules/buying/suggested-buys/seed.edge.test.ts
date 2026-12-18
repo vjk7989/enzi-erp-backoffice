@@ -139,8 +139,8 @@ describe("reorder level seed (AC3, AC4, D1, D7)", () => {
     }
   });
 
-  it("materials stay 42 and the Shift Hoodie material is not seeded (D7 ruling)", () => {
-    expect(materials).toHaveLength(42);
+  it("materials are 44 (E16 adds ink and the printed panel) and the Shift Hoodie material is not seeded (D7 ruling)", () => {
+    expect(materials).toHaveLength(44);
     expect(materials.some((m) => m.id === "mat-gar-shift-hoodie-ember")).toBe(false);
   });
 });

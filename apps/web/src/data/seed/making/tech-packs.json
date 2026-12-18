@@ -452,6 +452,12 @@
         "materialId": "mat-lbl-care",
         "qtyPerGarment": 1,
         "uom": "pcs"
+      },
+      {
+        "materialId": "mat-sf-prt-panel",
+        "qtyPerGarment": 1,
+        "uom": "pcs",
+        "shrinkagePct": 2
       }
     ],
     "cmtRate": 260,

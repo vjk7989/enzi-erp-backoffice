@@ -47,6 +47,36 @@
       "weave": "Knit",
       "stretch": "2-way",
       "sustainability": "Recycled"
+    },
+    "altStages": {
+      "name": "With embroidery",
+      "stages": [
+        {
+          "name": "cut",
+          "mode": "in-house",
+          "minutes": 3
+        },
+        {
+          "name": "embroidery",
+          "mode": "job-work",
+          "minutes": 6
+        },
+        {
+          "name": "stitch",
+          "mode": "in-house",
+          "minutes": 14
+        },
+        {
+          "name": "finish",
+          "mode": "in-house",
+          "minutes": 4
+        },
+        {
+          "name": "pack",
+          "mode": "in-house",
+          "minutes": 2
+        }
+      ]
     }
   },
   {

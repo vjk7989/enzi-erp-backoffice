@@ -548,5 +548,45 @@
     "needsSample": false,
     "styleCode": "flex-jogger",
     "colourCode": "charcoal"
+  },
+  {
+    "id": "mat-ink-plst-wht",
+    "kind": "trim",
+    "code": "INK-PLST-WHT",
+    "name": "Plastisol print ink, white",
+    "uom": "kg",
+    "hsn": "3215",
+    "preferredSupplierId": "sup-metro",
+    "needsSample": false
+  },
+  {
+    "id": "mat-sf-prt-panel",
+    "kind": "semi-finished",
+    "code": "SF-PRT-PANEL",
+    "name": "Printed front panel",
+    "uom": "pcs",
+    "needsSample": false,
+    "bom": [
+      {
+        "materialId": "mat-try-bone",
+        "qtyPerGarment": 0.12,
+        "uom": "kg",
+        "colourCode": "bone",
+        "shrinkagePct": 4
+      },
+      {
+        "materialId": "mat-try-ember",
+        "qtyPerGarment": 0.12,
+        "uom": "kg",
+        "colourCode": "ember",
+        "shrinkagePct": 4
+      },
+      {
+        "materialId": "mat-ink-plst-wht",
+        "qtyPerGarment": 0.02,
+        "uom": "kg",
+        "shrinkagePct": 10
+      }
+    ]
   }
 ]

@@ -1,5 +1,5 @@
 // E16.7 edges: shrinkage input on the tech pack form, semi-finished lines (cycle, depth, empty list), BOM row ids,
-// the BOM tab's Shrinkage column, and the exploded cost sheet (hoodie with a printed panel built as fixtures, since E16.6 is not merged).
+// the BOM tab's Shrinkage column, and the exploded cost sheet (hoodie with the printed panel from the E16.6 seed).
 import { localToday } from "@enzi/domain/dates";
 import { costSheet } from "@enzi/domain/production/costing";
 import type { Material } from "@enzi/domain";
@@ -44,10 +44,15 @@ const NOTE = "Semi-finished items are shown as the raw materials they are made f
 const addMaterial = (id: string, m: Partial<Material> & Pick<Material, "kind" | "code" | "name" | "uom">) =>
   materialRepo.createWithId(id, m as never);
 
-/** The planned E16.6 hoodie shape: ink, a printed panel (bone and ember terry 4 % each, ink 10 %), panel at 2 % on the hoodie. */
+/** Adds the material only when the seed does not already hold it (E16.6 seeds the ink and the panel). */
+const ensureMaterial = async (id: string, m: Parameters<typeof addMaterial>[1]) => {
+  if (!(await materialRepo.get(id))) await addMaterial(id, m);
+};
+
+/** The E16.6 hoodie shape: ink, a printed panel (bone and ember terry 4 % each, ink 10 %), panel at 2 % on the hoodie. Uses the seeded records when present. */
 async function hoodieWithPanel() {
-  await addMaterial("mat-ink-plst-wht", { kind: "trim", code: "INK-PLST-WHT", name: "Plastisol print ink, white", uom: "kg", preferredSupplierId: "sup-metro" });
-  await addMaterial("mat-sf-prt-panel", {
+  await ensureMaterial("mat-ink-plst-wht", { kind: "trim", code: "INK-PLST-WHT", name: "Plastisol print ink, white", uom: "kg", preferredSupplierId: "sup-metro" });
+  await ensureMaterial("mat-sf-prt-panel", {
     kind: "semi-finished",
     code: "SF-PRT-PANEL",
     name: "Printed front panel",
@@ -59,6 +64,7 @@ async function hoodieWithPanel() {
     ],
   });
   const pack = await techPackRepo.get(HOODIE);
+  if (pack!.bom.some((l) => l.materialId === "mat-sf-prt-panel")) return;
   await techPackRepo.update(HOODIE, { bom: [...pack!.bom, { materialId: "mat-sf-prt-panel", qtyPerGarment: 1, uom: "pcs", shrinkagePct: 2 }] });
 }
 
@@ -396,7 +402,7 @@ describe("Cost sheet (AC 4, 6)", () => {
   });
 
   it("no picker and a note when every line, nested too, is for all colours", async () => {
-    await addMaterial("mat-ink-plst-wht", { kind: "trim", code: "INK-PLST-WHT", name: "Plastisol print ink, white", uom: "kg" });
+    await ensureMaterial("mat-ink-plst-wht", { kind: "trim", code: "INK-PLST-WHT", name: "Plastisol print ink, white", uom: "kg" });
     await addMaterial("mat-sf-plain", { kind: "semi-finished", code: "SF-PLAIN", name: "Plain panel", uom: "pcs", bom: [{ materialId: "mat-ink-plst-wht", qtyPerGarment: 0.02, uom: "kg" }] });
     await techPackRepo.update(PACK, { bom: [{ materialId: "mat-sf-plain", qtyPerGarment: 1, uom: "pcs" }, { materialId: "mat-lbl-care", qtyPerGarment: 1, uom: "pcs" }] });
     const table = await openCost(PACK);
