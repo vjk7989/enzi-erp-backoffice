@@ -509,3 +509,30 @@ The founder wants track sessions to use only the `buckleson` account. Cloud sess
 
 #### ADR-073 addendum 4 (2026-12-18): browser tracks dropped; all work in the main session
 Claude Code in the browser could not push to this repo, so the founder dropped the external track sessions. From now on the main session (founder PC) does all the work. It finishes Production (E16 onward) and runs the Finance, Inventory and Procurement tracks itself, as local subagent waves inside this session. ADR-026 still applies: one heavy test run at a time, using the `G:\enzi-locks\heavy` lock. The kit in `docs/tracks/` and the fork `buckleson/enzi-erp-backoffice` stay in place, unused, in case external sessions come back.
+
+## ADR-100 GSTINs are an editable store; one per state per company — 2026-12-18 — Accepted (E3; founder approval of the epic pending)
+- GST registrations move from the code constant to the localStorage store `enzi:v1:gst-registrations`, seeded from `gst-registrations.json`.
+- `GST_REGISTRATIONS` stays as the seed and as the default argument of `registrationFor` and `nextNumber`. Web code reads the store.
+- Only the India company holds GSTINs, one per state. ENZI Singapore holds a UEN.
+- Company and GSTIN editing reuse `money.post`; there is no new permission.
+- The number of a GSTIN that a tax document carries is frozen. A GSTIN never moves to another state and is never deleted.
+
+## ADR-101 GSTN check digit on new or changed GSTINs; demo GSTINs exempt — 2026-12-18 — Accepted (E3; founder approval of the epic pending)
+- `GstRegistrationSchema` refines with the GSTN mod-36 check digit unless `demo` is true. `demo` becomes an optional boolean.
+- The four demo GSTINs (`27AAEZD1234A1Z5`, `07…Z6`, `29…Z3`, `36…Z8`) fail the check digit. They stay unchanged as invoice-series keys used across tests, and keep `demo: true`.
+- Changing a demo GSTIN's number drops the exemption.
+- Supplier GSTINs are unchanged (format only).
+
+## ADR-102 A site's GSTIN is derived from its state; sites gain state and PIN — 2026-12-18 — Accepted (E3; founder approval of the epic pending)
+- India stores, warehouses and offices carry `state` and `pin`. Their GSTIN is the company's GSTIN for that state; `locationIds` is derived, not stored.
+- State and country are fixed once a state is saved (demo default).
+- The locations store goes to v3, so saved rows without a state cannot break the till.
+- Mills and factories belong to suppliers and need no GSTIN.
+
+## ADR-103 The GST account map is derived and read-only — 2026-12-18 — Accepted (E3; founder approval of the epic pending)
+- Output 2200/2210/2220, input 1400 and import IGST 1410, from the system codes of the starter chart (ADR-066 to ADR-068). Shown with live names, never picked or stored. Posting rules are unchanged.
+- Input GST per head (CGST/SGST/IGST input accounts) is deferred to E22.
+
+## ADR-104 The state table has the 36 current GST state codes; Telangana stays TG — 2026-12-18 — Accepted (E3; founder approval of the epic pending)
+- Replaces the 8-state table. Abbreviations follow V1's `india-gst.ts` (ISO 3166-2:IN), except 36 = `TG`, because stored data and tests use `TG`.
+- Codes 25, 28, 97 and 99 are refused.
