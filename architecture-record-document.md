@@ -549,3 +549,29 @@ The founder (2026-12-18): "this is just a simple ERP… a dashboard with some CR
 Applied at once to the rest of E16 and E3 (see the note at the top of the E3 epic doc). CLAUDE.md R3 gains one line.
 Addendum 1 (2026-12-18), speed: the founder expects screens in hours, not days. The bottleneck is the whole-suite test run: about 11,800 web tests at one worker take about an hour on this PC. From now on, each story runs only the folders it touches, plus lint and typecheck. The whole suite (all 6 chunks plus e2e) runs once per epic, before publishing, or for a story that changes seeds, shared domain code or the menu.
 Addendum 2 (2026-12-18): the touched-folder run must run on the rebased branch, right before the merge. I merged E16.9 and E16.11 after rebasing them onto a main that already had the E16.6 seed, but without re-running their folders. That left one red test and one lint error on main. Fixed in e16-fix-seed-clash.
+
+## ADR-130 HSN codes are a master with dated GST rate rules — 2026-12-18 — Accepted (founder approval of the epic pending)
+- New store `enzi:v1:hsn-codes`. Each code has a description and a list of `{from, rule}`.
+- A rule is flat or a price band. The slabs are 0/5/18/40 (demo).
+- The seed reproduces today's hard-coded rule, so issued documents and tests do not change.
+- `splitGst` keeps that rule as its default argument (the E3 pattern).
+- Rates are demo values until the tax adviser confirms them.
+
+## ADR-131 Rates are never back-dated; issued documents keep their rate — 2026-12-18 — Accepted (founder approval of the epic pending)
+- A rate change starts tomorrow at the earliest. A change on the same date that has not started replaces the earlier one.
+- Entries already in force are never changed.
+- Invoices use the rule in force on their date.
+- Credit notes copy the HSN and rate of the original invoice line.
+- Source: V1 RULE-A1-33 ("an answer already given never changes").
+
+## ADR-132 Moving styles to another HSN code takes effect at once — 2026-12-18 — Accepted (founder approval of the epic pending)
+- The effective date of the bulk update lives on the HSN rate, not on the style. Styles carry no scheduled HSN.
+- The move covers styles and department defaults, but never materials.
+
+## ADR-133 One ITC list; materials carry ITC eligibility — 2026-12-18 — Accepted (founder approval of the epic pending)
+- `ITC_ELIGIBILITY`/`ITC_LABELS` live in `product/hsn.ts`. Departments (E1) and materials (optional) use them.
+- Nothing posts from ITC until input GST is built (E13/E22).
+
+## ADR-134 The tax master is edited with `money.post` and lives at `/stock/styles/tax` — 2026-12-18 — Accepted (founder approval of the epic pending)
+- It adds no permission and no nav entry. It is reached from the Styles list.
+- An HSN must be in the master before a style, department or material can save it, or a sale can tax it.
