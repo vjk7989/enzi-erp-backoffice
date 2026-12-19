@@ -26,6 +26,7 @@ import {
 import { useState, type ComponentProps } from "react";
 
 import { approvalRuleHooks, useApprovalRules } from "@/src/modules/approvals/data";
+import { DelegationsSection } from "@/src/modules/approvals/delegations-section";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 
@@ -97,6 +98,7 @@ export function ApprovalRulesPage() {
         Demo thresholds — ENZI to confirm.
       </p>
       <DataTable data={rules} columns={columns} caption={`${rules.length} rules. When several match, the one with the most levels applies.`} />
+      <DelegationsSection />
       {editing && <RuleDialog rule={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
     </div>
   );

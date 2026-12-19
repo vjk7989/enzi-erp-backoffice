@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { can } from "../access";
+import { isRealDate } from "../dates";
 import { MATERIAL_KINDS, USER_ROLES, type UserRole } from "../masters";
 
 /**
@@ -69,6 +70,7 @@ export const ApprovalStateSchema = z.object({
       role: z.enum(USER_ROLES),
       status: z.enum(LEVEL_STATUSES),
       by: z.string().optional(),
+      byId: z.string().optional(),
       at: z.string().optional(),
       note: z.string().optional(),
     }),
@@ -81,7 +83,7 @@ export const ApprovalStateSchema = z.object({
 });
 export type ApprovalState = z.infer<typeof ApprovalStateSchema>;
 
-export type ApprovalActor = { id: string; name: string; role: UserRole; status?: "active" | "inactive" };
+export type ApprovalActor = { id: string; name: string; role: UserRole; status?: "active" | "inactive"; actsFor?: { role: UserRole; name: string }[] };
 export type ApprovalResult = { ok: true; state: ApprovalState } | { ok: false; error: string };
 
 const PERMISSION: Record<ApprovalDocument, string> = { po: "po.approve", "work-order": "po.approve", template: "template.approve" };
@@ -91,10 +93,29 @@ export const approvePermission = (document: ApprovalDocument): string => PERMISS
 /** Index of the level waiting for a decision, or -1 when nothing is waiting. */
 export const currentLevel = (state: ApprovalState): number => (state.outcome === "pending" ? state.levels.findIndex((l) => l.status === "pending") : -1);
 
-/** Only the current level's role, and only a person who also holds the approve permission for this kind of document. */
-export function canDecide(state: ApprovalState, document: ApprovalDocument, user: ApprovalActor | null | undefined): boolean {
+const SENT_IT = "You sent this for approval, so you cannot approve it for someone else.";
+const EARLIER_LEVEL = "You already approved an earlier level of this order, so someone else must decide this one.";
+
+/** Who may decide the current level, and for whom: the level's own role, or someone acting for a person of that role. Or the one sentence that says why not. */
+function route(state: ApprovalState, document: ApprovalDocument, user: ApprovalActor | null | undefined): { ok: true; forName?: string } | { ok: false; error: string } {
+  const notYours = { ok: false, error: "This level is not yours to decide." } as const;
   const i = currentLevel(state);
-  return i >= 0 && !!user && user.role === state.levels[i].role && can(user, PERMISSION[document]);
+  if (i < 0 || !user) return notYours;
+  const role = state.levels[i].role;
+  let forName: string | undefined;
+  if (!(user.role === role && can(user, PERMISSION[document]))) {
+    const acting = user.actsFor?.find((a) => a.role === role && can({ role: a.role }, PERMISSION[document]));
+    if (!acting) return notYours;
+    if (state.submittedBy === user.id) return { ok: false, error: SENT_IT };
+    forName = acting.name;
+  }
+  if (user.actsFor && state.levels.slice(0, i).some((l) => l.byId === user.id)) return { ok: false, error: EARLIER_LEVEL };
+  return { ok: true, forName };
+}
+
+/** Only the current level's role (or a person acting for that role), and only someone who also holds the approve permission for this kind of document. */
+export function canDecide(state: ApprovalState, document: ApprovalDocument, user: ApprovalActor | null | undefined): boolean {
+  return route(state, document, user).ok;
 }
 
 export type ApprovalAction = { type: "approve" } | { type: "reject"; note: string } | { type: "return"; comment: string } | { type: "withdraw" };
@@ -121,11 +142,13 @@ export function submit(levels: readonly UserRole[], by: ApprovalActor, at: strin
 function decide(state: ApprovalState, document: ApprovalDocument, user: ApprovalActor, at: string, status: "approved" | "rejected" | "returned", note: string | undefined, text: string): ApprovalResult {
   const i = currentLevel(state);
   if (i < 0) return fail("Nothing is waiting for approval.");
-  if (!canDecide(state, document, user)) return fail("This level is not yours to decide.");
-  const levels = state.levels.map((l, j) => (j === i ? { ...l, status, by: user.name, at, ...(note ? { note } : {}) } : l));
+  const r = route(state, document, user);
+  if (!r.ok) return fail(r.error);
+  const by = r.forName ? `${user.name} for ${r.forName}` : user.name;
+  const levels = state.levels.map((l, j) => (j === i ? { ...l, status, by, byId: user.id, at, ...(note ? { note } : {}) } : l));
   const last = i === levels.length - 1;
   const outcome = status === "approved" ? (last ? "approved" : "pending") : status;
-  return { ok: true, state: { ...state, levels, outcome, history: [{ at, by: user.name, text }, ...state.history] } };
+  return { ok: true, state: { ...state, levels, outcome, history: [{ at, by: user.name, text: r.forName ? `${text} for ${r.forName}` : text }, ...state.history] } };
 }
 
 export const approve = (state: ApprovalState, document: ApprovalDocument, user: ApprovalActor, at: string, note?: string): ApprovalResult =>
@@ -147,4 +170,42 @@ export function withdraw(state: ApprovalState, user: ApprovalActor, at: string):
   if (state.outcome !== "pending") return fail("Nothing is waiting for approval.");
   if (user.id !== state.submittedBy) return fail("Only the person who sent it for approval can withdraw it.");
   return { ok: true, state: { ...state, outcome: "withdrawn", history: [{ at, by: user.name, text: "Withdrew the approval request" }, ...state.history] } };
+}
+
+/* ---------- delegation ---------- */
+
+const day = (message: string) => z.string().refine(isRealDate, message);
+
+export const DelegationSchema = z
+  .object({
+    id: z.string().min(1),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+    fromUserId: z.string().min(1, "Choose who is away."),
+    toUserId: z.string().min(1, "Choose who approves for them."),
+    startDate: day("Choose the first day."),
+    endDate: day("Choose the last day."),
+  })
+  .refine((d) => !d.fromUserId || d.fromUserId !== d.toUserId, { path: ["toUserId"], message: "Pick someone else to approve for them." })
+  .refine((d) => !isRealDate(d.startDate) || !isRealDate(d.endDate) || d.endDate >= d.startDate, { path: ["endDate"], message: "The last day cannot be before the first day." });
+export type Delegation = z.infer<typeof DelegationSchema>;
+
+/** Against a local date (yyyy-mm-dd), both days inclusive. */
+export const delegationState = (d: Pick<Delegation, "startDate" | "endDate">, today: string): "active" | "planned" | "ended" =>
+  today < d.startDate ? "planned" : today > d.endDate ? "ended" : "active";
+
+/** Each active delegator this person approves for today. */
+export function actsFor(
+  userId: string,
+  delegations: readonly Delegation[],
+  users: readonly Pick<ApprovalActor, "id" | "name" | "role" | "status">[],
+  today: string,
+): { role: UserRole; name: string }[] {
+  const out: { role: UserRole; name: string }[] = [];
+  for (const d of delegations) {
+    if (d.toUserId !== userId || delegationState(d, today) !== "active") continue;
+    const from = users.find((u) => u.id === d.fromUserId);
+    if (from && from.status !== "inactive") out.push({ role: from.role, name: from.name });
+  }
+  return out;
 }
