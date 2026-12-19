@@ -10,7 +10,6 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 | Agent | Model | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|---|
 | Orchestrator | Opus | plans, briefs, merges, keeps docs | E9 wave 1; merges track-i and track-b | main | [.] |
-| Planner | Opus | plan | E17 + E18 epic doc | read-only | [.] |
 | Session track-i | Opus + agents | builds E4 on `track/i-e4` | E4 wave 1 | track/i-e4 | [.] |
 | Session track-b | Opus + agents | builds E12 on `track/b-e12` | E12 wave 1 | track/b-e12 | [.] |
 
@@ -22,6 +21,16 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 | E9.3 Opening balances page, book link, epic e2e (L) | B | [ ] |
 | E9.4 Close checklist rows and the opening fact (S) | A | [ ] |
 | E9.5 Month close checklist page (M) | A | [ ] |
+
+### Kanban — P track (main session): E17 + E18 Production need, stage board, job work (docs/bmad/epics/e17-e18-production-jobwork.md)
+| Story | Dev | Status |
+|---|---|---|
+| E17.1 Production need in Suggested buys (M) | A | [ ] |
+| E18.1 Domain: send, receive, close short, stage board (L) | B | [ ] |
+| E18.2 Jobber bills, posting, 1330 Work in progress (M; after E9.1, chart counts 38 → 39) | A | [ ] |
+| E18.3 Stage board UI, dialogs, Threadline seed (L) | B | [ ] |
+| E18.4 Job work page and challan print (M) | C | [ ] |
+| E18.5 Jobber bills page, posting, e2e (L; after E9.1, posting.ts) | C | [ ] |
 
 ### Kanban — I track (session track-i): E4 Fabric rolls (docs/bmad/epics/e4-fabric-rolls.md; board docs/tracks/i-board.md on track/i-e4)
 | Story | Status |

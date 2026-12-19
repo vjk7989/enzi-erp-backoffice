@@ -711,3 +711,4 @@ Rule:
 - Each track edits only its own region, with additive changes and no reformatting or reordering of other code.
 - The main session merges the tracks one at a time and resolves the small conflicts (for example the `RecordKind` union).
 - A track that merges second is rebased on main, and its touched folders are re-run before the merge.
+- Inside the main session, E9 and E18 share the chart (E9.1 adds 5300, E18.2 adds 1330) and `money/posting.ts` (E9.1, E18.5). E18.2 starts after E9.1 is merged and counts 38 → 39 system accounts and 46 → 47 seeded. E18.5 rebases on E9.1's posting runner.
