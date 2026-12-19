@@ -117,7 +117,7 @@ export function accountProblem(
 }
 
 /** An amount for people: SGD as S$, anything else (INR, or none given) as rupees, with local grouping. */
-function amountText(units: number, currency: string | undefined): string {
+export function amountText(units: number, currency: string | undefined): string {
   const ccy = currency ?? "INR";
   const [whole = "0", frac = "00"] = formatMinor(units, ccy).split(".");
   const [sign, locale] = ccy === "SGD" ? ["S$", "en-SG"] : ["\u20b9", "en-IN"];
