@@ -42,7 +42,7 @@ export function budgetUse(budget: Pick<Budget, "id" | "amountInr">, pos: readonl
     .reduce((s, p) => s + budgetValueInr(p), 0);
   const thisInr = current ? budgetValueInr(current) : 0;
   const leftInr = budget.amountInr - committedInr - thisInr;
-  const pct = (x: number) => Math.round((x / budget.amountInr) * 100);
+  const pct = (x: number) => Math.round((x * 100) / budget.amountInr);
   return { budgetInr: budget.amountInr, committedInr, thisInr, leftInr, over: leftInr < 0, committedPct: pct(committedInr), thisPct: pct(thisInr), leftPct: pct(leftInr) };
 }
 
