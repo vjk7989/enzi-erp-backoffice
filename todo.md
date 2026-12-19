@@ -3,31 +3,42 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-19 · **Epics:** E16, E3, E2, E10 approved; next epics to plan · **Agents working now:** 0
+**Updated:** 2026-12-19 · **Epics:** E9 (main), E4 (track-i), E12 (track-b) building; E17+E18 planning · **Agents working now:** up to 10 (ADR-073 addendum 5)
 Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 
 ### Agents now
 | Agent | Model | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|---|
-| Orchestrator | Opus | plans, briefs, merges, keeps docs | plan the next epics (E17+E18, E20, E12, next I-track) | main | [.] |
+| Orchestrator | Opus | plans, briefs, merges, keeps docs | E9 wave 1; merges track-i and track-b | main | [.] |
+| Planner | Opus | plan | E17 + E18 epic doc | read-only | [.] |
+| Session track-i | Opus + agents | builds E4 on `track/i-e4` | E4 wave 1 | track/i-e4 | [.] |
+| Session track-b | Opus + agents | builds E12 on `track/b-e12` | E12 wave 1 | track/b-e12 | [.] |
 
-### Kanban — I track: E2 Tax master (docs/bmad/epics/e2-tax-master.md)
-| Story | Size | Owner (agent) | Stage | Status |
-|---|---|---|---|---|
-| E2.1 Domain HSN master, rate by date, seed, store | M | Dev I-A (Sonnet) | merged a30793d (26 edge tests; one flaky timeout passed on re-run) | [x] |
-| E2.2 Tax master page: list, add, edit | M | Dev I-B (Sonnet) | merged 4b6226b (1 fix round: blank band limit showed a raw zod message) | [x] |
-| E2.3 Sales use the rate on the sale date; credit notes copy the invoice | M | Dev I-A (Sonnet) | merged 907e7a3 (15 edge tests; selling 1,469 green) | [x] |
-| E2.4 HSN checked on forms; ITC on materials | M | Dev I-A (Sonnet) | merged 504c362 (21 edge tests) | [x] |
-| E2.5 Bulk rate change, move styles, e2e | L | Dev I-B (Sonnet) | merged b587b57 + e2e aa4d28d (1 fix round: Used by went stale after a move); epic gate fix 5b11521 (UTC dates) | [x] |
+### Kanban — F track (main session): E9 Opening balances, shrinkage, close checklist (docs/bmad/epics/e9-opening-shrinkage-close.md)
+| Story | Dev | Status |
+|---|---|---|
+| E9.1 Stock adjustments and counts post to 5300 Stock shrinkage (M) | A | [ ] |
+| E9.2 Opening balances: domain and data (M) | B | [ ] |
+| E9.3 Opening balances page, book link, epic e2e (L) | B | [ ] |
+| E9.4 Close checklist rows and the opening fact (S) | A | [ ] |
+| E9.5 Month close checklist page (M) | A | [ ] |
 
-### Kanban — B track: E10 Supplier onboarding, MSME, scorecard (docs/bmad/epics/e10-supplier-onboarding.md)
-| Story | Size | Owner (agent) | Stage | Status |
-|---|---|---|---|---|
-| E10.1 Domain: KYC, MSME, approve permission, lead days | M | Dev B-A (Sonnet) | merged 60cc815 (1 fix round: refined schema broke the supplier form's omit; 18 edge tests) | [x] |
-| E10.4 Scorecard: measures, standing, report, list | M | Dev B-B (Sonnet) | merged 9659579 (26 edge tests; CSV header spec change) | [x] |
-| E10.3 PO gate, MSME due date on invoices, lead days on price lists | M | Dev B-A (Sonnet) | merged 2c5e75b (1 fix round: 1.5 lead days said "Fill this in.") | [x] |
-| E10.2 Supplier screens, onboarding card, approve, suppliers v2 | M | Dev B-B (Sonnet) | merged 65585a0 (1 fix round: double-click approved twice; whole suite: 7 spec changes for the v2 key and Metro now micro) | [x] |
-| E10.5 E2E and publish | M | Dev B-A (Sonnet) | e2e b60ba1a (4 tests); epic gate green (e2e 185/185), published gh-pages c275e69 | [x] |
+### Kanban — I track (session track-i): E4 Fabric rolls (docs/bmad/epics/e4-fabric-rolls.md; board docs/tracks/i-board.md on track/i-e4)
+| Story | Status |
+|---|---|
+| E4.1 Domain: rolls on receipts, posting, QC, issue by roll (M) | [ ] |
+| E4.2 Receipt form and detail record rolls (M) | [ ] |
+| E4.3 Fabric rolls page, QC, nav, warehouse task (M) | [ ] |
+| E4.4 Issue by roll, epic e2e (L) | [ ] |
+
+### Kanban — B track (session track-b): E12 Open-to-buy, delegation, phone approval (docs/bmad/epics/e12-open-to-buy-delegation.md; board docs/tracks/b-board.md on track/b-e12)
+| Story | Status |
+|---|---|
+| E12.1 Budget domain, PO budget field, over-budget founder level, seeds (M) | [ ] |
+| E12.2 Budgets list, dialog, detail (M) | [ ] |
+| E12.3 Budget on the PO, live meter, acting user (M) | [ ] |
+| E12.4 Delegation in the engine, settings section (M) | [ ] |
+| E12.5 Phone approval, home tile, menu, epic e2e (L) | [ ] |
 
 ### Done epics
 | Epic | Result | Status |

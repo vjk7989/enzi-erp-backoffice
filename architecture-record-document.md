@@ -621,3 +621,93 @@ The founder approved all four epics with every demo default kept: E16 (stage lis
   - It never touches `main` and never pushes or publishes.
   - The main session verifies each integration branch (rebase on main, touched folders, epic gate), merges it into main, publishes Pages and asks for founder approval.
 - File ownership: tracks don't share files. A cross-track file is reported to the main session first.
+
+## ADR-164 Open-to-buy is one rupee budget per season × department, set by the founder — 2026-12-19 — Accepted (founder approval of the epic pending)
+- New store `enzi:v1:budgets`.
+- The value is before GST and there are no units.
+- Editing uses `approvals.manage` (no new permission). Everyone in Buying reads.
+- One budget per season and department. Edits change the amount only. There is no delete.
+
+## ADR-165 Commitment is derived live from POs; the PO names its budget — 2026-12-19 — Accepted (founder approval of the epic pending)
+- The PO gains an optional `budgetId`, picked by the buyer, because material lines have no department. It is fixed once the order leaves draft.
+- Counted: every status but draft and cancelled, at R1 value (before GST, with charges, net of cancelled quantity, in rupees at the order's rate).
+- Nothing is stored as a running total.
+- `purchase-orders` stays v2. Seed tags are added without a bump.
+
+## ADR-166 Over budget sends the order to the founder; no hard block — 2026-12-19 — Accepted (founder approval of the epic pending)
+- On Send of a draft, and on a grown amendment of a sent order, an over-budget order gets the founder as a level (appended, or replacing the third), with the reason in its history.
+- Inside the budget nothing changes. The approval rules still decide on the total including tax.
+
+## ADR-167 Approval delegation by dated hand-over, inside the approval engine — 2026-12-19 — Accepted (founder approval of the epic pending)
+- New store `enzi:v1:approval-delegations`. The founder (`approvals.manage`) hands one person's approvals to another for inclusive local dates.
+- The delegate acts for the delegator's role on every approval document. The level records "{delegate} for {delegator}" and the delegate's id.
+- Guards: a delegate cannot approve what they sent, and one person decides at most one level of a round.
+
+## ADR-168 Phone approval is a handheld screen at `/m/approvals` — 2026-12-19 — Accepted (founder approval of the epic pending)
+- It lists the POs and work orders this person may decide (own role or delegation), with Approve / Reject and the budget sentence.
+- Return for changes and templates stay on the console. There are no push notifications. The home tile shows for `po.approve` holders and active delegates.
+
+## ADR-105 Opening balances are one journal per book on the go-live day — 2026-12-19 — Accepted (founder approval of the epic pending)
+- Asset, liability and equity accounts only. The entry must balance, with no suspense or opening-balance-equity account (Bigcapital uses one; we refuse instead).
+- Source `opening-balance`. Once per book while that journal is not reversed; reversing it lets finance enter them again.
+- Dated `goLiveOf` (ADR-057 addendum 1). Permission `money.post`. Screen `/money/books/opening`.
+- Supplier and customer open items wait for E13 and E26.
+
+## ADR-106 Stock adjustments and count corrections post to 5300 Stock shrinkage — 2026-12-19 — Accepted (founder approval of the epic pending)
+- 5300, expense, `cost-of-sales`, appended to `STARTER_CHART` (38 system accounts).
+- The runner reads `adjustment` and `count-correction` movements, valued at the average cost on the movement date (`cogs`), netted per document and owner:
+  - a loss: Dr 5300 / Cr 1300;
+  - a gain: Dr 1300 / Cr 5300;
+  - zero: nothing.
+- The store is tagged on the 5300 line at a store.
+- Source: V1 RULE-E1-38 (one journal per source, once) and the Bigcapital adjustment GL.
+
+## ADR-107 Month close is a checklist page; opening balances are a close item — 2026-12-19 — Accepted (founder approval of the epic pending)
+- `/money/periods/view` shows every check as a Done / To do row (V1 RULE-E1-48; Ginesys's three close screens become one page).
+- The close dialog is removed. The blocker sentences are unchanged.
+- New item: "Opening balances are posted" (book level). It is an optional fact, so `closeBlockers` is unchanged for old callers.
+
+## ADR-108 E9 adds no permission, nav entry, store or dependency — 2026-12-19 — Accepted (founder approval of the epic pending)
+- It reuses `money.post` and `period.close`.
+- `RecordKind` gains `adjustments`, `counts` and `periods`.
+- No stock-module file changes. Stock reaches the books only through the posting runner.
+
+## ADR-135 E4 covers fabric rolls only; serial numbers and expiry are N/R for athleisure — 2026-12-19 — Accepted (founder approval of the epic pending)
+- Apparel and fabric have no shelf life, and one barcode per SKU is enough, so S6C.5's serial, expiry, FEFO and expiry-report parts are not built.
+- Garment production batches and batch-to-roll genealogy (V1 BR-B3-08) are not built. The trace is roll ↔ work order.
+- Gap matrix: P13 and P8 (expiry) become N/R; X14 becomes HAVE.
+- The founder confirms (FQ1-FQ3).
+
+## ADR-136 A fabric roll is a ledger lot; its facts live on the receipt line — 2026-12-19 — Accepted (founder approval of the epic pending)
+- Roll code = `<receipt number>-<nn>`, used as the movement `lotId`.
+- Quantity, dye lot and shade live on `ReceiptLine.rolls`.
+- No roll store, no ledger schema change, no new stock state.
+- Rolls are optional; a fabric line without rolls posts ready stock as before.
+
+## ADR-137 Roll-tracked fabric waits for inspection; only passed rolls can leave (BR-B3-03) — 2026-12-19 — Accepted (founder approval of the epic pending)
+- Rolls post `awaiting-inspection`.
+- QC passes, holds or rejects a whole roll with `stock.release`, using the existing release targets.
+- The issue offers and accepts only `ready` rolls.
+- This fixes the V1 review's note: fabric used to post straight to ready.
+
+## ADR-138 Issue by roll; the roll's identity ends at the factory; mixed shades are shown, not blocked — 2026-12-19 — Accepted (founder approval of the epic pending)
+- The out-leg carries the roll's `lotId`. The in-leg at the factory has none, so close-out consumption and factory balances do not change.
+- The issue record keeps the roll code.
+- A partial roll is allowed. The 5% over-issue rule covers roll and loose quantities together.
+- Mixed shades produce a note, not a refusal (FQ6).
+
+## ADR-139 Fabric rolls page under Stock; garment inspection stays garments-only — 2026-12-19 — Accepted (founder approval of the epic pending)
+- `/stock/rolls` (list with ticks for bulk QC) and `/stock/rolls/view` (detail and trace).
+- A nav entry after Inspection. No new permission.
+- The garment inspection queue and its warehouse task leave out material stock. Rolls get their own task.
+
+## ADR-073 addendum 6 — Shared files between E4, E9 and E12 (2026-12-19)
+Three files are planned by more than one running epic, each in a different region:
+- `packages/domain/src/procurement/purchase-order.ts`: E4 at the material issue line, E12 at the PO schema and the send/amend code.
+- `apps/web/src/modules/buying/purchase-orders/po-detail.tsx`: E4.4 at the issue confirm, E12.3 at send, approval and the detail panel.
+- `apps/web/src/shell/nav.ts`: E4.3 at Stock, E12.5 at Buying.
+- `apps/web/src/shell/links.ts` `RecordKind`: E9 adds adjustments, counts and periods; E12 adds budgets.
+Rule:
+- Each track edits only its own region, with additive changes and no reformatting or reordering of other code.
+- The main session merges the tracks one at a time and resolves the small conflicts (for example the `RecordKind` union).
+- A track that merges second is rebased on main, and its touched folders are re-run before the merge.
