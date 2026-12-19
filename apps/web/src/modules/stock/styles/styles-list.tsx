@@ -30,6 +30,8 @@ import { PageHeader } from "@/src/shell/page-header";
 import { recordHref } from "@/src/shell/links";
 import { canManageStyles } from "./access";
 import { useProductTree } from "../product-setup/data";
+import { imagesHooks, stylePicture } from "../images/data";
+import { ItemImage } from "../images/item-image";
 import { ALL, launchText, stylesHooks } from "./data";
 
 const CHIPS = [{ value: "all", label: "All" }, ...STYLE_CATEGORIES.map((c) => ({ value: c, label: c[0].toUpperCase() + c.slice(1) }))];
@@ -81,6 +83,7 @@ export function StylesList() {
   const manage = canManageStyles(user);
   const { data, isPending } = stylesHooks.useList(ALL);
   const tree = useProductTree();
+  const images = imagesHooks.useList(ALL).data?.items ?? [];
   const [category, setCategory] = useState("all");
   const [division, setDivision] = useState(NONE);
   const [section, setSection] = useState(NONE);
@@ -124,9 +127,12 @@ export function StylesList() {
       accessorKey: "name",
       header: "Style",
       cell: ({ row: { original: s } }) => (
-        <Link href={recordHref("styles", s.id)} className="font-semibold text-primary-text underline">
-          {s.name}
-        </Link>
+        <span className="inline-flex items-center gap-2">
+          <ItemImage src={stylePicture(images, s)?.src} swatch={s.colours[0]?.swatch ?? "bone"} alt={s.name} size="sm" />
+          <Link href={recordHref("styles", s.id)} className="font-semibold text-primary-text underline">
+            {s.name}
+          </Link>
+        </span>
       ),
     },
     { accessorKey: "code", header: "Code", cell: ({ getValue }) => <span className="font-mono text-[13px]">{getValue<string>()}</span> },
