@@ -1,7 +1,8 @@
 "use client";
 
 import { canSee } from "@enzi/domain/access";
-import { KpiStrip, KpiStripItem, Skeleton } from "@enzi/ui";
+import { Button, KpiStrip, KpiStripItem, Skeleton } from "@enzi/ui";
+import Link from "next/link";
 import { useSession } from "@/src/data/session";
 import { AccessDenied } from "@/src/shell/access-denied";
 import { recordHref } from "@/src/shell/links";
@@ -12,7 +13,18 @@ export function WarehouseOverview() {
   const { user } = useSession();
   const d = useWarehouseOverview();
   if (!canSee(user, "warehouse")) return <AccessDenied area="Warehouse" />;
-  const header = <PageHeader eyebrow="Warehouse" title="Overview" subtitle="What waits at the warehouse, and where to deal with it." />;
+  const header = (
+    <PageHeader
+      eyebrow="Warehouse"
+      title="Overview"
+      subtitle="What waits at the warehouse, and where to deal with it."
+      actions={
+        <Button asChild variant="outline">
+          <Link href="/warehouse/store-split">Split a receipt to stores</Link>
+        </Button>
+      }
+    />
+  );
   if (d.loading) return <div className="flex flex-col gap-6">{header}<Skeleton className="h-32 w-full" aria-busy /></div>;
   const n = d.numbers;
   const couriers = n.openManifestsByCourier.map((c) => `${c.courier} ${c.count}`).join(", ");
