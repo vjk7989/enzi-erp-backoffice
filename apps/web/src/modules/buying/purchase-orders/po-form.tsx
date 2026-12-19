@@ -47,6 +47,8 @@ import { PO_STATUS_LABELS, amendOrder, isJobWork, canEditPrice, submitOrSend, ca
 import { awaitingApproval } from "@enzi/domain/procurement/supplier-kyc";
 import { formatRate, holdSentence, materialLabel } from "./format";
 import { useMasters } from "../masters";
+import { budgetUse, overBudgetReason } from "@enzi/domain/procurement/budget";
+import { BudgetMeter, useBudgetLabels } from "./budget-meter";
 import { approvalRuleRepo } from "../../approvals/data";
 import { recordHref } from "@/src/shell/links";
 
@@ -61,6 +63,8 @@ type FormState = {
   fxRate: string;
   paymentTerms: string;
   purpose: string;
+  /** The budget id, or "" for none. */
+  budgetId: string;
   orderDate: string;
   lines: LineForm[];
   components: ComponentForm[];
@@ -93,6 +97,7 @@ const toForm = (po: PurchaseOrder): FormState => ({
   fxRate: String(po.fxRate),
   paymentTerms: po.paymentTerms,
   purpose: po.purpose,
+  budgetId: po.budgetId ?? "",
   orderDate: po.orderDate,
   lines: po.lines.map((l) => ({
     id: l.id,
@@ -126,6 +131,7 @@ function toFields(f: FormState, po?: PurchaseOrder, jobWork = false) {
     fxRate: num(f.fxRate),
     paymentTerms: f.paymentTerms,
     purpose: f.purpose,
+    ...(f.budgetId ? { budgetId: f.budgetId } : {}),
     orderDate: f.orderDate,
     lines: f.lines.map((l) => ({
       id: l.id,
@@ -154,6 +160,8 @@ function findAgreed(items: PriceListEntry[], supplierId: string, materialId: str
 }
 
 const InputSchema = PurchaseOrderSchema.omit({ id: true, createdAt: true, updatedAt: true });
+
+const NO_BUDGET = "none";
 
 const CURRENCIES = ["INR", "USD", "EUR", "CNY", "SGD"];
 
@@ -280,6 +288,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
           fxRate: String(prefill?.fxRate ?? 1),
           paymentTerms: prefill?.paymentTerms ?? "",
           purpose: prefill?.purpose ?? "",
+          budgetId: "",
           orderDate: localToday(),
           lines: prefill && prefill.lines.length > 0
             ? prefill.lines.map((l) => {
@@ -343,6 +352,23 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
     fxRate: fields.fxRate || 0,
   } as Pick<PurchaseOrder, "lines" | "charges" | "fxRate">);
 
+  const { budgets, label: budgetLabel } = useBudgetLabels();
+  const { data: allPoRows } = poHooks.useList(ALL_ROWS);
+  const budget = budgets.find((b) => b.id === f.budgetId);
+  const draftValue = (lines: typeof fields.lines) => ({
+    id: po?.id,
+    lines: lines.map((l) => ({ ...l, qty: l.qty || 0, rate: l.rate || 0, discountPct: l.discountPct !== undefined && l.discountPct >= 0 && l.discountPct <= 100 ? l.discountPct : 0 })),
+    charges: { freight: fields.charges.freight || 0, insurance: fields.charges.insurance || 0, duty: fields.charges.duty || 0, other: fields.charges.other || 0 },
+    fxRate: fields.fxRate || 0,
+  });
+  const liveUse = budget ? budgetUse(budget, allPoRows?.items ?? [], draftValue(fields.lines) as never) : undefined;
+  /** The reason to send this order to the founder: set only when it is over its budget. */
+  const overBudgetOf = async () => {
+    if (!budget) return undefined;
+    const { items } = await poRepo.list({ pageSize: 10_000 });
+    return overBudgetReason(budgetLabel(budget), budgetUse(budget, items, draftValue(fields.lines) as never));
+  };
+
   const busy = useRef(false); // set before any await, so a second click cannot reuse the number the first one is about to take
   const submit = async (send: boolean) => {
     if (busy.current) return;
@@ -384,9 +410,9 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
       const input = parsed.data;
       if (po) {
         const { items: rules } = await approvalRuleRepo.list(ALL_ROWS);
-        const changed = amendOrder(po, input, user, now, rules, (mid) => m.material(mid)?.kind);
+        const changed = amendOrder(po, input, user, now, rules, (mid) => m.material(mid)?.kind, await overBudgetOf());
         const wait = changed.status === "pending-approval";
-        await update.mutateAsync({ id: po.id, patch: { ...input, status: changed.status, history: changed.history, revision: changed.revision, amendments: changed.amendments, approval: changed.approval } });
+        await update.mutateAsync({ id: po.id, patch: { ...input, budgetId: input.budgetId, status: changed.status, history: changed.history, revision: changed.revision, amendments: changed.amendments, approval: changed.approval } });
         toast(wait ? `${po.number} saved and is waiting for approval.` : `${po.number} saved.`);
         router.push(recordHref("purchase-orders", po.id));
         return;
@@ -401,7 +427,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
       }
       if (send) {
         const { items: rules } = await approvalRuleRepo.list(ALL_ROWS);
-        const sent = submitOrSend(created, rules, user, now, (mid) => m.material(mid)?.kind);
+        const sent = submitOrSend(created, rules, user, now, (mid) => m.material(mid)?.kind, await overBudgetOf());
         await update.mutateAsync({ id: created.id, patch: { status: sent.status, history: sent.history, approval: sent.approval } });
         toast(sent.status === "sent" ? `${created.number} sent to ${m.supplier(created.supplierId)?.name ?? "the supplier"}.` : `${created.number} is waiting for approval.`);
       } else {
@@ -484,6 +510,22 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
               <Field label="What it is for" htmlFor="po-purpose" hint="For example: Pace Tee · Ember, next run.">
                 <Input id="po-purpose" value={f.purpose} onChange={(e) => set("purpose", e.target.value)} />
               </Field>
+              <Field label="Budget" htmlFor="po-budget" hint={!po || po.status === "draft" ? undefined : "The budget is fixed once the order is sent."}>
+                <Select value={f.budgetId || NO_BUDGET} onValueChange={(v) => set("budgetId", v === NO_BUDGET ? "" : v)} disabled={!!po && po.status !== "draft"}>
+                  <SelectTrigger id="po-budget">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_BUDGET}>No budget</SelectItem>
+                    {budgets.map((b) => (
+                      <SelectItem key={b.id} value={b.id}>
+                        {budgetLabel(b)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              {budget && liveUse ? <BudgetMeter label={budgetLabel(budget)} use={liveUse} /> : null}
               <Field label="Currency" htmlFor="po-currency">
                 <Select value={f.currency} onValueChange={pickCurrency} disabled={priceLocked}>
                   <SelectTrigger id="po-currency">

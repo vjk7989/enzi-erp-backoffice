@@ -54,7 +54,7 @@ import { ALL_ROWS as RETURN_ROWS, returnHooks, returnRepo } from "../returns/dat
 import { canMatchInvoice, invoiceSubtotal } from "@enzi/domain/procurement/supplier-invoice";
 import { sampleHooks } from "../samples/data";
 import { localToday } from "@enzi/domain/dates";
-import { issueToFactory, poHooks, poPrefix, poRepo } from "./data";
+import { ALL_ROWS, issueToFactory, poHooks, poPrefix, poRepo } from "./data";
 import { useQueryClient } from "@tanstack/react-query";
 import { applyTransition, attentionKind, cancelOrder, netRate, CANCEL_REASON_LABELS, lineSubtotal, type CancelInput, decideApproval, submitOrSend, canReceive, canRaise, isCommitted, canTransition, isEditable, daysPast, isLate, LATE_REASONS, LATE_REASON_LABELS, recordLateReason, type LateReason, lineDifference, lineDifferenceValue, lineRemaining, poStatusLabel, approvalDocument, isJobWork, poLifecycle, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { formatRate, materialLabel, moneyText, poTitle, UNIT_WORD } from "./format";
@@ -68,7 +68,9 @@ import { CancelOrderDialog } from "./cancel-dialog";
 import { IssueMaterialsDialog, WorkOrderComponents } from "./work-order-panel";
 import { canIssueMaterials } from "@enzi/domain/procurement/work-order";
 import { ApprovalPanel } from "../../approvals/approval-panel";
-import { useApprovalRules } from "../../approvals/data";
+import { useActingUser, useApprovalRules } from "../../approvals/data";
+import { budgetUse, overBudgetReason } from "@enzi/domain/procurement/budget";
+import { BudgetMeter, useBudgetLabels } from "./budget-meter";
 
 type Step = { to: PoStatus; label: (supplier: string) => string; done: (supplier: string) => string };
 
@@ -102,6 +104,9 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const create = poHooks.useCreate();
   const remove = poHooks.useRemove();
   const { rules, loading: rulesLoading } = useApprovalRules();
+  const acting = useActingUser();
+  const { budgets, label: budgetLabel } = useBudgetLabels();
+  const { data: allPoRows } = poHooks.useList(ALL_ROWS);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [issuing, setIssuing] = useState(false);
@@ -256,7 +261,9 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
     }
     if (po.status === "draft") {
       // A rule may turn "send" into "ask for approval first".
-      const next = submitOrSend(po, rules, user, stamp(), (mid) => m.material(mid)?.kind);
+      const budget = budgets.find((b) => b.id === po.budgetId);
+      const overBudget = budget ? overBudgetReason(budgetLabel(budget), budgetUse(budget, allPoRows?.items ?? [], po)) : undefined;
+      const next = submitOrSend(po, rules, user, stamp(), (mid) => m.material(mid)?.kind, overBudget);
       void save(next, next.status === "sent" ? step.done(supplierName) : `${po.number} is waiting for approval.`);
       return;
     }
@@ -265,7 +272,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
 
   const act = (action: ApprovalAction) => {
     try {
-      const next = decideApproval(po, action, user, stamp());
+      const next = decideApproval(po, action, acting, stamp());
       const said = { approve: next.status === "sent" ? `Approved and ${jobWork ? "released" : "sent"} to ${supplierName}.` : "Approved. It moves to the next level.", reject: "Rejected. The order is back to draft.", return: "Returned. The order is back to draft.", withdraw: "Withdrawn. The order is back to draft." }[action.type];
       void save(next, said);
     } catch (e) {
@@ -273,6 +280,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
     }
   };
 
+  const poBudget = budgets.find((b) => b.id === po.budgetId);
   const shortLines = po.lines.filter((l) => l.receivedQty > 0 && lineRemaining(l) > 0);
   const shortValue = shortLines.reduce((s, l) => s + lineRemaining(l) * netRate(l), 0);
   const shortTax = shortLines.reduce((s, l) => s + (lineRemaining(l) * netRate(l) * l.taxPct) / 100, 0);
@@ -707,7 +715,8 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
         </div>
 
         <div className="flex flex-col gap-6">
-          {showApproval && po.approval ? <ApprovalPanel state={po.approval} document={approvalDocument(po)} user={user} onAct={act} /> : null}
+          {poBudget && (po.status === "draft" || po.status === "pending-approval") ? <BudgetMeter label={budgetLabel(poBudget)} use={budgetUse(poBudget, allPoRows?.items ?? [], po)} /> : null}
+          {showApproval && po.approval ? <ApprovalPanel state={po.approval} document={approvalDocument(po)} user={acting} onAct={act} /> : null}
           <DetailPanel
             items={[
               {
@@ -725,6 +734,9 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
               { label: "Value", value: <Money amount={totals.subtotal} currency={po.currency} fxRate={po.fxRate} /> },
               { label: "Tax and charges", value: <Money amount={totals.tax + totals.charges} currency={po.currency} fxRate={po.fxRate} /> },
               { label: "Total", value: <Money amount={totals.total} currency={po.currency} fxRate={po.fxRate} /> },
+              ...(poBudget
+                ? [{ label: "Budget", value: <Link href={recordHref("budgets", poBudget.id)} className="font-semibold text-primary-text underline">{budgetLabel(poBudget)}</Link> }]
+                : []),
               { label: "For", value: po.purpose || "—" },
               { label: "Owner", value: userName(po.ownerId) },
             ]}
