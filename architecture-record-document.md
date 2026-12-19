@@ -804,3 +804,30 @@ The demo defaults FQ1-FQ8 stand as built:
 - Needs attention is unchanged.
 
 Follow-up for later: budget percentages use `Math.round(x / amount × 100)`, which can show half a point low. This affects display only.
+
+## E9 and E17/E18 approval (2026-12-19)
+
+The founder approved E9 and E17/E18 as built. Both are on main at 1754fdc7 and published to gh-pages at 80ff27c0.
+
+**E9: opening balances, shrinkage and month close.** ADR-105 to ADR-108 are accepted.
+- An opening-balances page posts each book's opening balances.
+- Stock adjustments and count corrections post to the new account 5300 Stock shrinkage.
+- `closePeriod` refuses while a book has no opening journal (demo default D6).
+- The month-close checklist page (`/money/periods/view`) replaces CloseDialog.
+
+**E17/E18: production and job work.** ADR-076 to ADR-079 are accepted.
+- Production needs feed Suggested buys.
+- Each production order has a stage board. Stages can be sent to a jobber, received back, or closed short with a reason.
+- A Job work page lists the jobs, with a printable challan.
+- Jobber bills post to the new account 1330 Work in progress, after founder approval.
+
+**Combined epic gate**, all green:
+- domain 9,839;
+- every web chunk (memory-crashed files passed when re-run alone);
+- lint and typecheck;
+- e2e 16/16.
+
+**Follow-ups:**
+- `standardOf` (`valuation.ts`) uses the INR standard cost. A shrinkage or COGS line for a style SKU with no SG cost event posts INR amounts into the SGD book. This was already the case before E9.
+- The opening-balances DataTable pages at 25 rows, and 25 accounts exist today. A 26th asset or liability account would push inputs to page 2.
+- Approving a jobber bill with a double click writes once, but the second click shows an "already approved" error toast.
