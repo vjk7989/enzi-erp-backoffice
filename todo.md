@@ -412,8 +412,8 @@ Thread A — founder's test thread (order → stock → buy → make → deliver
   - E16.12 Order detail: raw materials, Made for [ ]
   - E16.13 Close-out uses exploded materials [ ]
   - E16.14 E2E and publish [ ]
-- E17 BOM shortage feeds Suggested buys [ ]
-- E18 Production order with stage board per jobber, job-work challan, jobber bill (S6D.3–S6D.5) [ ]
+- E17 BOM shortage feeds Suggested buys built and merged 2026-12-19 (epic gate green) [.] awaiting founder approval
+- E18 Production order with stage board per jobber, job-work challan, jobber bill (S6D.3–S6D.5) built and merged 2026-12-19 (epic gate green) [.] awaiting founder approval
 - E19 WIP value, stuck-WIP clearance, cost sheet to MRP (S6D.6–S6D.8) [ ]
 - E25 Deliver as an action on the order (B2B part gated by Q1) [ ]
 Thread B — masters and buying controls
@@ -423,7 +423,7 @@ Thread B — masters and buying controls
 - E5 CSV import/export, saved lists, copy (S6C.3, S6C.4) [ ]
 - E6 GS1 barcodes, labels, item images (S6C.6, S6C.10) [.] plan approved with defaults FQ1-FQ10 2026-12-19; track-i building on track/i-e6
 - E7 Bundles, conversion and split (S6C.8, S6D.9) [ ]
-- E9 Opening balances + stock adjustments to shrinkage; month close checklist page [ ]
+- E9 Opening balances + stock adjustments to shrinkage; month close checklist page built and merged 2026-12-19 (epic gate green) [.] awaiting founder approval
 - E10 Supplier onboarding/KYC + MSME 45-day due date + scorecard standing [ ]
 - E12 Open-to-buy budget on the PO; approval delegation + phone approval built and merged 2026-12-19 [x] approved 2026-12-19
 - E13 Payables controls: advances, tolerance, duplicate check, DN/CN matching, vendor credit apply/refund, packing-list scan receipt [ ]
