@@ -712,3 +712,34 @@ Rule:
 - The main session merges the tracks one at a time and resolves the small conflicts (for example the `RecordKind` union).
 - A track that merges second is rebased on main, and its touched folders are re-run before the merge.
 - Inside the main session, E9 and E18 share the chart (E9.1 adds 5300, E18.2 adds 1330) and `money/posting.ts` (E9.1, E18.5). E18.2 starts after E9.1 is merged and counts 38 → 39 system accounts and 46 → 47 seeded. E18.5 rebases on E9.1's posting runner.
+
+## ADR-076 BOM shortage feeds Suggested buys — 2026-12-19 — Accepted (founder approval of the epic pending)
+- Production need = explode of the pinned tech pack × planned pieces − already issued.
+- Need counts only for open production orders (planned or in production, PO not cancelled, received or closed, fabric not bought by the factory) and only for materials on the job-work PO's components (what ENZI supplies).
+- It sits at the PO's Deliver-to place.
+- `suggestBuys` takes the needs as plain data, adds them to the same line (position subtracts them) and marks a line `bom-shortage` when waiting + need exceed supply.
+- Lines are still computed, not stored.
+- An order whose explode fails is named, not silently skipped.
+
+## ADR-077 Job-work stages are sent and received as jobs on the production order — 2026-12-19 — Accepted (founder approval of the epic pending)
+- A job-work stage is sent to one or more jobbers (Q14) as jobs on the order record (`jobs`), each with a challan number `JWC-`, pieces, rate and receipts.
+- Jobbers are active INR suppliers of kind factory. There is no jobber kind and no rate-card master (the last rate pre-fills).
+- Ready = previous good − in − out, and the first stage keeps the planned × tolerance cap.
+- Receipts write stage reports through `addStageReport`, so ADR-071's caps, done and late rules hold.
+- Closing a job short records the missing pieces as rejected, with a reason.
+- Close-out is refused while pieces are out.
+- WIP pieces stay outside the stock ledger (E19 values them).
+- A semi-finished item bought ready-made is a job-work stage (E16 Q6).
+
+## ADR-078 Job-work delivery challan — 2026-12-19 — Accepted (founder approval of the epic pending)
+- Printed from the job.
+- Principal = the PO company and its GSTIN for the Deliver-to state. Value = pieces × style cost.
+- These are demo values until the tax adviser confirms them. E-way bill fields remain E21.
+
+## ADR-079 Jobber bills post to a new Work-in-progress account — 2026-12-19 — Accepted (founder approval of the epic pending)
+- A jobber bill is its own record (store `jobber-bills`), not a supplier invoice, because there is no PO or receipt to match.
+- It bills good pieces × job rate, plus GST 5 % (demo).
+- Recorded with `invoice.match` and approved with `invoice.decide`.
+- Posted by "Post new events": IN Dr 1330 Work in progress / Dr 1400 / Cr 2500, and SG Dr 1250 / Cr 2000 (ADR-058 add. 1).
+- 1330 joins the starter chart.
+- Paying jobber bills in payment runs, with TDS 194C, is E20. E19 clears 1330 to finished goods.
