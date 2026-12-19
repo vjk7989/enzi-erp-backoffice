@@ -4,9 +4,12 @@ import {
   canDecideInvoice,
   canMatchInvoice,
   invoiceSubtotal,
+  invoiceTolerated,
+  lineCause,
   matchInvoice,
   releaseInvoice,
   runMatch,
+  toleranceFigures,
   transitionInvoice,
   type LineMatch,
   type SupplierInvoice,
@@ -131,6 +134,7 @@ export function InvoiceDetail({ id }: { id: string }) {
       cell: ({ row }) => (row.original.difference === 0 ? "—" : formatMoney(row.original.difference, cur)),
       meta: { numeric: true, highlight: (l) => l.difference !== 0 },
     },
+    { id: "cause", header: "Cause", accessorFn: (l) => lineCause(l) ?? "", cell: ({ row }) => lineCause(row.original) ?? "—" },
   ];
   function uomOf(l: LineMatch) {
     return po!.lines.find((x) => x.id === l.poLineId)?.uom ?? "";
@@ -145,7 +149,7 @@ export function InvoiceDetail({ id }: { id: string }) {
           ? `Payment of invoice ${invoice.supplierRef} from ${supplier} is on hold`
           : invoice.status === "draft"
             ? `Invoice ${invoice.supplierRef} from ${supplier} has not been matched yet`
-            : match.status === "matched"
+            : match.status === "matched" || invoice.status === "matched"
               ? `Invoice ${invoice.supplierRef} from ${supplier} matches the order and the delivery`
               : `Invoice ${invoice.supplierRef} from ${supplier} bills ${formatMoney(Math.abs(match.difference), cur)} ${over ? "more" : "less"} than the order and the delivery come to`;
 
@@ -164,7 +168,16 @@ export function InvoiceDetail({ id }: { id: string }) {
         actions={
           <>
             {invoice.status === "draft" && canMatchInvoice(user) ? (
-              <Button onClick={() => void save(runMatch(invoice, match, ctx()), match.status === "matched" ? "Matched. The invoice agrees with the order and the delivery." : "Matched. The invoice differs, so it needs a decision.")}>
+              <Button onClick={() => void save(
+                    runMatch(invoice, match, ctx(), { currency: cur }),
+                    match.status === "matched"
+                      ? "Matched. The invoice agrees with the order and the delivery."
+                      : invoiceTolerated(match, cur)
+                        ? `${invoice.supplierRef} is within the invoice tolerance (${toleranceFigures(match, cur).diff} of ${toleranceFigures(match, cur).band}).`
+                        : "Matched. The invoice differs, so it needs a decision.",
+                  )
+                }
+              >
                 Match it to the order
               </Button>
             ) : null}
@@ -249,7 +262,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                     },
                   ]
                 : []),
-              ...(invoice.resolution ? [{ label: "Accepted", value: invoice.resolution }] : []),
+              ...(invoice.resolution ? [{ label: invoice.resolution.startsWith("Within the invoice tolerance") ? "Accepted tolerance" : "Accepted", value: invoice.resolution }] : []),
             ]}
           />
           <Attachments items={invoice.attachments} canEdit={canMatchInvoice(user)} by={user.name} onChange={(attachments) => update.mutateAsync({ id: invoice.id, patch: { attachments } }).then(() => undefined)} />

@@ -3,9 +3,11 @@
 import { localToday } from "@enzi/domain/dates";
 import {
   canMatchInvoice,
+  duplicateRefProblem,
   invoicedByLine,
   matchInvoice,
   runMatch,
+  toleranceFigures,
   SupplierInvoiceSchema,
   type SupplierInvoice,
 } from "@enzi/domain/procurement/supplier-invoice";
@@ -180,8 +182,9 @@ function Body({ po, existing, receipts }: { po: PurchaseOrder; existing: Supplie
       toast("A few fields need another look before this can be saved.");
       return;
     }
-    if ((existing).some((i) => i.supplierId === po.supplierId && i.supplierRef.toLowerCase() === supplierRef.trim().toLowerCase())) {
-      setErrors({ supplierRef: "This supplier invoice number is already recorded." });
+    const duplicate = duplicateRefProblem(po.supplierId, supplierRef, existing);
+    if (duplicate) {
+      setErrors({ supplierRef: duplicate });
       toast("That invoice number is already recorded for this supplier.");
       return;
     }
@@ -197,9 +200,16 @@ function Body({ po, existing, receipts }: { po: PurchaseOrder; existing: Supplie
       const created = await create.mutateAsync(parsed.data);
       if (andMatch) {
         const siblings: SupplierInvoice[] = [...mine, created];
-        const r = runMatch(created, matchInvoice(po, created, siblings), { user, at: now });
+        const found = matchInvoice(po, created, siblings);
+        const r = runMatch(created, found, { user, at: now }, { currency: po.currency });
         if (r.ok) await update.mutateAsync({ id: created.id, patch: r.patch });
-        toast(r.ok && r.patch.status === "matched" ? `${supplierRef.trim()} agrees with the order and the delivery.` : `${supplierRef.trim()} differs from the order or the delivery.`);
+        toast(
+          r.ok && r.patch.status === "matched"
+            ? found.status === "matched"
+              ? `${supplierRef.trim()} agrees with the order and the delivery.`
+              : `${supplierRef.trim()} is within the invoice tolerance (${toleranceFigures(found, po.currency).diff} of ${toleranceFigures(found, po.currency).band}).`
+            : `${supplierRef.trim()} differs from the order or the delivery.`,
+        );
       } else {
         toast(`${supplierRef.trim()} is saved as a draft.`);
       }

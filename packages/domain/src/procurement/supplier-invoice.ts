@@ -142,10 +142,75 @@ export const canMatchInvoice = (user: { role: string } | null | undefined) => ca
 /** Finance and the founder approve, hold, release and pay. */
 export const canDecideInvoice = (user: { role: string } | null | undefined) => can(user as { role: UserRole } | null | undefined, "invoice.decide");
 
-/** Draft → matched or difference, from the three-way match. */
-export function runMatch(invoice: SupplierInvoice, match: InvoiceMatch, ctx: Ctx): Result<InvoicePatch> {
+/** Demo default (ENZI to confirm): a difference is tolerated within both the percent of the billed total with tax and the amount. */
+export const INVOICE_TOLERANCE: Record<string, { pct: number; abs: number }> = {
+  INR: { pct: 0.5, abs: 500 },
+  USD: { pct: 0.5, abs: 6 },
+  EUR: { pct: 0.5, abs: 5 },
+  SGD: { pct: 0.5, abs: 8 },
+  CNY: { pct: 0.5, abs: 40 },
+};
+
+/** What the supplier billed, tax included. */
+export const billedInclTax = (match: Pick<InvoiceMatch, "lines">) =>
+  r2(match.lines.reduce((s, l) => {
+    const net = r2(l.invoicedQty * l.invoicedRate);
+    return s + net + r2((net * l.taxPct) / 100);
+  }, 0));
+
+/** The most a difference may be and still be tolerated; a currency without a band must match exactly. */
+export function toleranceBand(billed: number, currency: string): number {
+  const t = INVOICE_TOLERANCE[currency];
+  return t ? r2(Math.min((billed * t.pct) / 100, t.abs)) : 0;
+}
+
+/** A difference within the band, with no line billing more than it may pay. */
+export function invoiceTolerated(match: InvoiceMatch, currency: string): boolean {
+  if (match.status !== "difference") return false;
+  if (match.lines.some((l) => l.invoicedQty > l.payableQty)) return false;
+  return Math.abs(match.differenceInclTax) <= toleranceBand(billedInclTax(match), currency);
+}
+
+/** Why a line differs, or nothing when it agrees. */
+export function lineCause(l: Pick<LineMatch, "invoicedQty" | "payableQty" | "invoicedRate" | "poRate">): string | undefined {
+  if (l.invoicedQty > l.payableQty) return "Billed more than delivered";
+  if (l.invoicedRate !== l.poRate) return "Rate differs from the order";
+  return undefined;
+}
+
+/** Supplier document numbers compare by this: lower case, without spaces, "-", "/", "." and "_". */
+export const refKey = (s: string) => s.toLowerCase().replace(/[\s\-/._]/g, "");
+
+/** Refuses a supplier number that any record of the same supplier already has, whatever its status. */
+export function duplicateRefProblem(supplierId: string, ref: string, existing: readonly { supplierId: string; supplierRef: string }[]): string | undefined {
+  const key = refKey(ref);
+  return existing.some((i) => i.supplierId === supplierId && refKey(i.supplierRef) === key) ? "This supplier invoice number is already recorded." : undefined;
+}
+
+const money = (n: number, currency: string) =>
+  currency === "INR" ? `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${currency} ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** The difference and the band, formatted for the resolution, the history and the toast. */
+export const toleranceFigures = (match: InvoiceMatch, currency: string) => ({
+  diff: money(Math.abs(match.differenceInclTax), currency),
+  band: money(toleranceBand(billedInclTax(match), currency), currency),
+});
+
+/** Draft → matched or difference, from the three-way match. With the currency, a difference within the band is matched. */
+export function runMatch(invoice: SupplierInvoice, match: InvoiceMatch, ctx: Ctx, opts?: { currency: string }): Result<InvoicePatch> {
   if (!canMatchInvoice(ctx.user)) return { ok: false, error: "Only sourcing, finance or the founder can match an invoice." };
   if (invoice.status !== "draft") return { ok: false, error: "Only a draft invoice is matched." };
+  if (opts && invoiceTolerated(match, opts.currency)) {
+    const { diff, band } = toleranceFigures(match, opts.currency);
+    return {
+      ok: true,
+      patch: {
+        status: "matched",
+        resolution: `Within the invoice tolerance: ${diff} of ${band} allowed.`,
+        history: [...invoice.history, historyEntry(ctx, `${ctx.user.name} matched the invoice within tolerance: it differs by ${diff}, ${band} is allowed.`)],
+      },
+    };
+  }
   const text =
     match.status === "matched"
       ? `${ctx.user.name} matched the invoice to the order and the delivery.`

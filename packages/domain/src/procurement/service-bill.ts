@@ -1,7 +1,7 @@
 import { nextNumber, type FxRate, type Material, type Supplier } from "../masters";
 import type { ApprovalRule } from "./approvals";
 import { latestRateToInr, poRequiredLevels, poTotals, serviceLinesProblem, type PoLine, type PurchaseOrder } from "./purchase-order";
-import { canMatchInvoice, type SupplierInvoice } from "./supplier-invoice";
+import { canMatchInvoice, duplicateRefProblem, type SupplierInvoice } from "./supplier-invoice";
 import { msmeDueProblem, msmePayBy } from "./supplier-kyc";
 import type { Ctx } from "./requisition";
 
@@ -48,9 +48,8 @@ export function billWithoutPo(input: BillInput, ctx: Ctx, deps: BillDeps): BillR
   if (!canMatchInvoice(ctx.user)) return refuse("Only sourcing, finance or the founder can record a bill.");
   if (supplier.status !== "active") return refuse(`${supplier.name} is on hold, so no new bill can be recorded.`);
   if (!ref) return refuse("Enter the number on the supplier's invoice");
-  if (deps.existingInvoices.some((i) => i.supplierId === supplier.id && i.supplierRef.trim().toLowerCase() === ref.toLowerCase())) {
-    return refuse("This supplier invoice number is already recorded.");
-  }
+  const duplicate = duplicateRefProblem(supplier.id, ref, deps.existingInvoices);
+  if (duplicate) return refuse(duplicate);
   if (input.billDate > deps.today) return refuse("A bill cannot be dated after today.");
   if (input.dueDate < input.billDate) return refuse("The due date cannot be before the bill date.");
   const tooLate = msmeDueProblem(input.dueDate, supplier, msmePayBy(supplier, supplier.paymentTerms, input.billDate), deps.fmt ?? ((d) => d));
