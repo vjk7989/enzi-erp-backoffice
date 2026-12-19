@@ -844,3 +844,22 @@ The founder approved the E19 plan (`docs/bmad/epics/e19-wip-cost-sheet.md`) with
 - The WIP page is for the Making roles.
 
 ADR-200 to ADR-204 (epic doc §5) are accepted as their stories merge. Every new posting is a posting-runner source (runner-only rule, ADR-183 on track/b-e13).
+## ADR-169 Services are materials of kind `service`; a service order is a PO of kind `service` confirmed as done — E14, 2026-12-19; demo default for Q4 — Accepted (founder approval of the epic pending)
+- `MATERIAL_KINDS` gains `service`, and a material gains an optional expense account.
+- `PO_KINDS` gains `service`. PO lines carry an optional `accountCode`, copied at save.
+- "Confirm done" raises `receivedQty`. There are no receipts, no stock and no GRNI, and the invoice match becomes order vs done vs billed with no code change.
+- No store version bumps. The existing approval rules apply.
+
+## ADR-170 Service invoices post the billed value to the line's expense account — E14, 2026-12-19 — Accepted (founder approval of the epic pending)
+- In `postSupplierInvoice`, a service order's lines debit their `accountCode`, allocated so that the debits equal A/P less input GST. There is no GRNI and no price variance.
+- The IN/SG intercompany entries are as for goods. `money/posting.ts` does not change.
+
+## ADR-171 A bill without a PO writes a Done service record and a matched invoice; above the approval limit it is refused — E14, 2026-12-19 — Accepted (founder approval of the epic pending)
+- One form creates both, so approval, posting, payment runs, ageing and the MSME rules work unchanged.
+- A bill that the PO approval rules would send for approval must be raised as a service order.
+
+## ADR-172 Direct expenses post at save through `postJournals` — E14, 2026-12-19; demo default for Q4 — Accepted (founder approval of the epic pending)
+- New store `money-expenses` v1, `money.post` only. Paid from the bank or a founder cash account, never tills or clearing accounts.
+- Lines go to operating-expense accounts with input GST to 1400 (IN only), and an optional store tag feeds store P&L.
+- No drafts, edits or deletes; correction is by journal reversal. Source type `expense` stays outside the posting runner.
+- The entry point is Money › Payables. No nav or links change, following the E9.3 precedent.
