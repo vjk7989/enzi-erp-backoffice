@@ -1,7 +1,7 @@
 "use client";
 
 import { atOwnPlace, receiveTransfer, type Transfer } from "@enzi/domain/stock/transfer";
-import { applyScan, classify, type ScanRow } from "@enzi/domain/warehouse/scan";
+import { applyScan, classify, findSkuByScan, type ScanRow } from "@enzi/domain/warehouse/scan";
 import { Button, ScanField, Skeleton } from "@enzi/ui";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -68,7 +68,7 @@ function Counting({ transfer: t, onBack }: { transfer: Transfer; onBack: () => v
       setCartonsDone([...cartonsDone, carton.code]);
       return setError("");
     }
-    const res = applyScan(rows, code);
+    const res = applyScan(rows, findSkuByScan(code, skus.data)?.code ?? code);
     setError(res.ok ? "" : res.error);
     if (res.ok) setRows(res.rows);
   };

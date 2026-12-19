@@ -3,6 +3,7 @@
 import { canReceive, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { claimTotals, receiptLinesFromPo, type Receipt } from "@enzi/domain/procurement/receipt";
 import { arrivalStatus, type Arrival } from "@enzi/domain/warehouse/arrival";
+import { findSkuByScan } from "@enzi/domain/warehouse/scan";
 import { Button, formatQty, ScanField, Skeleton } from "@enzi/ui";
 import { useRef, useState } from "react";
 import { useSession } from "@/src/data/session";
@@ -103,7 +104,7 @@ function Counting({ po, arrival, onBack }: { po: PurchaseOrder; arrival?: Arriva
 
   const onScan = (code: string) => {
     const c = code.trim().toLowerCase();
-    const sku = skus.data.find((s) => s.id.toLowerCase() === c || s.code.toLowerCase() === c);
+    const sku = findSkuByScan(code, skus.data);
     if (sku) {
       const style = styles.items.find((s) => s.id === sku.styleId);
       const i = lines.findIndex((_, k) => isGarment(k) && mat(k)?.styleCode === style?.code && mat(k)?.colourCode === sku.colour.code);
