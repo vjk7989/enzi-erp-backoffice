@@ -2,6 +2,7 @@
 
 import { MATERIAL_KINDS, MaterialSchema, UOMS, type Material } from "@enzi/domain";
 import { ITC_ELIGIBILITY, ITC_LABELS, hsnUseProblem, type ItcEligibility } from "@enzi/domain/product/hsn";
+import { expenseAccounts } from "@enzi/domain/finance/expense";
 import { semiFinishedProblems, type BomLine } from "@enzi/domain/production/bom";
 import {
   Button,
@@ -26,6 +27,7 @@ import { ReadOnlyNotice } from "../read-only";
 import { ALL as ALL_STYLES, stylesHooks } from "../../stock/styles/data";
 import { ALL_COLOURS, BomRows, type BomRow } from "../../making/tech-packs/bom-rows";
 import { PageHeader } from "@/src/shell/page-header";
+import { useChart } from "../../money/chart/data";
 import { hsnHint, loadHsnCodes, useHsnCodes } from "../../stock/tax/data";
 import { ALL, supplierHooks } from "../suppliers/data";
 import { materialHooks, materialRepo } from "./data";
@@ -58,6 +60,7 @@ function FormBody({ existing }: { existing?: Material }) {
   const { data: styles } = stylesHooks.useList(ALL_STYLES);
   const log = useLogActivity();
   const { codes } = useHsnCodes();
+  const { chart } = useChart();
 
   const [kind, setKind] = useState<Material["kind"]>(existing?.kind ?? "fabric");
   const [code, setCode] = useState(existing?.code ?? "");
@@ -71,6 +74,7 @@ function FormBody({ existing }: { existing?: Material }) {
   const [hsn, setHsn] = useState(existing?.hsn ?? "");
   const [itc, setItc] = useState<ItcEligibility>(existing?.itc ?? "inputs");
   const [needsSample, setNeedsSample] = useState(existing?.needsSample ? "yes" : "no");
+  const [expense, setExpense] = useState(existing?.expenseAccount ?? "");
   const [preferred, setPreferred] = useState(existing?.preferredSupplierId ?? NONE);
   const [bom, setBom] = useState<BomRow[]>(
     (existing?.bom ?? []).map((b) => ({ materialId: b.materialId, qty: String(b.qtyPerGarment), uom: b.uom, colourCode: b.colourCode ?? ALL_COLOURS, shrinkage: b.shrinkagePct ? String(b.shrinkagePct) : "" })),
@@ -111,11 +115,13 @@ function FormBody({ existing }: { existing?: Material }) {
       itc,
       needsSample: needsSample === "yes",
       preferredSupplierId: preferred === NONE ? undefined : preferred,
+      ...(kind === "service" ? { expenseAccount: expense || undefined } : {}),
       ...(semi ? { bom: lines } : {}),
     });
-    if (!parsed.success || bomError) {
+    if (!parsed.success || bomError || (kind === "service" && !expense)) {
       const next: Record<string, string> = {};
       if (!parsed.success) for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.message;
+      if (kind === "service" && !expense) next.expenseAccount = "Choose the account this service is charged to.";
       if (bomError) next.bom = bomError;
       setErrors(next);
       return;
@@ -137,7 +143,7 @@ function FormBody({ existing }: { existing?: Material }) {
     setErrors({});
     if (existing) {
       // A cleared optional field must replace the stored value, so name each one.
-      const cleared = { colour: undefined, mPerKg: undefined, mPerRoll: undefined, gsm: undefined, composition: undefined, hsn: undefined, preferredSupplierId: undefined, bom: undefined };
+      const cleared = { colour: undefined, mPerKg: undefined, mPerRoll: undefined, gsm: undefined, composition: undefined, hsn: undefined, preferredSupplierId: undefined, bom: undefined, expenseAccount: undefined };
       await update.mutateAsync({ id: existing.id, patch: { ...cleared, ...parsed.data } });
       await log({ recordType: "material", recordId: existing.id, by: user.name, text: "Edited the material" });
       toast(`${parsed.data.name} is saved.`);
@@ -253,6 +259,22 @@ function FormBody({ existing }: { existing?: Material }) {
             </SelectContent>
           </Select>
         </Field>
+        {kind === "service" && (
+          <Field label="Expense account" htmlFor="m-expense" error={errors.expenseAccount}>
+            <Select value={expense} onValueChange={setExpense}>
+              <SelectTrigger id="m-expense">
+                <SelectValue placeholder="Choose an account" />
+              </SelectTrigger>
+              <SelectContent>
+                {expenseAccounts(chart).map((a) => (
+                  <SelectItem key={a.code} value={a.code}>
+                    {a.code} · {a.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
       </div>
       {kind === "semi-finished" && (
         <fieldset className="flex flex-col gap-3" aria-describedby={errors.bom ? "sf-error" : undefined}>

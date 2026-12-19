@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { localToday } from "@enzi/domain/dates";
 import { ALL_ROWS, poHooks } from "./data";
-import { PO_STATUSES, PO_STATUS_LABELS, type PoStatus, isJobWork, isLate, lineRemaining, poTotals, receivedPct, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { PO_STATUSES, PO_STATUS_LABELS, type PoStatus, isJobWork, isService, isLate, lineRemaining, poTotals, receivedPct, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { useMasters } from "../masters";
 import { FilterSelect, PoStatusPill, type Columns } from "./ui";
 import { recordHref } from "@/src/shell/links";
@@ -105,6 +105,7 @@ export function PurchaseOrderList() {
         <span className="flex items-center gap-1.5">
           <span className="font-mono text-[13px] font-semibold">{row.original.number}</span>
           {isJobWork(row.original) ? <StatusPill tone="neutral">Work order</StatusPill> : null}
+          {isService(row.original) ? <StatusPill tone="neutral">Service</StatusPill> : null}
         </span>
       ),
     },
@@ -155,6 +156,11 @@ export function PurchaseOrderList() {
               <Button variant="outline" asChild>
                 <Link href="/buying/purchase-orders/new?kind=job-work">
                   <Plus aria-hidden /> New work order
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/buying/purchase-orders/new?kind=service">
+                  <Plus aria-hidden /> New service order
                 </Link>
               </Button>
               <Button asChild>

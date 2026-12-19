@@ -221,7 +221,7 @@ describe("edge: the new work-order form", () => {
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await waitFor(() => expect(screen.queryAllByRole("option")).toHaveLength(0));
     const compOptions = await openOptions("Supplied material, row 1");
-    expect(compOptions.length).toBe(materials.length - 2);
+    expect(compOptions.length).toBe(materials.filter((x) => x.kind !== "garment" && x.kind !== "service").length);
     expect(compOptions.some((o) => /^GAR-/.test(o))).toBe(false);
   });
 
@@ -231,7 +231,7 @@ describe("edge: the new work-order form", () => {
     expect(screen.queryByRole("heading", { name: "What ENZI supplies" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save and send" })).toBeInTheDocument();
     const options = await openOptions("Material, line 1");
-    expect(options.length).toBe(materials.length - 2);
+    expect(options.length).toBe(materials.filter((x) => x.kind !== "garment" && x.kind !== "service").length);
     expect(options.some((o) => /^GAR-/.test(o))).toBe(false);
   });
 

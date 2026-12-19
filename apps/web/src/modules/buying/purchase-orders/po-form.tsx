@@ -43,7 +43,7 @@ import { templateHooks } from "../templates/data";
 import { priceListHooks } from "../price-lists/data";
 import { prefillFromQuote, prefillFromRequisition, prefillFromTemplate, type PoPrefill } from "./prefill";
 import { ALL_ROWS, poHooks, poPrefix, poRepo } from "./data";
-import { PO_STATUS_LABELS, amendOrder, isJobWork, canEditPrice, submitOrSend, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { PO_STATUS_LABELS, amendOrder, isJobWork, isService, serviceAccounts, serviceLinesProblem, canEditPrice, submitOrSend, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { awaitingApproval } from "@enzi/domain/procurement/supplier-kyc";
 import { formatRate, holdSentence, materialLabel } from "./format";
 import { useMasters } from "../masters";
@@ -121,8 +121,9 @@ const toForm = (po: PurchaseOrder): FormState => ({
 const num = (s: string) => (s.trim() === "" ? NaN : Number(s));
 
 /** The editable fields as the schema will see them; received and invoiced quantities carry over from the saved order. */
-function toFields(f: FormState, po?: PurchaseOrder, jobWork = false) {
+function toFields(f: FormState, po?: PurchaseOrder, jobWork = false, service = false) {
   return {
+    ...(service ? { kind: "service" as const } : {}),
     ...(jobWork ? { kind: "job-work" as const, components: f.components.map((c) => ({ materialId: c.materialId, qtyPerUnit: num(c.qtyPerUnit), uom: c.uom })) } : {}),
     companyId: f.companyId,
     supplierId: f.supplierId,
@@ -275,7 +276,8 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
   const prices = priceData?.items ?? [];
   const kindParam = useSearchParams().get("kind");
   const jobWork = po ? isJobWork(po) : kindParam === "job-work";
-  const thing = jobWork ? "work order" : "purchase order";
+  const service = po ? isService(po) : kindParam === "service";
+  const thing = jobWork ? "work order" : service ? "service order" : "purchase order";
 
   const [f, setF] = useState<FormState>(() =>
     po
@@ -345,7 +347,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
     setLine(i, { materialId, ...(mat ? { uom: mat.uom } : {}), ...(agreed ? { rate: String(agreed.rate) } : {}) });
   };
 
-  const fields = toFields(f, po, jobWork);
+  const fields = toFields(f, po, jobWork, service);
   const totals = poTotals({
     lines: fields.lines.map((l) => ({ ...l, qty: l.qty || 0, rate: l.rate || 0, taxPct: l.taxPct || 0, discountPct: l.discountPct !== undefined && l.discountPct >= 0 && l.discountPct <= 100 ? l.discountPct : 0 })),
     charges: { freight: fields.charges.freight || 0, insurance: fields.charges.insurance || 0, duty: fields.charges.duty || 0, other: fields.charges.other || 0 },
@@ -390,8 +392,15 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
     const parsed = InputSchema.safeParse({ ...fields, ...base });
     const held = f.supplierId !== po?.supplierId ? holdMessage(f.supplierId) : undefined;
     const noComponents = jobWork && f.components.length === 0;
-    if (!parsed.success || held || noComponents) {
-      const next: Record<string, string> = {};
+    const lineProblems: Record<string, string> = {};
+    if (parsed.success) {
+      parsed.data.lines.forEach((l, i) => {
+        const problem = serviceLinesProblem({ kind: parsed.data.kind, lines: [l] }, m.material);
+        if (problem) lineProblems[`lines.${i}.materialId`] = problem;
+      });
+    }
+    if (!parsed.success || held || noComponents || Object.keys(lineProblems).length > 0) {
+      const next: Record<string, string> = { ...lineProblems };
       if (noComponents) next.components = "Add at least one material ENZI supplies";
       if (held) next.supplierId = held;
       if (!parsed.success) {
@@ -407,7 +416,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
     setErrors({});
     setSaving(true);
     try {
-      const input = parsed.data;
+      const input = service ? { ...parsed.data, lines: serviceAccounts(parsed.data.lines, m.material) } : parsed.data;
       if (po) {
         const { items: rules } = await approvalRuleRepo.list(ALL_ROWS);
         const changed = amendOrder(po, input, user, now, rules, (mid) => m.material(mid)?.kind, await overBudgetOf());
@@ -449,7 +458,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
       <PageHeader
         eyebrow={po ? po.number : "Buying"}
         title={po ? "Change this order" : `New ${thing}`}
-        subtitle={po ? "Quantities and dates can change; prices stay with the founder once the order is sent." : jobWork ? "Choose the job worker, what they make and the materials ENZI supplies. Nothing goes out until you release it." : "Choose the supplier and the lines. Nothing goes out until you send it."}
+        subtitle={po ? "Quantities and dates can change; prices stay with the founder once the order is sent." : jobWork ? "Choose the job worker, what they make and the materials ENZI supplies. Nothing goes out until you release it." : service ? "Choose the supplier and the services. Nothing goes out until you send it." : "Choose the supplier and the lines. Nothing goes out until you send it."}
         back={{ label: po ? "Back to the order" : "Buying · Purchase orders", href: cancelHref }}
       />
       {Object.keys(errors).length > 0 ? (
@@ -588,10 +597,10 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
                       <div>
                         <Select value={l.materialId} onValueChange={(v) => pickMaterial(i, v)}>
                           <SelectTrigger aria-label={`Material, line ${i + 1}`}>
-                            <SelectValue placeholder={jobWork ? "Choose a garment" : "Choose a material"} />
+                            <SelectValue placeholder={jobWork ? "Choose a garment" : service ? "Choose a service" : "Choose a material"} />
                           </SelectTrigger>
                           <SelectContent>
-                            {m.materials.filter((x) => (x.kind === "garment") === jobWork).map((x) => (
+                            {m.materials.filter((x) => (x.kind === "garment") === jobWork && (x.kind === "service") === service).map((x) => (
                               <SelectItem key={x.id} value={x.id}>
                                 {x.code} · {materialLabel(x)}
                               </SelectItem>
@@ -697,7 +706,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
                           <SelectValue placeholder="Choose a material" />
                         </SelectTrigger>
                         <SelectContent>
-                          {m.materials.filter((x) => x.kind !== "garment").map((x) => (
+                          {m.materials.filter((x) => x.kind !== "garment" && x.kind !== "service").map((x) => (
                             <SelectItem key={x.id} value={x.id}>
                               {x.code} · {materialLabel(x)}
                             </SelectItem>

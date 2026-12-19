@@ -46,6 +46,7 @@ import { nextNumber } from "@enzi/domain";
 import { receiptHooks } from "../receipts/data";
 import { invoiceHooks, INVOICE_LABELS } from "../invoices/data";
 import { InvoiceStatusPill } from "../invoices/ui";
+import { can } from "@enzi/domain/access";
 import { canPostReceipt } from "@enzi/domain/procurement/receipt";
 import { canRaiseReturn, nextReturnNumber, penaltyLine, raisedHistory } from "@enzi/domain/procurement/return-note";
 import { latePenalty } from "@enzi/domain/procurement/contract";
@@ -56,7 +57,7 @@ import { sampleHooks } from "../samples/data";
 import { localToday } from "@enzi/domain/dates";
 import { ALL_ROWS, issueToFactory, poHooks, poPrefix, poRepo } from "./data";
 import { useQueryClient } from "@tanstack/react-query";
-import { applyTransition, attentionKind, cancelOrder, netRate, CANCEL_REASON_LABELS, lineSubtotal, type CancelInput, decideApproval, submitOrSend, canReceive, canRaise, isCommitted, canTransition, isEditable, daysPast, isLate, LATE_REASONS, LATE_REASON_LABELS, recordLateReason, type LateReason, lineDifference, lineDifferenceValue, lineRemaining, poStatusLabel, approvalDocument, isJobWork, poLifecycle, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { applyTransition, attentionKind, cancelOrder, netRate, CANCEL_REASON_LABELS, lineSubtotal, type CancelInput, decideApproval, submitOrSend, canReceive, canRaise, isCommitted, canTransition, isEditable, daysPast, isLate, LATE_REASONS, LATE_REASON_LABELS, recordLateReason, type LateReason, lineDifference, lineDifferenceValue, lineRemaining, poStatusLabel, approvalDocument, isJobWork, isService, confirmDone, poLifecycle, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { formatRate, materialLabel, moneyText, poTitle, UNIT_WORD } from "./format";
 import { useMasters, userName } from "../masters";
 import { Money, PoStatusPill, swatchOf, type Columns } from "./ui";
@@ -66,6 +67,7 @@ import { Attachments } from "../attachments";
 import { SendDialog, SentLog } from "../send-dialog";
 import { CancelOrderDialog } from "./cancel-dialog";
 import { IssueMaterialsDialog, WorkOrderComponents } from "./work-order-panel";
+import { ConfirmDoneDialog } from "./service-panel";
 import { canIssueMaterials } from "@enzi/domain/procurement/work-order";
 import { ApprovalPanel } from "../../approvals/approval-panel";
 import { useActingUser, useApprovalRules } from "../../approvals/data";
@@ -78,6 +80,12 @@ type Step = { to: PoStatus; label: (supplier: string) => string; done: (supplier
 const NEXT_STEP_WORK_ORDER: Partial<Record<PoStatus, Step>> = {
   draft: { to: "sent", label: (s) => `Release to ${s}`, done: (s) => `Released to ${s}.` },
   "materials-issued": { to: "in-production", label: () => "Start work", done: () => "Work started." },
+  received: { to: "closed", label: () => "Close the order", done: () => "Order closed." },
+};
+
+/** Service orders: sent, then "Confirm done" (a dialog) instead of confirmed, in production and shipped. */
+const NEXT_STEP_SERVICE: Partial<Record<PoStatus, Step>> = {
+  draft: { to: "sent", label: (s) => `Send to ${s}`, done: (s) => `Sent to ${s}.` },
   received: { to: "closed", label: () => "Close the order", done: () => "Order closed." },
 };
 
@@ -110,6 +118,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [issuing, setIssuing] = useState(false);
+  const [doneOpen, setDoneOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [lateOpen, setLateOpen] = useState(false);
   const penaltyStarted = useRef(false);
@@ -243,7 +252,17 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   };
 
   const jobWork = isJobWork(po);
-  const step = (jobWork ? NEXT_STEP_WORK_ORDER : NEXT_STEP)[po.status];
+  const service = isService(po);
+  const step = (jobWork ? NEXT_STEP_WORK_ORDER : service ? NEXT_STEP_SERVICE : NEXT_STEP)[po.status];
+  const canConfirmDone = service && (po.status === "sent" || po.status === "partly-received") && can(user, "po.transition");
+  // Read at confirm: another tab may have confirmed work since this screen loaded. Throws a plain message the dialog shows.
+  const markDone = async (done: { lineId: string; qty: number }[], note: string) => {
+    const fresh = (await poRepo.list({ pageSize: 10_000 })).items.find((p) => p.id === po.id) ?? po;
+    const next = confirmDone(fresh, done, user, stamp(), note);
+    await update.mutateAsync({ id: po.id, patch: { lines: next.lines, status: next.status, history: next.history } });
+    setDoneOpen(false);
+    toast(`Work confirmed on ${po.number}.`);
+  };
   const runStep = () => {
     if (!step) return;
     if (step.to === "confirmed") {
@@ -299,6 +318,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
       number: nextNumber(poPrefix(po.companyId), (await poRepo.list({ pageSize: 10_000 })).items.map((p) => p.number)),
       status: "draft",
       ...(jobWork ? { kind: "job-work" as const, components: po.components } : {}),
+      ...(service ? { kind: "service" as const } : {}),
       companyId: po.companyId,
       supplierId: po.supplierId,
       deliverToId: po.deliverToId,
@@ -500,6 +520,11 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
             {stepAllowed && step ? (
               <Button variant={showCard ? "outline" : "primary"} onClick={runStep}>
                 {step.label(supplierName)}
+              </Button>
+            ) : null}
+            {canConfirmDone ? (
+              <Button variant={showCard ? "outline" : "primary"} onClick={() => setDoneOpen(true)}>
+                Confirm done
               </Button>
             ) : null}
             {(po.status === "shipped" || (jobWork && po.status === "in-production")) && receiveAllowed ? (
@@ -763,6 +788,8 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
       ) : null}
 
       {lateOpen ? <LateReasonDialog onConfirm={(i) => void recordLate(i)} onClose={() => setLateOpen(false)} /> : null}
+
+      {doneOpen ? <ConfirmDoneDialog po={po} m={m} onConfirm={markDone} onClose={() => setDoneOpen(false)} /> : null}
 
       {issuing ? <IssueMaterialsDialog po={po} m={m} factoryLocationId={m.supplier(po.supplierId)?.locationId} onConfirm={issue} onClose={() => setIssuing(false)} /> : null}
 
