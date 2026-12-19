@@ -88,11 +88,16 @@ export function BookDetail({ id }: { id: string }) {
           <CardHeader>
             <CardTitle className="flex items-center justify-between gap-2">
               <h2>Chart of accounts</h2>
-              {can("money.post") && (
+              <span className="flex items-center gap-2">
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/money/books/chart">Edit chart</Link>
+                  <Link href={`/money/books/opening?id=${book.companyId}`}>Opening balances</Link>
                 </Button>
-              )}
+                {can("money.post") && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/money/books/chart">Edit chart</Link>
+                  </Button>
+                )}
+              </span>
             </CardTitle>
           </CardHeader>
           <CardContent>
