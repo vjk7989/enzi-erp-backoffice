@@ -1,4 +1,4 @@
-// S5.1 edges: Making in the menu by role, its four children, the access page (plan S5.1 AC 1, 2; ADR-044).
+// S5.1 edges: Making in the menu by role, its five children (Job work added in E18.4), the access page (plan S5.1 AC 1, 2; ADR-044).
 import { USER_ROLES, type UserRole } from "@enzi/domain";
 import { render, screen, within } from "@testing-library/react";
 import { usePathname } from "next/navigation";
@@ -35,6 +35,7 @@ const menu = () => screen.getByRole("navigation", { name: "Main" });
 // Written out from the spec, not read back from nav.ts.
 const CHILDREN: [string, string][] = [
   ["Production", "/making"],
+  ["Job work", "/making/job-work"],
   ["Tech packs", "/making/tech-packs"],
   ["Inspections", "/making/inspections"],
   ["Factory scorecard", "/making/factories"],
@@ -60,7 +61,7 @@ describe("the Making nav config (AC 2)", () => {
     expect(labels.indexOf("Selling")).toBe(labels.indexOf("Making") + 1);
   });
 
-  it("the children are exactly the four, in order", () => {
+  it("the children are exactly the five, in order", () => {
     expect(making().children!.map((c) => [c.label, c.href])).toEqual(CHILDREN);
   });
 
@@ -112,7 +113,7 @@ describe("Making in the menu, by role (AC 1, 2)", () => {
     expect(menu().querySelector('a[href^="/making/"]')).toBeNull();
   });
 
-  it.each(ALLOWED)("%s at /making/inspections: all four children, in order, once each", (role) => {
+  it.each(ALLOWED)("%s at /making/inspections: all five children, in order, once each", (role) => {
     sidebarAs(role, "/making/inspections");
     const li = menu().querySelector('a[href="/making/tech-packs"]')!.closest("ul")!;
     const kids = within(li).getAllByRole("link");

@@ -113,6 +113,7 @@ export const nav: NavItem[] = [
     group: "operations",
     children: [
       { label: "Production", href: "/making" },
+      { label: "Job work", href: "/making/job-work" },
       { label: "Tech packs", href: "/making/tech-packs" },
       { label: "Inspections", href: "/making/inspections" },
       { label: "Factory scorecard", href: "/making/factories" },
