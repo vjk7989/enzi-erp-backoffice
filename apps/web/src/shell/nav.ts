@@ -84,6 +84,7 @@ export const nav: NavItem[] = [
       { label: "Stock levels", href: "/stock/levels" },
       { label: "Replenishment", href: "/stock/replenishment" },
       { label: "Inspection", href: "/stock/inspection" },
+      { label: "Fabric rolls", href: "/stock/rolls" },
       { label: "Reports", href: "/stock/reports" },
     ],
   },

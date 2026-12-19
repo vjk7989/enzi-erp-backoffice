@@ -1,0 +1,151 @@
+import { balances } from "@enzi/domain/stock/ledger";
+import { rollDecision } from "@enzi/domain/stock/roll";
+import { receiptMovements } from "@enzi/domain/stock/receipt-stock";
+import { toast } from "@enzi/ui";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { materialRepo } from "@/src/modules/buying/materials/data";
+import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
+import { receiptRepo } from "@/src/modules/buying/receipts/data";
+import { buildTasks } from "@/src/modules/warehouse/tasks/build";
+import { ledgerRepo } from "../ledger/data";
+import { RollDetail } from "./roll-detail";
+import { RollsPage } from "./rolls-page";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
+
+const ALL = { pageSize: 100_000 };
+const MAT = "mat-jer-ember";
+const R1 = "GRN-000020-01";
+const R2 = "GRN-000020-02";
+const R3 = "GRN-000020-03";
+
+/** A posted receipt of 300 m in 3 rolls at Bhiwandi, written through the repos like posting does. */
+async function plant() {
+  const receipt = await receiptRepo.create({
+    number: "GRN-000020",
+    status: "posted",
+    poId: "po-in-000218",
+    locationId: "loc-bhiwandi",
+    receivedOn: "2026-12-18",
+    receivedBy: "Test",
+    notes: "",
+    lines: [
+      {
+        poLineId: "po-in-000218-l1",
+        materialId: MAT,
+        uom: "m",
+        qty: 300,
+        qc: "awaiting-inspection",
+        rolls: [
+          { qty: 100, dyeLot: "DL-118", shade: "A" },
+          { qty: 100, dyeLot: "DL-118", shade: "A" },
+          { qty: 100, dyeLot: "DL-121", shade: "B" },
+        ],
+      },
+    ],
+    history: [],
+  } as never);
+  const materials = (await materialRepo.list({ pageSize: 10_000 })).items;
+  await ledgerRepo.append(receiptMovements(receipt, "co-in", materials as never, "Test", "2026-12-18T09:00:00.000Z"));
+  return receipt;
+}
+
+const rowOf = (code: string) => screen.getByRole("link", { name: code }).closest("tr")!;
+const qcOf = async (id: string) => (await receiptRepo.get(id))!.lines[0].qc;
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.mocked(toast).mockClear();
+});
+
+describe("Fabric rolls list", () => {
+  it("shows the three waiting rolls under In stock and filters by the chips", async () => {
+    await plant();
+    renderAs(<RollsPage />, "usr-meera");
+    const table = within(await screen.findByRole("table", { name: "Fabric rolls" }));
+    expect(table.getAllByText("Waiting for inspection")).toHaveLength(3);
+    expect(screen.getByRole("checkbox", { name: `Select roll ${R1}` })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Rejected" }));
+    await waitFor(() => expect(screen.queryByRole("link", { name: R1 })).toBeNull());
+    fireEvent.click(screen.getByRole("radio", { name: "All" }));
+    expect(await screen.findByRole("link", { name: R3 })).toBeTruthy();
+  });
+
+  it("passes two ticked rolls with the toast, and the rows read Ready", async () => {
+    await plant();
+    renderAs(<RollsPage />, "usr-meera");
+    await screen.findByRole("table", { name: "Fabric rolls" });
+    fireEvent.click(screen.getByRole("checkbox", { name: `Select roll ${R1}` }));
+    fireEvent.click(screen.getByRole("checkbox", { name: `Select roll ${R3}` }));
+    fireEvent.click(screen.getByRole("button", { name: "Pass 2 rolls" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("2 rolls passed."));
+    await waitFor(() => expect(within(rowOf(R1)).getByText("Ready")).toBeTruthy());
+    expect(within(rowOf(R3)).getByText("Ready")).toBeTruthy();
+    expect(within(rowOf(R2)).getByText("Waiting for inspection")).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: `Select roll ${R1}` })).toHaveProperty("disabled", true);
+  });
+
+  it("refuses a stale tick with the domain sentence and writes nothing", async () => {
+    await plant();
+    renderAs(<RollsPage />, "usr-meera");
+    await screen.findByRole("table", { name: "Fabric rolls" });
+    fireEvent.click(screen.getByRole("checkbox", { name: `Select roll ${R1}` }));
+    fireEvent.click(screen.getByRole("checkbox", { name: `Select roll ${R3}` }));
+    // roll 01 is passed elsewhere while this screen still shows it waiting
+    await ledgerRepo.append(rollDecision({ code: R1, materialId: MAT, receiptId: "x", locationId: "loc-bhiwandi" }, "ready", { role: "qc", name: "Test" }, "2026-12-18T10:00:00.000Z", (await ledgerRepo.list(ALL)).items));
+    fireEvent.click(screen.getByRole("button", { name: "Hold 2 rolls" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Roll GRN-000020-01 is ready, so it cannot be put on hold."));
+    const rows = balances((await ledgerRepo.list(ALL)).items, { skuId: MAT, lotId: R3 });
+    expect(rows.filter((r) => r.qty > 0).map((r) => r.state)).toEqual(["awaiting-inspection"]);
+  });
+
+  it("shows warehouse users the sentence, no ticks and no buttons", async () => {
+    await plant();
+    renderAs(<RollsPage />, "usr-rajesh");
+    await screen.findByRole("table", { name: "Fabric rolls" });
+    expect(screen.getByText("Only quality control or the founder can pass, hold or reject rolls.")).toBeTruthy();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /^(Pass|Hold|Reject) / })).toBeNull();
+  });
+});
+
+describe("Roll detail", () => {
+  it("shows the facts, not issued yet, and the history; holding then passing re-reads the receipt line", async () => {
+    const receipt = await plant();
+    const qc = { role: "qc" as const, name: "Test" };
+    for (const code of [R1, R3]) await ledgerRepo.append(rollDecision({ code, materialId: MAT, receiptId: receipt.id, locationId: "loc-bhiwandi" }, "ready", qc, "2026-12-18T10:00:00.000Z", (await ledgerRepo.list(ALL)).items));
+    renderAs(<RollDetail id={R2} />, "usr-meera");
+    expect(await screen.findByRole("heading", { name: `Roll ${R2}` })).toBeTruthy();
+    expect(screen.getByText("DL-118")).toBeTruthy();
+    expect(screen.getByText("Not issued yet.")).toBeTruthy();
+    const history = within(screen.getByRole("table", { name: "Roll history" }));
+    expect(history.getAllByRole("row")).toHaveLength(2); // header + the receipt row
+    fireEvent.click(screen.getByRole("button", { name: "Hold" }));
+    await waitFor(async () => expect(await qcOf(receipt.id)).toBe("held"));
+    expect(toast).toHaveBeenCalledWith("1 roll put on hold.");
+    expect((await receiptRepo.get(receipt.id))!.history[0].text).toBe("Inspection · 1 roll put on hold");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Pass" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Pass" }));
+    await waitFor(async () => expect(await qcOf(receipt.id)).toBe("passed"));
+    cleanup();
+  });
+
+  it("says when the roll does not exist", async () => {
+    renderAs(<RollDetail id="GRN-999999-01" />, "usr-meera");
+    expect(await screen.findByText("That roll does not exist.")).toBeTruthy();
+  });
+});
+
+describe("Warehouse task for rolls", () => {
+  it("counts 3 rolls to inspect and leaves roll metres out of the garment task", async () => {
+    await plant();
+    const ledger = (await ledgerRepo.list(ALL)).items;
+    const empty = { warehouseId: "loc-bhiwandi", arrivals: [], receipts: [], ledger, transfers: [], batches: [], shipments: [], manifests: [], returns: [], counts: [] };
+    const tasks = buildTasks(empty, { role: "qc" });
+    expect(tasks.find((t) => t.id === "rolls")).toMatchObject({ title: "Fabric rolls to inspect", count: 3, unit: "rolls", href: "/stock/rolls" });
+    const garments = buildTasks({ ...empty, ledger: ledger.filter((m) => !m.lotId) }, { role: "qc" });
+    expect(tasks.find((t) => t.id === "qc")?.count).toBe(garments.find((t) => t.id === "qc")?.count); // roll metres add nothing
+  });
+});

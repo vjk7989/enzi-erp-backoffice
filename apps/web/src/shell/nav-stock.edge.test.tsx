@@ -17,7 +17,7 @@ const stock = () => nav.find((i) => i.label === "Stock")!;
 describe("Stock nav edges", () => {
   beforeEach(() => localStorage.clear());
 
-  it("Stock has exactly its eleven children, Overview sharing the Stock href", () => {
+  it("Stock has exactly its twelve children, Overview sharing the Stock href", () => {
     expect(stock().children!.map((c) => c.label)).toEqual([
       "Overview",
       "Styles and sizes",
@@ -29,6 +29,7 @@ describe("Stock nav edges", () => {
       "Stock levels",
       "Replenishment",
       "Inspection",
+      "Fabric rolls",
       "Reports",
     ]);
     expect(stock().children![0].href).toBe(stock().href);

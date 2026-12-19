@@ -1,0 +1,132 @@
+"use client";
+
+import { RELEASE_TARGETS, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import type { Movement } from "@enzi/domain/stock/ledger";
+import type { RollIssue } from "@enzi/domain/stock/roll";
+import { Button, DataTable, DetailPanel, EmptyState, Skeleton, formatDate, formatDateTime, formatQty, toast } from "@enzi/ui";
+import Link from "next/link";
+import { useState, type ComponentProps } from "react";
+import { useSession } from "@/src/data/session";
+import { useMasters } from "@/src/modules/buying/masters";
+import { recordHref } from "@/src/shell/links";
+import { PageHeader } from "@/src/shell/page-header";
+import { STATE_LABEL } from "../overview/views";
+import { rollsText, useRollDecision, useRolls } from "./data";
+import { R6_SENTENCE, RollStatePill } from "./rolls-page";
+
+const ACTIONS: { to: ReleaseTo; label: string }[] = [
+  { to: "ready", label: "Pass" },
+  { to: "held", label: "Hold" },
+  { to: "rejected", label: "Reject" },
+];
+
+const kindLabel = (k: string) => k[0].toUpperCase() + k.slice(1).replace(/-/g, " ");
+const back = { label: "Fabric rolls", href: "/stock/rolls" };
+
+export function RollDetail({ id }: { id: string }) {
+  const { can } = useSession();
+  const m = useMasters();
+  const { rows, ledger, pos, loading } = useRolls();
+  const decide = useRollDecision();
+  const [busy, setBusy] = useState(false);
+
+  if (loading || m.loading) return <Skeleton className="h-64 w-full" aria-busy />;
+  const roll = rows.find((r) => r.code === id);
+  if (!roll) {
+    return (
+      <EmptyState
+        title="That roll does not exist."
+        action={
+          <Button asChild variant="outline">
+            <Link href={back.href}>Back to fabric rolls</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  const material = `${m.material(roll.materialId)?.code ?? roll.materialId} · ${m.materialLabel(roll.materialId)}`;
+  const targets = can("stock.release") ? ((RELEASE_TARGETS as Record<string, readonly ReleaseTo[] | undefined>)[roll.state] ?? []) : [];
+  const history = ledger.filter((x) => x.lotId === roll.code);
+  const run = async (to: ReleaseTo) => {
+    setBusy(true);
+    const problem = await decide([roll], to);
+    setBusy(false);
+    toast(problem ?? `${rollsText(1, to)}.`);
+  };
+
+  const issueColumns: ComponentProps<typeof DataTable<RollIssue>>["columns"] = [
+    {
+      id: "po",
+      header: "Work order",
+      accessorFn: (i) => i.poNumber,
+      cell: ({ row: { original: i } }) => (
+        <Link href={recordHref("purchase-orders", i.poId)} className="font-mono text-[13px] text-primary-text underline">
+          {i.poNumber}
+        </Link>
+      ),
+    },
+    { id: "qty", header: "Quantity", meta: { numeric: true }, accessorFn: (i) => i.qty, cell: ({ row: { original: i } }) => formatQty(i.qty, roll.uom) },
+    { id: "at", header: "On", accessorFn: (i) => i.at, cell: ({ row: { original: i } }) => formatDateTime(i.at) },
+    { id: "by", header: "By", accessorFn: (i) => i.by },
+  ];
+  const historyColumns: ComponentProps<typeof DataTable<Movement>>["columns"] = [
+    { id: "at", header: "When", accessorFn: (x) => x.at, cell: ({ row: { original: x } }) => formatDateTime(x.at) },
+    { id: "kind", header: "What", accessorFn: (x) => kindLabel(x.kind) },
+    { id: "state", header: "State", accessorFn: (x) => STATE_LABEL[x.state] },
+    { id: "qty", header: "Quantity", meta: { numeric: true }, accessorFn: (x) => x.qty, cell: ({ row: { original: x } }) => formatQty(x.qty, roll.uom) },
+    { id: "by", header: "By", accessorFn: (x) => x.by },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Stock · Fabric rolls"
+        title={`Roll ${roll.code}`}
+        subtitle={material}
+        back={back}
+        actions={
+          targets.length > 0 && (
+            <div className="flex gap-2">
+              {ACTIONS.filter((a) => targets.includes(a.to)).map((a) => (
+                <Button key={a.to} variant="outline" loading={busy} onClick={() => void run(a.to)}>
+                  {a.label}
+                </Button>
+              ))}
+            </div>
+          )
+        }
+      />
+      {!can("stock.release") && <p className="text-sm text-muted-foreground">{R6_SENTENCE}</p>}
+      <DetailPanel
+        items={[
+          { label: "State", value: <RollStatePill state={roll.state} /> },
+          { label: "Left", value: formatQty(roll.left, roll.uom) },
+          { label: "Received", value: formatQty(roll.received, roll.uom) },
+          { label: "Dye lot", value: roll.dyeLot },
+          { label: "Shade", value: roll.shade ?? "Not set" },
+          { label: "Place", value: m.location(roll.locationId)?.name ?? roll.locationId },
+          {
+            label: "Receipt",
+            value: (
+              <Link href={recordHref("receipts", roll.receiptId)} className="font-mono text-primary-text underline">
+                {roll.receiptNumber}
+              </Link>
+            ),
+          },
+          {
+            label: "Purchase order",
+            value: (
+              <Link href={recordHref("purchase-orders", roll.poId)} className="font-mono text-primary-text underline">
+                {pos.find((p) => p.id === roll.poId)?.number ?? roll.poId}
+              </Link>
+            ),
+          },
+          { label: "Received on", value: formatDate(roll.receivedOn) },
+        ]}
+      />
+      <DataTable data={roll.issuedTo} columns={issueColumns} caption="Issued to work orders" emptyText="Not issued yet." />
+      <DataTable data={history} columns={historyColumns} caption="Roll history" emptyText="No movements yet." />
+    </div>
+  );
+}

@@ -47,7 +47,7 @@ describe("nav config", () => {
     ]);
   });
 
-  it("Stock has Overview, Styles and sizes, Locations, Transfers, Moves, Adjustments, Counts, Stock levels, Replenishment, Inspection and Reports", () => {
+  it("Stock has Overview, Styles and sizes, Locations, Transfers, Moves, Adjustments, Counts, Stock levels, Replenishment, Inspection, Fabric rolls and Reports", () => {
     const stock = nav.find((i) => i.label === "Stock")!;
     expect(stock.children).toEqual([
       { label: "Overview", href: "/stock" },
@@ -60,6 +60,7 @@ describe("nav config", () => {
       { label: "Stock levels", href: "/stock/levels" },
       { label: "Replenishment", href: "/stock/replenishment" },
       { label: "Inspection", href: "/stock/inspection" },
+      { label: "Fabric rolls", href: "/stock/rolls" },
       { label: "Reports", href: "/stock/reports" },
     ]);
   });

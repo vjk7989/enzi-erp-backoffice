@@ -3,7 +3,7 @@ import type { UserRole } from "@enzi/domain";
 import type { CustomerReturn } from "@enzi/domain/sales/customer-return";
 import type { Shipment } from "@enzi/domain/sales/shipment";
 import { canCountAt, type Count } from "@enzi/domain/stock/count";
-import { balances, type Movement } from "@enzi/domain/stock/ledger";
+import { balances, isMaterialSku, type Movement } from "@enzi/domain/stock/ledger";
 import type { Transfer } from "@enzi/domain/stock/transfer";
 import { arrivalStatus, type Arrival } from "@enzi/domain/warehouse/arrival";
 import type { Manifest } from "@enzi/domain/warehouse/manifest";
@@ -18,7 +18,7 @@ export interface Task {
   group: (typeof GROUP_ORDER)[number];
   title: string;
   count: number;
-  unit: "pieces" | "orders" | "transfers" | "shipments" | "manifests" | "arrivals" | "returns" | "counts";
+  unit: "pieces" | "orders" | "transfers" | "shipments" | "manifests" | "arrivals" | "returns" | "counts" | "rolls";
   /** A plain hint when the document has a due day. */
   due?: string;
   href: string;
@@ -53,7 +53,8 @@ export function buildTasks(data: TaskData, user: Who): Task[] {
   }
   if (can(user, "stock.release")) {
     const waiting = balances(data.ledger, { state: "awaiting-inspection" }).filter((r) => r.qty > 0 && here(r.locationId));
-    add({ id: "qc", group: "Receiving", title: "Stock awaiting inspection", count: waiting.reduce((n, r) => n + r.qty, 0), unit: "pieces", href: "/stock/inspection" });
+    add({ id: "qc", group: "Receiving", title: "Stock awaiting inspection", count: waiting.filter((r) => !isMaterialSku(r.skuId)).reduce((n, r) => n + r.qty, 0), unit: "pieces", href: "/stock/inspection" });
+    add({ id: "rolls", group: "Receiving", title: "Fabric rolls to inspect", count: new Set(waiting.filter((r) => isMaterialSku(r.skuId) && r.lotId).map((r) => `${r.skuId}|${r.locationId}|${r.lotId}`)).size, unit: "rolls", href: "/stock/rolls" });
   }
   if (can(user, "stock.move") && data.warehouseId && atWarehouse) {
     add({ id: "putaway", group: "Receiving", title: "Pieces to put away", count: putawayQueue(data.ledger, data.warehouseId).reduce((n, r) => n + r.qty, 0), unit: "pieces", href: "/warehouse/putaway" });

@@ -200,10 +200,10 @@ describe("the Warehouse nav config (AC 2)", () => {
 });
 
 describe("existing /stock and /selling links are unchanged", () => {
-  it("Stock keeps its eleven children", () => {
+  it("Stock keeps its twelve children", () => {
     expect(nav.find((i) => i.area === "stock")!.children!.map((c) => c.href)).toEqual([
       "/stock", "/stock/styles", "/stock/locations", "/stock/transfers", "/stock/moves", "/stock/adjustments",
-      "/stock/counts", "/stock/levels", "/stock/replenishment", "/stock/inspection", "/stock/reports",
+      "/stock/counts", "/stock/levels", "/stock/replenishment", "/stock/inspection", "/stock/rolls", "/stock/reports",
     ]);
   });
 
