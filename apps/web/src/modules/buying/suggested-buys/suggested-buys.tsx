@@ -3,6 +3,7 @@
 import { nextNumber } from "@enzi/domain";
 import { localToday } from "@enzi/domain/dates";
 import type { SuggestedBuy } from "@enzi/domain/procurement/suggested-buy";
+import { salesVelocity, sizeCurve, sizeSplitText, splitBySizes } from "@enzi/domain/procurement/size-curve";
 import { draftPos, type PickedBuy } from "@enzi/domain/procurement/suggested-po";
 import {
   Button,
@@ -23,10 +24,11 @@ import {
 } from "@enzi/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRef, useState, type ComponentProps } from "react";
+import { useMemo, useRef, useState, type ComponentProps } from "react";
 import { useSession } from "@/src/data/session";
 import { recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
+import { useMovements } from "../../stock/ledger/data";
 import { useMasters } from "../masters";
 import { priceListHooks } from "../price-lists/data";
 import { poPrefix, poRepo } from "../purchase-orders/data";
@@ -55,12 +57,22 @@ export function SuggestedBuys() {
   const [created, setCreated] = useState<{ id: string; number: string; supplier: string }[]>([]);
   const inFlight = useRef(false);
   const canRaise = can("po.raise");
+  const movements = useMovements();
+  const velocities = useMemo(() => salesVelocity(movements.data ?? [], localToday()), [movements.data]);
 
   const qtyOf = (l: SuggestedBuy) => (qtys[l.id] !== undefined ? Number(qtys[l.id]) : l.qty);
   const supplierOf = (l: SuggestedBuy) => chosen[l.id] ?? l.supplierId;
   const code = (l: SuggestedBuy) => m.material(l.materialId)?.code ?? l.materialId;
   const placeName = (id: string) => m.location(id)?.name ?? id;
   const changed = (l: SuggestedBuy) => qtyOf(l) !== l.qty || (l.supplierId !== undefined && supplierOf(l) !== l.supplierId);
+  /** The size sentence of a garment line for its current Buy qty; empty for other lines and for an invalid qty. */
+  const sizesOf = (l: SuggestedBuy) => {
+    const x = m.material(l.materialId);
+    if (x?.kind !== "garment" || !x.styleCode || !x.colourCode) return "";
+    const q = qtyOf(l);
+    if (!Number.isInteger(q) || q <= 0) return "";
+    return sizeSplitText(splitBySizes(q, sizeCurve(x.styleCode, x.colourCode, velocities)));
+  };
   const ticked = lines.filter((l) => picked.includes(l.id));
 
   const create = async () => {
@@ -82,7 +94,7 @@ export function SuggestedBuys() {
       uom: l.uom,
       suggestedQty: l.qty,
       defaultSupplierId: l.supplierId,
-      why: l.why,
+      why: sizesOf(l) && !sizesOf(l).startsWith("No sales") ? `${l.why} ${sizesOf(l)}` : l.why,
       qty: qtyOf(l),
       supplierId: supplierOf(l),
       overrideReason: reasons[l.id],
@@ -185,6 +197,7 @@ export function SuggestedBuys() {
       cell: ({ row: { original: l } }) => (
         <span className="flex min-w-48 flex-col gap-2">
           <span>{l.why}</span>
+          {sizesOf(l) && <span className="text-muted-foreground">{sizesOf(l)}</span>}
           {canRaise && changed(l) && (
             <Input aria-label={`Why change ${code(l)}`} placeholder="Why change this?" value={reasons[l.id] ?? ""} onChange={(e) => setReasons({ ...reasons, [l.id]: e.target.value })} />
           )}
