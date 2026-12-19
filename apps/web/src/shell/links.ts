@@ -3,6 +3,7 @@
 
 export type RecordKind =
   | "purchase-orders"
+  | "budgets"
   | "receipts"
   | "invoices"
   | "returns"
