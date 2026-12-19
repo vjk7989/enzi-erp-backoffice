@@ -425,7 +425,7 @@ Thread B — masters and buying controls
 - E7 Bundles, conversion and split (S6C.8, S6D.9) [ ]
 - E9 Opening balances + stock adjustments to shrinkage; month close checklist page [ ]
 - E10 Supplier onboarding/KYC + MSME 45-day due date + scorecard standing [ ]
-- E12 Open-to-buy budget on the PO; approval delegation + phone approval built and merged 2026-12-19 [.] awaiting founder approval
+- E12 Open-to-buy budget on the PO; approval delegation + phone approval built and merged 2026-12-19 [x] approved 2026-12-19
 - E13 Payables controls: advances, tolerance, duplicate check, DN/CN matching, vendor credit apply/refund, packing-list scan receipt [ ]
 - E14 Services and expenses: service PO, bill without PO, direct expenses [ ]
 - E28 Size curve and store split on receipt [ ]

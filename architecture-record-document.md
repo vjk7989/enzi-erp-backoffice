@@ -783,3 +783,24 @@ The founder approved the E6 plan (`docs/bmad/epics/e6-barcodes-labels-images.md`
 - FQ10: no print log.
 
 Track I builds E6 on `track/i-e6`. ADR-190 to ADR-193 move from draft to accepted when their stories merge.
+
+## E12 approval (2026-12-19)
+The founder approved E12 (open-to-buy budgets, approval delegation, phone approvals), merged at 4308fd49.
+
+The epic gate passed:
+- domain: 9,917 tests;
+- every web chunk: the three files that crashed under memory pressure passed when re-run alone;
+- lint and typecheck;
+- e2e: 13 of 13.
+
+The demo defaults FQ1-FQ8 stand as built:
+- the founder sets budgets;
+- budgets are in rupees before GST, with no unit budgets;
+- an order over budget waits for the founder and is not blocked;
+- a budget is optional on a purchase order;
+- budgets form a season × department grid;
+- a delegate may not decide two levels of one round;
+- the phone covers purchase orders and work orders, with Approve and Reject only;
+- Needs attention is unchanged.
+
+Follow-up for later: budget percentages use `Math.round(x / amount × 100)`, which can show half a point low. This affects display only.
