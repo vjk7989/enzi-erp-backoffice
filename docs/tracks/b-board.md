@@ -14,8 +14,8 @@ Integration branch `track/b-e13` (cut from origin/main after E14) · plan `docs/
 E12 and E14 are on main. E28 is on `track/b-e28`.
 
 - E13.1 Invoice tolerance and duplicate check (Dev A) d53a1aab [x]
-- E13.2 Supplier credit note on our note: domain and posting (Dev B) [.]
-- E13.3 Supplier credit note screen and manual-settle guard (Dev B) [ ]
+- E13.2 Supplier credit note on our note: domain and posting (Dev B) e9d484f5 [x]
+- E13.3 Supplier credit note screen and manual-settle guard (Dev B) [.]
 - E13.4 Advances: domain, store, runner source, PO card (Dev A) 0f4e9910 fc1d6c70 [x]
 - E13.5 Credits in payment runs: advances and applied credits (Dev B) [ ]
 - E13.6 Apply a credit to an invoice, refunds, Payables credit actions (Dev B) [ ]
