@@ -875,3 +875,19 @@ The founder approved E14 (services and expenses) as built, with every demo defau
 - The E12 budget percentage now multiplies before dividing (14.5 % shows 15 %).
 
 Epic gate (2026-12-20, on main 9bbb7964 + E14): domain 10,041; every web chunk (4 load timeouts green when re-run alone); lint; typecheck; e2e 16/16. Merged to main at b335c44a.
+## ADR-173 Sales rate leaves out sold-out days — E28, 2026-12-19; ENZI-ERP-V1 RULE-C3-03 — Accepted (founder approval of the epic pending)
+- rate = units sold net of returns ÷ days in stock, over the 28 local days ending today. With no sale in that window, the 28 days ending at the latest sale are used.
+- A day counts as in stock when the place had ready pieces at its start or sold that SKU that day.
+- One function in `procurement/size-curve.ts` feeds the size curve and the store split.
+- Replenishment's ranking and Suggested buys' "Used … in 28 days" stay raw counts.
+
+## ADR-174 A garment buy is sized by a sales curve per style + colour, written into the PO notes — E28, 2026-12-19; demo defaults D1, D6 — Accepted (founder approval of the epic pending)
+- The curve is the sum of ADR-173 rates per size across places. Sizes are split by largest remainder, so they add up to the buy.
+- Suggested buys shows the split and passes it in the line's `why`, so `draftPos` writes it into the notes.
+- No PO line sizes. `purchase-orders` stays v2, and `suggested-buy.ts` and `suggested-po.ts` do not change.
+
+## ADR-175 Store split of a warehouse receipt is a Warehouse page that requests transfers — E28, 2026-12-19; demo defaults D3-D5, D7 — Accepted (founder approval of the epic pending)
+- For a posted garment receipt at Bhiwandi, each SKU's pieces (at most received, at most ready to send less open requests) go to stores below their maximum, highest ADR-173 rate first.
+- Requested and picked transfers count as already asked for.
+- Ticked lines become one requested transfer per store through `transfersFromSuggestions`.
+- No new store, no schema change, no movement. The page sits at `/warehouse/store-split`, linked from the Warehouse overview header, so the receipt screens, Replenishment and the nav are unchanged.
