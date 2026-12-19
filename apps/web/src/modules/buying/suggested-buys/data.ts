@@ -2,10 +2,13 @@
 
 import { localToday } from "@enzi/domain/dates";
 import { ReorderLevelSchema, suggestBuys, type ReorderLevel } from "@enzi/domain/procurement/suggested-buy";
+import { productionNeeds } from "@enzi/domain/production/material-need";
 import { useMemo } from "react";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 import seed from "@/src/data/seed/buying/reorder-levels.json";
+import { productionOrderHooks } from "@/src/modules/making/production-orders/data";
+import { techPackHooks } from "@/src/modules/making/tech-packs/data";
 import { orderHooks } from "@/src/modules/selling/orders/data";
 import { OWNER_ID } from "@/src/modules/stock/levels/data";
 import { useMovements } from "@/src/modules/stock/ledger/data";
@@ -36,10 +39,19 @@ export function useSuggestedBuys() {
   const pos = poHooks.useList(ALL);
   const orders = orderHooks.useList(ALL);
   const priceLists = priceListHooks.useList(ALL);
-  const isPending = masters.loading || [levels, movements, pos, orders, priceLists].some((q) => q.isPending);
-  const lines = useMemo(() => {
-    if (isPending) return [];
-    return suggestBuys({
+  const productionOrders = productionOrderHooks.useList(ALL);
+  const techPacks = techPackHooks.useList(ALL);
+  const isPending = masters.loading || [levels, movements, pos, orders, priceLists, productionOrders, techPacks].some((q) => q.isPending);
+  const { lines, problems } = useMemo(() => {
+    if (isPending) return { lines: [], problems: [] };
+    const { needs, problems } = productionNeeds({
+      orders: productionOrders.data?.items ?? [],
+      pos: pos.data?.items ?? [],
+      techPacks: techPacks.data?.items ?? [],
+      materials: masters.materials,
+    });
+    const lines = suggestBuys({
+      needs,
       levels: levels.data?.items ?? [],
       materials: masters.materials,
       suppliers: masters.suppliers,
@@ -50,6 +62,7 @@ export function useSuggestedBuys() {
       today: localToday(),
       ownerOf,
     });
-  }, [isPending, levels.data, masters.materials, masters.suppliers, movements.data, pos.data, orders.data, priceLists.data]);
-  return { lines, isPending };
+    return { lines, problems };
+  }, [isPending, levels.data, masters.materials, masters.suppliers, movements.data, pos.data, orders.data, priceLists.data, productionOrders.data, techPacks.data]);
+  return { lines, problems, isPending };
 }

@@ -12,8 +12,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSea
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
 
 // Seed (E11.4, D7): 5 reorder lines at Bhiwandi, no order-shortage line.
-const JER = "FAB-JER-EMB"; // kg, sup-shree, 1,260
-const TRY = "FAB-TRY-CHA"; // kg, sup-douro (EUR), 670
+const JER = "FAB-JER-EMB"; // kg, sup-shree, 1,340
+const TRY = "FAB-TRY-CHA"; // kg, sup-douro (EUR), 970
 const LBL = "LBL-WOV-MAIN"; // pcs, sup-metro, 3,500
 const POLY = "PKG-POLY-M"; // pcs, sup-packcraft, 3,000
 const TEE = "GAR-PACE-TEE"; // pcs, sup-kavya (last PO), 1,563
@@ -107,7 +107,7 @@ describe("Suggested buys: creating draft POs", () => {
     // has no polymailer row, so it keeps 21 (§7 item 3). PackCraft's own 7 is checked in the next test.
     expect(lines.map((l) => [l.materialId, l.qty, l.uom, l.taxPct, l.tolerancePct, l.dueDate, l.receivedQty, l.invoicedQty])).toEqual(
       expect.arrayContaining([
-        ["mat-jer-ember", 1260, "kg", 5, 5, addDays(today, 30), 0, 0],
+        ["mat-jer-ember", 1340, "kg", 5, 5, addDays(today, 30), 0, 0],
         ["mat-lbl-wov-main", 3500, "pcs", 5, 5, addDays(today, 10), 0, 0],
         ["mat-pkg-polymailer", 3000, "pcs", 5, 5, addDays(today, 21), 0, 0],
       ]),
@@ -219,13 +219,13 @@ describe("Suggested buys: overrides", () => {
     expect(why(JER)).toBeNull();
     setQty(JER, "1000");
     expect(why(JER)).not.toBeNull();
-    setQty(JER, "1260");
+    setQty(JER, "1340");
     expect(why(JER)).toBeNull();
     fireEvent.click(box(JER));
     fireEvent.click(createBtn());
     await waitFor(() => expect(toast).toHaveBeenCalledWith("1 draft purchase order is ready."));
     const [po] = await drafts();
-    expect(po.lines[0].qty).toBe(1260);
+    expect(po.lines[0].qty).toBe(1340);
     expect(po.notes).not.toContain("Changed from");
   });
 
@@ -291,7 +291,7 @@ describe("Suggested buys: overrides", () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith("1 draft purchase order is ready."));
     const [po] = await drafts();
     expect(po.lines[0].qty).toBe(1260.5);
-    expect(po.notes).toContain("Changed from 1,260 to 1,260.5 kg: Round to the roll.");
+    expect(po.notes).toContain("Changed from 1,340 to 1,260.5 kg: Round to the roll.");
   });
 
   it("an invalid qty on an unticked line does not block a ticked good line", async () => {

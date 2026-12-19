@@ -44,7 +44,7 @@ export function SuggestedBuys() {
   const { user, can } = useSession();
   const qc = useQueryClient();
   const m = useMasters();
-  const { lines, isPending } = useSuggestedBuys();
+  const { lines, problems, isPending } = useSuggestedBuys();
   const priceLists = priceListHooks.useList({ pageSize: 10_000 });
   const [picked, setPicked] = useState<string[]>([]);
   const [qtys, setQtys] = useState<Record<string, string>>({});
@@ -130,6 +130,7 @@ export function SuggestedBuys() {
     { id: "ready", header: "Ready", meta: { numeric: true }, accessorFn: (l) => l.inputs.ready, cell: ({ row: { original: l } }) => n(l.inputs.ready) },
     { id: "onOrder", header: "On order", meta: { numeric: true }, accessorFn: (l) => l.inputs.onOrder, cell: ({ row: { original: l } }) => n(l.inputs.onOrder) },
     { id: "waiting", header: "Waiting", meta: { numeric: true }, accessorFn: (l) => l.inputs.waiting, cell: ({ row: { original: l } }) => n(l.inputs.waiting) },
+    { id: "production", header: "For production", meta: { numeric: true }, accessorFn: (l) => l.inputs.production ?? 0, cell: ({ row: { original: l } }) => n(l.inputs.production ?? 0) },
     { id: "range", header: "Min–max", accessorFn: (l) => (l.inputs.min === undefined ? "" : `${n(l.inputs.min)}–${n(l.inputs.max ?? 0)}`), cell: ({ row: { original: l } }) => (l.inputs.min === undefined ? "None" : `${n(l.inputs.min)}–${n(l.inputs.max ?? 0)}`) },
     { id: "suggested", header: "Suggested", meta: { numeric: true }, accessorFn: (l) => l.qty, cell: ({ row: { original: l } }) => n(l.qty) },
     {
@@ -212,6 +213,13 @@ export function SuggestedBuys() {
           </>
         }
       />
+      {problems.length > 0 && (
+        <ul role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+          {problems.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      )}
       {error && <FieldError>{error}</FieldError>}
       {created.length > 0 && (
         <Card>

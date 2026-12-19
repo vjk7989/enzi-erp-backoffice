@@ -27,8 +27,8 @@ const raw = levelsSeed as Raw[];
 const seed = raw.map((r) => ReorderLevelSchema.parse({ ...r, ...stamp }));
 
 const EXPECTED: [string, string, number][] = [
-  ["loc-bhiwandi|mat-jer-ember", "reorder-level", 1260],
-  ["loc-bhiwandi|mat-try-charcoal", "reorder-level", 670],
+  ["loc-bhiwandi|mat-jer-ember", "reorder-level", 1340],
+  ["loc-bhiwandi|mat-try-charcoal", "reorder-level", 970],
   ["loc-bhiwandi|mat-lbl-wov-main", "reorder-level", 3500],
   ["loc-bhiwandi|mat-pkg-polymailer", "reorder-level", 3000],
   ["loc-bhiwandi|mat-gar-pace-tee", "reorder-level", 1563],
@@ -158,7 +158,8 @@ describe("useSuggestedBuys (AC2, AC3)", () => {
     expect(result.current.isPending).toBe(true);
     expect(result.current.lines).toEqual([]);
     await waitFor(() => expect(result.current.isPending).toBe(false));
-    expect(Object.keys(result.current).sort()).toEqual(["isPending", "lines"]);
+    expect(Object.keys(result.current).sort()).toEqual(["isPending", "lines", "problems"]);
+    expect(result.current.problems).toEqual([]);
     expect(brief(result.current.lines)).toEqual(EXPECTED);
     expect(result.current.lines.some((l) => l.source === "order-shortage")).toBe(false);
   });
@@ -189,7 +190,8 @@ describe("useSuggestedBuys (AC2, AC3)", () => {
   it("a min at exactly the position removes the line; one above keeps it (strictly below)", async () => {
     const jer = (await settle()).lines.find((l) => l.materialId === "mat-jer-ember")!;
     const position = jer.inputs.position;
-    expect(position).toBe(1240);
+    expect(position).toBe(1160);
+    expect(jer.inputs.production).toBe(80);
 
     localStorage.clear();
     storeLevels((l) => (l.materialId === "mat-jer-ember" ? { ...l, min: position } : l));
@@ -200,7 +202,7 @@ describe("useSuggestedBuys (AC2, AC3)", () => {
     localStorage.clear();
     storeLevels((l) => (l.materialId === "mat-jer-ember" ? { ...l, min: position + 1 } : l));
     const above = await settle();
-    expect(above.lines.find((l) => l.materialId === "mat-jer-ember")!.qty).toBe(1260);
+    expect(above.lines.find((l) => l.materialId === "mat-jer-ember")!.qty).toBe(1340);
   });
 
   it("lowering a level's min well below the position removes its line", async () => {
@@ -224,11 +226,11 @@ describe("useSuggestedBuys (AC2, AC3)", () => {
     storePos(poFor("draft", "mat-jer-ember", 100));
     const jer = (await settle()).lines.find((l) => l.materialId === "mat-jer-ember")!;
     expect(jer.inputs.onOrder).toBe(SEED_ON_ORDER + 100);
-    expect(jer.qty).toBe(1160);
+    expect(jer.qty).toBe(1240);
   });
 
   it("a stored draft PO that lifts the position to min removes the line", async () => {
-    storePos(poFor("draft", "mat-jer-ember", 260)); // 1240 + 260 = 1500 = min
+    storePos(poFor("draft", "mat-jer-ember", 340)); // 1160 + 340 = 1500 = min
     const r = await settle();
     expect(r.lines.some((l) => l.materialId === "mat-jer-ember")).toBe(false);
     expect(r.lines).toHaveLength(4);
@@ -237,14 +239,14 @@ describe("useSuggestedBuys (AC2, AC3)", () => {
   it("a cancelled PO does not count as on order", async () => {
     storePos(poFor("cancelled", "mat-jer-ember", 1000));
     const jer = (await settle()).lines.find((l) => l.materialId === "mat-jer-ember")!;
-    expect(jer.qty).toBe(1260);
+    expect(jer.qty).toBe(1340);
     expect(jer.inputs.onOrder).toBe(SEED_ON_ORDER);
   });
 
   it("a draft PO delivering elsewhere does not count at Bhiwandi", async () => {
     storePos(poFor("draft", "mat-jer-ember", 1000, "loc-kavya"));
     const jer = (await settle()).lines.find((l) => l.materialId === "mat-jer-ember")!;
-    expect(jer.qty).toBe(1260);
+    expect(jer.qty).toBe(1340);
   });
 
   it("a stored waiting web order for a garment style + colour with no stock adds an order-shortage line", async () => {

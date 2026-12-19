@@ -56,7 +56,7 @@ test("Aditi: 5 seeded lines → qty change needs a reason → 3 lines, 2 supplie
   await expect(page).toHaveURL(/\/buying\/purchase-orders\//);
   await main.getByRole("link", { name: "Change this order" }).click();
   const notes = page.getByLabel("Notes for the supplier");
-  await expect(notes).toHaveValue(/Changed from 1,260 to 1,300 kg: Mill minimum run\./);
+  await expect(notes).toHaveValue(/Changed from 1,340 to 1,300 kg: Mill minimum run\./);
   await expect(notes).toHaveValue(/Supplier changed from Fios do Douro to Shree Textiles Surat: Shree quoted better\./);
 });
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { localToday } from "../dates";
 import type { Material, Supplier } from "../masters";
 import { parseSkuId, STYLE_SIZES } from "../product/style";
+import type { MaterialNeed } from "../production/material-need";
 import { orderStatus, waitingQty, WEB_LOCATION_ID, type Order } from "../sales/order";
 import { isMaterialSku, onHand, type Movement, type StockState } from "../stock/ledger";
 import { agreedRate, type PriceListEntry } from "./price-list";
@@ -43,7 +44,7 @@ export interface SuggestedBuy {
   materialId: string;
   locationId: string;
   uom: Material["uom"];
-  inputs: { ready: number; inspection: number; onTheWay: number; onOrder: number; waiting: number; position: number; min?: number; max?: number; used28d: number };
+  inputs: { ready: number; inspection: number; onTheWay: number; onOrder: number; waiting: number; production?: number; position: number; min?: number; max?: number; used28d: number };
   qty: number;
   supplierId?: string;
   supplierFrom: "preferred" | "last-po" | "none";
@@ -64,6 +65,8 @@ export interface SuggestBuysInput {
   pos: readonly SuggestPo[];
   orders: readonly SuggestOrder[];
   priceLists: readonly PriceListEntry[];
+  /** Material still to be handed to factories for open production orders. */
+  needs?: readonly MaterialNeed[];
   /** YYYY-MM-DD */
   today: string;
   /** The company that owns the stock at a place. */
@@ -98,6 +101,11 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
     if (m && (m.kind !== "garment" || garment(m))) add(m, l.locationId, l);
   }
   for (const m of i.materials) if (garment(m)) add(m, WEB_LOCATION_ID);
+  const needAt = new Map((i.needs ?? []).filter((x) => x.qty > 0).map((x) => [`${x.locationId}|${x.materialId}`, x]));
+  for (const x of needAt.values()) {
+    const m = byId.get(x.materialId);
+    if (m && m.kind !== "garment") add(m, x.locationId);
+  }
 
   const today = dayNo(i.today);
   const inWindow = (x: Placed) => {
@@ -143,19 +151,22 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
       }
     }
 
-    if (!level && waiting === 0) continue;
-    const position = clean(ready + inspection + onTheWay + onOrder - waiting);
+    const prod = needAt.get(`${locationId}|${m.id}`);
+    const production = clean(prod?.qty ?? 0);
+    if (!level && waiting === 0 && production === 0) continue;
+    const position = clean(ready + inspection + onTheWay + onOrder - waiting - production);
     const supply = ready + inspection + onTheWay + onOrder;
     const shortForOrders = waiting > 0 && waiting > supply;
+    const shortForProduction = production > 0 && waiting + production > supply;
     let source: BuySource;
     let need: number;
     if (level) {
       if (!(position < level.min)) continue;
-      source = shortForOrders ? "order-shortage" : "reorder-level";
+      source = shortForOrders ? "order-shortage" : shortForProduction ? "bom-shortage" : "reorder-level";
       need = level.max - position;
     } else {
       if (!(position < 0)) continue;
-      source = "order-shortage";
+      source = shortForOrders ? "order-shortage" : "bom-shortage";
       need = -position;
     }
     const qty = Math.ceil(clean(need));
@@ -191,7 +202,10 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
 
     const onOrderText = `${fmt(onOrder)} on order`;
     let why: string;
-    if (source === "order-shortage") {
+    if (source === "bom-shortage") {
+      const nums = prod!.orders;
+      why = `Production ${nums.join(", ")} ${nums.length === 1 ? "needs" : "need"} ${fmt(production)} ${unit} not yet issued; ${fmt(ready)} ready; ${onOrderText}.`;
+    } else if (source === "order-shortage") {
       const sizes = STYLE_SIZES.filter((s) => waitSizes.has(s)).map((s) => `${s} ${fmt(waitSizes.get(s)!)}`);
       why = `Orders ${[...waitOrders].sort().join(", ")} wait for ${fmt(waiting)} ${waiting === 1 ? "piece" : "pieces"} (${sizes.join(", ")}); ${fmt(ready)} ready; ${onOrderText}.`;
     } else {
@@ -200,6 +214,7 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
       if (onTheWay > 0) parts.push(`${fmt(onTheWay)} on the way`);
       parts.push(onOrderText);
       if (waiting > 0) parts.push(`${fmt(waiting)} waiting in orders`);
+      if (production > 0) parts.push(`${fmt(production)} for production`);
       why = `Below reorder level: ${parts.join(", ")}, position ${fmt(position)} ${unit}; minimum ${fmt(level!.min)}, maximum ${fmt(level!.max)}. Used ${fmt(used28d)} ${unit} in 28 days.`;
     }
 
@@ -209,7 +224,7 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
       materialId: m.id,
       locationId,
       uom: unit,
-      inputs: { ready, inspection, onTheWay, onOrder, waiting, position, ...(level ? { min: level.min, max: level.max } : {}), used28d },
+      inputs: { ready, inspection, onTheWay, onOrder, waiting, ...(production > 0 ? { production } : {}), position, ...(level ? { min: level.min, max: level.max } : {}), used28d },
       qty,
       ...(supplierId ? { supplierId } : {}),
       supplierFrom,
