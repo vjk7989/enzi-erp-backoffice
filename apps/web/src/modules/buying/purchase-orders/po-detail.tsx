@@ -73,6 +73,7 @@ import { ApprovalPanel } from "../../approvals/approval-panel";
 import { useActingUser, useApprovalRules } from "../../approvals/data";
 import { budgetUse, overBudgetReason } from "@enzi/domain/procurement/budget";
 import { BudgetMeter, useBudgetLabels } from "./budget-meter";
+import { AdvancePanel } from "./advance-panel";
 
 type Step = { to: PoStatus; label: (supplier: string) => string; done: (supplier: string) => string };
 
@@ -740,6 +741,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
         </div>
 
         <div className="flex flex-col gap-6">
+          <AdvancePanel po={po} />
           {poBudget && (po.status === "draft" || po.status === "pending-approval") ? <BudgetMeter label={budgetLabel(poBudget)} use={budgetUse(poBudget, allPoRows?.items ?? [], po)} /> : null}
           {showApproval && po.approval ? <ApprovalPanel state={po.approval} document={approvalDocument(po)} user={acting} onAct={act} /> : null}
           <DetailPanel
