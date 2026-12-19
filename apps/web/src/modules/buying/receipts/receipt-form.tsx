@@ -37,7 +37,8 @@ import { receiptGate } from "@enzi/domain/production/gate";
 import { productionOrderHooks, } from "../../making/production-orders/data";
 import { inspectionHooks } from "../../making/inspections/data";
 import { garmentSizes } from "./garment";
-import { canPostReceipt, receiptLinesFromPo, receiptProblems, ReceiptSchema } from "@enzi/domain/procurement/receipt";
+import { RollRows, type RollInput } from "./roll-rows";
+import { canPostReceipt, receiptLinesFromPo, receiptProblems, ReceiptSchema, rollsProblem } from "@enzi/domain/procurement/receipt";
 import { recordHref } from "@/src/shell/links";
 import { ALL as ALL_STYLES, stylesHooks } from "../../stock/styles/data";
 
@@ -140,6 +141,7 @@ function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) 
     setExact((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== `${key}-${i}`)));
     set((q) => q.map((v, j) => (j === i ? value : v)));
   };
+  const [rollInputs, setRollInputs] = useState<Record<number, RollInput[]>>({});
   const [sizeQtys, setSizeQtys] = useState<Record<string, string>>({});
   const [locationId, setLocationId] = useState(po.deliverToId);
   const [receivedOn, setReceivedOn] = useState(localToday());
@@ -151,6 +153,7 @@ function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) 
   const supplier = m.supplier(po.supplierId);
   const poLineOf = (id: string) => po.lines.find((l) => l.id === id)!;
   const isGarment = (materialId: string) => m.material(materialId)?.kind === "garment";
+  const isFabric = (materialId: string) => m.material(materialId)?.kind === "fabric";
   /** The sizes a garment can come in, or the reason it cannot go into stock (not linked, or not in the style catalogue). */
   const garment = (materialId: string) => garmentSizes(m.material(materialId), styles?.items);
   /** The units a line can be counted in: its own, plus the other metre, kilo or roll units this material converts to. */
@@ -207,6 +210,16 @@ function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) 
   };
   const save = async (andPost: boolean) => {
     const now = new Date().toISOString();
+    /** Rolls are typed in the unit the line is counted in; they are saved in the order line's unit, like the quantity. */
+    const rollsOf = (i: number, l: (typeof open)[number]) => {
+      const typedRolls = isFabric(l.materialId) ? (rollInputs[i] ?? []) : [];
+      const mat = m.material(l.materialId);
+      return typedRolls.map((r) => {
+        const n = r.qty.trim() === "" ? NaN : Number(r.qty);
+        const v = units[i] === l.uom || !mat ? n : (convertQty(mat, n, units[i], l.uom) ?? NaN);
+        return { qty: Number.isFinite(v) && units[i] !== l.uom ? Math.round(v * 1000) / 1000 : v, dyeLot: r.lot.trim(), ...(r.shade.trim() ? { shade: r.shade.trim() } : {}) };
+      });
+    };
     const lines = open.map((l, i) => ({
       ...l,
       qty: inPoUnit(i, l.materialId, l.uom),
@@ -215,6 +228,7 @@ function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) 
       ...(isGarment(l.materialId)
         ? { sizes: sizesOf(l.materialId).flatMap((z) => (Number(sizeQtys[`${i}-${z}`] || 0) > 0 ? [{ size: z, qty: Number(sizeQtys[`${i}-${z}`]) }] : [])) }
         : {}),
+      ...(rollsOf(i, l).length > 0 ? { rolls: rollsOf(i, l) } : {}),
     }));
     const draft = {
       number: nextNumber("GRN", (await receiptRepo.list({ pageSize: 10_000 })).items.map((r) => r.number)),
@@ -230,6 +244,7 @@ function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) 
     };
     const perLine: Record<number, string> = {};
     lines.forEach((l, i) => {
+      const rollProblem = l.rolls ? rollsProblem({ ...l, uom: units[i] === "roll" || units[i] === "pcs" ? units[i] : l.uom }) : null;
       if (!Number.isFinite(l.qty) || l.qty < 0) perLine[i] = "Enter a quantity of zero or more.";
       else if (!withinTolerance(poLineOf(l.poLineId), l.qty))
         perLine[i] = `That is more than the ${formatQty(lineMaxReceivable(poLineOf(l.poLineId)) - poLineOf(l.poLineId).receivedQty, l.uom)} this line can still take.`;
@@ -241,7 +256,7 @@ function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) 
         if (problem) perLine[i] = problem;
         else if (given.some((v) => v.trim() !== "" && !(Number.isInteger(Number(v)) && Number(v) >= 0))) perLine[i] = "Enter whole pieces for each size.";
         else if (l.sizes.reduce((t, x) => t + x.qty, 0) !== l.qty) perLine[i] = `The sizes add up to ${l.sizes.reduce((t, x) => t + x.qty, 0)}, not the ${l.qty} received.`;
-      }
+      } else if (rollProblem) perLine[i] = rollProblem;
     });
     const parsed = InputSchema.safeParse(draft);
     const messages = [
@@ -357,6 +372,9 @@ function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) 
                         </Field>
                       ))}
                     </div>
+                  ) : null}
+                  {isFabric(l.materialId) ? (
+                    <RollRows line={i} uom={units[i]} rolls={rollInputs[i] ?? []} onChange={(next) => setRollInputs((r) => ({ ...r, [i]: next }))} />
                   ) : null}
                 </div>
               );

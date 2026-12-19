@@ -2,7 +2,7 @@
 
 import { STATE_LABEL } from "../overview/views";
 import { canRelease, receiptStock, RELEASE_TARGETS, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
-import type { BalanceRow } from "@enzi/domain/stock/ledger";
+import { isMaterialSku, type BalanceRow } from "@enzi/domain/stock/ledger";
 import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, Skeleton, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useState } from "react";
@@ -70,7 +70,7 @@ export function InspectionQueue() {
   if (m.loading || isPending || loadingMoves) return <Skeleton className="h-64 w-full" aria-busy />;
   const groups = (receipts?.items ?? [])
     .filter((r) => r.status === "posted")
-    .map((r) => ({ receipt: r, rows: receiptStock(movements ?? [], r.id).filter((x) => x.state === "awaiting-inspection" || x.state === "held") }))
+    .map((r) => ({ receipt: r, rows: receiptStock(movements ?? [], r.id).filter((x) => !isMaterialSku(x.skuId) && (x.state === "awaiting-inspection" || x.state === "held")) }))
     .filter((g) => g.rows.length > 0);
 
   return (

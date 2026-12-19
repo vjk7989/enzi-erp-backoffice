@@ -33,6 +33,7 @@ import { swatchOf, type Columns } from "../purchase-orders/ui";
 import { receiptHooks, usePostReceipt, useSetClaim } from "./data";
 import { canRaiseReturn } from "@enzi/domain/procurement/return-note";
 import { canPostReceipt, canSetClaim, claimTotals, NEXT_CLAIMS, receiptProblems, shortQty, type ClaimStatus, type ReceiptLine } from "@enzi/domain/procurement/receipt";
+import { receiptRolls } from "@enzi/domain/stock/roll";
 import { canRelease, lineSkuIds, receiptStock, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import { releaseItemsFor, useRelease } from "../../stock/inspection/data";
 import { useMovements } from "../../stock/ledger/data";
@@ -193,6 +194,26 @@ export function ReceiptDetail({ id }: { id: string }) {
       : []),
   ];
   const totals = claimTotals(receipt);
+  const rolls = receiptRolls(receipt);
+  const rollColumns: Columns<(typeof rolls)[number]> = [
+    {
+      id: "roll",
+      header: "Roll",
+      accessorFn: (r) => r.code,
+      cell: ({ row }) =>
+        receipt.status === "posted" ? (
+          <Link href={`/stock/rolls/view?id=${encodeURIComponent(row.original.code)}`} className="font-mono text-primary-text underline">
+            {row.original.code}
+          </Link>
+        ) : (
+          <span className="font-mono">{row.original.code}</span>
+        ),
+    },
+    { id: "material", header: "Material", accessorFn: (r) => materialLabel(m.material(r.materialId)) },
+    { id: "quantity", header: "Quantity", accessorFn: (r) => r.qty, cell: ({ row }) => formatQty(row.original.qty, row.original.uom), meta: { numeric: true } },
+    { id: "dyeLot", header: "Dye lot", accessorFn: (r) => r.dyeLot },
+    { id: "shade", header: "Shade", accessorFn: (r) => r.shade ?? "Not set" },
+  ];
 
   const total = receipt.lines.reduce((s, l) => s + l.qty, 0);
   const title = `${formatQty(total, receipt.lines[0].uom)}${receipt.lines.length > 1 ? " across " + receipt.lines.length + " lines" : ""} at ${where}`;
@@ -245,7 +266,10 @@ export function ReceiptDetail({ id }: { id: string }) {
         </div>
       ) : null}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <DataTable data={receipt.lines} columns={columns} caption="Posting adds this delivery to what the order has received." />
+        <div className="flex flex-col gap-6">
+          <DataTable data={receipt.lines} columns={columns} caption="Posting adds this delivery to what the order has received." />
+          {rolls.length > 0 ? <DataTable data={rolls} columns={rollColumns} caption={`Rolls on ${receipt.number}`} /> : null}
+        </div>
         <div className="flex flex-col gap-6">
           <DetailPanel
             items={[
