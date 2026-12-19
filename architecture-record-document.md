@@ -979,3 +979,9 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 ## ADR-182 The packing list lives on the arrival; a carton scan posts the receipt through `useReceiveGoods` — E13, 2026-12-19; demo default for Q6 — Accepted (founder approval of the epic pending)
 - The list is pasted text, materials only. Garments are counted by size on the handheld, and rolls stay with E4.
 - Receipt screens are not edited.
+
+## ADR-183 E13 advances, credit settlements and refunds post only through the posting runner — E13, 2026-12-19 — Accepted (main session ruling; supersedes the "at save" parts of ADR-179 and ADR-181)
+- `posting.ts` gains the sources `supplier-advance`, `credit-settlement` and `vendor-refund`, shaped like the jobber-bill loop, with `sourceHref` cases and an optional `data.advances` input.
+- There is no `postJournals` call at save for these three. One path avoids double posting; source-key idempotency handles re-runs; a closed month gives the standard runner exception.
+- E14 direct expenses keep posting at save: a closed-month date is refused with the posting sentence and nothing is saved.
+
