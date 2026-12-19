@@ -296,6 +296,14 @@
     "status": "active"
   },
   {
+    "id": "acc-5300",
+    "code": "5300",
+    "name": "Stock shrinkage",
+    "type": "expense",
+    "subType": "cost-of-sales",
+    "status": "active"
+  },
+  {
     "id": "acc-6300",
     "code": "6300",
     "name": "Store running costs",

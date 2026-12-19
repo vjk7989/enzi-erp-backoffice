@@ -26,7 +26,7 @@ import {
   type Posting,
 } from "@enzi/domain/finance/post-selling";
 import { postCustomsTransfer } from "@enzi/domain/finance/intercompany";
-import { postCapitalisation, postCogs, dayOf, type StockPosting } from "@enzi/domain/finance/post-stock";
+import { postCapitalisation, postCogs, postShrinkage, dayOf, type StockPosting } from "@enzi/domain/finance/post-stock";
 import type { CostEvent } from "@enzi/domain/finance/valuation";
 import type { Style } from "@enzi/domain/product/style";
 import { netRate, round2, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
@@ -100,6 +100,8 @@ const HREF_KIND: Record<string, RecordKind> = {
   "credit-note": "credit-notes",
   "till-close": "till-sessions",
   "landed-cost": "landed-costs",
+  "stock-adjustment": "adjustments",
+  "stock-count": "counts",
 };
 export const sourceHref = (type: string, id: string): string | undefined => (HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : undefined);
 
@@ -253,19 +255,20 @@ export function pendingPostings(data: PostingData): Pending {
   const groups = new Map<string, Movement[]>();
   for (const m of data.movements) {
     if (m.refId === undefined || m.refType === undefined) continue;
-    if (m.kind !== "sale" && m.kind !== "sale-return" && m.kind !== "consumption") continue;
+    if (m.kind !== "sale" && m.kind !== "sale-return" && m.kind !== "consumption" && !(m.kind === "adjustment" && m.refType === "adjustment") && !(m.kind === "count-correction" && m.refType === "count")) continue;
     const k = `${m.kind}|${m.ownerId}|${m.refId}`;
     groups.set(k, [...(groups.get(k) ?? []), m]);
   }
   for (const [k, rows] of groups) {
     const [kind, owner, refId] = k.split("|") as [Movement["kind"], string, string];
-    const type = kind === "sale" ? "cogs" : kind === "sale-return" ? "cogs-return" : "capitalisation";
+    const shrink = kind === "adjustment" || kind === "count-correction";
+    const type = kind === "sale" ? "cogs" : kind === "sale-return" ? "cogs-return" : kind === "adjustment" ? "stock-adjustment" : kind === "count-correction" ? "stock-count" : "capitalisation";
     if (keys.includes(sourceKey(type, refId, owner))) continue;
-    const label = kind === "consumption" ? `Capitalisation ${refId}` : kind === "sale" ? `COGS ${refId}` : `COGS return ${refId}`;
-    const out = kind === "consumption" ? postCapitalisation(rows, events) : postCogs(rows, events, data.styles);
+    const label = kind === "consumption" ? `Capitalisation ${refId}` : kind === "sale" ? `COGS ${refId}` : kind === "adjustment" ? `Stock adjustment ${refId}` : kind === "count-correction" ? `Stock count ${refId}` : `COGS return ${refId}`;
+    const out = kind === "consumption" ? postCapitalisation(rows, events) : shrink ? postShrinkage(rows, events, data.styles, type as "stock-adjustment" | "stock-count") : postCogs(rows, events, data.styles);
     const at = new Set(rows.map((m) => m.locationId));
     const refType = kind === "sale" ? "pos-sale" : "customer-return";
-    const place = kind !== "consumption" && at.size === 1 && rows.every((m) => m.refType === refType) ? rows[0]!.locationId : undefined;
+    const place = kind !== "consumption" && at.size === 1 && (shrink || rows.every((m) => m.refType === refType)) ? rows[0]!.locationId : undefined;
     sources.push({ type, id: refId, label, date: rows.map((m) => dayOf(m.at)).sort().pop()!, companyId: owner, out: tagged(data, fromStock(out), place) });
   }
 

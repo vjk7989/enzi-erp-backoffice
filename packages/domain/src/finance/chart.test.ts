@@ -15,8 +15,8 @@ const rec = (o: Partial<Account> & { id: string; code: string }): Account => ({
 const none = new Set<string>();
 
 describe("starter chart sub-types", () => {
-  it("keeps 37 frozen entries with a sub-type under their type", () => {
-    expect(STARTER_CHART).toHaveLength(37);
+  it("keeps 38 frozen entries with a sub-type under their type", () => {
+    expect(STARTER_CHART).toHaveLength(38);
     expect(Object.isFrozen(STARTER_CHART)).toBe(true);
     for (const c of STARTER_CHART) {
       expect(Object.isFrozen(c)).toBe(true);
@@ -60,14 +60,14 @@ describe("AccountSchema", () => {
 describe("chartFrom", () => {
   it("empty records give the starter chart", () => {
     const c = chartFrom([]);
-    expect(c.map((x) => x.code)).toEqual(STARTER_CHART.map((x) => x.code));
+    expect(c.map((x) => x.code)).toEqual(STARTER_CHART.map((x) => x.code).sort());
     expect(c.every((x) => x.status === "active")).toBe(true);
   });
   it("adds founder accounts sorted by code and resolves the heading code", () => {
     const head = rec({ id: "h", code: "6300", name: "Store running costs" });
     const kid = rec({ id: "k", code: "6310", parentId: "h" });
     const c = chartFrom([kid, head]);
-    expect(c).toHaveLength(39);
+    expect(c).toHaveLength(40);
     const codes = c.map((x) => x.code);
     expect(codes).toEqual([...codes].sort());
     expect(c.find((x) => x.code === "6310")?.parentCode).toBe("6300");
@@ -77,7 +77,7 @@ describe("chartFrom", () => {
     const c = chartFrom([rec({ id: "s", code: "1100", name: "Main bank", type: "expense", subType: "exchange-loss", status: "retired" })]);
     const bank = c.find((x) => x.code === "1100");
     expect(bank).toMatchObject({ name: "Main bank", type: "asset", subType: "cash", status: "active" });
-    expect(c).toHaveLength(37);
+    expect(c).toHaveLength(38);
   });
 });
 

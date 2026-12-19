@@ -45,6 +45,7 @@ const PLAN_CHART: readonly [string, string][] = [
   ["6100", "Gateway fees"],
   ["6200", "Cash over/short"],
   ["6900", "Exchange loss"],
+  ["5300", "Stock shrinkage"],
 ];
 
 const book: Book = {
@@ -64,7 +65,7 @@ const facts = { today: "2027-12-14", pending: 0, drafts: 0, exceptions: 0, place
 const close = (p: Period): Period => ({ ...p, status: "closed" });
 
 describe("STARTER_CHART edges", () => {
-  it("matches the plan's 37 codes and names in order", () => {
+  it("matches the plan's 38 codes and names in order (5300 appended last, E9.1)", () => {
     expect(STARTER_CHART.map((c) => [c.code, c.name])).toEqual(PLAN_CHART);
   });
   it("has unique 4-digit codes", () => {

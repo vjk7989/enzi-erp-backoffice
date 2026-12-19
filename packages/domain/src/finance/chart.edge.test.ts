@@ -32,14 +32,17 @@ const A2: Record<string, string> = {
   "5100": "price-variance",
   "6000": "operating-expense", "6100": "operating-expense", "6200": "operating-expense",
   "6900": "exchange-loss",
+  "5300": "cost-of-sales",
 };
 
 describe("starter chart against A2 and R1", () => {
-  it("A2 lists exactly the 37 starter codes, in the same order as the chart", () => {
-    expect(Object.keys(A2)).toHaveLength(37);
+  it("A2 lists exactly the 38 starter codes, in the same order as the chart", () => {
+    expect(Object.keys(A2)).toHaveLength(38);
     expect([...STARTER_CHART.map((c) => c.code)].sort()).toEqual(Object.keys(A2).sort());
+    // The first 37 stay in code order; 5300 (E9.1) is appended last, not slotted in.
     const codes = STARTER_CHART.map((c) => c.code);
-    expect(codes).toEqual([...codes].sort());
+    expect(codes.slice(0, 37)).toEqual([...codes.slice(0, 37)].sort());
+    expect(codes.at(-1)).toBe("5300");
   });
   it.each(STARTER_CHART.map((c) => [c.code, c] as const))("%s has its A2 sub-type under its own type", (code, c) => {
     expect(c.subType).toBe(A2[code]);
@@ -133,8 +136,11 @@ describe("AccountSchema bounds", () => {
 describe("chartFrom edges", () => {
   it("empty records equal the starter chart field by field, all active", () => {
     const c = chartFrom([]);
-    expect(c).toHaveLength(37);
-    c.forEach((x, i) => expect(x).toEqual({ ...STARTER_CHART[i], status: "active" }));
+    expect(c).toHaveLength(38);
+    // chartFrom sorts by code, so 5300 sits after 5100 rather than last as in STARTER_CHART.
+    const sorted = [...STARTER_CHART].sort((x, y) => (x.code < y.code ? -1 : x.code > y.code ? 1 : 0));
+    c.forEach((x, i) => expect(x).toEqual({ ...sorted[i], status: "active" }));
+    expect(c.map((x) => x.code).indexOf("5300")).toBe(c.map((x) => x.code).indexOf("5100") + 1);
   });
   it("a renamed system account keeps code, type, sub-type and normal side; heading resolves", () => {
     const head = rec({ id: "h", code: "6300", name: "Store running costs" });
@@ -147,7 +153,7 @@ describe("chartFrom edges", () => {
   it("two records with one system code still give one entry", () => {
     const c = chartFrom([rec({ id: "s1", code: "1100", name: "Bank A" }), rec({ id: "s2", code: "1100", name: "Bank B" })]);
     expect(c.filter((x) => x.code === "1100")).toHaveLength(1);
-    expect(c).toHaveLength(37);
+    expect(c).toHaveLength(38);
   });
   it("an orphan parentId leaves no parentCode", () => {
     const c = chartFrom([rec({ id: "k", code: "6310", parentId: "gone" })]);
@@ -161,7 +167,7 @@ describe("chartFrom edges", () => {
         subType: ({ "1": "current-asset", "2": "payable" } as Record<string, string>)[code[0]!] ?? "operating-expense" }),
     );
     const codes = chartFrom(recs).map((x) => x.code);
-    expect(codes).toHaveLength(42);
+    expect(codes).toHaveLength(43);
     expect(codes).toEqual([...codes].sort());
     expect(codes.indexOf("1500")).toBe(codes.indexOf("1410") + 1);
   });

@@ -94,6 +94,7 @@ export const STARTER_CHART: readonly ChartAccount[] = Object.freeze([
   a("6100", "Gateway fees", "expense", "operating-expense"),
   a("6200", "Cash over/short", "expense", "operating-expense"),
   a("6900", "Exchange loss", "expense", "exchange-loss"),
+  a("5300", "Stock shrinkage", "expense", "cost-of-sales"),
 ]);
 
 /** The chart account for a code; refuses a code the chart does not have. */

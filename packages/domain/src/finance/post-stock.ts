@@ -91,6 +91,37 @@ function postGroups(
   return { drafts };
 }
 
+/** Stock adjustments and count corrections: the rows of each owner and reference are valued at the average and netted. A net loss is Dr 5300 / Cr 1300, a net gain the reverse, and a net of nothing posts nothing. */
+export function postShrinkage(
+  rows: readonly StockMovement[],
+  costEvents: readonly CostEvent[],
+  styles: readonly Style[] | undefined,
+  type: "stock-adjustment" | "stock-count",
+): StockPosting {
+  const label = type === "stock-adjustment" ? "Stock adjustment" : "Stock count";
+  const drafts: NewJournal[] = [];
+  for (const g of groupBy(rows)) {
+    const memo = `${label} ${g.refId}`;
+    if (!g.refId) return { refusal: `${type}: a stock movement has no reference.` };
+    let net = 0;
+    let date = "";
+    for (const m of g.rows) {
+      const d = dayOf(m.at);
+      const r = cogs(costEvents, m.skuId, Math.abs(m.qty), g.owner, d, styles);
+      if (!r.ok) return { refusal: `${memo}: ${r.error}` };
+      net += m.qty < 0 ? -r.patch.valueMinor : r.patch.valueMinor;
+      if (d > date) date = d;
+    }
+    if (net === 0) continue;
+    const loss = net < 0;
+    const v = Math.abs(net);
+    const d = buildDraft(g.owner, date, { type, id: g.refId, step: g.owner }, memo, [[loss ? "5300" : "1300", v]], [[loss ? "1300" : "5300", v]]);
+    if (typeof d === "string") return { refusal: d };
+    drafts.push(d);
+  }
+  return { drafts };
+}
+
 const SALE_REFS = ["pos-sale", "sales-order"];
 
 /** Cost of goods sold on sales (Dr 5000 / Cr 1300) and back on customer returns (Dr 1300 / Cr 5000), at the average on each movement's local date. Rows without a sale reference (seeded history) post nothing. */

@@ -128,7 +128,7 @@ describe("Add account (AC2, AC7)", () => {
     fill(code, "Clash");
     submit(dialog);
     expect(await within(dialog).findByText(`Code ${code} is already in the chart.`)).toBeInTheDocument();
-    expect(await all()).toHaveLength(45);
+    expect(await all()).toHaveLength(46);
     expect(await lines()).toHaveLength(0);
     expect(toast).not.toHaveBeenCalled();
   });
@@ -146,7 +146,7 @@ describe("Add account (AC2, AC7)", () => {
     fill(code, "Store security");
     submit(dialog);
     expect(await within(dialog).findByText(sentence)).toBeInTheDocument();
-    expect(await all()).toHaveLength(45);
+    expect(await all()).toHaveLength(46);
     expect(await lines()).toHaveLength(0);
   });
 
@@ -160,7 +160,7 @@ describe("Add account (AC2, AC7)", () => {
     fill("6340", name);
     submit(dialog);
     expect(await within(dialog).findByText("Enter a name of up to 60 letters.")).toBeInTheDocument();
-    expect(await all()).toHaveLength(45);
+    expect(await all()).toHaveLength(46);
     expect(await lines()).toHaveLength(0);
   });
 
@@ -179,7 +179,7 @@ describe("Add account (AC2, AC7)", () => {
     submit(dialog);
     await waitFor(async () => expect(await lines()).toHaveLength(1));
     const records = await all();
-    expect(records).toHaveLength(46);
+    expect(records).toHaveLength(47);
     const added = records.find((r) => r.code === "6340");
     expect(added).toMatchObject({ name: "Store security", type: "expense", subType: "operating-expense", status: "active" });
     expect(added?.parentId).toBeUndefined();
@@ -194,7 +194,7 @@ describe("Add account (AC2, AC7)", () => {
     fill("6340", "Store security");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await all()).toHaveLength(45);
+    expect(await all()).toHaveLength(46);
     expect(await lines()).toHaveLength(0);
   });
 });
@@ -245,7 +245,7 @@ describe("Edit (AC3)", () => {
     await waitFor(async () => expect(await find("6510")).toBeDefined());
     expect((await find("6510"))?.id).toBe("acc-6500");
     expect(await find("6500")).toBeUndefined();
-    expect(await all()).toHaveLength(45);
+    expect(await all()).toHaveLength(46);
     expect((await lines()).map((l) => l.text)).toEqual(["Edited account 6510 Bank charges"]);
   });
 
@@ -270,7 +270,7 @@ describe("Edit (AC3)", () => {
     submit(dialog, "Save changes");
     await waitFor(async () => expect((await find("6500"))?.name).toBe("Bank fees"));
     expect(await lines()).toEqual([expect.objectContaining({ recordId: "acc-6500", text: "Edited account 6500 Bank fees" })]);
-    expect(await all()).toHaveLength(45);
+    expect(await all()).toHaveLength(46);
   });
 
   it("a heading with children cannot change its sub-type (child sentence) or go under another heading", async () => {
@@ -436,7 +436,7 @@ describe("Permissions (AC5, AC6)", () => {
 describe("Tree, pills and links (AC1, AC5)", () => {
   const codesOnPage = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelector("td")?.textContent ?? "");
 
-  it("children sit under their heading and only the 37 system accounts carry the System pill", async () => {
+  it("children sit under their heading and only the 38 system accounts carry the System pill", async () => {
     await accountRepo.update("acc-6000", { parentId: "acc-6500" });
     as("usr-farah", <ChartPage />);
     await rowOf("1100");
@@ -448,8 +448,8 @@ describe("Tree, pills and links (AC1, AC5)", () => {
     await waitFor(() => expect(codesOnPage()[0]).not.toBe(order[0]));
     order.push(...codesOnPage());
     system += pills();
-    expect(order).toHaveLength(45);
-    expect(system).toBe(37);
+    expect(order).toHaveLength(46);
+    expect(system).toBe(38);
     for (const founder of ["6300", "6310", "6320", "6330", "6400", "6410", "6420", "6500"])
       expect(within(await rowOf(founder)).queryByText("System")).not.toBeInTheDocument();
     expect(order.slice(order.indexOf("6300"), order.indexOf("6300") + 4)).toEqual(["6300", "6310", "6320", "6330"]);
