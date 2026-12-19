@@ -96,6 +96,7 @@ export const ACTIONS = [
   { key: "techpack.edit", area: "making", label: "Edit tech packs", description: "Keep the tech pack: measurements, materials list, construction notes and artwork.", roles: ["designer", "founder"] },
   { key: "techpack.approve", area: "making", label: "Approve tech packs", description: "Sign off a tech pack so production can start from it.", roles: ["founder"] },
   { key: "production.manage", area: "making", label: "Manage production orders", description: "Raise and move production orders and keep the factory list.", roles: ["sourcing", "founder"] },
+  { key: "production.writeOff", area: "making", label: "Write off work in progress", description: "Close a stopped production order as a loss, with a reason; materials can come back to stock.", roles: ["founder"] },
   { key: "inspection.manage", area: "making", label: "Plan inspections", description: "Schedule inspections and decide what happens after a result.", roles: ["qc", "sourcing", "founder"] },
   { key: "inspection.record", area: "making", label: "Record inspection results", description: "Enter what was checked, the defects found and the pass or fail result.", roles: ["qc", "founder"] },
   { key: "inspection.reinspect", area: "making", label: "Re-inspect a failed lot", description: "Start a second inspection after a failed one.", roles: ["qc"] },

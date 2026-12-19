@@ -11,6 +11,7 @@ const MAKING: Record<string, UserRole[]> = {
   "techpack.edit": ["designer", "founder"],
   "techpack.approve": ["founder"],
   "production.manage": ["sourcing", "founder"],
+  "production.writeOff": ["founder"],
   "inspection.manage": ["qc", "sourcing", "founder"],
   "inspection.record": ["qc", "founder"],
   "inspection.reinspect": ["qc"],
@@ -27,7 +28,7 @@ describe("the six Making actions are in the catalogue (AC 1)", () => {
     expect(found[0].description.trim()).not.toBe("");
   });
 
-  it("the making area holds exactly these six actions", () => {
+  it("the making area holds exactly these seven actions", () => {
     expect(ACTIONS.filter((a) => (a.area as string) === "making").map((a) => a.key).sort()).toEqual([...KEYS].sort());
   });
 

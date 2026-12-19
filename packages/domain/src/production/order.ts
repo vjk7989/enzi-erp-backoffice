@@ -76,6 +76,17 @@ export const ProductionOrderSchema = z.object({
   closeOut: z
     .object({ rows: z.array(z.object({ materialId: z.string().min(1), consumed: z.number().min(0) })), closedBy: z.string(), closedAt: z.string() })
     .optional(),
+  /** Set once, when the order is written off as a loss (E19); the status is then closed. */
+  writeOff: z
+    .object({
+      reason: z.string().min(1),
+      toLocationId: z.string().min(1),
+      back: z.array(z.object({ materialId: z.string().min(1), qty: z.number().min(0) })),
+      written: z.array(z.object({ materialId: z.string().min(1), qty: z.number().min(0) })),
+      by: z.string(),
+      at: z.string(),
+    })
+    .optional(),
   history: z.array(HistoryEntrySchema),
 });
 export type ProductionOrder = z.infer<typeof ProductionOrderSchema>;
