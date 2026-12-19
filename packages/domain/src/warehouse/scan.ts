@@ -2,13 +2,21 @@ export type ScanKind = "sku" | "bin" | "carton" | "shipment" | "unknown";
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** What a scanned code is. A SKU matches by code or id, a bin by code. */
-export function classify(code: string, skus: readonly { id: string; code: string }[], bins: readonly { code: string }[]): ScanKind {
+/** The one SKU a scan names: by code or id (any case) or by GTIN (exact). None or several give undefined. */
+export function findSkuByScan<T extends { id: string; code: string; gtin?: string }>(code: string, skus: readonly T[]): T | undefined {
+  const c = code.trim();
+  if (!c) return undefined;
+  const hits = skus.filter((s) => same(s.code, c) || same(s.id, c) || s.gtin === c);
+  return hits.length === 1 ? hits[0] : undefined;
+}
+
+/** What a scanned code is. A SKU matches by code, id or GTIN, a bin by code. */
+export function classify(code: string, skus: readonly { id: string; code: string; gtin?: string }[], bins: readonly { code: string }[]): ScanKind {
   const c = code.trim();
   if (!c) return "unknown";
   if (/^TR-\d{6}-C\d+$/i.test(c)) return "carton";
   if (/^SHP-\d{6}$/i.test(c)) return "shipment";
-  if (skus.some((s) => same(s.code, c) || same(s.id, c))) return "sku";
+  if (findSkuByScan(c, skus)) return "sku";
   if (bins.some((b) => same(b.code, c))) return "bin";
   return "unknown";
 }

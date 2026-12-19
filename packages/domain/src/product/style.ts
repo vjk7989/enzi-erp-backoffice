@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isRealDate } from "../dates";
 import { StageDefSchema } from "../production/stages";
+import { isGtin13 } from "./gtin";
 
 export const STYLE_CATEGORIES = ["tops", "bottoms", "layers", "accessories"] as const;
 export const STYLE_GENDERS = ["men", "women", "unisex"] as const;
@@ -47,6 +48,8 @@ export const StyleFieldsSchema = z.object({
   attributes: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
   /** Per-SKU attribute values: sku id, then key. */
   skuAttributes: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.number()]))).optional(),
+  /** GTIN-13 by sku id; given by the system, never edited. */
+  gtins: z.record(z.string(), z.string().refine((g) => isGtin13(g),"Use a 13-digit GTIN with the right check digit.")).optional(),
   /** Default stage list; absent means Standard. */
   stages: z.array(StageDefSchema).optional(),
   /** One named alternate stage list. */
@@ -64,19 +67,25 @@ export type Sku = {
   styleId: string;
   colour: StyleColour;
   size: StyleSize;
+  gtin?: string;
 };
 
 /** Every colour × size of a style, sizes in the order XS to XXL. */
 export function skusOf(style: Style): Sku[] {
   const sizes = STYLE_SIZES.filter((s) => style.sizes.includes(s));
   return style.colours.flatMap((colour) =>
-    sizes.map((size) => ({
-      id: `sku-${style.code}-${colour.code}-${size}`.toLowerCase(),
-      code: `ENZ-${style.season}-${style.code}-${colour.code}-${size}`.toUpperCase(),
-      styleId: style.id,
-      colour,
-      size,
-    })),
+    sizes.map((size) => {
+      const id = `sku-${style.code}-${colour.code}-${size}`.toLowerCase();
+      const gtin = style.gtins?.[id];
+      return {
+        id,
+        code: `ENZ-${style.season}-${style.code}-${colour.code}-${size}`.toUpperCase(),
+        styleId: style.id,
+        colour,
+        size,
+        ...(gtin ? { gtin } : {}),
+      };
+    }),
   );
 }
 
