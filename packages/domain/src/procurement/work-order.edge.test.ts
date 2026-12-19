@@ -571,7 +571,7 @@ describe("edge: a goods order is unchanged by the kind field", () => {
   });
   it("the schema refuses an unknown kind and keeps an old order without one", () => {
     expect(parses(goods())).toBe(true);
-    expect(parses(goods({ kind: "service" as never }))).toBe(false);
+    expect(parses(goods({ kind: "consignment" as never }))).toBe(false);
   });
   it("a goods submit is the same with or without kind: goods", () => {
     const rules = [rule({ document: "po", minValueInr: 0, levels: ["finance"] })];

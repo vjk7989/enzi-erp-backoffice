@@ -21,9 +21,9 @@ const hoodie = TechPackSchema.parse({ ...packs.find((p) => p.id === "tp-shift-ho
 const brief = (ls: { materialId: string; qty: number }[]) => ls.map((l) => [l.materialId, l.qty]);
 
 describe("E16 materials (AC 1, 2, 5)", () => {
-  it("there are 44 materials and both new ones parse", () => {
-    expect(materials).toHaveLength(44);
-    expect(new Set(materials.map((m) => m.id)).size).toBe(44);
+  it("there are 47 materials and both new ones parse", () => {
+    expect(materials).toHaveLength(47);
+    expect(new Set(materials.map((m) => m.id)).size).toBe(47);
   });
 
   it("the ink is a white plastisol trim in kg from Metro", () => {

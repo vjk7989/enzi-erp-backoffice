@@ -45,7 +45,7 @@ describe("master seed", () => {
     expect(kinds("mill")).toBe(6);
     expect(locations.some((l) => l.name === "Bhiwandi warehouse")).toBe(true);
     expect(suppliers.length).toBeGreaterThanOrEqual(13);
-    expect(materials.length).toBe(44);
+    expect(materials.length).toBe(47);
     expect(new Set(suppliers.filter((s) => s.kind === "mill" || s.kind === "factory").map((s) => s.country)).size).toBe(8);
     expect(users.map((u) => u.role).sort()).toEqual(
       ["auditor", "designer", "finance", "founder", "qc", "sourcing", "store", "support", "warehouse"],

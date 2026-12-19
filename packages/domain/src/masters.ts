@@ -168,7 +168,7 @@ export const SupplierInputSchema = SupplierInputBaseSchema.superRefine((s, ctx) 
   if (s.udyam === undefined) ctx.addIssue({ code: "custom", path: ["udyam"], message: UDYAM_BLANK });
 });
 
-export const MATERIAL_KINDS = ["fabric", "trim", "packaging", "garment", "semi-finished"] as const;
+export const MATERIAL_KINDS = ["fabric", "trim", "packaging", "garment", "semi-finished", "service"] as const;
 export const UOMS = ["m", "kg", "roll", "pcs"] as const;
 export const MaterialSchema = z.object({
   ...record,
@@ -191,6 +191,8 @@ export const MaterialSchema = z.object({
   preferredSupplierId: z.string().optional(),
   /** Semi-finished only: what one piece is made from. */
   bom: z.array(BomLineSchema).optional(),
+  /** Services only: the expense account a bill for this service is charged to. */
+  expenseAccount: z.string().regex(/^\d{4}$/).optional(),
 });
 export type Material = z.infer<typeof MaterialSchema>;
 

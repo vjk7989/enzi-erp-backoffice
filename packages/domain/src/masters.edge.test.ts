@@ -44,7 +44,7 @@ describe("enum values (AC: exact kinds/uoms/roles)", () => {
   it("exposes exactly the AC enums", () => {
     expect([...LOCATION_KINDS].sort()).toEqual(["factory", "mill", "office", "store", "warehouse"]);
     expect([...SUPPLIER_KINDS].sort()).toEqual(["factory", "forwarder", "mill", "packaging", "trims"]);
-    expect([...MATERIAL_KINDS].sort()).toEqual(["fabric", "garment", "packaging", "semi-finished", "trim"]);
+    expect([...MATERIAL_KINDS].sort()).toEqual(["fabric", "garment", "packaging", "semi-finished", "service", "trim"]);
     expect([...UOMS].sort()).toEqual(["kg", "m", "pcs", "roll"]);
     expect([...USER_ROLES].sort()).toEqual(["auditor", "designer", "finance", "founder", "qc", "sourcing", "store", "support", "warehouse"]);
   });

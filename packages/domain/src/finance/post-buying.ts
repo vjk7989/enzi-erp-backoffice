@@ -110,6 +110,47 @@ export function postSupplierInvoice(a: Env & { invoice: SupplierInvoice; po: Pur
   const rInv = rate(a, po.currency, book.currency, invoice.invoiceDate);
   if (isFail(rInv)) return rInv;
 
+  if (po.kind === "service") {
+    // A service order has no receipt: the billed value goes straight to each line's expense account (no GRNI, no price variance).
+    const gross: number[] = [];
+    const accounts: { account: string; poLineId: string }[] = [];
+    let tax = 0;
+    for (const il of invoice.lines) {
+      const pl = po.lines.find((x) => x.id === il.poLineId);
+      if (!pl?.accountCode) return fail(`${po.number} line ${po.lines.findIndex((x) => x.id === il.poLineId) + 1} has no expense account.`);
+      const g = round2(il.qty * il.rate);
+      gross.push(toMinor(g, po.currency));
+      tax += toMinor(round2((g * pl.taxPct) / 100), po.currency);
+      accounts.push({ account: pl.accountCode, poLineId: il.poLineId });
+    }
+    const apForeign = gross.reduce((x, y) => x + y, 0) + tax;
+    if (apForeign <= 0) return { drafts: [] };
+    const ap = convertUnits(apForeign, rInv);
+    const taxBook = convertUnits(tax, rInv);
+    const spend = allocateUnits(gross, ap - taxBook);
+    const fx = { currency: po.currency, amount: apForeign };
+    const payable = po.companyId === SG ? "2000" : "2500";
+    const lines: JournalLine[] = [
+      ...accounts.flatMap((x, i) => (spend[i]! > 0 ? [dr(x.account, spend[i]!, { fx: { currency: po.currency, amount: gross[i]! }, memo: x.poLineId })] : [])),
+      ...(taxBook > 0 ? [dr("1400", taxBook)] : []),
+      cr(payable, ap, { fx }),
+    ];
+    const memo = `${invoice.number} approved`;
+    if (po.companyId === SG) return { drafts: [draft(SG, invoice.invoiceDate, "supplier-invoice", invoice.id, undefined, memo, lines)] };
+    const sg = bookOf(a, SG);
+    if (isFail(sg)) return sg;
+    const rIc = rate(a, book.currency, sg.currency, invoice.invoiceDate);
+    if (isFail(rIc)) return rIc;
+    const owed = convertUnits(ap, rIc);
+    const icFx = { currency: book.currency, amount: ap };
+    return {
+      drafts: [
+        draft(po.companyId, invoice.invoiceDate, "supplier-invoice", invoice.id, "in", memo, lines),
+        draft(SG, invoice.invoiceDate, "supplier-invoice", invoice.id, "sg", `${memo} (paid by Singapore for ${po.companyId})`, [dr("1250", owed, { fx: icFx }), cr("2000", owed, { fx: icFx })]),
+      ],
+    };
+  }
+
   let billed = 0;
   let tax = 0;
   let grniForeign = 0;

@@ -93,6 +93,7 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
   const garment = (m: Material) => m.kind === "garment" && !!m.styleCode && !!m.colourCode;
   const keys = new Map<string, { m: Material; locationId: string; level?: SuggestBuysInput["levels"][number] }>();
   const add = (m: Material, locationId: string, level?: SuggestBuysInput["levels"][number]) => {
+    if (m.kind === "service") return; // a service is never bought as stock
     const key = `${locationId}|${m.id}`;
     if (!keys.has(key)) keys.set(key, { m, locationId, level });
   };

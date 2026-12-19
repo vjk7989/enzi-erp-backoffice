@@ -41,7 +41,7 @@ export const PO_STATUS_LABELS: Record<PoStatus, string> = {
 };
 
 /** Goods order (default) or job-work: a work order where ENZI supplies the materials. */
-export const PO_KINDS = ["goods", "job-work"] as const;
+export const PO_KINDS = ["goods", "job-work", "service"] as const;
 export type PoKind = (typeof PO_KINDS)[number];
 
 const money = z.number().min(0);
@@ -61,6 +61,8 @@ export const PoLineSchema = z.object({
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a due date"),
   receivedQty: money,
   invoicedQty: money,
+  /** Service orders: the expense account the line is billed to, copied from the service when the line is saved. */
+  accountCode: z.string().regex(/^\d{4}$/).optional(),
 });
 export type PoLine = z.infer<typeof PoLineSchema>;
 
@@ -164,6 +166,10 @@ export const PurchaseOrderSchema = z.object({
 export type PurchaseOrder = z.infer<typeof PurchaseOrderSchema>;
 
 export const isJobWork = (po: Pick<PurchaseOrder, "kind">) => po.kind === "job-work";
+export const isService = (po: Pick<PurchaseOrder, "kind">) => po.kind === "service";
+
+/** A service order has no receipt: "confirm done" stands in for it. */
+export const SERVICE_LIFECYCLE: readonly PoStatus[] = ["draft", "sent", "received", "closed"];
 
 /** The status as people say it for this kind of order. */
 export function poStatusLabel(po: Pick<PurchaseOrder, "kind" | "status">): string {
@@ -171,10 +177,14 @@ export function poStatusLabel(po: Pick<PurchaseOrder, "kind" | "status">): strin
     if (po.status === "sent") return "Released";
     if (po.status === "in-production") return "In progress";
   }
+  if (isService(po)) {
+    if (po.status === "received") return "Done";
+    if (po.status === "partly-received") return "Partly done";
+  }
   return PO_STATUS_LABELS[po.status];
 }
 
-export const poLifecycle = (po: Pick<PurchaseOrder, "kind">): readonly PoStatus[] => (isJobWork(po) ? WORK_ORDER_LIFECYCLE : PO_LIFECYCLE);
+export const poLifecycle = (po: Pick<PurchaseOrder, "kind">): readonly PoStatus[] => (isJobWork(po) ? WORK_ORDER_LIFECYCLE : isService(po) ? SERVICE_LIFECYCLE : PO_LIFECYCLE);
 
 export type Actor = { id: string; name: string; role: UserRole };
 
@@ -255,7 +265,7 @@ export function receivedPct(po: { lines: readonly PoLine[] }): number {
 }
 
 const RECEIVABLE: readonly PoStatus[] = ["confirmed", "in-production", "shipped", "partly-received"];
-export const canReceive = (po: Pick<PurchaseOrder, "status">) => RECEIVABLE.includes(po.status);
+export const canReceive = (po: Pick<PurchaseOrder, "status" | "kind">) => !isService(po) && RECEIVABLE.includes(po.status);
 
 /** Placed with the supplier: not a draft, not waiting for approval, not cancelled. */
 export const isCommitted = (po: Pick<PurchaseOrder, "status">) => !["draft", "pending-approval", "cancelled"].includes(po.status);
@@ -282,7 +292,8 @@ export function recordLateReason(po: PurchaseOrder, input: { reason: LateReason[
 }
 
 /** Why the order needs a decision, if it does. */
-export function attentionKind(po: Pick<PurchaseOrder, "status" | "lines">, today: string): "short" | "over" | "late" | null {
+export function attentionKind(po: Pick<PurchaseOrder, "status" | "lines" | "kind">, today: string): "short" | "over" | "late" | null {
+  if (isService(po)) return isLate(po, today) ? "late" : null;
   if (po.status === "partly-received" && po.lines.some((l) => l.receivedQty > 0 && lineRemaining(l) > 0)) return "short";
   if ([...LIVE, "received"].includes(po.status) && po.lines.some((l) => l.receivedQty > l.qty)) return "over";
   return isLate(po, today) ? "late" : null;
@@ -333,8 +344,18 @@ const NEXT_WORK_ORDER: Record<PoStatus, readonly PoStatus[]> = {
   shipped: [],
 };
 
+/** Service orders: no confirmation step; "sent" is the order, and confirmDone moves it on. */
+const NEXT_SERVICE: Record<PoStatus, readonly PoStatus[]> = {
+  ...NEXT,
+  sent: ["cancelled"],
+  confirmed: [],
+  "in-production": [],
+  shipped: [],
+  "materials-issued": [],
+};
+
 /** Statuses a PO of this kind can move to from its current one (before permission and line checks). */
-export const nextStatuses = (po: Pick<PurchaseOrder, "status" | "kind">): readonly PoStatus[] => (isJobWork(po) ? NEXT_WORK_ORDER : NEXT)[po.status];
+export const nextStatuses = (po: Pick<PurchaseOrder, "status" | "kind">): readonly PoStatus[] => (isJobWork(po) ? NEXT_WORK_ORDER : isService(po) ? NEXT_SERVICE : NEXT)[po.status];
 
 export function canTransition(po: Pick<PurchaseOrder, "status" | "lines" | "kind">, to: PoStatus, user: Pick<Actor, "role"> | null | undefined): boolean {
   if (!can(user, "po.transition") || !nextStatuses(po).includes(to)) return false;
@@ -489,4 +510,50 @@ export function amendOrder(po: PurchaseOrder, edited: Partial<PurchaseOrder> & P
   const levels = overBudget ? withFounder(required) : required;
   if (levels.length === 0) return withNote;
   return startApproval(overBudget ? addHistory(withNote, user.name, overBudget, at) : withNote, levels, user, at);
+}
+
+/* ---------- service orders ---------- */
+
+type MaterialOf = (id: string) => Pick<Material, "kind" | "name" | "expenseAccount"> | undefined;
+
+/** The first sentence that stops these lines from being on this order, or null. */
+export function serviceLinesProblem(po: Pick<PurchaseOrder, "kind" | "lines">, materialOf: MaterialOf): string | null {
+  for (const l of po.lines) {
+    const m = materialOf(l.materialId);
+    const name = m?.name ?? l.materialId;
+    if (isService(po)) {
+      if (m?.kind !== "service") return `${name} is not a service; a service order only takes services.`;
+      if (!m.expenseAccount) return `${name} has no expense account. Set one on the service first.`;
+    } else if (m?.kind === "service") return `${name} is a service; put it on a service order.`;
+  }
+  return null;
+}
+
+/** Copies each service's expense account onto its line; runs at every save of a service order. */
+export function serviceAccounts(lines: readonly PoLine[], materialOf: MaterialOf): PoLine[] {
+  return lines.map((l) => {
+    const account = materialOf(l.materialId)?.expenseAccount;
+    return account ? { ...l, accountCode: account } : l;
+  });
+}
+
+/** Confirms work done on a service order, in parts. Throws one sentence when it is not allowed. */
+export function confirmDone(po: PurchaseOrder, done: readonly { lineId: string; qty?: number }[], user: Actor, at: string, note?: string): PurchaseOrder {
+  if (!isService(po)) throw new Error("Only a service order is confirmed as done.");
+  if (po.status !== "sent" && po.status !== "partly-received") throw new Error(`${po.number} is ${poStatusLabel(po)}, so nothing can be confirmed as done.`);
+  if (!can(user, "po.transition")) throw new Error("You cannot confirm work on this order.");
+  if (done.some((d) => (d.qty ?? 0) < 0)) throw new Error("A quantity cannot be negative.");
+  const given = done.filter((d) => (d.qty ?? 0) > 0);
+  if (given.length === 0) throw new Error("Enter how much was done.");
+  const parts: string[] = [];
+  const lines = po.lines.map((l, i) => {
+    const qty = given.find((d) => d.lineId === l.id)?.qty ?? 0;
+    if (qty <= 0) return l;
+    const received = round2(l.receivedQty + qty);
+    if (received > lineMaxReceivable(l) + 1e-9) throw new Error(`Line ${i + 1}: ${received} done is more than the ${l.qty} ordered.`);
+    parts.push(`${qty} of ${l.qty} on line ${i + 1}`);
+    return { ...l, receivedQty: received };
+  });
+  const text = `Confirmed done: ${parts.join("; ")}${note?.trim() ? ` (${note.trim()})` : ""}`;
+  return addHistory({ ...po, lines, status: statusAfterReceipt(lines) }, user.name, text, at);
 }

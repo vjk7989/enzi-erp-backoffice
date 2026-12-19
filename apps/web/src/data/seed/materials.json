@@ -588,5 +588,33 @@
         "shrinkagePct": 10
       }
     ]
+  },
+  {
+    "id": "mat-svc-pack-design",
+    "kind": "service",
+    "code": "SVC-PACK-DESIGN",
+    "name": "Packaging design",
+    "uom": "pcs",
+    "expenseAccount": "6410",
+    "preferredSupplierId": "sup-packcraft",
+    "needsSample": false
+  },
+  {
+    "id": "mat-svc-photo-day",
+    "kind": "service",
+    "code": "SVC-PHOTO-DAY",
+    "name": "Product photo shoot, per day",
+    "uom": "pcs",
+    "expenseAccount": "6410",
+    "needsSample": false
+  },
+  {
+    "id": "mat-svc-courier",
+    "kind": "service",
+    "code": "SVC-COURIER",
+    "name": "Courier, per shipment",
+    "uom": "pcs",
+    "expenseAccount": "6420",
+    "needsSample": false
   }
 ]

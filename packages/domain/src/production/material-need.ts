@@ -51,7 +51,7 @@ export function productionNeeds(i: {
     }
     for (const c of po.components ?? []) {
       const leaf = lines.find((l) => l.materialId === c.materialId);
-      if (!leaf || kindOf.get(leaf.materialId) === "garment") continue;
+      if (!leaf || kindOf.get(leaf.materialId) === "garment" || kindOf.get(leaf.materialId) === "service") continue;
       const qty = r3(Math.max(0, leaf.qty - issuedQty(po, leaf.materialId)));
       if (qty <= 0) continue;
       const key = `${po.deliverToId}|${leaf.materialId}`;

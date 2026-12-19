@@ -237,9 +237,9 @@ describe("seed loader (Migration)", () => {
     resetAll();
   });
 
-  it("an empty store serves the 44 seeded materials, both new ones included", async () => {
+  it("an empty store serves the 47 seeded materials, both new ones included", async () => {
     const page = await materialRepo.list({ pageSize: 100 });
-    expect(page.total).toBe(44);
+    expect(page.total).toBe(47);
     for (const id of NEW_IDS) expect(await materialRepo.get(id), id).toBeDefined();
     expect((await materialRepo.get("mat-sf-prt-panel"))!.bom).toHaveLength(3);
   });
