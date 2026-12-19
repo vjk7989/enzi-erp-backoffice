@@ -62,7 +62,7 @@ const groupBy = (rows: readonly StockMovement[]): Group[] => {
 };
 
 /** Posts each group at the cost of its rows: `side` gives the debit and credit accounts. */
-function postGroups(
+export function postGroups(
   rows: readonly StockMovement[],
   costEvents: readonly CostEvent[],
   styles: readonly Style[] | undefined,

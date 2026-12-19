@@ -26,6 +26,8 @@ import {
   type Posting,
 } from "@enzi/domain/finance/post-selling";
 import { postCustomsTransfer } from "@enzi/domain/finance/intercompany";
+import { postWipClearance, postWipWriteOff, wipClearanceDate } from "@enzi/domain/finance/post-wip";
+import type { ProductionOrder } from "@enzi/domain/production/order";
 import { postCapitalisation, postCogs, postShrinkage, dayOf, type StockPosting } from "@enzi/domain/finance/post-stock";
 import type { CostEvent } from "@enzi/domain/finance/valuation";
 import type { Style } from "@enzi/domain/product/style";
@@ -53,6 +55,7 @@ import { customerReturnRepo, type ReturnRow } from "../selling/customer-returns/
 import { orderRepo } from "../selling/orders/data";
 import { creditNoteRepo, taxInvoiceRepo, type StoredCreditNote, type StoredInvoice } from "../selling/tax-invoices/data";
 import { saleRepo, sessionRepo, type SaleRow, type SessionRow } from "../selling/till/data";
+import { productionOrderRepo } from "../making/production-orders/data";
 import { ledgerRepo } from "../stock/ledger/data";
 import { styleRepo } from "../stock/styles/data";
 import { accountRepo, storeIdsOf } from "./chart/data";
@@ -71,6 +74,8 @@ export type PostingData = {
   invoices: readonly SupplierInvoice[];
   /** There is no jobber-bill store before E18.5. */
   jobberBills?: readonly JobberBill[];
+  /** There is no production-order list before E19.2. */
+  productionOrders?: readonly ProductionOrder[];
   notes: readonly ReturnNote[];
   /** There is no landed-cost store before S6.18. */
   landedCosts?: readonly LandedCost[];
@@ -108,7 +113,7 @@ const HREF_KIND: Record<string, RecordKind> = {
   "stock-count": "counts",
 };
 export const sourceHref = (type: string, id: string): string | undefined =>
-  HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : type === "jobber-bill" ? "/buying/jobber-bills" : undefined;
+  HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : type === "jobber-bill" ? "/buying/jobber-bills" : type === "wip-clearance" || type === "wip-write-off" ? "/making/wip" : undefined;
 
 type Outcome = { drafts: readonly (JournalDraft | NewJournal)[] } | { refusal: string } | undefined;
 const fromPosting = (p: Posting | undefined): Outcome => (p === undefined ? undefined : "refusal" in p ? p : { drafts: [p.draft] });
@@ -195,6 +200,13 @@ export function pendingPostings(data: PostingData): Pending {
   for (const bill of (data.jobberBills ?? []).filter((b) => b.status === "approved")) {
     add("jobber-bill", bill.id, `Jobber bill ${bill.number}`, bill.billDate, bill.companyId, () => postJobberBill({ ...env, bill }));
   }
+  const closedOrders = (data.productionOrders ?? []).filter((o) => o.status === "closed");
+  for (const order of closedOrders) {
+    for (const bill of (data.jobberBills ?? []).filter((b) => b.status === "approved" && b.lines.some((l) => l.orderId === order.id))) {
+      if (!keys.includes(sourceKey("jobber-bill", bill.id, bill.companyId === "co-sg" ? undefined : "in"))) continue;
+      add("wip-clearance", `${order.id}:${bill.id}`, `WIP cleared ${order.number} ${bill.number}`, wipClearanceDate(bill, order), bill.companyId, () => postWipClearance({ ...env, bill, order }));
+    }
+  }
   for (const note of data.notes.filter((n) => n.type !== "credit-note-request" && (n.status === "acknowledged" || n.status === "settled"))) {
     add("debit-note", note.id, `Debit note ${note.number}`, acknowledgedOn(note), poOf(note.poId)?.companyId ?? IN, () => {
       const po = poOf(note.poId);
@@ -267,8 +279,16 @@ export function pendingPostings(data: PostingData): Pending {
     const k = `${m.kind}|${m.ownerId}|${m.refId}`;
     groups.set(k, [...(groups.get(k) ?? []), m]);
   }
+  const writtenOff = new Map(closedOrders.filter((o) => o.writeOff).map((o) => [o.id, o]));
   for (const [k, rows] of groups) {
     const [kind, owner, refId] = k.split("|") as [Movement["kind"], string, string];
+    const off = kind === "consumption" ? writtenOff.get(refId) : undefined;
+    if (off) {
+      if (!keys.includes(sourceKey("wip-write-off", refId, owner))) {
+        sources.push({ type: "wip-write-off", id: refId, label: `WIP write-off ${off.number}`, date: rows.map((m) => dayOf(m.at)).sort().pop()!, companyId: owner, out: fromStock(postWipWriteOff(rows, events, off)) });
+      }
+      continue;
+    }
     const shrink = kind === "adjustment" || kind === "count-correction";
     const type = kind === "sale" ? "cogs" : kind === "sale-return" ? "cogs-return" : kind === "adjustment" ? "stock-adjustment" : kind === "count-correction" ? "stock-count" : "capitalisation";
     if (keys.includes(sourceKey(type, refId, owner))) continue;
@@ -362,16 +382,16 @@ const ALL = { pageSize: 10_000 } as const;
 export const POSTING_KEY = "money-posting";
 
 export async function loadPostingData(): Promise<PostingData> {
-  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills] =
+  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders] =
     await Promise.all([
       bookRepo.list(ALL), fxRepo.list(ALL), periodRepo.list(ALL), journalRepo.list(ALL), materialRepo.list(ALL), styleRepo.list(ALL),
       poRepo.list(ALL), receiptRepo.list(ALL), invoiceRepo.list(ALL), returnRepo.list(ALL), taxInvoiceRepo.list(ALL), saleRepo.list(ALL),
       orderRepo.list(ALL), creditNoteRepo.list(ALL), creditRepo.list(ALL), pointsRepo.list(ALL), customerReturnRepo.list(ALL), sessionRepo.list(ALL),
-      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL),
+      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL),
     ]);
   return {
     books: books.items, rates: rates.items, periods: periods.items, journals: journals.items, materials: materials.items, styles: styles.items,
-    pos: pos.items, receipts: receipts.items, invoices: invoices.items, jobberBills: jobberBills.items, notes: notes.items, taxInvoices: taxInvoices.items, sales: sales.items,
+    pos: pos.items, receipts: receipts.items, invoices: invoices.items, jobberBills: jobberBills.items, productionOrders: productionOrders.items, notes: notes.items, taxInvoices: taxInvoices.items, sales: sales.items,
     orders: orders.items, creditNotes: creditNotes.items, creditEntries: creditEntries.items, pointEntries: pointEntries.items,
     returns: returns.items, sessions: sessions.items, movements: movements.items,
     locations: locations.items, chart: chartFrom(accounts.items),
