@@ -1,0 +1,8 @@
+# Track I board — E4 Fabric rolls (`docs/bmad/epics/e4-fabric-rolls.md`)
+
+Integration branch: `track/i-e4` (local only). Markers at line end: `[ ]` pending · `[.]` ongoing · `[x]` done.
+
+- E4.1 Domain: rolls on receipt lines, roll posting, roll view, QC decision, issue by roll [.] building
+- E4.2 Receipt form and detail: record rolls; garment queue leaves out fabric [ ]
+- E4.3 Fabric rolls page: list, detail, QC decisions, nav, warehouse task [ ]
+- E4.4 Issue by roll to the work order, and the epic e2e [ ]
