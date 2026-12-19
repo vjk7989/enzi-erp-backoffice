@@ -1,7 +1,9 @@
 "use client";
 
+import { assignGtins } from "@enzi/domain/product/gtin";
 import { StyleSchema, earlyAccessFrom, skusOf, parseSkuId, type Sku, type Style } from "@enzi/domain/product/style";
 import { formatDate } from "@enzi/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
@@ -36,3 +38,15 @@ export function skuLabel(skuId: string, styles: readonly Style[]): string {
 /** "Launches 20 Dec 2026 · members from 18 Dec 2026". */
 export const fullDate = (iso: string) => `${formatDate(iso)} ${iso.slice(0, 4)}`;
 export const launchText = (launchOn: string) => `Launches ${fullDate(launchOn)} · members from ${fullDate(earlyAccessFrom(launchOn))}`;
+
+/** Gives every SKU of an active style without one a barcode from the prefix. Returns the toast sentence (ok) or the refusal. */
+export function useAssignBarcodes() {
+  const qc = useQueryClient();
+  return async (prefix: string | undefined): Promise<{ ok: boolean; text: string }> => {
+    const r = assignGtins((await styleRepo.list(ALL)).items, prefix);
+    if (!r.ok) return { ok: false, text: r.error };
+    for (const s of r.styles) await styleRepo.update(s.id, { gtins: s.gtins });
+    await qc.invalidateQueries({ queryKey: ["styles"] });
+    return { ok: true, text: `${r.count.toLocaleString("en-IN")} ${r.count === 1 ? "SKU got" : "SKUs got"} a barcode.` };
+  };
+}

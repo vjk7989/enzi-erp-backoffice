@@ -57,7 +57,7 @@ export function LabelsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Warehouse" title="Labels" subtitle="Print labels for SKUs, bins and cartons. Barcode type to be chosen (6.4)." />
+      <PageHeader eyebrow="Warehouse" title="Labels" subtitle="Print labels for SKUs, bins and cartons. SKU labels carry an EAN-13 barcode. Bins and cartons print their code as text." />
       <Choice title="SKU labels">
         <Pick id="l-style" label="Style" value={style} onChange={setStyle} options={(styles?.items ?? []).map((s) => ({ value: s.id, label: s.name }))} />
         <Field label="Copies per SKU" htmlFor="l-copies">

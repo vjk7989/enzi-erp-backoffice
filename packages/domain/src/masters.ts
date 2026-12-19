@@ -28,7 +28,7 @@ export const CompanySchema = z.object({
   taxId: z.string().trim().optional(),
   gs1Prefix: z.string().regex(/^\d{7,10}$/).optional(),
 });
-export type Company= z.infer<typeof CompanySchema>;
+export type Company = z.infer<typeof CompanySchema>;
 
 const PAN = /^[A-Z]{5}\d{4}[A-Z]$/;
 const UEN = /^(\d{8}[A-Z]|\d{9}[A-Z]|[TSR]\d{2}[A-Z]{2}\d{4}[A-Z])$/;

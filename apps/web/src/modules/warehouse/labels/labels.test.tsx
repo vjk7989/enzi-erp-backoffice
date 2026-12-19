@@ -51,7 +51,7 @@ describe("Label sheet", () => {
     const list = await screen.findByRole("list", { name: "Labels" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(3 * 6 * 2);
     expect(within(list).getAllByText(/^ENZ-.*-PACE-TEE-EMBER-XS$/).length).toBeGreaterThan(0);
-    expect(screen.getByText("Barcode type to be chosen (6.4).")).toBeInTheDocument();
+    expect(screen.getByText("SKU labels carry an EAN-13 barcode. Bins and cartons print their code as text.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Print or save as PDF" }));
     expect(window.print).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Print or save as PDF" }).parentElement).toHaveClass("print:hidden");

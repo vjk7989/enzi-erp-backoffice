@@ -50,9 +50,10 @@ describe("Company page edges", () => {
 
   it("has no country or currency inputs in either company's dialog", async () => {
     as("usr-sujith");
-    for (const name of ["ENZI India", "ENZI Singapore"] as const) {
+    // E6.3: India gains the GS1 prefix box; Singapore keeps 4.
+    for (const [name, boxes] of [["ENZI India", 5], ["ENZI Singapore", 4]] as const) {
       const dialog = await open(name);
-      expect(within(dialog).getAllByRole("textbox")).toHaveLength(4);
+      expect(within(dialog).getAllByRole("textbox")).toHaveLength(boxes);
       expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
       expect(within(dialog).queryByLabelText(/country|currency/i)).not.toBeInTheDocument();
       fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));

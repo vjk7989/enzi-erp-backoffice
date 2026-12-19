@@ -15,6 +15,7 @@
     "currency": "INR",
     "legalName": "ENZI Apparel Pvt Ltd (demo)",
     "address": "Bandra Kurla Complex, Mumbai, Maharashtra 400051 (demo)",
-    "taxId": "AAEZD1234A"
+    "taxId": "AAEZD1234A",
+    "gs1Prefix": "2000000"
   }
 ]
