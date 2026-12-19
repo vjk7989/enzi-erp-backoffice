@@ -13,7 +13,7 @@ Planned 2026-12-20; founder approved with every default (FQ1-FQ8) 2026-12-21. E1
 Integration branch `track/b-e13` (cut from origin/main after E14) · plan `docs/bmad/epics/e13-payables-controls.md` · ADR-176 to ADR-183
 E12 and E14 are on main. E28 is on `track/b-e28`.
 
-- E13.1 Invoice tolerance and duplicate check (Dev A) [ ]
+- E13.1 Invoice tolerance and duplicate check (Dev A) [.]
 - E13.2 Supplier credit note on our note: domain and posting (Dev B) [ ]
 - E13.3 Supplier credit note screen and manual-settle guard (Dev B) [ ]
 - E13.4 Advances: domain, store, record-and-post, PO card (Dev A) [ ]
