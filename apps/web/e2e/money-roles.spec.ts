@@ -29,7 +29,14 @@ test("10a. the auditor sees the Money screens read-only: no post, reverse, close
   await expect(main.getByRole("heading", { level: 1, name: "Periods" })).toBeVisible();
   await expect(main.getByRole("row").filter({ hasText: "co-sg-2026-08" })).toContainText("Open");
   await expect(main.getByRole("button", { name: "Close", exact: true })).toHaveCount(0);
+  // E9.5: the Close button became a "Checklist" link; the auditor has neither.
+  await expect(main.getByRole("link", { name: "Checklist", exact: true })).toHaveCount(0);
   await expect(main.getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
+  // Opened by URL, the checklist page reads but offers no Close period.
+  await page.goto("/money/periods/view?id=co-sg-2026-08");
+  await expect(main.getByRole("heading", { level: 1, name: "Month close: Nov 2026" })).toBeVisible();
+  await expect(main.getByRole("list", { name: "Close checklist" })).toBeVisible();
+  await expect(main.getByRole("button", { name: "Close period" })).toHaveCount(0);
 
   await page.goto("/money/payment-runs");
   await expect(main.getByRole("heading", { level: 1, name: "Payment runs" })).toBeVisible();

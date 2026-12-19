@@ -1,14 +1,16 @@
 "use client";
 
 import type { Period } from "@enzi/domain/finance/calendar";
-import { DataTable, ErrorState, StatusPill, formatDate } from "@enzi/ui";
+import { Button, DataTable, ErrorState, StatusPill, formatDate } from "@enzi/ui";
+import Link from "next/link";
 
 import { useSession } from "@/src/data/session";
+import { recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { useMasters } from "../../buying/masters";
 import { periodHooks } from "../data";
-import { CloseDialog, ReopenDialog } from "./close-dialog";
+import { ReopenDialog } from "./close-dialog";
 
 const BOOKS = ["co-sg", "co-in"] as const;
 const FY = 2026;
@@ -72,7 +74,11 @@ export function Periods() {
                     header: "Actions",
                     enableSorting: false,
                     cell: ({ row: { original: p } }) =>
-                      p.status === "open" ? can("period.close") && <CloseDialog period={p} /> : can("period.reopen") && <ReopenDialog period={p} />,
+                      p.status === "open" ? can("period.close") && (
+                          <Button asChild size="sm" variant="outline">
+                            <Link href={recordHref("periods", p.id)}>Checklist</Link>
+                          </Button>
+                        ) : can("period.reopen") && <ReopenDialog period={p} />,
                   },
                 ]}
               />

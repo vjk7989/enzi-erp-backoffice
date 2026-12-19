@@ -80,7 +80,8 @@ describe("existing kinds are unchanged (AC 3)", () => {
 });
 
 describe("an unknown kind (outside the type) keeps the old /buying fallback", () => {
-  it.each(["journal", "Journals", "payment-run", "landed-cost", "periods", "money", "payables", ""])("%j falls back to /buying, never /money", (kind) => {
+  // E9.5 made "periods" a real Money kind (/money/periods/view, checklist-page.edge.test.tsx); its singular stays unknown.
+  it.each(["journal", "Journals", "payment-run", "landed-cost", "period", "money", "payables", ""])("%j falls back to /buying, never /money", (kind) => {
     const href = recordHref(kind as RecordKind, "x");
     expect(href).toBe(`/buying/${kind}/view?id=x`);
     expect(pathOf(href).startsWith("/money")).toBe(false);

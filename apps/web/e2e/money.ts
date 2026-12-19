@@ -53,3 +53,58 @@ export async function trialBalanceTotals(page: Page, company: "ENZI Singapore" |
 
 /** Number shown in a money string such as "SGD 3,578" or "3998.50". */
 export const amountOf = (text: string) => Number(text.replace(/[^\d.-]/g, ""));
+
+/** The E9 R1 worked example, balanced (3100 Retained earnings Dr 50000 added): Dr 1100, 1300, 3100 · Cr 2000, 3000. */
+export const OPENING_R1: { code: string; debit?: string; credit?: string }[] = [
+  { code: "1100", debit: "800000" },
+  { code: "1300", debit: "450000" },
+  { code: "2000", credit: "300000" },
+  { code: "3000", credit: "1000000" },
+  { code: "3100", debit: "50000" },
+];
+
+/** Types opening balance rows into Money › Books › Opening balances (inputs ob-dr-<code> / ob-cr-<code>). */
+export async function fillOpening(page: Page, rows: { code: string; debit?: string; credit?: string }[]) {
+  const main = page.getByRole("main");
+  for (const r of rows) {
+    if (r.debit) await fillStable(main.locator(`#ob-dr-${r.code}`), r.debit);
+    if (r.credit) await fillStable(main.locator(`#ob-cr-${r.code}`), r.credit);
+  }
+}
+
+/**
+ * E9.2: a period closes only once its book has opening balances. Posts the balanced R1 example through the opening balances
+ * page of the book (same amounts in SGD for co-sg); does nothing when the book already shows its posted view.
+ */
+export async function postOpeningBalances(page: Page, companyId: "co-sg" | "co-in") {
+  const main = page.getByRole("main");
+  await page.goto(`/money/books/opening?id=${companyId}`);
+  await expect(main.getByRole("heading", { level: 1, name: "Opening balances" })).toBeVisible();
+  const posted = main.getByText(/^Posted as JE-/);
+  const post = main.getByRole("button", { name: "Post opening balances" });
+  await expect(posted.or(post)).toBeVisible();
+  if (await posted.isVisible()) return;
+  await fillOpening(page, OPENING_R1);
+  await expect(main.getByRole("group", { name: "Opening totals" })).toContainText(/Difference \D*0\.00/);
+  await post.click();
+  await expect(posted).toBeVisible();
+}
+
+/**
+ * E9.5: Money › Periods → the row's "Checklist" link → the month close checklist page, once the check has run.
+ * Returns the page's main region (it holds the "Close checklist" list and the buttons).
+ */
+export async function openChecklist(page: Page, periodId: string) {
+  const main = page.getByRole("main");
+  await page.goto("/money/periods");
+  const link = main.getByRole("row").filter({ hasText: periodId }).getByRole("link", { name: "Checklist", exact: true });
+  await expect(link).toHaveAttribute("href", new RegExp(`/money/periods/view/?\\?id=${periodId}$`));
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/money/periods/view/?\\?id=${periodId}$`));
+  await expect(main.getByRole("list", { name: "Close checklist" })).toBeVisible();
+  await expect(main.getByText("Checking the period...")).toHaveCount(0);
+  return main;
+}
+
+/** The top-level rows of the close checklist (not the exceptions sub-list). */
+export const checklistRows = (main: Locator) => main.getByRole("list", { name: "Close checklist" }).locator(":scope > li");

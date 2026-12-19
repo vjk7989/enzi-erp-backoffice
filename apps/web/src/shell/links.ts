@@ -37,6 +37,7 @@ export type RecordKind =
   | "payment-runs"
   | "landed-costs"
   | "books"
+  | "periods"
   | "adjustments"
   | "counts";
 
@@ -46,7 +47,7 @@ const STOCK_KINDS: readonly RecordKind[] = ["styles", "locations", "transfers", 
 const SELLING_KINDS: readonly RecordKind[] = ["orders", "shipments", "customer-returns", "customers", "cases", "sales", "till-sessions", "tax-invoices", "credit-notes", "promotions"];
 const WAREHOUSE_KINDS: readonly RecordKind[] = ["arrivals", "transfer-batches", "manifests"];
 const MAKING_KINDS: readonly RecordKind[] = ["tech-packs", "production-orders", "inspections"];
-const MONEY_KINDS: readonly RecordKind[] = ["journals", "payment-runs", "landed-costs", "books"];
+const MONEY_KINDS: readonly RecordKind[] = ["journals", "payment-runs", "landed-costs", "books", "periods"];
 const base = (kind: RecordKind) =>
   STOCK_KINDS.includes(kind) ? "/stock" : SELLING_KINDS.includes(kind) ? "/selling" : WAREHOUSE_KINDS.includes(kind) ? "/warehouse" : MAKING_KINDS.includes(kind) ? "/making" : MONEY_KINDS.includes(kind) ? "/money" : "/buying";
 

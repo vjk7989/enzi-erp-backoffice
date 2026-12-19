@@ -14,7 +14,7 @@ import { bookRepo, draftRepo, journalRepo, periodRepo, postJournals } from "../d
 import { confirmMarkup } from "../intercompany/data";
 import { postOpening } from "../opening/data";
 import { goLiveOf, loadPostingData, pendingPostings, postNewEvents } from "../posting";
-import { CloseDialog } from "./close-dialog";
+import { CloseChecklistPage } from "./checklist-page";
 import { closeCheck, closePeriod, reopenPeriod } from "./data";
 import { Periods } from "./page";
 
@@ -63,11 +63,11 @@ const as = (userId: string, ui: ReactElement) => {
   localStorage.setItem(SESSION_KEY, userId);
   return render(ui, { wrapper: AppProviders });
 };
+/** E9.5: the close dialog became the checklist page at /money/periods/view?id=<id>. */
 const openClose = async (id: string, userId = "usr-farah") => {
-  as(userId, <CloseDialog period={await period(id)} />);
-  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  as(userId, <CloseChecklistPage periodId={id} />);
 };
-const blockerList = () => screen.findByRole("list", { name: "Blockers" });
+const blockerList = () => screen.findByRole("list", { name: "Close checklist" });
 const confirmAll = async (companyId: string) => {
   const book = (await bookRepo.list({ pageSize: 100 })).items.find((b) => b.companyId === companyId)!;
   await bookRepo.update(book.id, { settings: book.settings.map((s) => ({ ...s, status: "confirmed" as const })) });
@@ -90,19 +90,21 @@ beforeEach(async () => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe("AC1 periods per book × FY 2026-27 on screen; roles × Close / Reopen", () => {
+describe("AC1 periods per book × FY 2026-27 on screen; roles × Checklist / Reopen", () => {
   const cases: [string, number, number][] = [
-    ["usr-sujith", 10, 14], // founder: Close on every open month, Reopen on every closed one
+    ["usr-sujith", 10, 14], // founder: Checklist on every open month, Reopen on every closed one
     ["usr-farah", 10, 0], // finance closes, never reopens
     ["usr-anil", 0, 0], // auditor reads only
     ["usr-kabir", 0, 0], // designer
   ];
-  it.each(cases)("%s sees %i Close and %i Reopen buttons, and both books' 12 months", async (userId, close, reopen) => {
+  it.each(cases)("%s sees %i Checklist links and %i Reopen buttons, and both books' 12 months", async (userId, close, reopen) => {
     as(userId, <Periods />);
-    await screen.findByText("co-in-2026-12");
+    // The 1 s findBy default was the developer's 8th failure: under load this first list render can take longer (seen at 1175 ms).
+    await screen.findByText("co-in-2026-12", {}, { timeout: 5_000 });
     expect(screen.getAllByRole("table")).toHaveLength(2);
     for (const book of ["co-sg", "co-in"]) for (let m = 1; m <= 12; m++) expect(screen.getByText(`${book}-2026-${String(m).padStart(2, "0")}`)).toBeInTheDocument();
-    expect(screen.queryAllByRole("button", { name: "Close" })).toHaveLength(close);
+    expect(screen.queryAllByRole("link", { name: "Checklist" })).toHaveLength(close);
+    expect(screen.queryAllByRole("button", { name: "Close" })).toHaveLength(0); // E9.5: no Close button on the list any more
     expect(screen.queryAllByRole("button", { name: "Reopen" })).toHaveLength(reopen);
   });
 

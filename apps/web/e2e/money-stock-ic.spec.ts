@@ -1,10 +1,11 @@
 import { type Page } from "@playwright/test";
 import { expect, localDate, pick, signInAs, test } from "./flow";
-import { amountOf, fillStable, postNewEvents } from "./money";
+import { amountOf, checklistRows, fillStable, openChecklist, postNewEvents, postOpeningBalances } from "./money";
 
 // Plan S6.24 (Money e2e), flows 4–5: a landed cost on a Singapore receipt changes the stock value; the seeded customs transfer
 // posts intercompany journals flagged placeholder until the adviser's markup is confirmed.
 // The app has no control that makes a new customs transfer (owner change SG → IN), so flow 5 uses the seeded one.
+// E9.5: closing goes through the month close checklist page (/money/periods/view?id=), which needs the book's opening balances (E9.4).
 
 /** The three figures of the "GL inventory against stock value" card for the Singapore book, in SGD. */
 async function stockFigures(page: Page) {
@@ -120,12 +121,10 @@ test("5. customs transfer: both intercompany journals are flagged placeholder un
 
   // Not yet confirmed: December's close lists the placeholder journal among its blockers.
   const decBlockers = async () => {
-    await page.goto("/money/periods");
-    await main.getByRole("row").filter({ hasText: "co-sg-2026-09" }).getByRole("button", { name: "Close", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Close co-sg-2026-09?" });
-    await expect(dialog.getByText("Checking the period...")).toHaveCount(0);
-    const text = (await dialog.getByRole("list", { name: "Blockers" }).textContent())!;
-    await dialog.getByRole("button", { name: "Keep it open" }).click();
+    const checklist = await openChecklist(page, "co-sg-2026-09");
+    const text = (await checklist.getByRole("list", { name: "Close checklist" }).textContent())!;
+    await checklist.getByRole("link", { name: "Back to periods" }).click();
+    await expect(page).toHaveURL(/\/money\/periods\/?$/);
     return text;
   };
   expect(await decBlockers()).toContain("1 journal uses a setting the adviser has not confirmed.");
@@ -168,6 +167,8 @@ test("5b. an import IGST landed cost keeps December from closing until finance c
   // The app's today, then 2 January 2027 so that December has ended (the browser clock only; nothing in the product changes).
   await page.clock.install({ time: new Date("2026-12-15T10:00:00+05:30") });
   await signInAs(page, "Farah Khan");
+  // E9.4: the Singapore book needs its opening balances before November or December can close.
+  await postOpeningBalances(page, "co-sg");
 
   // A landed cost on GRN-000019: import IGST only, paid by Singapore in SGD.
   await page.goto("/money/landed-costs/new?receipt=rcp-000019");
@@ -188,19 +189,10 @@ test("5b. an import IGST landed cost keeps December from closing until finance c
 
   await page.clock.setSystemTime(new Date("2027-01-02T10:00:00+05:30"));
   await postNewEvents(page);
-  const closeDialog = async (periodId: string) => {
-    await page.goto("/money/periods");
-    const dialog = page.getByRole("dialog", { name: `Close ${periodId}?` });
-    await expect(async () => {
-      if (!(await dialog.isVisible())) await main.getByRole("row").filter({ hasText: periodId }).getByRole("button", { name: "Close", exact: true }).click();
-      await expect(dialog).toBeVisible({ timeout: 1_000 });
-    }).toPass();
-    await expect(dialog.getByText("Checking the period...")).toHaveCount(0);
-    return dialog;
-  };
+  const closeDialog = (periodId: string) => openChecklist(page, periodId);
   let dialog = await closeDialog("co-sg-2026-08");
   await dialog.getByRole("button", { name: "Close period" }).click();
-  await expect(dialog).toBeHidden();
+  await expect(dialog.getByText(/^Closed by Farah Khan, /)).toBeVisible();
 
   // With the markup confirmed, only the landed cost's IGST placeholder stops December.
   await page.goto("/money/intercompany");
@@ -210,11 +202,13 @@ test("5b. an import IGST landed cost keeps December from closing until finance c
   await markup.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(markup).toBeHidden();
   dialog = await closeDialog("co-sg-2026-09");
-  const list = dialog.getByRole("list", { name: "Blockers" });
-  await expect(list.getByRole("listitem")).toHaveCount(1);
-  await expect(list.getByRole("listitem")).toHaveText(/^1 journal uses a setting the adviser has not confirmed\./);
+  const list = dialog.getByRole("list", { name: "Close checklist" });
+  const toDo = checklistRows(dialog).filter({ hasText: /^To do/ });
+  await expect(toDo).toHaveCount(1);
+  await expect(toDo).toContainText("Adviser settings are confirmed");
+  await expect(list.getByText(/^1 journal uses a setting the adviser has not confirmed\.$/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Close period" })).toBeDisabled();
-  await dialog.getByRole("button", { name: "Keep it open" }).click();
+  await dialog.getByRole("link", { name: "Back to periods" }).click();
 
   // Confirm import IGST: a blank note is refused; then the button goes.
   await page.goto("/money/intercompany");
@@ -238,6 +232,7 @@ test("5b. an import IGST landed cost keeps December from closing until finance c
   dialog = await closeDialog("co-sg-2026-09");
   await expect(dialog.getByText("Nothing stops this period from closing.")).toBeVisible();
   await dialog.getByRole("button", { name: "Close period" }).click();
-  await expect(dialog).toBeHidden();
+  await expect(dialog.getByText(/^Closed by Farah Khan, /)).toBeVisible();
+  await page.goto("/money/periods");
   await expect(main.getByRole("row").filter({ hasText: "co-sg-2026-09" })).toContainText("Closed");
 });

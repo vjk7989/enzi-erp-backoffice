@@ -8,7 +8,7 @@ import type { Ctx } from "@enzi/domain/procurement/requisition";
 
 import { periodRepo, postJournals } from "../data";
 import { postOpening } from "../opening/data";
-import { CloseDialog } from "./close-dialog";
+import { CloseChecklistPage } from "./checklist-page";
 import { closePeriod, reopenPeriod } from "./data";
 import { Periods } from "./page";
 
@@ -44,10 +44,8 @@ describe("periods screen", () => {
   });
 
   it("names the earlier open period and the unfinished month, and keeps Close disabled", async () => {
-    const periods = (await periodRepo.list({ pageSize: 100 })).items;
-    render(<CloseDialog period={periods.find((p) => p.id === "co-sg-2026-09")!} />, { wrapper: AppProviders });
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    const list = await screen.findByRole("list", { name: "Blockers" });
+    as("usr-farah", <CloseChecklistPage periodId="co-sg-2026-09" />);
+    const list = await screen.findByRole("list", { name: "Close checklist" });
     expect(within(list).getByText(/Close co-sg-2026-08 first/)).toBeInTheDocument();
     expect(within(list).getByText(/has not ended/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close period" })).toBeDisabled();
@@ -57,7 +55,7 @@ describe("periods screen", () => {
     as("usr-farah", <Periods />);
     await screen.findAllByText("co-sg-2026-01");
     expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
-    expect(screen.getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Checklist" }).length).toBeGreaterThan(0);
   });
 
   it("founder reopens the latest closed month with a reason", async () => {

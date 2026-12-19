@@ -1,9 +1,11 @@
 import { type Page } from "@playwright/test";
 import { expect, pick, signInAs, switchTo, test } from "./flow";
-import { fillStable, postNewEvents, trialBalanceTotals } from "./money";
+import { checklistRows, fillStable, openChecklist, postNewEvents, postOpeningBalances, trialBalanceTotals } from "./money";
 
 // Plan S6.24 (Money e2e), flows 1–3: post new events once, the trial balance balances; a manual journal and its reversal;
 // closing November 2026 (blockers listed → cleared → closed → a back-dated post refused → the founder reopens with a reason).
+// E9.5: the close dialog is now the month close checklist page (/money/periods/view?id=), and a month closes only once its
+// book has opening balances (E9.4), so flow 3 posts them first.
 
 const NOV = "co-sg-2026-08";
 const BACK_DATED = "2026-11-20";
@@ -24,17 +26,13 @@ async function fillManual(page: Page, j: Manual) {
   await fillStable(main.locator("#mj-amt-1"), j.amount ?? "250");
 }
 
-/** Opens the close dialog of a period on Money › Periods. */
-async function openClose(page: Page, periodId: string) {
-  await page.goto("/money/periods");
-  const row = page.getByRole("main").getByRole("row").filter({ hasText: periodId });
-  const dialog = page.getByRole("dialog", { name: `Close ${periodId}?` });
-  await expect(async () => {
-    if (!(await dialog.isVisible())) await row.getByRole("button", { name: "Close", exact: true }).click();
-    await expect(dialog).toBeVisible({ timeout: 1_000 });
-  }).toPass();
-  await expect(dialog.getByText("Checking the period...")).toHaveCount(0);
-  return dialog;
+/** Opens the close checklist page of a period from Money › Periods (E9.5: it replaced the close dialog). */
+const openClose = (page: Page, periodId: string) => openChecklist(page, periodId);
+
+/** Leaves the checklist without closing ("Keep it open" in the old dialog). */
+async function keepItOpen(page: Page) {
+  await page.getByRole("main").getByRole("link", { name: "Back to periods" }).click();
+  await expect(page).toHaveURL(/\/money\/periods\/?$/);
 }
 
 test("1. post new events posts once, a rerun posts 0, and the trial balance of both books balances (Dr = Cr)", async ({ page }) => {
@@ -145,6 +143,9 @@ test("3. closing Nov 2026: blockers listed → cleared → closed; a back-dated 
   const main = page.getByRole("main");
   await signInAs(page, "Farah Khan");
 
+  // E9.4: the Singapore book needs its opening balances before any month can close.
+  await postOpeningBalances(page, "co-sg");
+
   // A draft journal dated in November is a second blocker.
   await fillManual(page, { memo: "E2E November accrual", date: BACK_DATED });
   await main.getByRole("button", { name: "Save draft" }).click();
@@ -152,13 +153,14 @@ test("3. closing Nov 2026: blockers listed → cleared → closed; a back-dated 
   await expect(main.getByRole("table", { name: "Drafts" })).toContainText("E2E November accrual");
 
   let dialog = await openClose(page, NOV);
-  const blockers = dialog.getByRole("list", { name: "Blockers" });
-  await expect(blockers.getByRole("listitem").filter({ hasText: /^\d+ source events? (is|are) not posted yet\./ })).toBeVisible();
-  await expect(blockers.getByRole("listitem").filter({ hasText: "1 draft journal is still unposted." })).toBeVisible();
+  const blockers = dialog.getByRole("list", { name: "Close checklist" });
+  await expect(blockers.getByText(/^\d+ source events? (is|are) not posted yet\.$/)).toBeVisible();
+  await expect(blockers.getByText("1 draft journal is still unposted.", { exact: true })).toBeVisible();
+  await expect(checklistRows(dialog).filter({ hasText: "1 draft journal is still unposted." })).toContainText("To do");
   await expect(blockers.getByRole("link", { name: "Money overview" })).toBeVisible();
   await expect(blockers.getByRole("link", { name: "Journals" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Close period" })).toBeDisabled();
-  await dialog.getByRole("button", { name: "Keep it open" }).click();
+  await keepItOpen(page);
 
   // Clear them: post the events, delete the draft.
   await postNewEvents(page);
@@ -172,16 +174,19 @@ test("3. closing Nov 2026: blockers listed → cleared → closed; a back-dated 
   dialog = await openClose(page, NOV);
   await expect(dialog.getByText("Nothing stops this period from closing.")).toBeVisible();
   await dialog.getByRole("button", { name: "Close period" }).click();
-  await expect(dialog).toBeHidden();
+  await expect(dialog.getByText(/^Closed by Farah Khan, /)).toBeVisible();
+  await expect(dialog.getByRole("list", { name: "Close checklist" })).toHaveCount(0);
+  await keepItOpen(page);
   const row = main.getByRole("row").filter({ hasText: NOV });
   await expect(row).toContainText("Closed");
   await expect(row.getByRole("button", { name: "Close", exact: true })).toHaveCount(0);
+  await expect(row.getByRole("link", { name: "Checklist", exact: true })).toHaveCount(0);
   // Finance cannot reopen.
   await expect(row.getByRole("button", { name: "Reopen" })).toHaveCount(0);
   // December cannot close: it has not ended.
   dialog = await openClose(page, "co-sg-2026-09");
-  await expect(dialog.getByRole("list", { name: "Blockers" })).toContainText("co-sg-2026-09 has not ended; it ends on 2026-12-31.");
-  await dialog.getByRole("button", { name: "Keep it open" }).click();
+  await expect(dialog.getByRole("list", { name: "Close checklist" })).toContainText("co-sg-2026-09 has not ended; it ends on 2026-12-31.");
+  await keepItOpen(page);
 
   // A back-dated manual journal into November is refused and nothing is posted.
   await fillManual(page, { memo: "E2E late November fix", date: BACK_DATED });
@@ -203,7 +208,7 @@ test("3. closing Nov 2026: blockers listed → cleared → closed; a back-dated 
   await expect(reopen).toBeHidden();
   await expect(reopenRow).toContainText("Open");
   await expect(reopenRow).toContainText("Late supplier invoice for November");
-  await expect(reopenRow.getByRole("button", { name: "Close", exact: true })).toBeVisible();
+  await expect(reopenRow.getByRole("link", { name: "Checklist", exact: true })).toBeVisible();
 
   // Open again, the back-dated post goes through.
   await fillManual(page, { memo: "E2E late November fix", date: BACK_DATED });
