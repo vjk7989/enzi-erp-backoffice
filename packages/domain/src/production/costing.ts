@@ -1,6 +1,7 @@
 import type { FxRate, Material } from "../masters";
 import { agreedRate, type PriceListEntry } from "../procurement/price-list";
 import { latestRateToInr, round2 } from "../procurement/purchase-order";
+import { rateFor, type RateRule } from "../product/hsn";
 import type { Style } from "../product/style";
 import { explodeBomRaw, type BomLine } from "./bom";
 import type { TechPack } from "./tech-pack";
@@ -98,5 +99,67 @@ export function costSheet({ techPack, materials, priceLists, fxRates, style, dat
       pctOfMrp: style.mrp > 0 ? Math.round((perGarment / style.mrp) * 1000) / 10 : null,
     },
     flags,
+  };
+}
+
+export const PRICE_DEFAULTS = { jobWork: 0, overheadPct: 10, landedPct: 0, marginPct: 75 };
+
+export type MrpSuggestion = {
+  fullCost: number;
+  mrp: number;
+  gstPct: number;
+  gstInMrp: number;
+  netAtMrp: number;
+  marginPct: number;
+  /** Null when the style has no MRP. */
+  currentMarginPct: number | null;
+};
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const inRange = (n: number, max: number) => Number.isFinite(n) && n >= 0 && n <= max;
+
+/** The next price ending in 99 at or above a tax-inclusive price, worked in paise. */
+const priceEnding99 = (price: number) => Math.ceil((Math.round(price * 100) + 100) / 10_000) * 100 - 1;
+
+/** A suggested MRP from the cost per garment. A suggestion only; it never changes the style. */
+export function suggestMrp(input: {
+  perGarment: number;
+  jobWork: number;
+  overheadPct: number;
+  landedPct: number;
+  marginPct: number;
+  rule: RateRule;
+  styleMrp: number;
+}): MrpSuggestion | { problem: string } {
+  const { perGarment, jobWork, overheadPct, landedPct, marginPct, rule, styleMrp } = input;
+  if (!inRange(overheadPct, 100)) return { problem: "Enter overhead as a percent, 0 to 100." };
+  if (!inRange(landedPct, 100)) return { problem: "Enter landed cost as a percent, 0 to 100." };
+  if (!inRange(marginPct, 99)) return { problem: "Enter a margin of 0 to 99 percent." };
+  if (!inRange(jobWork, Infinity)) return { problem: "Enter job work in rupees, zero or more." };
+
+  const base = round2(perGarment + jobWork);
+  const fullCost = round2(base + round2((base * overheadPct) / 100) + round2((base * landedPct) / 100));
+  const net = round2(fullCost / (1 - marginPct / 100));
+  const mrpAt = (r: number) => priceEnding99(round2(net * (1 + r / 100)));
+
+  let gstPct = rule.kind === "flat" ? rule.rate : rule.low;
+  let mrp = mrpAt(gstPct);
+  if (rule.kind === "band" && rateFor(rule, mrp) !== gstPct) {
+    gstPct = rule.high;
+    mrp = mrpAt(gstPct);
+  }
+  const marginOn = (price: number, r: number) => {
+    const n = round2(price / (1 + r / 100));
+    return { net: n, margin: round1(((n - fullCost) / n) * 100) };
+  };
+  const at = marginOn(mrp, gstPct);
+  return {
+    fullCost,
+    mrp,
+    gstPct,
+    gstInMrp: round2(mrp - at.net),
+    netAtMrp: at.net,
+    marginPct: at.margin,
+    currentMarginPct: styleMrp > 0 ? marginOn(styleMrp, rateFor(rule, styleMrp)).margin : null,
   };
 }
