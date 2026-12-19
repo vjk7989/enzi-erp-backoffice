@@ -11,7 +11,7 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 |---|---|---|---|---|---|
 | Orchestrator | Opus | plans, briefs, merges, keeps docs | E9 wave 1; merges track-i and track-b | main | [.] |
 | Session track-i | Opus + agents | builds E4 on `track/i-e4` | E4 wave 1 | track/i-e4 | [x] E4 merged 895df575 |
-| Session track-b | Opus + agents | builds E12 on `track/b-e12` | E12 wave 1 | track/b-e12 | [.] |
+| Session track-b | Opus + agents | E12 merged; builds E14, E28, E13 | track/b-e14, b-e28, b-e13 | track-b branches | [.] |
 
 ### Kanban — F track (main session): E9 Opening balances, shrinkage, close checklist (docs/bmad/epics/e9-opening-shrinkage-close.md)
 | Story | Dev | Status |
@@ -425,7 +425,7 @@ Thread B — masters and buying controls
 - E7 Bundles, conversion and split (S6C.8, S6D.9) [ ]
 - E9 Opening balances + stock adjustments to shrinkage; month close checklist page [ ]
 - E10 Supplier onboarding/KYC + MSME 45-day due date + scorecard standing [ ]
-- E12 Open-to-buy budget on the PO; approval delegation + phone approval [ ]
+- E12 Open-to-buy budget on the PO; approval delegation + phone approval built and merged 2026-12-19 [.] awaiting founder approval
 - E13 Payables controls: advances, tolerance, duplicate check, DN/CN matching, vendor credit apply/refund, packing-list scan receipt [ ]
 - E14 Services and expenses: service PO, bill without PO, direct expenses [ ]
 - E28 Size curve and store split on receipt [ ]
