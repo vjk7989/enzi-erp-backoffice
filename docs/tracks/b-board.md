@@ -9,4 +9,4 @@ E12 is done on `track/b-e12` (handed to the main session).
 - E14.5 Expense screens and Payables link (Dev B) 281da843 [x]
 - E14.3 Bill without a PO, and GRNI without services (Dev A) 12688576 [x]
 - E14.5 e2e spec e14-services-expenses (Dev B) abc82738 [x]
-- E12 follow-up: budget percentage rounding (Dev C) [.]
+- E12 follow-up: budget percentage rounding (Dev C) a773aba3 [x]
