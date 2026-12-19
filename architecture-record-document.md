@@ -768,3 +768,18 @@ The demo defaults FQ1-FQ8 stand as built:
 - mixing shades warns but does not block;
 - trims have no dye lots;
 - a roll is passed, held or rejected whole.
+
+## E6 plan approval (2026-12-19)
+The founder approved the E6 plan (`docs/bmad/epics/e6-barcodes-labels-images.md`, 4a1d48af) with every demo default:
+- FQ1: in-store barcode range `2000000`, not a paid GS1 India prefix.
+- FQ2: no GS1-128 carton or roll labels.
+- FQ3: one barcode per SKU, ours.
+- FQ4: one picture per colour.
+- FQ5: 480 px and 120 KB pictures; uploads up to 10 MB.
+- FQ6: barcodes on sellable SKUs only.
+- FQ7: the current A4 label sheet.
+- FQ8: no new barcodes for discontinued styles.
+- FQ9: a printed barcode is permanent.
+- FQ10: no print log.
+
+Track I builds E6 on `track/i-e6`. ADR-190 to ADR-193 move from draft to accepted when their stories merge.
