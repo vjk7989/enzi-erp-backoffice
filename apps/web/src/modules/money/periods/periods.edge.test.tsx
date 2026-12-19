@@ -12,6 +12,7 @@ import { receiptRepo } from "../../buying/receipts/data";
 import { sessionRepo } from "../../selling/till/data";
 import { bookRepo, draftRepo, journalRepo, periodRepo, postJournals } from "../data";
 import { confirmMarkup } from "../intercompany/data";
+import { postOpening } from "../opening/data";
 import { goLiveOf, loadPostingData, pendingPostings, postNewEvents } from "../posting";
 import { CloseDialog } from "./close-dialog";
 import { closeCheck, closePeriod, reopenPeriod } from "./data";
@@ -74,9 +75,18 @@ const confirmAll = async (companyId: string) => {
 /** Moves the seed's one till exception (co-in, 10 Dec) into November. */
 const tillExceptionInNovember = () => sessionRepo.update("ses-seed-13", { openedAt: "2026-11-20T04:30:00.000Z", closedAt: "2026-11-20T15:30:00.000Z" });
 
-beforeEach(() => {
+/** E9.4: a book closes only after its opening journal is posted; both books get a balanced one so each test still checks only its own rule. */
+const openBooks = async () => {
+  for (const companyId of ["co-in", "co-sg"]) {
+    const r = await postOpening(companyId, [{ account: "1100", debit: "1000", credit: "" }, { account: "3000", debit: "", credit: "1000" }], finance);
+    if (!r.ok) throw new Error(r.error);
+  }
+};
+
+beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(AT) });
   localStorage.clear();
+  await openBooks();
 });
 afterEach(() => vi.useRealTimers());
 

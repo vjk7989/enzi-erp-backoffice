@@ -7,6 +7,7 @@ import type { NewJournal } from "@enzi/domain/finance/journal";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 
 import { periodRepo, postJournals } from "../data";
+import { postOpening } from "../opening/data";
 import { CloseDialog } from "./close-dialog";
 import { closePeriod, reopenPeriod } from "./data";
 import { Periods } from "./page";
@@ -89,6 +90,8 @@ describe("periods data layer", () => {
   });
 
   it("closes once on a double click, writing who and when", async () => {
+    // E9.4: closing needs the book's opening journal.
+    expect((await postOpening("co-sg", [{ account: "1100", debit: "1000", credit: "" }, { account: "3000", debit: "", credit: "1000" }], finance)).ok).toBe(true);
     await reopenPeriod("co-sg-2026-07", "Check", founder);
     const [a, b] = await Promise.all([closePeriod("co-sg-2026-07", finance), closePeriod("co-sg-2026-07", finance)]);
     expect([a.ok, b.ok].filter(Boolean).length).toBeLessThanOrEqual(1);

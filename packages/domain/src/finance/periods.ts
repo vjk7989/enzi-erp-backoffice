@@ -14,24 +14,35 @@ export type CloseFacts = {
   exceptions: number;
   /** Placeholder journals in the period while a setting is still unconfirmed. */
   placeholders: number;
+  /** The book has an opening-balance journal that is not reversed. Absent: the opening row is left out. */
+  openingPosted?: boolean;
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+export type CloseItem = { key: "order" | "ended" | "posted" | "drafts" | "exceptions" | "settings" | "opening"; label: string; done: boolean; problems: string[] };
+
+/** One Done / To do row per close check, in the order shown to the user. */
+export function closeChecklist(period: Period, all: readonly Period[], facts: CloseFacts): CloseItem[] {
+  const row = (key: CloseItem["key"], label: string, problems: string[]): CloseItem => ({ key, label, done: problems.length === 0, problems });
+  const order = all
+    .filter((p) => p.companyId === period.companyId && p.start < period.start && p.status !== "closed")
+    .map((p) => `Close ${p.id} first; it is still open.`);
+  const items = [
+    row("order", "Earlier months are closed", order),
+    row("ended", "The month has ended", facts.today <= period.end ? [`${period.id} has not ended; it ends on ${period.end}.`] : []),
+    row("posted", "Everything is posted to the books", facts.pending > 0 ? [`${plural(facts.pending, "source event is", "source events are")} not posted yet.`] : []),
+    row("drafts", "No draft journals are waiting", facts.drafts > 0 ? [`${plural(facts.drafts, "draft journal is", "draft journals are")} still unposted.`] : []),
+    row("exceptions", "No posting exceptions are open", facts.exceptions > 0 ? [`${plural(facts.exceptions, "posting exception is", "posting exceptions are")} still open.`] : []),
+    row("settings", "Adviser settings are confirmed", facts.placeholders > 0 ? [`${plural(facts.placeholders, "journal uses", "journals use")} a setting the adviser has not confirmed.`] : []),
+  ];
+  if (facts.openingPosted !== undefined) items.push(row("opening", "Opening balances are posted", facts.openingPosted ? [] : ["The opening balances are not posted yet."]));
+  return items;
+}
+
 /** Plain sentences saying why this period cannot close; empty when it can. */
 export function closeBlockers(period: Period, all: readonly Period[], facts: CloseFacts): string[] {
-  const out: string[] = [];
-  for (const p of all) {
-    if (p.companyId === period.companyId && p.start < period.start && p.status !== "closed") {
-      out.push(`Close ${p.id} first; it is still open.`);
-    }
-  }
-  if (facts.today <= period.end) out.push(`${period.id} has not ended; it ends on ${period.end}.`);
-  if (facts.pending > 0) out.push(`${plural(facts.pending, "source event is", "source events are")} not posted yet.`);
-  if (facts.drafts > 0) out.push(`${plural(facts.drafts, "draft journal is", "draft journals are")} still unposted.`);
-  if (facts.exceptions > 0) out.push(`${plural(facts.exceptions, "posting exception is", "posting exceptions are")} still open.`);
-  if (facts.placeholders > 0) out.push(`${plural(facts.placeholders, "journal uses", "journals use")} a setting the adviser has not confirmed.`);
-  return out;
+  return closeChecklist(period, all, facts).flatMap((i) => i.problems);
 }
 
 /** One sentence when the period cannot be reopened, else undefined. Reopening is for the founder. */

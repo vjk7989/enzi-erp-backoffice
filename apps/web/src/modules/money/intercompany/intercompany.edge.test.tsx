@@ -15,6 +15,7 @@ import type { Movement } from "@enzi/domain/stock/ledger";
 
 import { ledgerRepo } from "../../stock/ledger/data";
 import { bookRepo, journalRepo, periodRepo, postJournals } from "../data";
+import { postOpening } from "../opening/data";
 import { closeCheck, closePeriod } from "../periods/data";
 import { loadPostingData, pendingPostings, postDrafts, postNewEvents, type PostingData } from "../posting";
 import { confirmIgst, confirmMarkup, loadIntercompany } from "./data";
@@ -73,6 +74,11 @@ const mustOk = async (p: Promise<{ ok: true } | { ok: false; error: string }>) =
   if (!r.ok) throw new Error(r.error);
 };
 /** Placeholder journals in the period that are not customs transfers (the old rule applies to them). */
+/** E9.4: closing needs the book's opening journal; post a balanced one so only the rule under test speaks. */
+const openBook = async (companyId: string) => {
+  const r = await postOpening(companyId, [{ account: "1100", debit: "1000", credit: "" }, { account: "3000", debit: "", credit: "1000" }], finance);
+  if (!r.ok) throw new Error(r.error);
+};
 const otherPlaceholders = async (companyId: string, month: string) =>
   (await journals()).filter((j) => j.placeholder && j.companyId === companyId && j.date.startsWith(month) && !isCustoms(j)).length;
 const mv = (id: string, ownerId: string, qty: number, over: Partial<Movement> = {}): Movement =>
@@ -394,6 +400,7 @@ describe("AC2/AC3 posting and the period close blocker", () => {
   });
 
   it("before confirming, closing December in January names both November and the adviser", async () => {
+    await openBook("co-sg");
     await postNewEvents(finance);
     vi.setSystemTime(new Date("2027-01-05T04:30:00.000Z"));
     const n = (await customs()).filter((j) => j.companyId === "co-sg").length + (await otherPlaceholders("co-sg", "2026-12"));
@@ -403,6 +410,7 @@ describe("AC2/AC3 posting and the period close blocker", () => {
 
   it("after confirming and running the posting on the seed: IC journals carry no flag and December is blocked only by the order rule", async () => {
     await mustOk(confirmMarkup(10, "Sathguru", "2026-12-14", finance));
+    await openBook("co-sg");
     await postNewEvents(finance);
     const ic = await customs();
     expect(ic).toHaveLength(2);

@@ -2,7 +2,8 @@ import { can } from "@enzi/domain/access";
 import { localToday } from "@enzi/domain/dates";
 import type { Period } from "@enzi/domain/finance/calendar";
 import type { Journal } from "@enzi/domain/finance/journal";
-import { closeBlockers, reopenProblem, type CloseFacts } from "@enzi/domain/finance/periods";
+import { openingJournal } from "@enzi/domain/finance/opening";
+import { closeChecklist, reopenProblem, type CloseFacts, type CloseItem } from "@enzi/domain/finance/periods";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 
 import { serial } from "../../making/tech-packs/data";
@@ -12,13 +13,13 @@ import { loadPostingData, pendingPostings, type PostingException } from "../post
 const ALL = { pageSize: 10_000 } as const;
 const within = (p: Period, companyId: string, date: string) => companyId === p.companyId && p.start <= date && date <= p.end;
 
-export type CloseCheck = { blockers: string[]; exceptions: PostingException[] };
+export type CloseCheck = { blockers: string[]; items: CloseItem[]; exceptions: PostingException[] };
 
 /** Reads everything fresh and says what still stops this period from closing. */
 export async function closeCheck(periodId: string): Promise<CloseCheck> {
   const data = await loadPostingData();
   const period = data.periods.find((p) => p.id === periodId);
-  if (!period) return { blockers: [`${periodId} does not exist.`], exceptions: [] };
+  if (!period) return { blockers: [`${periodId} does not exist.`], items: [], exceptions: [] };
   const pending = pendingPostings(data);
   const exceptions = pending.exceptions.filter((e) => e.companyId !== undefined && e.date !== undefined && within(period, e.companyId, e.date));
   const drafts = (await draftRepo.list(ALL)).items.filter((d) => within(period, d.companyId, d.date)).length;
@@ -32,8 +33,10 @@ export async function closeCheck(periodId: string): Promise<CloseCheck> {
     drafts,
     exceptions: exceptions.length,
     placeholders: data.journals.filter((j) => j.placeholder && within(period, j.companyId, j.date) && (isCustoms(j) ? markupOpen : unconfirmed)).length,
+    openingPosted: openingJournal(data.journals, period.companyId) !== undefined,
   };
-  return { blockers: closeBlockers(period, data.periods, facts), exceptions };
+  const items = closeChecklist(period, data.periods, facts);
+  return { blockers: items.flatMap((i) => i.problems), items, exceptions };
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
