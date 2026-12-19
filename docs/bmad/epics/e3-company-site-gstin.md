@@ -1,6 +1,6 @@
 # Epic E3: Company, site and GSTIN settings, with GST accounts mapped automatically
 
-Status: inception done (2026-12-18). **Founder approval pending.** Planner: lean-planner (Opus), acting as BMAD product owner and analyst. Track F, first epic, ADR range 100-129 (`docs/tracks/track-F-finance.md:5,12`).
+Status: inception done (2026-12-18). **Approved by the founder 2026-12-19.** Planner: lean-planner (Opus), acting as BMAD product owner and analyst. Track F, first epic, ADR range 100-129 (`docs/tracks/track-F-finance.md:5,12`).
 Initiative row: `docs/bmad/initiative-back-office.md:60` (size S, no dependencies). **E3 blocks track B's E21** (`initiative-back-office.md:76`; `track-F-finance.md:19`).
 Founder answers that apply (`initiative-back-office.md` §5):
 - Q1: B2B is in scope.
@@ -433,4 +433,8 @@ Points: A 7 (E3.1, E3.3, E3.5) · B 7 (E3.2, E3.4, E3.6, E3.7).
 | FQ6 | Replace the four demo GSTINs with check-digit-valid ones later? | D3: keep them, exempt. |
 
 ## 9. Retrospective
-(Filled in at the end.)
+Approved by the founder 2026-12-19 with every demo default (FQ1-FQ6).
+- 7 stories in 3 waves; published gh-pages f8dcd98.
+- Fix rounds: 3 (double-click saved the company twice; the till wrote the sale before the GSTIN check; the edge test misread the audit lines). One ruling: two field errors may show at once (E3.6).
+- Kept: the code constant as the default argument while the store becomes the source (copied by E2).
+- Change: plan screens as plain admin forms from the start (ADR-075 landed mid-epic).

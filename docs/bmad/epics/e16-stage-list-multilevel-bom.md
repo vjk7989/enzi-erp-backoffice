@@ -319,3 +319,9 @@ A production order carries `supply`: to-stock (default; legacy orders read as to
 4. Make to order links a web order until wholesale (E25) (D7). Useful now for a single web customer, or only for wholesale?
 5. T&A for a non-standard list (D5): even spread from 21 to 3 days before ex-factory, editable — or per-stage standard lead days on the list?
 6. Can a semi-finished item also be bought ready-made (printed panels from a print house)? Today it simply appears in the PO material list; E18 treats it as job work.
+
+## 7. Retrospective (approved by the founder 2026-12-19, all demo defaults kept)
+- 14 stories, whole suite 21,513/21,513, e2e 20/20 for the epic; published gh-pages f8dcd98.
+- Fix rounds: 6 (fixture id clash, extra plan keys, shared Standard list editable, cost sheet exact qty, double full stop and colour picker, Close enabled while loading). One lint miss on main from merging rebased branches without a re-run, which led to ADR-075 addendum 2.
+- Kept: domain stories first, then screens in parallel waves of 3-4 developers.
+- Change: re-run touched folders on the rebased branch right before every merge.

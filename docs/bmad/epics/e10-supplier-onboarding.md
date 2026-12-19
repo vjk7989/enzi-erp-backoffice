@@ -1,6 +1,6 @@
 # Epic E10: Supplier onboarding and KYC, the MSME 45-day due date, and supplier scorecard standing
 
-Status: inception done (2026-12-18). **Founder approval pending.** Planner: lean-planner (Opus), acting as BMAD product owner and analyst. Track B, first epic, ADR range 160-189 (`docs/tracks/track-B-buying.md:5,11`).
+Status: inception done (2026-12-18). **Approved by the founder 2026-12-19.** Planner: lean-planner (Opus), acting as BMAD product owner and analyst. Track B, first epic, ADR range 160-189 (`docs/tracks/track-B-buying.md:5,11`).
 Initiative row: `docs/bmad/initiative-back-office.md:66` (size **M** = 4-6 stories, no dependencies). **E10 blocks track F's E20** (`initiative-back-office.md:75`; `track-B-buying.md:20`). Open the PR as "E10 … (blocking F)" as soon as it is green.
 Founder answers that apply (`initiative-back-office.md` §5): none answer E10 directly. Q7 (CSV export, no new library) applies to the report. Q9 (adviser: MSME supplier share) is open, so every MSME detail below is a **labelled demo default** (§8).
 
@@ -407,4 +407,8 @@ Points: A 6 (E10.1, E10.3, E10.5) · B 4 (E10.4, E10.2). The difference of 2 is 
 | FQ11 | Add a factory compliance or social audit item to the checklist for garment makers? | No. |
 
 ## 9. Retrospective
-(Filled in at the end.)
+Approved by the founder 2026-12-19 with every demo default (FQ1-FQ11).
+- 5 stories in 3 waves with 2 developers; one whole-suite run for the two seed stories, then the epic gate shared with E2; published gh-pages c275e69.
+- Fix rounds: 4 (refined schema broke the supplier form's omit; 1.5 lead days said "Fill this in."; double click approved twice; 7 spec changes after the suppliers v2 bump and Metro becoming micro).
+- Kept: planning E10 and E2 in parallel while E16 and E3 finished saved a full planning gap.
+- Change: before a store version bump, grep test helpers for the store name.

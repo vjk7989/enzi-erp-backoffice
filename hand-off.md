@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-19 — E16, E3, E2 and E10 built and published (gh-pages c275e69, main 5b11521d). All four wait for founder approval. Browser track sessions are dropped (ADR-073 addendum 4); this session runs every track.
+**Updated:** 2026-12-19 — E16, E3, E2 and E10 built and published (gh-pages c275e69, main 5b11521d). All four approved by the founder 2026-12-19 with every demo default. Browser track sessions are dropped (ADR-073 addendum 4); this session runs every track.
 
 ## State
 - Approved: Buying, Stock, Warehouse, Selling, wave G, Phase 5, Phase 6, E1, E8, E11.
@@ -18,7 +18,7 @@
 - Old merged worktree folders G:\enzi-erp-backoffice.<branch> may remain on disk (wt removes most in the background).
 
 ## Next step
-1. Founder approval of E16, E3, E2, E10 (answers to the founder questions; defaults apply if unchanged). On approval: record approval + retrospective (§9 of each epic doc), mark [x] in todo.md Done epics.
+1. Done: E16, E3, E2, E10 approved 2026-12-19 (retrospectives in each epic doc).
 2. Next epics, planned with lean-planner in parallel (worked well): Thread A E17 + E18 (BOM shortage to buys; production stage board) → E19 WIP value. Track F next after E3: E20 (blocked by E10, now unblocked). Track I next after E2. Track B next after E10: E12.
 3. Follow-ups: E2 e2e hard-codes start date 2027-04-01 (refresh before then); E10 e2e asserts PO-IN-000202 seed dates; tax master search box no longer matches "Used by" text.
 

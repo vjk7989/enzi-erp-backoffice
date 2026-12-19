@@ -602,3 +602,6 @@ Addendum 2 (2026-12-18): the touched-folder run must run on the rebased branch, 
 - `PriceListEntry.leadDays` (1-365, optional).
 - `draftPos` uses the matched row's lead days, falling back to 21 (supersedes ADR-069's fixed "due today + 21 days" for rows that have it).
 - `minQty` stays a price break, not an MOQ. Late POs (RULE-B1-21) were already built, so nothing is added.
+
+## Approval 2026-12-19 — E16, E3, E2 and E10 approved by the founder
+The founder approved all four epics with every demo default kept: E16 (stage lists, multi-level BOM; ADRs of E16), E3 (ADR-100 to ADR-104), E2 (ADR-130 to ADR-134) and E10 (ADR-160 to ADR-163). Those ADRs move from "Accepted (founder approval of the epic pending)" to accepted and approved. Retrospectives are in each epic doc.

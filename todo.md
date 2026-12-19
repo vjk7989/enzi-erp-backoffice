@@ -3,13 +3,13 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-19 · **Epics:** E16, E3, E2, E10 published and awaiting founder approval · **Agents working now:** 0
+**Updated:** 2026-12-19 · **Epics:** E16, E3, E2, E10 approved; next epics to plan · **Agents working now:** 0
 Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 
 ### Agents now
 | Agent | Model | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|---|
-| Orchestrator | Opus | plans, briefs, merges, keeps docs | waiting for founder approval of E16, E3, E2, E10 | main | [.] |
+| Orchestrator | Opus | plans, briefs, merges, keeps docs | plan the next epics (E17+E18, E20, E12, next I-track) | main | [.] |
 
 ### Kanban — I track: E2 Tax master (docs/bmad/epics/e2-tax-master.md)
 | Story | Size | Owner (agent) | Stage | Status |
@@ -35,17 +35,17 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 | E1 Product hierarchy + named attributes | 10 stories, published gh-pages 838fcc5, approved 2026-12-17 | [x] |
 | E8 Editable chart of accounts + store P&L | 9 stories, published gh-pages 51ac41e, approved 2026-12-18 | [x] |
 | E11 Suggested buys | 8 stories, published gh-pages 9c108fc, approved 2026-12-18 | [x] |
-| E16 Stage list + multi-level BOM | 14 stories, whole suite 21,513/21,513, published gh-pages f8dcd98, founder approval pending | [.] awaiting approval |
-| E3 Company, site and GSTIN settings | 7 stories, published gh-pages f8dcd98, founder approval pending | [.] awaiting approval |
-| E2 Tax master | 5 stories, gate domain 9,588 + web 12,529 + e2e 185, published gh-pages c275e69, founder approval pending | [.] awaiting approval |
-| E10 Supplier onboarding, MSME, scorecard | 5 stories, same gate, published gh-pages c275e69, founder approval pending | [.] awaiting approval |
+| E16 Stage list + multi-level BOM | 14 stories, whole suite 21,513/21,513, published gh-pages f8dcd98, approved 2026-12-19 | [x] |
+| E3 Company, site and GSTIN settings | 7 stories, published gh-pages f8dcd98, approved 2026-12-19 | [x] |
+| E2 Tax master | 5 stories, gate domain 9,588 + web 12,529 + e2e 185, published gh-pages c275e69, approved 2026-12-19 | [x] |
+| E10 Supplier onboarding, MSME, scorecard | 5 stories, same gate, published gh-pages c275e69, approved 2026-12-19 | [x] |
 
 ### Up next (after E1)
 | Order | Epic | Size | Status |
 |---|---|---|---|
 | 1 | E8 Editable chart of accounts + store P&L | L | [.] |
 | 2 | E11 Suggested buys | M | [x] approved 2026-12-18 |
-| 3 | E16 Stage list + multi-level BOM | L | [.] awaiting approval |
+| 3 | E16 Stage list + multi-level BOM | L | [x] approved 2026-12-19 |
 | 4 | E17 + E18 BOM shortage to buys; production stage board | S + L | [ ] |
 | 5 | E19 WIP value | M | [ ] |
 | 6 | E25 Deliver on the order (B2B) | L | [ ] |

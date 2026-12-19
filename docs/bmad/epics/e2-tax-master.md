@@ -1,6 +1,6 @@
 # Epic E2: Tax master (HSN codes, GST rate by date, ITC eligibility, bulk update with an effective date)
 
-Status: inception done (2026-12-18). **Founder approval pending.** Planner: lean-planner (Opus), acting as BMAD product owner and analyst. Track I, first epic, ADR range 130-159 (`docs/tracks/track-I-inventory.md:5,11`).
+Status: inception done (2026-12-18). **Approved by the founder 2026-12-19.** Planner: lean-planner (Opus), acting as BMAD product owner and analyst. Track I, first epic, ADR range 130-159 (`docs/tracks/track-I-inventory.md:5,11`).
 Initiative row: `docs/bmad/initiative-back-office.md:59` (size **M** = 4-6 stories, depends on E1). This plan has **5 stories, 11 points**, so it stays inside M. E3 was planned at 14 points.
 Founder answers that apply (`initiative-back-office.md` §5):
 - Q2/Q3: own website and own stores only, so only own invoices and credit notes are taxed.
@@ -409,4 +409,8 @@ E2.1 is the base for every other story, so wave 1 has one writer.
 | FQ6 | For finished pieces bought from a factory (garment materials), should their HSN follow the style's HSN? | No; materials keep their own HSN. |
 
 ## 9. Retrospective
-(Filled in at the end.)
+Approved by the founder 2026-12-19 with every demo default (FQ1-FQ6).
+- 5 stories in 3 waves with 2 developers; epic gate domain 9,588, web 12,529, e2e 185/185; published gh-pages c275e69.
+- Fix rounds: 3 (blank band limit showed a raw zod message; Used by went stale after a move; the gate found UTC-sliced dates, fixed with localToday).
+- Kept: seed reproduces the old hard-coded rule, so no existing invoice or test changed.
+- Change: the e2e start date 2027-04-01 is hard-coded; refresh it before that date. Merge only after reading the failure count.
