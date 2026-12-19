@@ -14,7 +14,7 @@ Procedure = `lean-agent-pipeline` skill; `~/.claude/pipeline-rules.md` and this 
 | Test writer | `lean-test-writer` | Opus | edge-case tests for EVERY sub-task, from diff + AC only |
 | Test runner | `lean-test-runner` | Haiku | runs tests in parallel batches, returns a short summary |
 | Fable (exception) | `claude`, `model: fable` | Fable | critical design direction, visual judgement, arch forks, bugs that survived a fix round |
-Developer count = `resources.py` output (3–5), capped by sub-tasks that can run in parallel.
+Agent count (ADR-073 addendum 5): up to 10 agents at once across this session and its track sessions, capped by sub-tasks that can run in parallel. Heavy jobs (whole suite, build, e2e) stay one at a time (lock `/g/enzi-locks/heavy`); folder test runs at most 3 at once (locks `/g/enzi-locks/light-1..3`).
 
 ## R2 Flow per sub-task (no step skipped)
 1. Sub-task exists in `todo.md` as `[ ]` with AC + verify command (from `docs/plan.md`).

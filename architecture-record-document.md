@@ -605,3 +605,19 @@ Addendum 2 (2026-12-18): the touched-folder run must run on the rebased branch, 
 
 ## Approval 2026-12-19 — E16, E3, E2 and E10 approved by the founder
 The founder approved all four epics with every demo default kept: E16 (stage lists, multi-level BOM; ADRs of E16), E3 (ADR-100 to ADR-104), E2 (ADR-130 to ADR-134) and E10 (ADR-160 to ADR-163). Those ADRs move from "Accepted (founder approval of the epic pending)" to accepted and approved. Retrospectives are in each epic doc.
+
+## ADR-073 addendum 5 — Up to 10 agents; two local track sessions (2026-12-19, founder request)
+- The founder asked for up to 10 agents working in parallel, and for 2 more sessions with tasks that don't interfere, merged by this session.
+- Agent cap: 10 at once across the main session and its track sessions. Supersedes the "3-5 developers" line of CLAUDE.md R1.
+- Machine limit unchanged: 16 logical CPUs, 15.4 GB RAM. Whole suite, build and e2e run one at a time under `/g/enzi-locks/heavy`. Folder test runs take one of three light slots: `until mkdir /g/enzi-locks/light-N` for N in 1..3, then `rmdir` when done.
+- Split:
+  - The main session does Thread A (E17 + E18) and track F (E9).
+  - The local session "track-i" does E4.
+  - The local session "track-b" does E12.
+  Each track session keeps up to 3 agents.
+- Track sessions:
+  - Each track session works in its own worktrees, made with Worktrunk (`wt switch --create`), one per story.
+  - It merges green stories into its local integration branch (`track/i-e4`, `track/b-e12`).
+  - It never touches `main` and never pushes or publishes.
+  - The main session verifies each integration branch (rebase on main, touched folders, epic gate), merges it into main, publishes Pages and asks for founder approval.
+- File ownership: tracks don't share files. A cross-track file is reported to the main session first.
