@@ -158,11 +158,11 @@ Optional one-liners to do later, outside E28 (each needs its owner's OK):
   - **L (received 100, ready 11, awaiting inspection 38): Bandra 5, Jubilee 6, Khan 0, Indira 0.** Raw-sales ranking would give Khan 6 and Jubilee 0.
   - XL (ready 9): Indira 8, Bandra 1, Khan 0, Jubilee 0.
   - XXL (ready 0, awaiting inspection 24): all 4 stores get 0.
-- Worked. **GRN-000018 (Drift Jogger)**: 33 pieces go to 2 stores.
+- Worked. **GRN-000018 (Drift Jogger)**: 27 pieces go to 2 stores (corrected 2026-12-19: the requested seed transfers TR-000005/7/8 in `warehouse/transfers-requested.json` count, as R6 says).
   - Indira: XS 2, S 3, XL 4, XXL 2 (11).
-  - Jubilee: XS 3, S 6, M 4, XL 6, XXL 3 (22).
+  - Jubilee: XS 3, M 4, XL 6, XXL 3 (16). Jubilee S has no row: TR-000007 already asks 12, more than its need of 6.
   - L has no row. Jubilee L has 4 ready, 10 on the way (TR-000003) and max 8, and every other store is at or above 8.
-  - M: received 80, all awaiting inspection, ready 27 from older stock, so Jubilee gets 4.
+  - M: received 80, all awaiting inspection; 27 older pieces, 10 already asked for by TR-000008, so ready to send 17, and Jubilee gets 4.
 
 **R7 Row reason (exact).**
 - Base: `"Needs {need} to reach {max}: {ready} ready"` + `", {onTheWay} on the way"` (when > 0) + `", {asked} already asked for"` (when > 0) + `"."`. Then `" Sells {perWeek} a week ({units} in {inStockDays} days in stock)."`, or `" No sales in 28 days."` when the rate is 0.
@@ -334,7 +334,7 @@ None. No store or schema changes. A browser with stored data sees its own receip
   - `apps/web/app/(console)/warehouse/store-split/page.tsx` (new, thin, like `warehouse/transfer-batches/page.tsx`)
   - own tests `packages/domain/src/procurement/store-split.test.ts`, `apps/web/src/modules/warehouse/store-split/store-split.test.tsx`.
 - **AC:**
-  1. `storeSplit` on the seed, with `sold` taken from the E28.1 rows (domain test: build `sold` with `salesVelocity` once E28.1 is merged, or inline the worked numbers before that), gives the R6 tables for GRN-000019 and GRN-000018 exactly, including L Bandra 5 / Jubilee 6 / Khan 0 / Indira 0 and the totals 52 (4 stores) and 33 (2 stores).
+  1. `storeSplit` on the seed, with `sold` taken from the E28.1 rows (domain test: build `sold` with `salesVelocity` once E28.1 is merged, or inline the worked numbers before that), gives the R6 tables for GRN-000019 and GRN-000018 exactly, including L Bandra 5 / Jubilee 6 / Khan 0 / Indira 0 and the totals 52 (4 stores) and 27 (2 stores).
   2. The R7 reason sentences come back exactly for the four worked rows.
   3. Stock guards:
      - the sum per SKU never exceeds `min(received, free)`;
