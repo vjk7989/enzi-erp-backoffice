@@ -949,3 +949,32 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - Both dispatch paths (transfer detail, batch "Dispatch all") call one `prepareDispatchDocs`.
 - Up to ₹50,000 (tax included), a missing invoice is made at dispatch. Above that, the invoice must exist with a vehicle number, a distance and a 12-digit e-way bill number pasted back by hand, or dispatch is refused.
 - Invoices are written before the stock moves. A later refusal leaves the invoice on a picked transfer, where it is reused.
+## ADR-176 Invoice tolerance is the smaller of a percent and an amount per currency; quantity over-billing is never tolerated — E13, 2026-12-19; demo default for Q15 — Accepted (founder approval of the epic pending)
+- `runMatch` marks a difference within the band "matched" with a recorded resolution. `matchInvoice` figures and posting are unchanged, so the tolerated difference still goes to 5100 price variance.
+- A currency without a band must match exactly.
+
+## ADR-177 Supplier document numbers are compared by `refKey` (case, spaces and `- / . _` ignored), against every status — E13, 2026-12-19; V1 RULE-E1-08 duplicate — Accepted (founder approval of the epic pending)
+- One helper serves invoices, bills without a PO and supplier credit notes.
+- Jobber bills keep their own check.
+
+## ADR-178 The supplier's credit note is recorded on our DN/CNR at the exact amount; a CNR becomes a credit and posts only once credited — E13, 2026-12-19 — Accepted (founder approval of the epic pending)
+- `ReturnNote.supplierCredit` is optional, and `returns` stays v1.
+- The posting runner includes credited CNRs and posts on the credit note date (`posting.ts:190-193`).
+- Manual "Mark as settled" is withdrawn for DNs and credited CNRs.
+
+## ADR-179 A supplier advance is a debit on Trade payables, posted at save from Singapore — E13, 2026-12-19; demo default for Q10 — Accepted (founder approval of the epic pending)
+- The % comes from the PO payment terms text, and the advance is due once the order is sent.
+- Dr 2000 / Cr 1100 in the SG book. No new account and no chart change.
+- New store `money-supplier-advances` v1.
+
+## ADR-180 Open supplier credits are acknowledged DNs, credited CNRs and open advances; runs take applied credits and same-PO advances automatically — E13, 2026-12-19; V1 RULE-E1-10 — Accepted (founder approval of the epic pending)
+- `markPaidNow` books advances through `apBooked`.
+- An advance larger than its PO's chosen invoices stays open.
+
+## ADR-181 Applying a credit outside a run is a link; a full settlement posts only the FX difference; a refund posts Dr Bank / Cr Trade payables — E13, 2026-12-19; Bigcapital BC-5 — Accepted (founder approval of the epic pending)
+- Credits apply whole.
+- Source types `credit-settlement` and `vendor-refund` post through `postJournals`, outside the runner.
+
+## ADR-182 The packing list lives on the arrival; a carton scan posts the receipt through `useReceiveGoods` — E13, 2026-12-19; demo default for Q6 — Accepted (founder approval of the epic pending)
+- The list is pasted text, materials only. Garments are counted by size on the handheld, and rolls stay with E4.
+- Receipt screens are not edited.
