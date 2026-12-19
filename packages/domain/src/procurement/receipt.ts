@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { can } from "../access";
 import { STYLE_SIZES } from "../product/style";
+import { round3 } from "../stock/ledger";
 import { AttachmentSchema } from "./attachment";
 import type { SupplierOrderLine } from "./supplier-performance";
 import {
@@ -28,6 +29,14 @@ export const CLAIM_WITHIN_DAYS = 3;
 export const SizeQtySchema = z.object({ size: z.enum(STYLE_SIZES), qty: z.number().int().positive() });
 export type SizeQty = z.infer<typeof SizeQtySchema>;
 
+/** One roll of a fabric line: its length or weight, the dye lot printed on it and an optional shade. */
+export const ReceiptRollSchema = z.object({
+  qty: z.number().positive(),
+  dyeLot: z.string().min(1).max(20),
+  shade: z.string().max(10).optional(),
+});
+export type ReceiptRoll = z.infer<typeof ReceiptRollSchema>;
+
 export const ReceiptLineSchema = z.object({
   poLineId: z.string().min(1),
   materialId: z.string().min(1),
@@ -41,6 +50,8 @@ export const ReceiptLineSchema = z.object({
   shippedQty: z.number().min(0).optional(),
   /** Received broken or unusable; written on the document, never in stock. */
   damagedQty: z.number().min(0).optional(),
+  /** Fabric lines only: the rolls received; must add up to `qty`. An empty list means no rolls. */
+  rolls: z.array(ReceiptRollSchema).optional(),
 });
 export type ReceiptLine = z.infer<typeof ReceiptLineSchema>;
 
@@ -81,6 +92,26 @@ export function receiptLinesFromPo(po: Pick<PurchaseOrder, "lines">): ReceiptLin
 /** Warehouse, sourcing and the founder record and post deliveries. */
 export const canPostReceipt = (user: Pick<Actor, "role"> | null | undefined) => can(user, "receipt.post");
 
+const qtyText = (n: number) => n.toLocaleString("en-IN");
+
+/** The first reason the rolls of one line are not acceptable, or null (also null without rolls). */
+export function rollsProblem(line: Pick<ReceiptLine, "uom" | "qty" | "rolls">): string | null {
+  const rolls = line.rolls;
+  if (!rolls || rolls.length === 0) return null;
+  if (line.uom !== "m" && line.uom !== "kg") return "Count this line in m or kg to record its rolls.";
+  for (const [i, r] of rolls.entries()) {
+    const n = i + 1;
+    if (!(r.qty > 0) || Math.abs(round3(r.qty) - r.qty) > 1e-9) return `Enter a quantity above 0 for roll ${n}, with at most 3 decimals.`;
+    const lot = r.dyeLot.trim();
+    if (lot === "") return `Enter the dye lot of roll ${n}.`;
+    if (lot.length > 20) return `Use 20 characters or fewer for the dye lot of roll ${n}.`;
+    if ((r.shade ?? "").trim().length > 10) return `Use 10 characters or fewer for the shade of roll ${n}.`;
+  }
+  const sum = round3(rolls.reduce((t, r) => t + r.qty, 0));
+  if (sum !== round3(line.qty)) return `The rolls add up to ${qtyText(sum)} ${line.uom}, not the ${qtyText(line.qty)} ${line.uom} received.`;
+  return null;
+}
+
 /** Plain-language reasons a receipt cannot be posted; empty when it can. */
 export function receiptProblems(
   receipt: Pick<Receipt, "status" | "lines">,
@@ -101,6 +132,8 @@ export function receiptProblems(
     if (garmentIds.has(rl.materialId) && rl.qty > 0 && !(rl.sizes && rl.sizes.length > 0)) problems.push("A garment line needs its sizes.");
     if ((rl.damagedQty ?? 0) < 0 || (rl.shippedQty ?? 0) < 0) problems.push("Shipped and damaged pieces cannot be negative.");
     if ((rl.damagedQty ?? 0) > rl.qty) problems.push("Damaged can't be more than received.");
+    const rolls = rollsProblem(rl);
+    if (rolls) problems.push(rolls);
   }
   const totals = new Map<string, number>();
   for (const rl of receipt.lines) totals.set(rl.poLineId, (totals.get(rl.poLineId) ?? 0) + Math.max(0, rl.qty));

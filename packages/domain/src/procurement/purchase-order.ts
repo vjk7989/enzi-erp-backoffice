@@ -83,7 +83,7 @@ export type WorkOrderComponent = z.infer<typeof WorkOrderComponentSchema>;
 /** One recorded hand-over of materials to the job worker. The stock ledger write is `issueMovements` (work-order.ts). */
 export const MaterialIssueSchema = z.object({
   id: z.string().min(1),
-  lines: z.array(z.object({ materialId: z.string().min(1), qty: z.number().positive() })).min(1),
+  lines: z.array(z.object({ materialId: z.string().min(1), qty: z.number().positive(), lotId: z.string().min(1).optional() })).min(1),
   by: z.string(),
   at: z.string(),
   note: z.string().optional(),

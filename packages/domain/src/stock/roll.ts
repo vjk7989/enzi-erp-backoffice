@@ -1,0 +1,158 @@
+import type { Actor, PurchaseOrder } from "../procurement/purchase-order";
+import type { Receipt } from "../procurement/receipt";
+import { balances, stateChange, type Movement, type NewMovement } from "./ledger";
+import { canRelease, RELEASE_TARGETS, type ReleaseTo } from "./receipt-stock";
+
+const fmt = (n: number) => n.toLocaleString("en-IN");
+
+export type RollState = "awaiting-inspection" | "ready" | "held" | "rejected" | "used-up";
+
+export const ROLL_STATE_LABELS: Record<RollState, string> = {
+  "awaiting-inspection": "Waiting for inspection",
+  ready: "Ready",
+  held: "On hold",
+  rejected: "Rejected",
+  "used-up": "Used up",
+};
+
+const stateWords = (s: RollState) => ROLL_STATE_LABELS[s].toLowerCase();
+
+/** `<receipt number>-<n>`; n is 2-digit zero-padded (3 digits from 100 on). */
+export const rollCode = (number: string, n: number) => `${number}-${String(n).padStart(2, "0")}`;
+
+export interface ReceiptRollInfo {
+  code: string;
+  lineIndex: number;
+  materialId: string;
+  uom: Receipt["lines"][number]["uom"];
+  qty: number;
+  dyeLot: string;
+  shade?: string;
+}
+
+/** The rolls of a receipt, numbered across its lines in order, then roll order. */
+export function receiptRolls(receipt: Pick<Receipt, "id" | "lines"> & { number?: string }): ReceiptRollInfo[] {
+  const number = receipt.number ?? receipt.id;
+  const out: ReceiptRollInfo[] = [];
+  for (const [lineIndex, line] of receipt.lines.entries()) {
+    for (const r of line.rolls ?? []) {
+      out.push({
+        code: rollCode(number, out.length + 1),
+        lineIndex,
+        materialId: line.materialId,
+        uom: line.uom,
+        qty: r.qty,
+        dyeLot: r.dyeLot.trim(),
+        ...(r.shade?.trim() ? { shade: r.shade.trim() } : {}),
+      });
+    }
+  }
+  return out;
+}
+
+export interface RollIssue {
+  poId: string;
+  poNumber: string;
+  qty: number;
+  at: string;
+  by: string;
+}
+
+export interface RollRow {
+  code: string;
+  materialId: string;
+  receiptId: string;
+  receiptNumber: string;
+  poId: string;
+  locationId: string;
+  receivedOn: string;
+  received: number;
+  uom: ReceiptRollInfo["uom"];
+  dyeLot: string;
+  shade?: string;
+  state: RollState;
+  left: number;
+  ownerId?: string;
+  issuedTo: RollIssue[];
+}
+
+const ROLL_STATES: readonly string[] = ["awaiting-inspection", "ready", "held", "rejected"];
+
+/** One row per roll of every posted receipt: state and quantity left from the ledger, and the work orders it was issued to. */
+export function rollRows(i: {
+  receipts: readonly Pick<Receipt, "id" | "number" | "poId" | "locationId" | "receivedOn" | "status" | "lines">[];
+  ledger: readonly Movement[];
+  pos: readonly Pick<PurchaseOrder, "id" | "number" | "issues">[];
+}): RollRow[] {
+  return i.receipts
+    .filter((r) => r.status === "posted")
+    .flatMap((r) =>
+      receiptRolls(r).map((roll): RollRow => {
+        const mine = balances(i.ledger, { skuId: roll.materialId, locationId: r.locationId, lotId: roll.code }).filter((b) => b.qty > 0 && ROLL_STATES.includes(b.state));
+        const left = Math.round(mine.reduce((t, b) => t + b.qty, 0) * 1000) / 1000;
+        const issuedTo = i.pos.flatMap((po) =>
+          (po.issues ?? []).flatMap((iss) =>
+            iss.lines.filter((l) => l.lotId === roll.code).map((l) => ({ poId: po.id, poNumber: po.number, qty: l.qty, at: iss.at, by: iss.by })),
+          ),
+        );
+        return {
+          code: roll.code,
+          materialId: roll.materialId,
+          receiptId: r.id,
+          receiptNumber: r.number,
+          poId: r.poId,
+          locationId: r.locationId,
+          receivedOn: r.receivedOn,
+          received: roll.qty,
+          uom: roll.uom,
+          dyeLot: roll.dyeLot,
+          ...(roll.shade ? { shade: roll.shade } : {}),
+          state: mine[0] ? (mine[0].state as RollState) : "used-up",
+          left,
+          ...(mine[0] ? { ownerId: mine[0].ownerId } : {}),
+          issuedTo,
+        };
+      }),
+    );
+}
+
+const VERBS: Record<ReleaseTo, string> = { ready: "passed", held: "put on hold", rejected: "rejected" };
+
+/** Passes, holds or rejects the whole roll (its full balance in its current state). Throws the refusal sentence. */
+export function rollDecision(row: Pick<RollRow, "code" | "materialId" | "receiptId" | "locationId">, to: ReleaseTo, user: Pick<Actor, "role" | "name">, at: string, ledger: readonly Movement[]): NewMovement[] {
+  if (!canRelease(user)) throw new Error("Only quality control or the founder can pass, hold or reject a roll.");
+  const bal = balances(ledger, { skuId: row.materialId, locationId: row.locationId, lotId: row.code }).find((b) => b.qty > 0 && ROLL_STATES.includes(b.state));
+  if (!bal) throw new Error(`Roll ${row.code} has no stock left.`);
+  const targets = (RELEASE_TARGETS as Record<string, readonly ReleaseTo[] | undefined>)[bal.state];
+  if (!targets?.includes(to)) throw new Error(`Roll ${row.code} is ${stateWords(bal.state as RollState)}, so it cannot be ${VERBS[to]}.`);
+  return stateChange({
+    skuId: row.materialId,
+    locationId: row.locationId,
+    lotId: row.code,
+    ownerId: bal.ownerId,
+    from: bal.state,
+    to,
+    qty: bal.qty,
+    at,
+    by: user.name,
+    refType: "receipt",
+    refId: row.receiptId,
+  });
+}
+
+/** Why `qty` cannot be issued from this roll, or null. */
+export function rollIssueProblem(row: Pick<RollRow, "state" | "left" | "uom"> | undefined, code: string, qty: number): string | null {
+  if (!row || row.state === "used-up" || !(row.left > 0)) return `Roll ${code} has no stock left.`;
+  if (row.state !== "ready") return `Roll ${code} is ${stateWords(row.state)}, so it cannot be issued.`;
+  if (qty > row.left) return `Roll ${code} has ${fmt(row.left)} ${row.uom} left; issue at most that.`;
+  return null;
+}
+
+/** The shade, or the dye lot when the shade is blank. */
+export const shadeKey = (roll: { shade?: string; dyeLot: string }) => roll.shade?.trim() || roll.dyeLot.trim();
+
+/** A note (not a refusal) when the rolls of one material have 2 or more shades. */
+export function shadeNote(rolls: readonly { shade?: string; dyeLot: string }[]): string | null {
+  const keys = [...new Set(rolls.map(shadeKey))].sort();
+  return keys.length < 2 ? null : `Rolls of ${keys.length} shades: ${keys.join(", ")}. Ask the factory to cut each shade separately.`;
+}

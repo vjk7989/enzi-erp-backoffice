@@ -24,7 +24,7 @@ export const maxIssuable = (po: Pick<PurchaseOrder, "lines">, c: WorkOrderCompon
  */
 export function issueMovements(
   po: Pick<PurchaseOrder, "id" | "companyId">,
-  lines: readonly { materialId: string; qty: number }[],
+  lines: readonly { materialId: string; qty: number; lotId?: string }[],
   fromLocationId: string,
   factoryLocationId: string | undefined,
   by: string,
@@ -38,7 +38,7 @@ export function issueMovements(
   return lines.flatMap((l) => {
     const qty = round3(l.qty);
     return [
-      transferOut({ ...common, skuId: l.materialId, locationId: fromLocationId, qty }),
+      transferOut({ ...common, skuId: l.materialId, locationId: fromLocationId, qty, ...(l.lotId ? { lotId: l.lotId } : {}) }),
       { ...transferIn({ ...common, skuId: l.materialId, locationId: factoryLocationId, qty }), state: "ready" as const },
     ];
   });
@@ -53,7 +53,7 @@ export const canIssueMaterials = (po: Pick<PurchaseOrder, "status" | "kind" | "c
  * Records a hand-over of materials. A partial issue is fine; the total issued per material may not pass required + 5%.
  * The first issue on a released order moves it to materials-issued. Throws, in plain words, when not allowed.
  */
-export function issueMaterials(po: PurchaseOrder, lines: readonly { materialId: string; qty: number }[], user: Actor, at: string, note?: string): PurchaseOrder {
+export function issueMaterials(po: PurchaseOrder, lines: readonly { materialId: string; qty: number; lotId?: string }[], user: Actor, at: string, note?: string): PurchaseOrder {
   if (!canIssueMaterials(po, user)) throw new Error(`Cannot issue materials for ${po.number}`);
   if (lines.length === 0 || lines.some((l) => !(l.qty > 0))) throw new Error("Enter a quantity to issue");
   const given = lines;
@@ -65,7 +65,7 @@ export function issueMaterials(po: PurchaseOrder, lines: readonly { materialId: 
     if (issuedQty(po, materialId) + qty > maxIssuable(po, c) + 1e-9) throw new Error(`That is more than the ${OVER_ISSUE_PCT}% allowed over what the work order needs`);
   }
   const trimmed = note?.trim();
-  const issue: MaterialIssue = { id: crypto.randomUUID(), lines: given.map((l) => ({ materialId: l.materialId, qty: l.qty })), by: user.name, at, ...(trimmed ? { note: trimmed } : {}) };
+  const issue: MaterialIssue = { id: crypto.randomUUID(), lines: given.map((l) => ({ materialId: l.materialId, qty: l.qty, ...(l.lotId ? { lotId: l.lotId } : {}) })), by: user.name, at, ...(trimmed ? { note: trimmed } : {}) };
   const moved = po.status === "sent" ? { status: "materials-issued" as const } : {};
   return addHistory({ ...po, ...moved, issues: [issue, ...(po.issues ?? [])] }, user.name, `Issued materials (${given.length} ${given.length === 1 ? "line" : "lines"})`, at);
 }
