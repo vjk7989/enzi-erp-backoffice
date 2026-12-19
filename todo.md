@@ -10,7 +10,7 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 | Agent | Model | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|---|
 | Orchestrator | Opus | plans, briefs, merges, keeps docs | E9 wave 1; merges track-i and track-b | main | [.] |
-| Session track-i | Opus + agents | builds E4 on `track/i-e4` | E4 wave 1 | track/i-e4 | [.] |
+| Session track-i | Opus + agents | builds E4 on `track/i-e4` | E4 wave 1 | track/i-e4 | [x] E4 merged 895df575 |
 | Session track-b | Opus + agents | builds E12 on `track/b-e12` | E12 wave 1 | track/b-e12 | [.] |
 
 ### Kanban — F track (main session): E9 Opening balances, shrinkage, close checklist (docs/bmad/epics/e9-opening-shrinkage-close.md)
@@ -35,10 +35,10 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 ### Kanban — I track (session track-i): E4 Fabric rolls (docs/bmad/epics/e4-fabric-rolls.md; board docs/tracks/i-board.md on track/i-e4)
 | Story | Status |
 |---|---|
-| E4.1 Domain: rolls on receipts, posting, QC, issue by roll (M) | [ ] |
-| E4.2 Receipt form and detail record rolls (M) | [ ] |
-| E4.3 Fabric rolls page, QC, nav, warehouse task (M) | [ ] |
-| E4.4 Issue by roll, epic e2e (L) | [ ] |
+| E4.1 Domain: rolls on receipts, posting, QC, issue by roll (M) | [x] 90e1b3b3 |
+| E4.2 Receipt form and detail record rolls (M) | [x] 48e0c87c |
+| E4.3 Fabric rolls page, QC, nav, warehouse task (M) | [x] 4f0484d5 |
+| E4.4 Issue by roll, epic e2e (L) | [x] f1ea2a35 |
 
 ### Kanban — B track (session track-b): E12 Open-to-buy, delegation, phone approval (docs/bmad/epics/e12-open-to-buy-delegation.md; board docs/tracks/b-board.md on track/b-e12)
 | Story | Status |
@@ -419,7 +419,7 @@ Thread A — founder's test thread (order → stock → buy → make → deliver
 Thread B — masters and buying controls
 - E2 Tax master: HSN, ITC, bulk update with effective date (S6C.7) [ ]
 - E3 Company, site and GSTIN settings, GST accounts mapped automatically [ ]
-- E4 Batch, serial, expiry, fabric roll/lot/shade (S6C.5) [ ]
+- E4 Batch, serial, expiry, fabric roll/lot/shade (S6C.5) [.] built and merged 2026-12-19 (rolls only; serial and expiry cut); awaiting founder approval
 - E5 CSV import/export, saved lists, copy (S6C.3, S6C.4) [ ]
 - E6 GS1 barcodes, labels, item images (S6C.6, S6C.10) [ ]
 - E7 Bundles, conversion and split (S6C.8, S6D.9) [ ]
