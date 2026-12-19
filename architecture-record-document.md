@@ -743,3 +743,15 @@ Rule:
 - Posted by "Post new events": IN Dr 1330 Work in progress / Dr 1400 / Cr 2500, and SG Dr 1250 / Cr 2000 (ADR-058 add. 1).
 - 1330 joins the starter chart.
 - Paying jobber bills in payment runs, with TDS 194C, is E20. E19 clears 1330 to finished goods.
+
+## ADR-075 addendum 3 — Story checks with three sessions; fair queue for heavy jobs (2026-12-19)
+- With three sessions building at once, the plain heavy-lock loop starved runs: one gate waited 45 minutes without ever getting the lock.
+- Heavy jobs (whole suite, build, e2e) now take a FIFO ticket:
+  - take: `source /g/enzi-heavy-take.sh <name>`
+  - release: `source /g/enzi-heavy-release.sh`, always, even on failure
+  The oldest ticket runs first. Tickets older than 4 hours are dropped.
+- Addendum 1 changes. A story that changes a seed, shared domain code or the menu now runs:
+  - the whole domain suite;
+  - the web folders that import the changed module or seed (found with grep), under a light slot.
+  The whole suite runs once per epic, at the epic gate.
+- Light slots: `source /g/enzi-locks-take.sh`, then `rmdir /g/enzi-locks/light-$SLOT`, for that slot only.
