@@ -9,7 +9,7 @@ import { nextNumber } from "@enzi/domain";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 
 import { accountRepo } from "../chart/data";
-import { bookRepo, companyCode, postJournals } from "../data";
+import { bookHooks, bookRepo, companyCode, postJournals } from "../data";
 
 export const expenseRepo = createLocalRepository<Expense>({ name: "money-expenses", schema: ExpenseSchema, seed: [], version: 1 });
 export const expenseHooks = createEntityHooks("money-expenses", expenseRepo);
@@ -50,4 +50,15 @@ export function recordExpense(input: ExpenseInput, ctx: Ctx): Promise<ExpenseRes
   const result = queue.then(run);
   queue = result.catch(() => undefined);
   return result;
+}
+
+/** An amount in major units with 2 decimals: "₹53,100.00", "S$85.00". */
+export function expenseMoney(amount: number, currency: string): string {
+  const grouped = amount.toLocaleString(currency === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${currency === "INR" ? "₹" : currency === "SGD" ? "S$" : `${currency} `}${grouped}`;
+}
+
+/** The book currency of a company, from the books; INR until they load. */
+export function useBookCurrency(companyId: string): string {
+  return bookHooks.useList(ALL).data?.items.find((b) => b.companyId === companyId)?.currency ?? "INR";
 }

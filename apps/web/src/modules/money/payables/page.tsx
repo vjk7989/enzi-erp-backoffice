@@ -3,7 +3,8 @@
 import { localToday } from "@enzi/domain/dates";
 import { formatMinor } from "@enzi/domain/finance/money";
 import { apAgeing, openCredits, paymentsDue } from "@enzi/domain/finance/payables";
-import { DataTable, ErrorState, FilterChips, SegmentedControl, StatusPill, formatDate } from "@enzi/ui";
+import { Button, DataTable, ErrorState, FilterChips, SegmentedControl, StatusPill, formatDate } from "@enzi/ui";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { PageHeader } from "@/src/shell/page-header";
@@ -61,7 +62,7 @@ export function Payables() {
 
   return (
     <>
-      <PageHeader eyebrow="Money" title="Payables" subtitle="What we owe suppliers. Singapore pays all suppliers." />
+      <PageHeader eyebrow="Money" title="Payables" subtitle="What we owe suppliers. Singapore pays all suppliers." actions={<Button asChild variant="outline"><Link href="/money/expenses">Direct expenses</Link></Button>} />
       <div className="mt-6 flex flex-col gap-4">
         <SegmentedControl aria-label="Payables view" options={TABS} value={tab} onValueChange={setTab} />
         {failed ? (
