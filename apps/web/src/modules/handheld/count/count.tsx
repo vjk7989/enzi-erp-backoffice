@@ -2,7 +2,7 @@
 
 import { ValidationError } from "@enzi/domain";
 import { COUNTED_STATE, canCountAt, countLineKey, type Count, type CountLine } from "@enzi/domain/stock/count";
-import { classify } from "@enzi/domain/warehouse/scan";
+import { classify, findSkuByScan } from "@enzi/domain/warehouse/scan";
 import { Button, ScanField, Skeleton } from "@enzi/ui";
 import { useRef, useState } from "react";
 import { useSession } from "@/src/data/session";
@@ -86,7 +86,7 @@ function Counting({ count, onBack }: { count: Count; onBack: () => void }) {
     if (kind === "sku") {
       if (bin === null) return setError("Scan a bin first");
       setError("");
-      return bump(skus.data.find((s) => s.code.toLowerCase() === code.trim().toLowerCase() || s.id.toLowerCase() === code.trim().toLowerCase())!.id, 1);
+      return bump(findSkuByScan(code, skus.data)!.id, 1);
     }
     setError("Unknown code");
   };

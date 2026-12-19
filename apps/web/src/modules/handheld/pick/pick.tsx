@@ -2,7 +2,7 @@
 
 import { WEB_LOCATION_ID } from "@enzi/domain/sales/order";
 import type { Transfer } from "@enzi/domain/stock/transfer";
-import { classify } from "@enzi/domain/warehouse/scan";
+import { classify, findSkuByScan } from "@enzi/domain/warehouse/scan";
 import { combinedPickRows } from "@enzi/domain/warehouse/transfer-batch";
 import { Button, Input, ScanField, Skeleton } from "@enzi/ui";
 import { useRef, useState } from "react";
@@ -10,6 +10,8 @@ import { useSession } from "@/src/data/session";
 import { locationHooks } from "@/src/modules/buying/masters";
 import { ALL as ALL_ORDERS, orderHooks } from "@/src/modules/selling/orders/data";
 import { shipmentHooks } from "@/src/modules/selling/shipments/data";
+import { imagesHooks, pictureFor } from "@/src/modules/stock/images/data";
+import { ItemImage } from "@/src/modules/stock/images/item-image";
 import { useMovements } from "@/src/modules/stock/ledger/data";
 import { OWNER_ID } from "@/src/modules/stock/levels/data";
 import { ALL as ALL_STYLES, skuLabel, stylesHooks, useSkus } from "@/src/modules/stock/styles/data";
@@ -117,6 +119,7 @@ function OnlineWalk({ onBack }: { onBack: () => void }) {
 function Walk({ title, rows: initial, finish, onBack }: { title: string; rows: WalkRow[]; finish: (states: RowState[]) => Promise<string | undefined>; onBack: () => void }) {
   const skus = useSkus();
   const { data: styles } = stylesHooks.useList(ALL_STYLES);
+  const images = imagesHooks.useList(ALL_STYLES).data?.items ?? [];
   const [rows] = useState(initial);
   const [states, setStates] = useState<RowState[]>(() => rows.map(fresh));
   const [at, setAt] = useState(0);
@@ -152,6 +155,7 @@ function Walk({ title, rows: initial, finish, onBack }: { title: string; rows: W
 
   const row = rows[at]!;
   const st = states[at]!;
+  const rowSku = skus.data.find((s) => s.id === row.skuId);
   const name = (skuId: string) => skuLabel(skuId, styles?.items ?? []);
   const resolved = (i: number) => states[i]!.short || states[i]!.scanned >= rows[i]!.qty;
   const left = rows.filter((_, i) => !resolved(i)).length;
@@ -173,7 +177,7 @@ function Walk({ title, rows: initial, finish, onBack }: { title: string; rows: W
     }
     if (row.none) return setError("This stock is not there — mark it short");
     const kind = classify(code, skus.data, []);
-    const sku = skus.data.find((s) => s.id.toLowerCase() === code.trim().toLowerCase() || s.code.toLowerCase() === code.trim().toLowerCase());
+    const sku = findSkuByScan(code, skus.data);
     if (kind !== "sku" || sku?.id !== row.skuId) return setError("Wrong item");
     const scanned = st.scanned + 1;
     if (scanned > row.qty) return setError(`Too many — only ${row.qty} to pick`);
@@ -213,7 +217,10 @@ function Walk({ title, rows: initial, finish, onBack }: { title: string; rows: W
       </p>
       <div className="flex flex-col gap-1 rounded-md border p-3">
         <span className="text-2xl font-bold">{row.binId ?? "No bin"}</span>
-        <span className="text-lg">{name(row.skuId)}</span>
+        <span className="flex items-center gap-3 text-lg">
+          {rowSku && <ItemImage src={pictureFor(images, rowSku.styleId, rowSku.colour.code)?.src} swatch={rowSku.colour.swatch} alt={name(row.skuId)} size="md" />}
+          {name(row.skuId)}
+        </span>
         <span className="font-mono text-lg">
           {st.scanned} of {row.qty}
           {!st.binOk && " · scan the bin first"}

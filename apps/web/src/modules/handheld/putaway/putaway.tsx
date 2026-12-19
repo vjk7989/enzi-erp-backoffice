@@ -1,6 +1,6 @@
 "use client";
 
-import { classify } from "@enzi/domain/warehouse/scan";
+import { findSkuByScan } from "@enzi/domain/warehouse/scan";
 import { planPutaway, suggestBins, type PutawayRow } from "@enzi/domain/warehouse/putaway";
 import { Button, ScanField, Skeleton } from "@enzi/ui";
 import { useState } from "react";
@@ -42,7 +42,7 @@ export function HandheldPutaway() {
 
   const onItem = (code: string) => {
     setDone("");
-    const hit = classify(code, skus.data, []) === "sku" ? skus.data.find((s) => [s.code, s.id].some((x) => x.toLowerCase() === code.trim().toLowerCase())) : undefined;
+    const hit = findSkuByScan(code, skus.data);
     const rows = hit ? d.queue.filter((r) => r.skuId === hit.id) : [];
     if (rows.length === 0) return setError("Nothing of this item waits for a bin");
     if (rows.length === 1) return choose(rows[0]);
@@ -53,7 +53,7 @@ export function HandheldPutaway() {
   const onBin = (code: string) => {
     if (!row) return;
     // An item scanned while a bin is awaited starts that item instead.
-    if (classify(code, skus.data, []) === "sku") return onItem(code);
+    if (findSkuByScan(code, skus.data)) return onItem(code);
     const toBin = d.bins.find((b) => b.code.toLowerCase() === code.trim().toLowerCase())?.code ?? code.trim();
     const line = { skuId: row.skuId, state: row.state, ownerId: row.ownerId, ...(row.lotId ? { lotId: row.lotId } : {}), qty: 1 };
     const plan = planPutaway({ locationId: place.id, toBin, lines: [line], bins: d.bins, ledger: d.ledger, styleColourOf }, user, new Date().toISOString(), "check");
