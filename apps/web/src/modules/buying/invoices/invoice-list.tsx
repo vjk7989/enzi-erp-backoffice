@@ -91,11 +91,16 @@ export function InvoiceList() {
         subtitle="Each invoice is checked against the order and the delivery before it is paid."
         actions={
           canMatchInvoice(user) ? (
-            <Button asChild>
-              <Link href="/buying/invoices/new">
-                <Plus aria-hidden /> Record an invoice
-              </Link>
-            </Button>
+            <>
+              <Button variant="outline" asChild>
+                <Link href="/buying/invoices/bill">Bill without a PO</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/buying/invoices/new">
+                  <Plus aria-hidden /> Record an invoice
+                </Link>
+              </Button>
+            </>
           ) : undefined
         }
       />

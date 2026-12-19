@@ -26,6 +26,7 @@ export function grniRows(pos: readonly PurchaseOrder[], rates: readonly RateRow[
   const rows: GrniRow[] = [];
   for (const po of pos) {
     if (OPEN_STATUSES.has(po.status)) continue;
+    if (po.kind === "service") continue; // services never touch 2100
     const rate = rateOn(rates, po.currency, "SGD", today);
     for (const l of po.lines) {
       const qty = round2(l.receivedQty - l.invoicedQty);
