@@ -16,17 +16,17 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 ### Kanban — F track (main session): E9 Opening balances, shrinkage, close checklist (docs/bmad/epics/e9-opening-shrinkage-close.md)
 | Story | Dev | Status |
 |---|---|---|
-| E9.1 Stock adjustments and counts post to 5300 Stock shrinkage (M) | A | [ ] |
+| E9.1 Stock adjustments and counts post to 5300 Stock shrinkage (M) | A | [.] whole-suite gate |
 | E9.2 Opening balances: domain and data (M) | B | [x] 9458ed25 |
-| E9.3 Opening balances page, book link, epic e2e (L) | B | [ ] |
+| E9.3 Opening balances page, book link, epic e2e (L) | B | [.] page 9f68a768; e2e after E9.5 |
 | E9.4 Close checklist rows and the opening fact (S) | A | [ ] |
 | E9.5 Month close checklist page (M) | A | [ ] |
 
 ### Kanban — P track (main session): E17 + E18 Production need, stage board, job work (docs/bmad/epics/e17-e18-production-jobwork.md)
 | Story | Dev | Status |
 |---|---|---|
-| E17.1 Production need in Suggested buys (M) | A | [ ] |
-| E18.1 Domain: send, receive, close short, stage board (L) | B | [ ] |
+| E17.1 Production need in Suggested buys (M) | A | [x] ef81f7f7 |
+| E18.1 Domain: send, receive, close short, stage board (L) | B | [x] eeb5b6c2 |
 | E18.2 Jobber bills, posting, 1330 Work in progress (M; after E9.1, chart counts 38 → 39) | A | [ ] |
 | E18.3 Stage board UI, dialogs, Threadline seed (L) | B | [ ] |
 | E18.4 Job work page and challan print (M) | C | [ ] |
