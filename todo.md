@@ -17,7 +17,7 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 | Story | Dev | Status |
 |---|---|---|
 | E9.1 Stock adjustments and counts post to 5300 Stock shrinkage (M) | A | [ ] |
-| E9.2 Opening balances: domain and data (M) | B | [ ] |
+| E9.2 Opening balances: domain and data (M) | B | [x] 9458ed25 |
 | E9.3 Opening balances page, book link, epic e2e (L) | B | [ ] |
 | E9.4 Close checklist rows and the opening fact (S) | A | [ ] |
 | E9.5 Month close checklist page (M) | A | [ ] |
