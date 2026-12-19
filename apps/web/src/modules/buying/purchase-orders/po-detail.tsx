@@ -224,7 +224,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const moveTo = (to: PoStatus, message: string, text?: string) => save(applyTransition(po, to, user, stamp(), text), message);
 
   // Throws a plain message the dialog shows; nothing is written when it does.
-  const issue = async (lines: { materialId: string; qty: number }[], note: string, fromLocationId: string) => {
+  const issue = async (lines: { materialId: string; qty: number; lotId?: string }[], note: string, fromLocationId: string) => {
     if (issueStarted.current) return;
     issueStarted.current = true;
     try {

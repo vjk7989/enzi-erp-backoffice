@@ -4,7 +4,9 @@ import seed from "@/src/data/seed/buying/purchase-orders.json";
 import { ValidationError } from "@enzi/domain";
 import { PurchaseOrderSchema, type Actor, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { issueMaterials, issueMovements } from "@enzi/domain/procurement/work-order";
+import { rollIssueProblem, rollRows } from "@enzi/domain/stock/roll";
 import { ledgerRepo } from "../../stock/ledger/data";
+import { receiptRepo } from "../receipts/data";
 
 export const poRepo = createLocalRepository<PurchaseOrder>({
   name: "purchase-orders",
@@ -27,7 +29,7 @@ let issueQueue: Promise<unknown> = Promise.resolve(); // one issue at a time: th
  */
 export function issueToFactory(input: {
   poId: string;
-  lines: { materialId: string; qty: number }[];
+  lines: { materialId: string; qty: number; lotId?: string }[];
   fromLocationId: string;
   factoryLocationId: string | undefined;
   user: Actor;
@@ -37,6 +39,18 @@ export function issueToFactory(input: {
   const run = async (): Promise<PurchaseOrder> => {
     const po = await poRepo.get(input.poId);
     if (!po) throw new Error("That order is no longer there");
+    if (input.lines.some((l) => l.lotId)) {
+      const ledger = (await ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER })).items;
+      const receipts = (await receiptRepo.list({ pageSize: Number.MAX_SAFE_INTEGER })).items;
+      const pos = (await poRepo.list({ pageSize: Number.MAX_SAFE_INTEGER })).items;
+      const rows = rollRows({ receipts, ledger, pos });
+      const asked = new Map<string, number>();
+      for (const l of input.lines) if (l.lotId) asked.set(l.lotId, (asked.get(l.lotId) ?? 0) + l.qty);
+      for (const [code, qty] of asked) {
+        const problem = rollIssueProblem(rows.find((r) => r.code === code), code, qty);
+        if (problem) throw new Error(problem);
+      }
+    }
     const next = issueMaterials(po, input.lines, input.user, input.at, input.note);
     const movements = issueMovements(po, input.lines, input.fromLocationId, input.factoryLocationId, input.user.name, input.at);
     try {
