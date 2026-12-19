@@ -26,9 +26,9 @@ describe("nav config", () => {
     });
   });
 
-  it("Buying has exactly 14 sub-pages under /buying/, Suggested buys right after Requisitions", () => {
+  it("Buying has exactly 15 sub-pages under /buying/, Suggested buys right after Requisitions", () => {
     const sub = buying().children!.filter((c) => c.href.startsWith("/buying/"));
-    expect(sub).toHaveLength(14);
+    expect(sub).toHaveLength(15);
     expect(sub.map((c) => c.href)).toEqual([
       "/buying/requisitions",
       "/buying/suggested-buys",
@@ -37,6 +37,7 @@ describe("nav config", () => {
       "/buying/purchase-orders",
       "/buying/receipts",
       "/buying/invoices",
+      "/buying/jobber-bills",
       "/buying/returns",
       "/buying/suppliers",
       "/buying/materials",

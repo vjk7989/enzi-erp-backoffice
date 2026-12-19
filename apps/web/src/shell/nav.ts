@@ -58,6 +58,7 @@ export const nav: NavItem[] = [
       { label: "Purchase orders", href: "/buying/purchase-orders" },
       { label: "Receipts", href: "/buying/receipts" },
       { label: "Supplier invoices", href: "/buying/invoices" },
+      { label: "Jobber bills", href: "/buying/jobber-bills" },
       { label: "Returns and notes", href: "/buying/returns" },
       { label: "Suppliers", href: "/buying/suppliers" },
       { label: "Materials", href: "/buying/materials" },

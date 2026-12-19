@@ -14,7 +14,7 @@ import { sourceKey, validateJournal, type Journal, type NewJournal } from "@enzi
 import type { LandedCost } from "@enzi/domain/finance/landed-cost";
 import { convertUnits, allocateUnits, rateOn, toMinor, type RateRow } from "@enzi/domain/finance/money";
 import { postingRefusal } from "@enzi/domain/finance/periods";
-import { postDebitNote, postLandedCost, postReceipt, postSupplierInvoice, type JournalDraft } from "@enzi/domain/finance/post-buying";
+import { postDebitNote, postJobberBill, postLandedCost, postReceipt, postSupplierInvoice, type JournalDraft } from "@enzi/domain/finance/post-buying";
 import {
   postCreditIssueWithoutNote,
   postCreditNote,
@@ -33,6 +33,7 @@ import { netRate, round2, type PurchaseOrder } from "@enzi/domain/procurement/pu
 import type { Receipt } from "@enzi/domain/procurement/receipt";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 import type { ReturnNote } from "@enzi/domain/procurement/return-note";
+import type { JobberBill } from "@enzi/domain/procurement/jobber-bill";
 import { matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
 import type { Order } from "@enzi/domain/sales/order";
 import type { PointEntry } from "@enzi/domain/sales/loyalty";
@@ -41,6 +42,7 @@ import type { Movement } from "@enzi/domain/stock/ledger";
 import { lineSkuIds } from "@enzi/domain/stock/receipt-stock";
 
 import { invoiceRepo } from "../buying/invoices/data";
+import { jobberBillRepo } from "../buying/jobber-bills/data";
 import { materialRepo } from "../buying/materials/data";
 import { fxRepo, locationRepo } from "../buying/masters";
 import { poRepo } from "../buying/purchase-orders/data";
@@ -67,6 +69,8 @@ export type PostingData = {
   pos: readonly PurchaseOrder[];
   receipts: readonly Receipt[];
   invoices: readonly SupplierInvoice[];
+  /** There is no jobber-bill store before E18.5. */
+  jobberBills?: readonly JobberBill[];
   notes: readonly ReturnNote[];
   /** There is no landed-cost store before S6.18. */
   landedCosts?: readonly LandedCost[];
@@ -103,7 +107,8 @@ const HREF_KIND: Record<string, RecordKind> = {
   "stock-adjustment": "adjustments",
   "stock-count": "counts",
 };
-export const sourceHref = (type: string, id: string): string | undefined => (HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : undefined);
+export const sourceHref = (type: string, id: string): string | undefined =>
+  HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : type === "jobber-bill" ? "/buying/jobber-bills" : undefined;
 
 type Outcome = { drafts: readonly (JournalDraft | NewJournal)[] } | { refusal: string } | undefined;
 const fromPosting = (p: Posting | undefined): Outcome => (p === undefined ? undefined : "refusal" in p ? p : { drafts: [p.draft] });
@@ -186,6 +191,9 @@ export function pendingPostings(data: PostingData): Pending {
       const match = matchInvoice(po, invoice, data.invoices.filter((o) => o.poId === invoice.poId && o.id !== invoice.id));
       return postSupplierInvoice({ ...env, invoice: { ...invoice, status: "approved" }, po, match, receipts: data.receipts.filter((r) => r.poId === invoice.poId) });
     });
+  }
+  for (const bill of (data.jobberBills ?? []).filter((b) => b.status === "approved")) {
+    add("jobber-bill", bill.id, `Jobber bill ${bill.number}`, bill.billDate, bill.companyId, () => postJobberBill({ ...env, bill }));
   }
   for (const note of data.notes.filter((n) => n.type !== "credit-note-request" && (n.status === "acknowledged" || n.status === "settled"))) {
     add("debit-note", note.id, `Debit note ${note.number}`, acknowledgedOn(note), poOf(note.poId)?.companyId ?? IN, () => {
@@ -354,16 +362,16 @@ const ALL = { pageSize: 10_000 } as const;
 export const POSTING_KEY = "money-posting";
 
 export async function loadPostingData(): Promise<PostingData> {
-  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts] =
+  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills] =
     await Promise.all([
       bookRepo.list(ALL), fxRepo.list(ALL), periodRepo.list(ALL), journalRepo.list(ALL), materialRepo.list(ALL), styleRepo.list(ALL),
       poRepo.list(ALL), receiptRepo.list(ALL), invoiceRepo.list(ALL), returnRepo.list(ALL), taxInvoiceRepo.list(ALL), saleRepo.list(ALL),
       orderRepo.list(ALL), creditNoteRepo.list(ALL), creditRepo.list(ALL), pointsRepo.list(ALL), customerReturnRepo.list(ALL), sessionRepo.list(ALL),
-      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL),
+      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL),
     ]);
   return {
     books: books.items, rates: rates.items, periods: periods.items, journals: journals.items, materials: materials.items, styles: styles.items,
-    pos: pos.items, receipts: receipts.items, invoices: invoices.items, notes: notes.items, taxInvoices: taxInvoices.items, sales: sales.items,
+    pos: pos.items, receipts: receipts.items, invoices: invoices.items, jobberBills: jobberBills.items, notes: notes.items, taxInvoices: taxInvoices.items, sales: sales.items,
     orders: orders.items, creditNotes: creditNotes.items, creditEntries: creditEntries.items, pointEntries: pointEntries.items,
     returns: returns.items, sessions: sessions.items, movements: movements.items,
     locations: locations.items, chart: chartFrom(accounts.items),
