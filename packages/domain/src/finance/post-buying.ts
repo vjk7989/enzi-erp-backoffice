@@ -1,5 +1,6 @@
 /** Posting rules for buying events (ADR-055, ADR-058 add. 1): pure functions that turn a receipt, invoice, debit note, payment or landed cost into balanced journal drafts. */
 import { netRate, round2, type PurchaseOrder } from "../procurement/purchase-order";
+import { billTotals, type JobberBill } from "../procurement/jobber-bill";
 import type { Receipt } from "../procurement/receipt";
 import type { ReturnNote } from "../procurement/return-note";
 import { returnLineSubtotal, returnLineTax } from "../procurement/return-note";
@@ -160,6 +161,43 @@ export function postSupplierInvoice(a: Env & { invoice: SupplierInvoice; po: Pur
     drafts: [
       draft(po.companyId, invoice.invoiceDate, "supplier-invoice", invoice.id, "in", memo, lines),
       draft(SG, invoice.invoiceDate, "supplier-invoice", invoice.id, "sg", `${memo} (paid by Singapore for ${po.companyId})`, [dr("1250", owed, { fx: icFx }), cr("2000", owed, { fx: icFx })]),
+    ],
+  };
+}
+
+/* ---------- jobber bill ---------- */
+
+/** An approved jobber bill: Dr Work in progress and GST input, Cr payable; Singapore pays for India as with a supplier invoice. */
+export function postJobberBill(a: Env & { bill: JobberBill }): PostResult {
+  const { bill } = a;
+  if (bill.status !== "approved") return fail("The bill is not approved yet.");
+  const book = bookOf(a, bill.companyId);
+  if (isFail(book)) return book;
+  const rBill = rate(a, "INR", book.currency, bill.billDate);
+  if (isFail(rBill)) return rBill;
+  const t = billTotals(bill);
+  const gstMinor = toMinor(t.gst, "INR");
+  const totalMinor = toMinor(t.net, "INR") + gstMinor;
+  if (totalMinor <= 0) return { drafts: [] };
+  const net = convertUnits(toMinor(t.net, "INR"), rBill);
+  const gst = convertUnits(gstMinor, rBill);
+  const total = net + gst;
+  const fx = { currency: "INR", amount: totalMinor };
+  const payable = bill.companyId === SG ? "2000" : "2500";
+  const lines: JournalLine[] = [dr("1330", net), ...(gst > 0 ? [dr("1400", gst)] : []), cr(payable, total, { fx })];
+  const memo = `${bill.number} approved`;
+  if (bill.companyId === SG) return { drafts: [draft(SG, bill.billDate, "jobber-bill", bill.id, undefined, memo, lines)] };
+
+  const sg = bookOf(a, SG);
+  if (isFail(sg)) return sg;
+  const rIc = rate(a, book.currency, sg.currency, bill.billDate);
+  if (isFail(rIc)) return rIc;
+  const owed = convertUnits(total, rIc);
+  const icFx = { currency: book.currency, amount: total };
+  return {
+    drafts: [
+      draft(bill.companyId, bill.billDate, "jobber-bill", bill.id, "in", memo, lines),
+      draft(SG, bill.billDate, "jobber-bill", bill.id, "sg", `${memo} (paid by Singapore for ${bill.companyId})`, [dr("1250", owed, { fx: icFx }), cr("2000", owed, { fx: icFx })]),
     ],
   };
 }

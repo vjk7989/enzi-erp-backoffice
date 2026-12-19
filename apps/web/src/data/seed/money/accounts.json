@@ -72,6 +72,14 @@
     "status": "active"
   },
   {
+    "id": "acc-1330",
+    "code": "1330",
+    "name": "Work in progress",
+    "type": "asset",
+    "subType": "inventory",
+    "status": "active"
+  },
+  {
     "id": "acc-1400",
     "code": "1400",
     "name": "GST input",

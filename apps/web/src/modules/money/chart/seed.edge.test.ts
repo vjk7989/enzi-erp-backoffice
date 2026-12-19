@@ -34,7 +34,7 @@ describe("money-accounts repo (AC1)", () => {
   it("hydrates from the seed when storage is empty, stamped with the seed time", async () => {
     expect(localStorage.getItem(KEY)).toBeNull();
     const page = await accountRepo.list({ pageSize: 10_000 });
-    expect(page.total).toBe(46);
+    expect(page.total).toBe(47);
     expect(page.items.map((r) => r.id).sort()).toEqual(raw.map((r) => r.id).sort());
     for (const r of page.items) expect(r.createdAt, r.code).toBe(stamp.createdAt);
   });
@@ -48,7 +48,7 @@ describe("money-accounts repo (AC1)", () => {
   it("falls back to the seed when storage is corrupt or not an array", async () => {
     for (const bad of ["{not json", JSON.stringify({ a: 1 }), JSON.stringify([{ id: "x" }])]) {
       localStorage.setItem(KEY, bad);
-      expect((await accountRepo.list({ pageSize: 10_000 })).total, bad).toBe(46);
+      expect((await accountRepo.list({ pageSize: 10_000 })).total, bad).toBe(47);
     }
   });
 
@@ -71,25 +71,25 @@ describe("money-accounts repo (AC1)", () => {
 });
 
 describe("useChart (AC1)", () => {
-  it("is pending first, then returns the 46-account chart and the seed records", async () => {
+  it("is pending first, then returns the 47-account chart and the seed records", async () => {
     const { result } = renderHook(() => useChart(), { wrapper });
     expect(result.current.isPending).toBe(true);
     expect(result.current.records).toEqual([]);
     await waitFor(() => expect(result.current.isPending).toBe(false));
     expect(Object.keys(result.current).sort()).toEqual(["chart", "isError", "isPending", "records"]);
     expect(result.current.isError).toBe(false);
-    expect(result.current.chart).toHaveLength(46);
+    expect(result.current.chart).toHaveLength(47);
     const sortById = (xs: readonly Account[]) => [...xs].sort((a, b) => a.id.localeCompare(b.id));
     expect(sortById(result.current.records)).toEqual(sortById(seed));
     expect(result.current.chart).toEqual(chartFrom(result.current.records));
   });
 
-  it("with a stored [] the chart still holds the 38 system accounts", async () => {
+  it("with a stored [] the chart still holds the 39 system accounts", async () => {
     localStorage.setItem(KEY, "[]");
     const { result } = renderHook(() => useChart(), { wrapper });
     await waitFor(() => expect(result.current.isPending).toBe(false));
     expect(result.current.records).toEqual([]);
-    expect(result.current.chart).toHaveLength(38);
+    expect(result.current.chart).toHaveLength(39);
     expect(result.current.chart.map((c) => c.code).sort()).toEqual([...SYSTEM_CODES].sort());
   });
 
@@ -104,14 +104,14 @@ describe("useChart (AC1)", () => {
     const acc = result.current.chart.find((c) => c.code === "1100")!;
     expect(acc).toMatchObject({ code: "1100", name: "Main bank", type: starter.type, subType: starter.subType });
     expect(result.current.chart.filter((c) => c.code === "1100")).toHaveLength(1);
-    expect(result.current.chart).toHaveLength(46);
+    expect(result.current.chart).toHaveLength(47);
   });
 });
 
 describe("seed system and D3 rows (AC2, D3)", () => {
-  it("isSystem holds for all 38 system rows and not for the 8 D3 rows", () => {
+  it("isSystem holds for all 39 system rows and not for the 8 D3 rows", () => {
     const sys = seed.filter((r) => isSystem(r.code));
-    expect(sys).toHaveLength(38);
+    expect(sys).toHaveLength(39);
     expect(d3).toHaveLength(8);
     for (const r of d3) expect(isSystem(r.code), r.code).toBe(false);
   });
@@ -123,7 +123,7 @@ describe("seed system and D3 rows (AC2, D3)", () => {
       expect(SYSTEM_CODES.has(r.code), r.code).toBe(false);
       expect([r.type, r.subType, r.status], r.code).toEqual(["expense", "operating-expense", "active"]);
     }
-    expect(new Set(seed.map((r) => r.code)).size).toBe(46);
+    expect(new Set(seed.map((r) => r.code)).size).toBe(47);
   });
 
   it("system rows carry no heading and are all active", () => {

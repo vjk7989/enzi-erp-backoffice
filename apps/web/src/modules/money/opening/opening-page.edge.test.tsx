@@ -115,8 +115,10 @@ describe("Opening balances page: form layout (AC1)", () => {
     expect(screen.getByLabelText("Debit 1100 Bank")).toHaveAttribute("id", "ob-dr-1100");
     expect(screen.getByLabelText("Credit 1100 Bank")).toHaveAttribute("id", "ob-cr-1100");
     const table = screen.getByRole("table", { name: "Opening balances" });
-    expect(within(table).getAllByLabelText(/^Debit /)).toHaveLength(24);
-    expect(within(table).getAllByLabelText(/^Credit /)).toHaveLength(24);
+    // 1330 Work in progress (E18.2) is an asset, so it joins the form: 25 accounts, exactly one DataTable page of 25.
+    expect(within(table).getAllByLabelText(/^Debit /)).toHaveLength(25);
+    expect(within(table).getAllByLabelText(/^Credit /)).toHaveLength(25);
+    expect(within(table).getByLabelText("Debit 1330 Work in progress")).toHaveAttribute("id", "ob-dr-1330");
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 });
