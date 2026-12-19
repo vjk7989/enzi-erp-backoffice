@@ -831,3 +831,16 @@ The founder approved E9 and E17/E18 as built. Both are on main at 1754fdc7 and p
 - `standardOf` (`valuation.ts`) uses the INR standard cost. A shrinkage or COGS line for a style SKU with no SG cost event posts INR amounts into the SGD book. This was already the case before E9.
 - The opening-balances DataTable pages at 25 rows, and 25 accounts exist today. A 26th asset or liability account would push inputs to page 2.
 - Approving a jobber bill with a double click writes once, but the second click shows an "already approved" error toast.
+
+## E19 plan approval (2026-12-19)
+
+The founder approved the E19 plan (`docs/bmad/epics/e19-wip-cost-sheet.md`) with every demo default, FQ1 to FQ11:
+- Material sent to a factory stays in 1310 at the factory place. The WIP page is a computed report. Only job work sits in 1330.
+- At close-out all job work in 1330 goes to finished goods (1300 India, 1320 Singapore). There is no variance account.
+- "Stuck" means idle for 30 days or more, typed on the page and not stored.
+- Write-off is founder only, in one step, with a reason. Materials typed as "back to stock" return; the rest posts Dr 5300 / Cr 1310. Job work of a written-off order clears Dr 5300 / Cr 1330.
+- The cost sheet suggests an MRP from overhead 10 %, landed 0 %, a 75 % margin before GST, rounded up to the next price ending in 99, with GST from the style's HSN rule. It never changes the style's MRP. Job work per garment is typed (default 0).
+- Sample run actual vs plan is cut. A finished-goods cost that includes fabric and job work is a later story.
+- The WIP page is for the Making roles.
+
+ADR-200 to ADR-204 (epic doc §5) are accepted as their stories merge. Every new posting is a posting-runner source (runner-only rule, ADR-183 on track/b-e13).
