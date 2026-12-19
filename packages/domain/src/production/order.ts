@@ -7,7 +7,7 @@ import { LATE_REASONS, LATE_REASON_LABELS, daysPast, isJobWork, type PurchaseOrd
 import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Ctx, type Result } from "../procurement/requisition";
 import { STYLE_SIZES, parseSkuId, type StyleSize } from "../product/style";
 import type { Order } from "../sales/order";
-import { STANDARD_STAGES, StageDefSchema, isStandard, stageLabel, stagesOf, styleStageLists, type StageDef, type StageListKey } from "./stages";
+import { STANDARD_STAGES, StageDefSchema, StageJobSchema, isStandard, stageLabel, stageOut, stagesOf, styleStageLists, type StageDef, type StageListKey } from "./stages";
 
 export const FABRIC_BY = ["enzi", "factory", "mixed"] as const;
 export type FabricBy = (typeof FABRIC_BY)[number];
@@ -68,6 +68,8 @@ export const ProductionOrderSchema = z.object({
   plan: PlanSchema,
   /** Append-only. */
   reports: z.array(StageReportSchema),
+  /** Pieces sent to jobbers (E18); absent means none. */
+  jobs: z.array(StageJobSchema).optional(),
   lateReasons: z.record(z.string(), StageLateReasonSchema),
   status: z.enum(PRODUCTION_STATUSES),
   /** Set once, when the order is closed. */
@@ -295,18 +297,34 @@ export function addStageReport(
   if (!isRealDate(report.on)) return { ok: false, error: "Give the day as a real date, YYYY-MM-DD." };
   if (report.on > today) return { ok: false, error: "A report cannot be dated in the future." };
   if (stageDone(order, report.stage)) return { ok: false, error: `The ${report.stage} stage is already marked done.` };
+  if (report.done) {
+    const stillOut = stageOut(order, report.stage);
+    if (stillOut > 0) {
+      const name = stageLabel(report.stage).toLowerCase();
+      return { ok: false, error: `${stillOut.toLocaleString("en-IN")} ${name} pieces are still out with jobbers; receive them or close the jobs short before marking ${name} done.` };
+    }
+  }
   if (report.good + report.rejected > report.in) return { ok: false, error: "Good plus rejected cannot be more than what went in." };
 
   const totalIn = sum(order, report.stage, "in") + report.in;
   const at = names.indexOf(report.stage);
+  const out = stageOut(order, report.stage);
   if (at === 0) {
     const planned = order.sizeRatio.reduce((s, r) => s + r.qty, 0);
     const cap = Math.floor(planned * (1 + tolerance) + 1e-9);
-    if (totalIn > cap) return { ok: false, error: `${report.stage === "cut" ? "Cutting" : `${stageLabel(report.stage)} taking in`} ${totalIn} pieces is more than the ${cap} allowed for this order.` };
+    if (totalIn + out > cap) return { ok: false, error: `${report.stage === "cut" ? "Cutting" : `${stageLabel(report.stage)} taking in`} ${totalIn + out} pieces is more than the ${cap} allowed for this order.` };
   } else {
     const prev = names[at - 1];
     const available = sum(order, prev, "good");
-    if (totalIn > available) return { ok: false, error: `Only ${available} good pieces came out of ${prev}, so ${report.stage} cannot take in ${totalIn}.` };
+    if (totalIn + out > available) {
+      const n = (x: number) => x.toLocaleString("en-IN");
+      return {
+        ok: false,
+        error: out > 0
+          ? `Only ${n(available)} good pieces came out of ${prev} and ${n(out)} are out with jobbers, so ${report.stage} cannot take in ${n(totalIn)}.`
+          : `Only ${available} good pieces came out of ${prev}, so ${report.stage} cannot take in ${totalIn}.`,
+      };
+    }
   }
 
   const entry: StageReport = {

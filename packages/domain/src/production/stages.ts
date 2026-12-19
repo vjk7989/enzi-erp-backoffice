@@ -17,6 +17,38 @@ export const STANDARD_STAGES: readonly Readonly<StageDef>[] = Object.freeze(
   ["cut", "stitch", "finish", "pack"].map((name) => Object.freeze({ name, mode: "in-house" as const })),
 );
 
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
+const count = z.number().int().min(0);
+
+/** Pieces of one stage sent to a jobber on a challan (E18). The pieces stay outside the stock ledger. */
+export const StageJobSchema = z.object({
+  id: z.string().min(1),
+  challan: z.string().min(1),
+  stage: z.string().min(1),
+  jobberId: z.string().min(1),
+  sentOn: day,
+  qty: z.number().int().min(1),
+  rate: z.number().positive().finite(),
+  receipts: z.array(z.object({ on: day, good: count, rejected: count, by: z.string(), at: z.string() })),
+  /** Set when the job is closed short: the pieces that never came back. */
+  closed: z.object({ lost: count, reason: z.string() }).optional(),
+  by: z.string(),
+  at: z.string(),
+});
+export type StageJob = z.infer<typeof StageJobSchema>;
+
+/** Good, rejected, lost and still-out pieces of one job; a job closed short has nothing out. */
+export function jobFigures(job: StageJob): { good: number; rejected: number; lost: number; out: number } {
+  const good = job.receipts.reduce((s, r) => s + r.good, 0);
+  const rejected = job.receipts.reduce((s, r) => s + r.rejected, 0);
+  return { good, rejected, lost: job.closed?.lost ?? 0, out: job.closed ? 0 : job.qty - good - rejected };
+}
+
+/** Pieces of a stage that are out with jobbers right now. */
+export function stageOut(order: { jobs?: readonly StageJob[] }, stage: string): number {
+  return (order.jobs ?? []).filter((j) => j.stage === stage).reduce((s, j) => s + jobFigures(j).out, 0);
+}
+
 /** The stage name with its first letter capitalised. */
 export function stageLabel(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);

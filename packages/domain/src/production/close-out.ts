@@ -3,6 +3,7 @@ import { historyEntry, type Ctx, type Result } from "../procurement/requisition"
 import { consumptionOut, round3, type NewMovement } from "../stock/ledger";
 import type { ProductionOrder } from "./order";
 import { explodeBom } from "./bom";
+import { jobsOut } from "./stage-jobs";
 import type { TechPack } from "./tech-pack";
 import type { Material } from "../masters";
 
@@ -82,6 +83,8 @@ export function closeOut(i: CloseOutInput): Result<CloseOutPatch> {
   if (!can(ctx.user, "production.manage")) return { ok: false, error: "Only sourcing or the founder can do that." };
   if (order.status === "closed") return { ok: false, error: `${order.number} is already closed.` };
   if (order.status !== "in-production") return { ok: false, error: `Production has not started on ${order.number}.` };
+  const out = jobsOut(order);
+  if (out.length) return { ok: false, error: `Pieces are still out with jobbers on ${out.map((j) => j.challan).join(", ")}: receive them or close the job short first.` };
   if (!(i.finalPassedQty > 0)) return { ok: false, error: "No garments have passed final inspection yet, so the order cannot be closed." };
   if (!(i.receivedGood > 0)) return { ok: false, error: "No good garments have been received yet, so the order cannot be closed." };
   const name = i.materialName ?? ((id: string) => id);
