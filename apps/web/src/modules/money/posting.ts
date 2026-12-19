@@ -214,10 +214,10 @@ export function pendingPostings(data: PostingData): Pending {
       add("wip-clearance", `${order.id}:${bill.id}`, `WIP cleared ${order.number} ${bill.number}`, wipClearanceDate(bill, order), bill.companyId, () => postWipClearance({ ...env, bill, order }));
     }
   }
-  for (const note of data.notes.filter((n) => n.type !== "credit-note-request" && (n.status === "acknowledged" || n.status === "settled"))) {
-    add("debit-note", note.id, `Debit note ${note.number}`, acknowledgedOn(note), poOf(note.poId)?.companyId ?? IN, () => {
+  for (const note of data.notes.filter((n) => (n.type !== "credit-note-request" || n.supplierCredit) && (n.status === "acknowledged" || n.status === "settled"))) {
+    add("debit-note", note.id, `Debit note ${note.number}`, note.supplierCredit?.date ?? acknowledgedOn(note), poOf(note.poId)?.companyId ?? IN, () => {
       const po = poOf(note.poId);
-      return po ? postDebitNote({ ...env, note, po, date: acknowledgedOn(note), garmentIds }) : noPo(note.poId);
+      return po ? postDebitNote({ ...env, note, po, date: note.supplierCredit?.date ?? acknowledgedOn(note), garmentIds }) : noPo(note.poId);
     });
   }
   for (const lc of (data.landedCosts ?? []).filter((l) => l.status === "posted")) {

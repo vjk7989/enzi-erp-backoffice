@@ -25,11 +25,16 @@ export interface PayableNote {
   id: string;
   number: string;
   supplierId: string;
-  type: ReturnNote["type"];
+  type: ReturnNote["type"] | "advance";
   status: ReturnNote["status"];
   raisedOn: string;
   currency: string;
   totalMinor: number;
+  poId?: string;
+  /** A credit note request the supplier has credited. */
+  credited?: boolean;
+  /** The invoice this credit is applied to. */
+  appliedTo?: string;
 }
 
 /** Runs that still hold their invoices and credits: not yet cancelled and not yet paid. */
@@ -46,8 +51,9 @@ export function creditsInRuns(runs: readonly RunRef[]): Set<string> {
   return new Set(runs.filter((r) => isLive(r) || r.status === "paid").flatMap((r) => r.items.flatMap((i) => i.creditNoteIds)));
 }
 
-/** Acknowledged debit notes. */
-export const isOpenCredit = (n: Pick<PayableNote, "type" | "status">) => n.type === "debit-note" && n.status === "acknowledged";
+/** Acknowledged debit notes, credited credit note requests and open advances (an advance is mapped to "acknowledged" while open). */
+export const isOpenCredit = (n: Pick<PayableNote, "type" | "status" | "credited">) =>
+  n.status === "acknowledged" && (n.type === "debit-note" || n.type === "advance" || (n.type === "credit-note-request" && n.credited === true));
 
 /** Approved invoices that no live or paid run holds: overdue first (oldest due date first), then by due date, then number. */
 export function paymentsDue(invoices: readonly PayableInvoice[], runs: readonly RunRef[], today: string): PayableInvoice[] {
@@ -61,8 +67,12 @@ export function paymentsDue(invoices: readonly PayableInvoice[], runs: readonly 
 /** Acknowledged debit notes not yet applied in a run. */
 export function openCredits(notes: readonly PayableNote[], runs: readonly RunRef[]): PayableNote[] {
   const used = creditsInRuns(runs);
-  return notes.filter((n) => isOpenCredit(n) && !used.has(n.id));
+  return notes.filter((n) => isOpenCredit(n) && !used.has(n.id) && !n.appliedTo);
 }
+
+/** What credits applied to this invoice come to, in minor units. */
+export const appliedCreditMinor = (invoiceId: string, notes: readonly PayableNote[]): number =>
+  notes.filter((n) => n.appliedTo === invoiceId).reduce((s, n) => s + n.totalMinor, 0);
 
 export const AGEING_BUCKETS = ["notDue", "d1to30", "d31to60", "d61to90", "d90plus"] as const;
 export type AgeingBucket = (typeof AGEING_BUCKETS)[number];

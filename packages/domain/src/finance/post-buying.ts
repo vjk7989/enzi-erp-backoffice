@@ -247,7 +247,7 @@ export function postJobberBill(a: Env & { bill: JobberBill }): PostResult {
 
 export function postDebitNote(a: Env & { note: ReturnNote; po: PurchaseOrder; date: string; garmentIds: ReadonlySet<string> }): PostResult {
   const { note, po, date } = a;
-  if (note.type === "credit-note-request") return fail("A credit note request does not post; the supplier's credit note does.");
+  if (note.type === "credit-note-request" && !note.supplierCredit) return fail("A credit note request does not post; the supplier's credit note does.");
   if (note.status === "raised") return fail("The note is not acknowledged yet.");
   const book = bookOf(a, po.companyId);
   if (isFail(book)) return book;

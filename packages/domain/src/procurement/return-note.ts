@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { can } from "../access";
+import { isRealDate, localToday } from "../dates";
+import { advanceMoney } from "../finance/supplier-advance";
 import { nextNumber, UOMS } from "../masters";
 import type { PoLine, PurchaseOrder } from "./purchase-order";
 import type { Receipt } from "./receipt";
 import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Actor, type Ctx, type Result } from "./requisition";
+import { refKey } from "./supplier-invoice";
 
 export const RETURN_TYPES = ["debit-note", "credit-note-request", "goods-return"] as const;
 export type ReturnType = (typeof RETURN_TYPES)[number];
@@ -47,6 +50,10 @@ export const ReturnNoteSchema = z.object({
   fxRate: z.number().positive(),
   status: z.enum(RETURN_STATUSES),
   raisedOn: isoDate,
+  /** The supplier's own credit note against this note, once it has come. */
+  supplierCredit: z.object({ ref: z.string().trim().min(1), date: isoDate, amount: z.number().positive() }).optional(),
+  /** The invoice this credit is applied to (E13.6). */
+  appliedTo: z.string().optional(),
   history: z.array(HistoryEntrySchema),
 });
 export type ReturnNote = z.infer<typeof ReturnNoteSchema>;
@@ -170,4 +177,54 @@ export function settleReturn(n: Pick<ReturnNote, "status" | "history">, ctx: Ctx
   if (!canSettleReturn(ctx.user)) return { ok: false, error: "Only sourcing, finance or the founder can do that." };
   if (n.status !== "acknowledged") return { ok: false, error: "The supplier has to acknowledge it before it can be settled." };
   return { ok: true, patch: { status: "settled", history: [...n.history, historyEntry(ctx, `${ctx.user.name} marked it as settled.`)] } };
+}
+
+type CreditPatch = Pick<ReturnNote, "status" | "history" | "supplierCredit">;
+type CreditNote = Pick<ReturnNote, "id" | "number" | "type" | "status" | "supplierId" | "currency" | "lines" | "fxRate" | "history" | "supplierCredit">;
+
+/** Records the supplier's own credit note on our note; the amounts must agree to the paisa. */
+export function recordSupplierCredit(
+  note: CreditNote,
+  input: { ref: string; date: string; amount: number },
+  allNotes: readonly Pick<ReturnNote, "id" | "supplierId" | "supplierCredit">[],
+  ctx: Ctx,
+): Result<CreditPatch> {
+  const fail = (error: string) => ({ ok: false as const, error });
+  if (!canSettleReturn(ctx.user)) return fail("You cannot record the supplier's credit note.");
+  if (note.type === "goods-return") return fail("A goods return is not settled by a credit note here.");
+  if (note.status === "settled") return fail(`${note.number} is settled; nothing is left to credit.`);
+  if (note.supplierCredit) return fail(`${note.number} already has the supplier's credit note ${note.supplierCredit.ref}.`);
+  const ref = input.ref.trim();
+  if (!ref) return fail("Enter the number on the supplier's credit note.");
+  const key = refKey(ref);
+  if (allNotes.some((o) => o.id !== note.id && o.supplierId === note.supplierId && o.supplierCredit && refKey(o.supplierCredit.ref) === key)) {
+    return fail("This supplier credit note number is already recorded.");
+  }
+  if (!isRealDate(input.date) || input.date > localToday()) return fail("The credit note date cannot be after today.");
+  const { total } = returnTotals(note);
+  if (Math.round(input.amount * 100) !== Math.round(total * 100)) {
+    return fail(`${ref} is for ${advanceMoney(input.amount, note.currency)}; ${note.number} asks for ${advanceMoney(total, note.currency)}. Record it only when the amounts agree.`);
+  }
+  return {
+    ok: true,
+    patch: {
+      supplierCredit: { ref, date: input.date, amount: input.amount },
+      status: "acknowledged",
+      history: [...note.history, historyEntry(ctx, `${ctx.user.name} recorded the supplier's credit note ${ref} for ${advanceMoney(input.amount, note.currency)}.`)],
+    },
+  };
+}
+
+/** Raised or acknowledged notes of this supplier and currency with no supplier credit yet: equal totals first, then the oldest. */
+export function proposeNotes<N extends Pick<ReturnNote, "supplierId" | "currency" | "status" | "raisedOn" | "type" | "lines" | "fxRate" | "supplierCredit">>(
+  supplierId: string,
+  currency: string,
+  amount: number,
+  notes: readonly N[],
+): N[] {
+  const cents = (n: N) => Math.round(returnTotals(n).total * 100);
+  const want = Math.round(amount * 100);
+  return notes
+    .filter((n) => n.supplierId === supplierId && n.currency === currency && n.type !== "goods-return" && n.status !== "settled" && !n.supplierCredit)
+    .sort((a, b) => Number(cents(b) === want) - Number(cents(a) === want) || a.raisedOn.localeCompare(b.raisedOn));
 }
