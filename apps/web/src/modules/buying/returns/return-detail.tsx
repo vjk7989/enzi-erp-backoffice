@@ -107,6 +107,8 @@ export function ReturnDetail({ id }: { id: string }) {
         actions={
           allowed && note.status === "raised" ? (
             <Button loading={busy} onClick={() => act(acknowledgeReturn, `${note.number} is acknowledged by the supplier.`)}>Supplier acknowledged it</Button>
+          ) : allowed && note.status === "acknowledged" && (note.type === "debit-note" || note.supplierCredit) ? (
+            <p className="max-w-xs text-sm text-muted-foreground">Settled by a payment run, by applying it to an invoice, or by a refund (Money › Payables › Open credits).</p>
           ) : allowed && note.status === "acknowledged" ? (
             <ConfirmDialog
               trigger={<Button loading={busy}>Mark as settled</Button>}
@@ -165,6 +167,9 @@ export function ReturnDetail({ id }: { id: string }) {
               ...(note.invoiceId ? [{ label: "Invoice", value: <span className="font-mono">{note.invoiceId}</span> }] : []),
               { label: "Value", value: <span data-numeric className="font-mono">{formatINR(totals.totalInr)}</span> },
               { label: "Raised", value: formatDate(note.raisedOn) },
+              ...(note.supplierCredit
+                ? [{ label: "Supplier credit note", value: `${note.supplierCredit.ref} · ${formatDate(note.supplierCredit.date)} · ${money(note.supplierCredit.amount)}` }]
+                : []),
             ]}
           />
           <HistoryTimeline entries={[...note.history].reverse().map((h) => ({ at: formatDateTime(h.at), text: h.text }))} />

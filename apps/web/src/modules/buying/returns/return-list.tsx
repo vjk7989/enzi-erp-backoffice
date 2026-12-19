@@ -11,7 +11,8 @@ import { useMasters } from "../masters";
 import type { Columns } from "../purchase-orders/ui";
 import { ALL_ROWS, returnHooks } from "./data";
 import { ReturnStatusPill, statusLabel } from "./ui";
-import { canRaiseReturn } from "@enzi/domain/procurement/return-note";
+import { canRaiseReturn, canSettleReturn } from "@enzi/domain/procurement/return-note";
+import { SupplierCreditDialog } from "./supplier-credit-dialog";
 import { recordHref } from "@/src/shell/links";
 
 const TYPES = [
@@ -34,6 +35,7 @@ export function ReturnList() {
   const { data: pos } = poHooks.useList(ALL_ROWS);
   const [type, setType] = useState("all");
   const [status, setStatus] = useState("all");
+  const [creditOpen, setCreditOpen] = useState(false);
 
   const all = data?.items ?? [];
   const rows = all
@@ -67,17 +69,21 @@ export function ReturnList() {
         title="Returns and notes"
         subtitle={open === 0 ? "Nothing is waiting on a supplier." : `${open} ${open === 1 ? "note is" : "notes are"} still waiting to be settled.`}
         actions={
-          canRaiseReturn(user) && (
-            <Button asChild>
-              <Link href="/buying/returns/new">New return or note</Link>
-            </Button>
-          )
+          <>
+            {canSettleReturn(user) && <Button variant="outline" onClick={() => setCreditOpen(true)}>Record a supplier credit note</Button>}
+            {canRaiseReturn(user) && (
+              <Button asChild>
+                <Link href="/buying/returns/new">New return or note</Link>
+              </Button>
+            )}
+          </>
         }
       />
       <div className="flex flex-wrap items-center gap-4">
         <FilterChips aria-label="Type" options={TYPES} value={type} onValueChange={setType} />
         <FilterChips aria-label="Status" options={STATUSES} value={status} onValueChange={setStatus} />
       </div>
+      {creditOpen && <SupplierCreditDialog notes={all} onClose={() => setCreditOpen(false)} />}
       <DataTable
         data={rows}
         columns={columns}

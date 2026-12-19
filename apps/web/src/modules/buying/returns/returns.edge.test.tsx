@@ -352,7 +352,7 @@ describe("ReturnDetail", () => {
     fireEvent.click(btn);
     fireEvent.click(btn);
     await waitFor(() => expect(toast).toHaveBeenCalledWith("DN-000001 is acknowledged by the supplier."));
-    await screen.findByRole("button", { name: "Mark as settled" });
+    await screen.findByText("Settled by a payment run, by applying it to an invoice, or by a refund (Money › Payables › Open credits)."); // FQ10/R4: an acknowledged DN shows the R4 text, not "Mark as settled"
     await new Promise((r) => setTimeout(r, 50));
     expect(toastsWith("DN-000001 is acknowledged by the supplier.")).toBe(1);
     const saved = await returnRepo.get("ret-dn-1");
