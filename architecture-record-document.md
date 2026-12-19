@@ -755,3 +755,16 @@ Rule:
   - the web folders that import the changed module or seed (found with grep), under a light slot.
   The whole suite runs once per epic, at the epic gate.
 - Light slots: `source /g/enzi-locks-take.sh`, then `rmdir /g/enzi-locks/light-$SLOT`, for that slot only.
+
+## E4 approval (2026-12-19)
+The founder approved E4 (fabric rolls) as built and merged at 895df575. Its epic gate passed on the rebased branch: the whole suite (domain 9,839 plus every web chunk), lint, typecheck, the build and 11/11 e2e.
+
+The demo defaults FQ1-FQ8 stand as built:
+- no serial numbers;
+- no expiry dates;
+- trace runs from roll to work order only;
+- rolls are optional on a fabric receipt;
+- each roll needs a quantity and a dye lot, while shade is optional;
+- mixing shades warns but does not block;
+- trims have no dye lots;
+- a roll is passed, held or rejected whole.
