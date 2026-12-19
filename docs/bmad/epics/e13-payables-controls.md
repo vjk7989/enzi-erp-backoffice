@@ -29,6 +29,13 @@ Founder answers that apply (`initiative-back-office.md` §5):
 - E9 period files. `receipt-form.tsx`, `receipt-detail.tsx` and `handheld/receive-goods/*` (E4 / track-i).
 - `procurement/purchase-order.ts`: E4 (track-i) also edits it. E13 only **reads** `poTotals` (`:204`), `lineRemaining` and `paymentTerms`. There is no PO schema change, and `purchase-orders` stays v2.
 
+**Main session rulings on the cross-track files (2026-12-19):** all six are approved, and every change is additive. Conditions:
+1. Before E13.2 starts, rebase onto `origin/main`. Since this base, main has added the `jobber-bill` source and its `sourceHref` case in `posting.ts`, `postJobberBill` in `post-buying.ts`, `closePeriod` refusing until opening balances are posted (E9.4), and the checklist page at `/money/periods/view` (E9.5). The `posting.ts` edits stay inside the note filter and date expressions at :190-193.
+2. Advances book: every advance, refund and settlement posts in the SG book, for Indian INR POs too. ADR-058 addendum 1 says Singapore pays every supplier and 2000 lives only in SG (see the ADR-179 note).
+3. An advance, applied credit or refund dated in a closed month goes through the posting runner as an exception, like other late events (see "late November event after close" in `periods.edge.test.tsx`). One edge test covers it. Any E13 test that closes a period posts opening balances first (`openBooks()` in `periods.edge.test.tsx`).
+4. If the new store `money-supplier-advances` v1 changes the posting-source counts or the Needs-attention counts, fix those pins to their true values.
+5. FQ10 (retire "Mark as settled" for DNs and credited CNRs) goes to the founder with the E13 approval. Build it as planned meanwhile.
+
 ## 0. Inputs and what they say
 | Source | Finding used here |
 |---|---|

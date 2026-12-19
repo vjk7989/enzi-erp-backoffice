@@ -965,6 +965,7 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 ## ADR-179 A supplier advance is a debit on Trade payables, posted at save from Singapore — E13, 2026-12-19; demo default for Q10 — Accepted (founder approval of the epic pending)
 - The % comes from the PO payment terms text, and the advance is due once the order is sent.
 - Dr 2000 / Cr 1100 in the SG book. No new account and no chart change.
+- Why the SG book for every supplier, Indian INR POs included: ADR-058 addendum 1 says Singapore pays every supplier, and Trade payables (2000) and payment runs live only in the SG book. An India-company invoice reaches SG 2000 through intercompany (`post-buying.ts`), so the advance it offsets sits there too. The SGD amount is converted at the paid-on rate.
 - New store `money-supplier-advances` v1.
 
 ## ADR-180 Open supplier credits are acknowledged DNs, credited CNRs and open advances; runs take applied credits and same-PO advances automatically — E13, 2026-12-19; V1 RULE-E1-10 — Accepted (founder approval of the epic pending)
