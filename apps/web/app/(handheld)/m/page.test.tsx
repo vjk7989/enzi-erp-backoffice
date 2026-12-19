@@ -17,12 +17,13 @@ const RECEIVE_GOODS = ["Receive goods", "/m/receive-goods"];
 const PUTAWAY = ["Put away", "/m/putaway"];
 const PICK = ["Pick", "/m/pick"];
 const COUNT = ["Count", "/m/count"];
+const APPROVALS = ["Approvals", "/m/approvals"];
 
 describe("/m home", () => {
   beforeEach(() => localStorage.clear());
 
   it("founder sees all four tasks in order", () => {
-    expect(as("usr-sujith")).toEqual([RECEIVE, RECEIVE_GOODS, PUTAWAY, PICK, COUNT]);
+    expect(as("usr-sujith")).toEqual([RECEIVE, RECEIVE_GOODS, PUTAWAY, PICK, COUNT, APPROVALS]);
   });
 
   it("warehouse sees all four tasks", () => {

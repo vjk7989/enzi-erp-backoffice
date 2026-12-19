@@ -32,6 +32,7 @@ const RECEIVE_GOODS = ["Receive goods", "/m/receive-goods"];
 const PUTAWAY = ["Put away", "/m/putaway"];
 const PICK = ["Pick", "/m/pick"];
 const COUNT = ["Count", "/m/count"];
+const APPROVALS = ["Approvals", "/m/approvals"];
 // The action links only: S4.3.6 adds task links in the "My tasks" section below them, which do not count here.
 const links = () =>
   screen
@@ -118,13 +119,13 @@ describe("/m layout: the shell", () => {
 
 describe("/m home: every role × the five links", () => {
   const roles: [UserRole, string, string[][]][] = [
-    ["founder", "usr-sujith", [RECEIVE, RECEIVE_GOODS, PUTAWAY, PICK, COUNT]],
+    ["founder", "usr-sujith", [RECEIVE, RECEIVE_GOODS, PUTAWAY, PICK, COUNT, APPROVALS]],
     ["warehouse", "usr-rajesh", [RECEIVE, RECEIVE_GOODS, PUTAWAY, PICK, COUNT]],
     ["store", "usr-priya", [RECEIVE, COUNT]],
     ["sourcing", "usr-aditi", [RECEIVE_GOODS]],
     ["designer", "usr-kabir", []],
     ["qc", "usr-meera", []],
-    ["finance", "usr-farah", []],
+    ["finance", "usr-farah", [APPROVALS]],
     ["support", "usr-neha", []],
     ["auditor", "usr-anil", []],
   ];
@@ -142,6 +143,7 @@ describe("/m home: every role × the five links", () => {
     expect(shown.includes("Pick")).toBe(can({ role }, "transfer.dispatch") || can({ role }, "order.fulfil"));
     expect(shown.includes("Count")).toBe(can({ role }, "stock.count"));
     if (!can({ role }, "stock.move")) expect(shown).not.toContain("Put away");
+    expect(shown.includes("Approvals")).toBe(can({ role }, "po.approve"));
   });
 
   it("every seed role is covered", () => {

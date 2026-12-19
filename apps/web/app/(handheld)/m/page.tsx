@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Skeleton } from "@enzi/ui";
 import { useMasters } from "@/src/modules/buying/masters";
 import { useSession } from "@/src/data/session";
+import { useActingUser } from "@/src/modules/approvals/data";
 import { useMyTasks } from "@/src/modules/warehouse/tasks/data";
 
 const TASKS = [
@@ -45,6 +46,7 @@ function MyTasks() {
 export default function HandheldHome() {
   const { can, user } = useSession();
   const { locations } = useMasters();
+  const acting = useActingUser();
   // Put away needs bins: a user tied to a place needs bins there; others (founder, warehouse) work at the warehouse.
   const canPutAway = can("stock.move") && (user.locationId ? (locations.find((l) => l.id === user.locationId)?.bins?.length ?? 0) > 0 : true);
   return (
@@ -59,6 +61,11 @@ export default function HandheldHome() {
         </Link>
       ))}
       <MyTasks />
+      {(can("po.approve") || acting.actsFor.length > 0) && (
+        <Link href="/m/approvals" className="flex min-h-16 items-center rounded-lg bg-card px-4 text-lg font-semibold shadow-card">
+          Approvals
+        </Link>
+      )}
     </>
   );
 }
