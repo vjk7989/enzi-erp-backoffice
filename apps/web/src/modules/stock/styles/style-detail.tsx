@@ -31,7 +31,7 @@ export function StyleDetail({ id }: { id: string }) {
 
 const stageText = (s: Readonly<StageDef>) => `${stageLabel(s.name)}${s.mode === "job-work" ? " (job work)" : ""}${s.minutes === undefined ? "" : ` · ${s.minutes} min`}`;
 
-type Row = { colour: Style["colours"][number]; codes: Record<string, string> };
+type Row = { colour: Style["colours"][number]; codes: Record<string, { code: string; gtin?: string }> };
 
 function PicturesCard({ style, manage }: { style: Style; manage: boolean }) {
   const images = imagesHooks.useList(ALL).data?.items ?? [];
@@ -117,7 +117,7 @@ function Body({ style, manage }: { style: Style; manage: boolean }) {
   const sizes = [...new Set(skus.map((s) => s.size))];
   const rows: Row[] = style.colours.map((colour) => ({
     colour,
-    codes: Object.fromEntries(skus.filter((s) => s.colour.code === colour.code).map((s) => [s.size, s.code])),
+    codes: Object.fromEntries(skus.filter((s) => s.colour.code === colour.code).map((s) => [s.size, { code: s.code, gtin: s.gtin }])),
   }));
 
   const columns: ComponentProps<typeof DataTable<Row>>["columns"] = [
@@ -136,7 +136,8 @@ function Body({ style, manage }: { style: Style; manage: boolean }) {
       header: size,
       cell: ({ row: { original: r } }: { row: { original: Row } }) => (
         <span className="block">
-          <span className="block font-mono text-[12px]">{r.codes[size]}</span>
+          <span className="block font-mono text-[12px]">{r.codes[size]?.code}</span>
+          {r.codes[size] && <span className="block font-mono text-[12px] text-muted-foreground">{r.codes[size].gtin ?? "No barcode"}</span>}
           {/* Quantities come from the stock ledger; none exists yet. */}
           <span className="block text-muted-foreground">—</span>
         </span>
