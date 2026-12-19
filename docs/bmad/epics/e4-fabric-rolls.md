@@ -426,3 +426,10 @@ E4.1 is the base for every other story, so wave 1 has one writer. E4.4 goes to B
 | FQ8 | Is pass / hold / reject per roll enough for the fabric check, or do you score rolls by the 4-point system? | D8: pass / hold / reject. |
 
 ## 9. Retrospective
+Approved by the founder 2026-12-19 as built, with every demo default (FQ1-FQ8). Built by track session I on `track/i-e4`, merged by the main session.
+- 4 stories in 3 waves (E4.1 alone; E4.2 and E4.3 in parallel; E4.4), at most 3 agents at once. Track gate after the rebase on main: domain 9,839, web slice 4,091, lint, typecheck; e2e 11/11 (E4 spec + work orders, receipts, warehouse inbound).
+- Edge tests: 22 (E4.1), 19 (E4.2), 22 + 3 nav pins (E4.3), 16 (E4.4).
+- Fix rounds: 2, one each. E4.2: the rolls hint printed en-US with 2 decimals while the R1 refusal used en-IN with 3 (1,200 m vs 1,199.995 m). E4.3: the R6 sentence was missing on the roll detail; ruled that R6 applies to every rolls screen.
+- Kept: a roll is a ledger lot, so no new store, schema or state; rolls optional, so no seed or existing test changed; the roll's identity ends at the factory, so close-out was untouched.
+- Deviations accepted: `DataTable` names come from `caption` (it has no `aria-label`); screens show the seeded material label, not "Ember jersey"; "Used up" uses the neutral pill made fainter.
+- Change: e2e AC refusals were missed by the developer and added by the test writer; brief the e2e refusals explicitly. Heavy jobs now use the fair queue (ADR-075 addendum 3); a background lock poll left a stale light slot, so run lock-take and the job in one foreground command.

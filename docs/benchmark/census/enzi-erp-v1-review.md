@@ -19,7 +19,7 @@ Read-only review (gh api; no code run). It is a separate vendor build ("ENZI-2")
 - Packing/dispatch ≤ released (BR-B3-10) — have, as the final-inspection receipt gate (ADR-050).
 - No subcontracting; only contracted sites (BR-B3-11) — matches 4.4.
 - Leftover fabric stays ENZI-owned at the factory (BR-B3-14) — have (ADR-047).
-- Unreleased rolls cannot be allocated (BR-B3-03) — our issue moves only `ready` stock (ADR-047).
+- Unreleased rolls cannot be allocated (BR-B3-03) — true for roll-tracked fabric since E4 (ADR-137): rolls post awaiting inspection and only passed rolls can be issued. Fabric received without rolls still posts straight to ready stock (ADR-136, FQ4).
 - Batch-to-roll trace (BR-B3-08) — out of scope (P3), unchanged.
 
 ### Phase 6 rules to carry into planning

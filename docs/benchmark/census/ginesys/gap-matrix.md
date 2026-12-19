@@ -69,12 +69,12 @@ Bigcapital is AGPL: study the logic, never paste its code. Epic ids (E1..E27) re
 | P5 | Season | V1 §2 | HAVE | `season` `D/product/style.ts:29` | |
 | P6 | OEM barcode + Generate GS1 code | V1 3.10 | PLANNED | S6C.6 | -> E6 |
 | P7 | HSN/SAC + ITC eligibility on the item | V1 7.1, V2b | PARTIAL | `hsn` `D/product/style.ts:39`; ITC eligibility missing (grep 0) | ITC eligibility defaults from HSN/kind, override per item -> E2 |
-| P8 | Tax Group, Material Type, UOM, Expiry, Vendor, General Ledger on item | V1 7.1 | PARTIAL | UOM + preferred supplier on materials (`/buying/materials`); expiry S6C.5; GL per item not needed (posting by kind, ADR-055) | -> E4 (expiry) |
+| P8 | Tax Group, Material Type, UOM, Expiry, Vendor, General Ledger on item | V1 7.1 | PARTIAL | UOM + preferred supplier on materials (`/buying/materials`); expiry N/R for athleisure (ADR-135, E4 FQ2); GL per item not needed (posting by kind, ADR-055) | expiry N/R (ADR-135) |
 | P9 | Pricing: Mark Up basis, WSP / RSP, margin %, standard rate | V1 7.1 | PARTIAL | MRP, cost, member price (`D/sales/pricing.ts`); no WSP | WSP only if B2B (F-Q1) -> E25; markup-to-MRP -> E19 |
 | P10 | Item image + department image convention | V1 7.1, V2b | PLANNED | S6C.10 | -> E6 |
 | P11 | Item Sets (style x colour x size) | V1 §2 | HAVE | style colour x size SKU grid (S2.1.1; ADR-062) | |
 | P12 | Print Barcode Label | V1 §2 | PARTIAL | `/warehouse/labels` (text codes); EAN-13 in S6C.6 | -> E6 |
-| P13 | Unique barcode per quantity (serials) | V2b | PLANNED | S6C.5 | -> E4 |
+| P13 | Unique barcode per quantity (serials) | V2b | N/R | one barcode per SKU is enough for apparel (ADR-135, E4 FQ1); GTINs are E6 | |
 | P14 | Conversion Type master | V1 §2 | PLANNED | S6D.9 | One screen, no type master -> E7 |
 | P15 | Process master | V1 §2 | PLANNED | S6D.2 route stages | -> E16 |
 | P16 | HSN/SAC Master, GST Rate, Tax Region, Tax Group, Tax Rates | V1 §2 | PARTIAL | slab rule in code `splitGst` (`D/sales/gst.ts`); bulk HSN/GST update S6C.7 planned; no HSN master | One HSN master (code, slab rule, effective date); region from site/GSTIN -> E2 |
@@ -175,7 +175,7 @@ Bigcapital is AGPL: study the logic, never paste its code. Epic ids (E1..E27) re
 | X11 | Weighted supplier scorecard with standing Preferred / Watch / Blocked | should 11 | PARTIAL | `D/procurement/supplier-performance.ts`, `D/production/scorecard.ts` | E15 |
 | X12 | Size curve from sales + store allocation of an inbound buy | should 12 | PARTIAL | size ratio typed (S5.11); opening stock (S-G.16) | E15 |
 | X13 | Approval delegation + one-screen phone approval | should 13 | MISSING | SB1.1 "delegation not now" | E15 |
-| X14 | Roll / lot / shade on fabric receipt | should 14 | PLANNED | S6C.5 batch; shade not in its AC | E4 |
+| X14 | Roll / lot / shade on fabric receipt | should 14 | HAVE | rolls with dye lot and shade on fabric receipt lines, roll QC, issue by roll with a mixed-shade note (`D/stock/roll.ts`, `/stock/rolls`; ADR-136..139) | E4 |
 | X15 | Debit-note <-> supplier credit-note reconciliation | should 15 | PARTIAL | = B11 | E13 |
 
 ### 1.11 Bigcapital finance sub-phases (BC), de-duplicated against 1.1-1.10
@@ -221,7 +221,7 @@ I1 keeps the id 6c, I4 keeps 6d, the rest are new; Phase 7 HR moves back behind 
 | E1 Product hierarchy + named attributes | Division > Section > Department > Article (style) > SKU; named pick-list attributes; required fields per department shown before save; lists filter/group by level | P1-P4 | L | - | = S6C.1 + S6C.2; AC adds "named fields only, never numbered slots" |
 | E2 Tax master and ITC | HSN master (code, slab rule, effective date); ITC eligibility per item/material; bulk HSN/GST update with preview | P7, P16 | M | E1 | S6C.7 widened (HSN master + ITC) |
 | E3 Company, site and GSTIN settings | Company page; GSTIN register with format check and automatic GST account map; store/warehouse needs city/state/PIN | A1-A5 | S | - | new |
-| E4 Batch, serial, expiry, roll/shade | lot master, serials, FEFO issue, expiry report; roll + shade on fabric receipt, shade-grouped issue to factory | P8, P13, X14 | M | E1 | = S6C.5 + shade |
+| E4 Fabric rolls (done 2026-12-19) | roll + dye lot + shade on fabric receipt, roll-by-roll QC, issue to the factory by roll with a mixed-shade note; serials, expiry and FEFO cut as N/R (ADR-135) | P8, P13, X14 | M | E1 | supersedes S6C.5 |
 | E5 Bulk import/export, saved lists, copy | CSV template, dry run, all-or-nothing apply; saved filters; copy style; copy lines from a prior document | P20, R2 | M | E1, E2 | = S6C.3 + S6C.4 |
 | E6 GS1 barcodes, labels, images | GTIN-13 per SKU; EAN-13 SVG labels; GS1-128 carton labels; image per style/colour in lists, till, labels | P6, P10, P12 | M | E1 | = S6C.6 + S6C.10 |
 | E7 Bundles, conversion and split | bundle SKU (stock = min of children); convert A -> B and split A -> B + C, cost carried over, posted | I5-I7, P14 | M | E1 | S6C.8 + S6D.9 (moved from 6d), widened to 1 -> N |
