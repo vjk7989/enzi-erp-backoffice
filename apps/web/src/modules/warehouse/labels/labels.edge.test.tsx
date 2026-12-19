@@ -215,7 +215,7 @@ describe("Print button", () => {
     await sheet("kind=bin&zone=all");
     const button = await screen.findByRole("button", { name: "Print or save as PDF" });
     expect(button.closest(".print\\:hidden")).not.toBeNull();
-    expect(screen.getByText("Barcode type to be chosen (6.4).").closest(".print\\:hidden")).not.toBeNull();
+    expect(screen.getByText("SKU labels carry an EAN-13 barcode. Bins and cartons print their code as text.").closest(".print\\:hidden")).not.toBeNull();
     expect(screen.getByRole("list", { name: "Labels" }).closest(".print\\:hidden")).toBeNull();
   });
 
@@ -235,7 +235,13 @@ describe("Display", () => {
     await labelItems();
     expect(container.textContent).not.toMatch(/undefined|NaN|null|\[object/);
     for (const el of container.querySelectorAll("[class]")) expect(el.getAttribute("class")).not.toMatch(RAW);
-    for (const el of container.querySelectorAll("[style]")) expect(el.getAttribute("style")).not.toMatch(/colou?r|background|border/i);
+    // E6.3: the ItemImage swatch fallback may set a background, but only from a --swatch-* token, never a raw colour.
+    for (const el of container.querySelectorAll("[style]")) {
+      const style = el.getAttribute("style") ?? "";
+      expect(style).not.toMatch(RAW);
+      expect(style).not.toMatch(/\b(?:red|orange|yellow|green|blue|purple|pink|black|white|gr[ae]y|brown)\b/i);
+      for (const decl of style.split(";").filter((d) => /colou?r|background|border/i.test(d))) expect(decl).toMatch(/^\s*background:\s*var\(--swatch-[a-z-]+\)\s*$/);
+    }
   });
 
   it("label code is large monospace; label border uses a token colour", async () => {
