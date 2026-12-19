@@ -145,10 +145,10 @@ describe("suggested buys: hold, pending and lead days (R4, R9)", () => {
 });
 
 describe("seeds (AC 1)", () => {
-  it("the 14 seed suppliers and 12 price-list rows still parse", () => {
+  it("the 15 seed suppliers and 12 price-list rows still parse", () => {
     const read = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8")) as Record<string, unknown>[];
     const suppliers = read("../../../../apps/web/src/data/seed/suppliers.json");
-    expect(suppliers).toHaveLength(14);
+    expect(suppliers).toHaveLength(15);
     for (const s of suppliers) expect(SupplierInputSchema.safeParse({ createdAt: T, updatedAt: T, ...s }).error?.issues, String(s.id)).toBeUndefined();
     const lists = read("../../../../apps/web/src/data/seed/buying/price-lists.json");
     expect(lists).toHaveLength(12);

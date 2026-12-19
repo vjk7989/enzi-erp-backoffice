@@ -21,6 +21,15 @@ import {
   type StageLateReason,
   type StageReportInput,
 } from "@enzi/domain/production/order";
+import { jobFigures } from "@enzi/domain/production/stages";
+import {
+  closeJobShort,
+  receiveFromJobber,
+  sendToJobber,
+  type JobPatch,
+  type ReceiveInput,
+  type SendInput,
+} from "@enzi/domain/production/stage-jobs";
 import type { StatusTone } from "@enzi/ui";
 
 import { materialRepo } from "../../buying/materials/data";
@@ -75,6 +84,76 @@ export function reportStage(orderId: string, input: StageReportInput, ctx: Ctx, 
       }
     }
     return { ok: true as const, patch: saved, poProblem };
+  });
+}
+
+/** Saves a job patch, then (on the first report) moves the PO to in-production, as `reportStage` does. */
+async function saveJobPatch(order: ProductionOrder, patch: JobPatch, ctx: Ctx): Promise<Result<ProductionOrder> & { poProblem?: string }> {
+  const { movePoToInProduction, ...rest } = patch;
+  const saved = await productionOrderRepo.update(order.id, rest);
+  const po = await poRepo.get(order.poId);
+  let poProblem: string | undefined;
+  if (movePoToInProduction && po && po.status !== "in-production") {
+    try {
+      const next = applyTransition(po, "in-production", ctx.user, ctx.at, `Production ${order.number} started: first stage report.`);
+      await poRepo.update(po.id, { status: next.status, history: next.history });
+    } catch (e) {
+      poProblem = `${po.number} could not be moved to in-production${e instanceof Error ? ` (${e.message})` : ""}.`;
+    }
+  }
+  return { ok: true as const, patch: saved, poProblem };
+}
+
+async function jobContext(orderId: string) {
+  const order = await productionOrderRepo.get(orderId);
+  if (!order) return null;
+  const po = await poRepo.get(order.poId);
+  const line = po?.lines.find((l) => l.id === order.poLineId);
+  return { order, tolerance: (line?.tolerancePct ?? 0) / 100, jobbers: (await supplierRepo.list(ALL)).items };
+}
+
+const GONE = { ok: false as const, error: "That production order is no longer there." };
+
+/** Sends pieces of a job-work stage to a jobber on a new challan. */
+export function sendJob(orderId: string, input: SendInput, ctx: Ctx, today: string): Promise<Result<ProductionOrder> & { poProblem?: string }> {
+  return serial(async () => {
+    const c = await jobContext(orderId);
+    if (!c) return GONE;
+    const challans = (await productionOrderRepo.list(ALL)).items.flatMap((o) => (o.jobs ?? []).map((j) => j.challan));
+    const r = sendToJobber(c.order, input, { jobbers: c.jobbers, challans, ctx, today, tolerance: c.tolerance });
+    return r.ok ? saveJobPatch(c.order, r.patch, ctx) : r;
+  });
+}
+
+/** Receives pieces back on a job; one stage report is written. With `closeReason`, pieces still out after this receipt are then closed short, in the same write; a refusal of either step saves nothing. */
+export function receiveJob(
+  orderId: string,
+  jobId: string,
+  input: ReceiveInput,
+  ctx: Ctx,
+  today: string,
+  closeReason?: string,
+): Promise<Result<ProductionOrder> & { poProblem?: string }> {
+  return serial(async () => {
+    const c = await jobContext(orderId);
+    if (!c) return GONE;
+    const r = receiveFromJobber(c.order, jobId, input, ctx, today, c.tolerance, c.jobbers);
+    if (!r.ok) return r;
+    const job = r.patch.jobs.find((j) => j.id === jobId);
+    if (closeReason === undefined || !job || jobFigures(job).out === 0) return saveJobPatch(c.order, r.patch, ctx);
+    const { movePoToInProduction, ...rest } = r.patch;
+    const k = closeJobShort({ ...c.order, ...rest }, jobId, closeReason, ctx, today, c.tolerance, c.jobbers);
+    return k.ok ? saveJobPatch(c.order, { ...k.patch, movePoToInProduction: movePoToInProduction || k.patch.movePoToInProduction }, ctx) : k;
+  });
+}
+
+/** Closes a job short: the pieces still out are written off as lost. */
+export function closeJob(orderId: string, jobId: string, reason: string, ctx: Ctx, today: string): Promise<Result<ProductionOrder> & { poProblem?: string }> {
+  return serial(async () => {
+    const c = await jobContext(orderId);
+    if (!c) return GONE;
+    const r = closeJobShort(c.order, jobId, reason, ctx, today, c.tolerance, c.jobbers);
+    return r.ok ? saveJobPatch(c.order, r.patch, ctx) : r;
   });
 }
 

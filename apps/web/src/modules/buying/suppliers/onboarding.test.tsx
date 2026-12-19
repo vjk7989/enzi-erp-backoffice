@@ -74,7 +74,7 @@ describe("form", () => {
     save();
     expect(await screen.findByText("Enter a Udyam number like UDYAM-MH-19-0012345.")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
-    expect((await supplierRepo.list({ pageSize: 10_000 })).items).toHaveLength(14);
+    expect((await supplierRepo.list({ pageSize: 10_000 })).items).toHaveLength(15);
   });
 
   it("saves a new supplier as pending, Udyam upper-cased, with the plain toast", async () => {
@@ -164,15 +164,16 @@ describe("detail", () => {
 });
 
 describe("seed (demo)", () => {
-  it("the 4 Indian rows carry demo MSME values, none is pending, 14 rows", async () => {
+  it("the 5 Indian rows carry demo MSME values, none is pending, 15 rows", async () => {
     const items = (await supplierRepo.list({ pageSize: 10_000 })).items;
-    expect(items).toHaveLength(14);
+    expect(items).toHaveLength(15);
     expect(items.filter((s) => s.onboarding)).toHaveLength(0);
     const m = Object.fromEntries(items.filter((s) => s.msme).map((s) => [s.id, `${s.msme} ${s.udyam}`]));
     expect(m).toEqual({
       "sup-shree": "medium UDYAM-GJ-22-0001234",
       "sup-kavya": "micro UDYAM-TN-27-0004567",
       "sup-metro": "micro UDYAM-MH-19-0012345",
+      "sup-threadline": "micro UDYAM-TN-27-0006123",
       "sup-packcraft": "small UDYAM-MH-17-0098765",
     });
     await supplierRepo.createWithId("sup-x", row({}));

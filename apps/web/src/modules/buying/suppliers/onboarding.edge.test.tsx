@@ -80,7 +80,7 @@ describe("Udyam and MSME in the form (R5, §4.1)", () => {
     save();
     expect(await screen.findByText(BAD)).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
-    expect((await supplierRepo.list({ pageSize: 10_000 })).items).toHaveLength(14);
+    expect((await supplierRepo.list({ pageSize: 10_000 })).items).toHaveLength(15);
   });
 
   it("switching from Micro (with a Udyam typed) to Not an MSME saves udyam undefined", async () => {
@@ -240,9 +240,9 @@ describe("MSME fact (§4.2)", () => {
 });
 
 describe("seed v2 (demo, §3.3)", () => {
-  it("14 rows, none pending, the 4 Indian rows carry demo MSME values, stored under v2 only", async () => {
+  it("15 rows, none pending, the 5 Indian rows carry demo MSME values, stored under v2 only", async () => {
     const items = (await supplierRepo.list({ pageSize: 10_000 })).items;
-    expect(items).toHaveLength(14);
+    expect(items).toHaveLength(15);
     expect(items.some((s) => s.onboarding !== undefined)).toBe(false);
     const msme = items.filter((s) => s.msme).map((s) => [s.id, s.msme, s.udyam]);
     expect(msme).toEqual(
@@ -251,9 +251,10 @@ describe("seed v2 (demo, §3.3)", () => {
         ["sup-kavya", "micro", "UDYAM-TN-27-0004567"],
         ["sup-metro", "micro", "UDYAM-MH-19-0012345"],
         ["sup-packcraft", "small", "UDYAM-MH-17-0098765"],
+        ["sup-threadline", "micro", "UDYAM-TN-27-0006123"],
       ]),
     );
-    expect(msme).toHaveLength(4);
+    expect(msme).toHaveLength(5);
     await supplierRepo.update("sup-shree", { rating: 4 });
     expect(localStorage.getItem("enzi:v2:suppliers")).not.toBeNull();
     expect(localStorage.getItem("enzi:v1:suppliers")).toBeNull();

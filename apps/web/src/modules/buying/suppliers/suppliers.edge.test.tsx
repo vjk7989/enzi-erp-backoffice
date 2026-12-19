@@ -55,7 +55,7 @@ describe("Suppliers list filters", () => {
     fireEvent.click(screen.getByRole("radio", { name: "On hold" }));
     pickCountry("Bangladesh");
     await waitFor(() => expect(supplierLinks().map((a) => a.textContent)).toEqual(["Padma Garments Dhaka"]));
-    expect(screen.getByText("1 of 14 suppliers")).toBeInTheDocument();
+    expect(screen.getByText("1 of 15 suppliers")).toBeInTheDocument();
   });
 
   it("filters that match nothing show the empty sentence", async () => {
@@ -65,7 +65,7 @@ describe("Suppliers list filters", () => {
     fireEvent.click(screen.getByRole("radio", { name: "On hold" }));
     await waitFor(() => expect(supplierLinks()).toHaveLength(0));
     expect(screen.getByText("No supplier matches these filters.")).toBeInTheDocument();
-    expect(screen.getByText("0 of 14 suppliers")).toBeInTheDocument();
+    expect(screen.getByText("0 of 15 suppliers")).toBeInTheDocument();
   });
 
   it("a search with no match shows the empty sentence", async () => {

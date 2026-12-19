@@ -49,6 +49,7 @@ import {
 } from "./data";
 import { CloseOutSection } from "./close-out";
 import { MadeFor, RawMaterialsSection } from "./raw-materials";
+import { StageBoard } from "./stage-board";
 import { StageLateDialog, StageReportDialog } from "./stage-report-dialog";
 
 const link = "font-mono text-primary-text underline";
@@ -256,6 +257,8 @@ export function ProductionOrderDetail({ id }: { id: string }) {
           </Card>
         ) : null}
       </section>
+
+      <StageBoard order={order} today={today} tolerance={(po?.lines.find((l) => l.id === order.poLineId)?.tolerancePct ?? 0) / 100} />
 
       <section className="flex flex-col gap-2" aria-label="Materials">
         <h2 className="font-display text-base font-semibold">Materials</h2>

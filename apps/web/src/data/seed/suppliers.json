@@ -461,5 +461,42 @@
     },
     "status": "active",
     "rating": 4
+  },
+  {
+    "id": "sup-threadline",
+    "name": "Threadline Embroidery Tiruppur",
+    "kind": "factory",
+    "country": "India",
+    "currency": "INR",
+    "paymentTerms": "Net 30 days after delivery",
+    "contacts": [
+      {
+        "name": "Accounts desk",
+        "email": "threadline@example.com",
+        "phone": "+00 000 000 0000"
+      }
+    ],
+    "address": {
+      "line1": "14 Kangeyam Road",
+      "city": "Tiruppur",
+      "state": "Tamil Nadu",
+      "pin": "641604",
+      "country": "India"
+    },
+    "gstin": "33AAACT7812H1ZI",
+    "pan": "AAACT7812H",
+    "msme": "micro",
+    "udyam": "UDYAM-TN-27-0006123",
+    "bank": {
+      "accountName": "Threadline Embroidery Tiruppur",
+      "accountNo": "000405987654",
+      "ifsc": "ICIC0004321",
+      "changedBy": "usr-aditi",
+      "changedAt": "2026-11-12",
+      "verifiedBy": "usr-farah",
+      "verifiedAt": "2026-11-18"
+    },
+    "status": "active",
+    "rating": 4
   }
 ]

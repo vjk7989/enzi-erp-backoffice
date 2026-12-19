@@ -17,9 +17,9 @@ const foreign = rows.filter((s) => s.country !== "India");
 const GST_STATE: Record<string, string> = { Gujarat: "24", "Tamil Nadu": "33", Maharashtra: "27" };
 
 describe("supplier seed", () => {
-  it("has 14 suppliers, 4 of them Indian", () => {
-    expect(rows).toHaveLength(14);
-    expect(indian.map((s) => s.id).sort()).toEqual(["sup-kavya", "sup-metro", "sup-packcraft", "sup-shree"]);
+  it("has 15 suppliers, 5 of them Indian", () => {
+    expect(rows).toHaveLength(15);
+    expect(indian.map((s) => s.id).sort()).toEqual(["sup-kavya", "sup-metro", "sup-packcraft", "sup-shree", "sup-threadline"]);
   });
 
   it("every supplier parses with the schema", () => {
@@ -46,8 +46,8 @@ describe("supplier seed", () => {
   });
 
   it("GSTINs and PANs are unique", () => {
-    expect(new Set(indian.map((s) => s.gstin)).size).toBe(4);
-    expect(new Set(indian.map((s) => s.pan)).size).toBe(4);
+    expect(new Set(indian.map((s) => s.gstin)).size).toBe(5);
+    expect(new Set(indian.map((s) => s.pan)).size).toBe(5);
   });
 
   it.each(foreign.map((s) => [s.id, s] as const))("%s (foreign) has no GSTIN or PAN but has a SWIFT bank", (_id, s) => {
