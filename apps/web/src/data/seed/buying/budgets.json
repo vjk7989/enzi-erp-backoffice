@@ -1,0 +1,6 @@
+[
+  { "id": "bud-ss27-unisex-tops", "season": "SS27", "departmentId": "dep-unisex-tops", "amountInr": 1200000 },
+  { "id": "bud-ss27-unisex-layers", "season": "SS27", "departmentId": "dep-unisex-layers", "amountInr": 1500000 },
+  { "id": "bud-ss27-men-layers", "season": "SS27", "departmentId": "dep-men-layers", "amountInr": 800000 },
+  { "id": "bud-ss27-women-tops", "season": "SS27", "departmentId": "dep-women-tops", "amountInr": 500000 }
+]

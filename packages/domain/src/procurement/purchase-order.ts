@@ -158,6 +158,8 @@ export const PurchaseOrderSchema = z.object({
   /** Why the order is late, as the buyer recorded it. */
   late: LateReasonSchema.optional(),
   attachments: z.array(AttachmentSchema).optional(),
+  /** The open-to-buy budget this order counts against. */
+  budgetId: z.string().min(1).optional(),
 });
 export type PurchaseOrder = z.infer<typeof PurchaseOrderSchema>;
 
@@ -410,12 +412,19 @@ export function poRequiredLevels(po: Pick<PurchaseOrder, "lines" | "charges" | "
 
 const levelNames = (levels: readonly UserRole[]) => levels.join(" then ");
 
-/** "Send to supplier" on a draft: sent when no rule applies, otherwise waiting for approval. */
-export function submitOrSend(po: PurchaseOrder, rules: readonly ApprovalRule[], user: Actor, at: string, kindOf?: Kinds): PurchaseOrder {
+/** The levels with the founder added as the last one; with 3 levels and no founder, the third becomes the founder. */
+export function withFounder(levels: readonly UserRole[]): UserRole[] {
+  if (levels.includes("founder")) return [...levels];
+  return levels.length >= 3 ? [...levels.slice(0, 2), "founder"] : [...levels, "founder"];
+}
+
+/** "Send to supplier" on a draft: sent when no rule applies, otherwise waiting for approval. `overBudget` is the reason sentence; it adds the founder. */
+export function submitOrSend(po: PurchaseOrder, rules: readonly ApprovalRule[], user: Actor, at: string, kindOf?: Kinds, overBudget?: string): PurchaseOrder {
   if (po.status !== "draft" || !can(user, "po.transition")) throw new Error(`Cannot send ${po.number}`);
-  const levels = poRequiredLevels(po, rules, kindOf);
+  const required = poRequiredLevels(po, rules, kindOf);
+  const levels = overBudget ? withFounder(required) : required;
   if (levels.length === 0) return { ...applyTransition(po, "sent", user, at), approvedTotalInr: poTotals(po).totalInr };
-  return startApproval(po, levels, user, at);
+  return startApproval(overBudget ? addHistory(po, user.name, overBudget, at) : po, levels, user, at);
 }
 
 function startApproval(po: PurchaseOrder, levels: readonly UserRole[], user: Actor, at: string): PurchaseOrder {
@@ -447,7 +456,7 @@ export function decideApproval(po: PurchaseOrder, action: ApprovalAction, user: 
  * An order that is only sent (the supplier has not confirmed) goes back to approval when a rule applies to the new total
  * and that total is higher than at the last approval or send. A cut never does.
  */
-export function amendOrder(po: PurchaseOrder, edited: Partial<PurchaseOrder> & Pick<PurchaseOrder, "lines">, user: Actor, at: string, rules: readonly ApprovalRule[], kindOf?: Kinds): PurchaseOrder {
+export function amendOrder(po: PurchaseOrder, edited: Partial<PurchaseOrder> & Pick<PurchaseOrder, "lines">, user: Actor, at: string, rules: readonly ApprovalRule[], kindOf?: Kinds, overBudget?: string): PurchaseOrder {
   const changes: { field: string; from: string; to: string }[] = [];
   po.lines.forEach((old, i) => {
     const next = edited.lines.find((l) => l.id === old.id);
@@ -475,6 +484,9 @@ export function amendOrder(po: PurchaseOrder, edited: Partial<PurchaseOrder> & P
     ...(changes.length > 0 ? { amendments: [...changes.map((c) => ({ version, at, by: user.name, ...c })), ...(po.amendments ?? [])] } : {}),
   };
   const withNote = addHistory(amended, user.name, `Changed the order (revision ${version})`, at);
-  const levels = po.status === "sent" && after.totalInr > (po.approvedTotalInr ?? before.totalInr) ? poRequiredLevels(withNote, rules, kindOf) : [];
-  return levels.length > 0 ? startApproval(withNote, levels, user, at) : withNote;
+  if (po.status !== "sent" || after.totalInr <= (po.approvedTotalInr ?? before.totalInr)) return withNote;
+  const required = poRequiredLevels(withNote, rules, kindOf);
+  const levels = overBudget ? withFounder(required) : required;
+  if (levels.length === 0) return withNote;
+  return startApproval(overBudget ? addHistory(withNote, user.name, overBudget, at) : withNote, levels, user, at);
 }
