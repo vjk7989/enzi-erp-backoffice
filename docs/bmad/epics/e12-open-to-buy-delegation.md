@@ -428,4 +428,11 @@ The new home tile changes the exact link lists for the roles that hold `po.appro
 | FQ8 | Should a delegate also see your waiting approvals in Needs attention on the console, or is the phone list enough? | The phone list and the order page are enough. Needs attention is unchanged. |
 
 ## 9. Retrospective
-(empty; filled in after the epic gate and the founder's approval)
+Approved by the founder 2026-12-19 as built, with every demo default (FQ1-FQ8). Built by track session B on `track/b-e12`; after the rebase on main, the main session ran the epic gate and merged it (origin/main 4308fd49).
+- 5 stories in 3 waves (E12.1 and E12.4; E12.2; E12.3 and E12.5), plus the e2e spec, with at most 3 agents at once.
+- Track checks after the rebase: domain 9,887, web importer folders 3,475 + 4,951, lint, typecheck, build and e2e 12/12. Main's epic gate: domain 9,917, every web chunk, lint, typecheck, e2e 13/13.
+- Fix rounds: 1. In E12.1, an edge-test fixture typed `uom` as a plain string. The fixtures were retyped as `PoLine`, and E12.2 was rebased onto the fixed commit.
+- Kept: commitment is derived live from POs, so there is no commitment store. `purchase-orders` stays v2 with optional `budgetId`/`withFounder`. Over budget routes to the founder and never hard-blocks. Delegation lives inside the approval engine (`actsFor`). Phone approval reuses the engine at `/m/approvals`.
+- Deviations accepted: the e2e uses the seed's display names; the second e2e order uses the Men tops budget; the founder level of PO-IN-000220 was already approved in the seed.
+- Follow-up: budget percentages use `Math.round(x / amount * 100)`, so floating-point error can show half a point low. To be fixed with E14 if small.
+- Change: developers ran tests outside the lock slots until the briefs required the lock scripts. A heavy build ran out of memory and passed under the fair queue. A dead heavy-queue ticket blocked the queue until main removed it. The rebase on main moved the Buying menu pins (16 sub-pages, sidebar 18 links); main fixed them in 0c8dd878. Rebase track branches with `--onto` so a story is never replayed twice.
