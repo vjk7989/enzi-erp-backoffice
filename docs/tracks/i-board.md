@@ -2,7 +2,7 @@
 
 Integration branch: `track/i-e4` (local only). Markers at line end: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
-- E4.1 Domain: rolls on receipt lines, roll posting, roll view, QC decision, issue by roll [.] building
-- E4.2 Receipt form and detail: record rolls; garment queue leaves out fabric [ ]
-- E4.3 Fabric rolls page: list, detail, QC decisions, nav, warehouse task [ ]
+- E4.1 Domain: rolls on receipt lines, roll posting, roll view, QC decision, issue by roll [x] 82553f47
+- E4.2 Receipt form and detail: record rolls; garment queue leaves out fabric [.] building
+- E4.3 Fabric rolls page: list, detail, QC decisions, nav, warehouse task [.] building
 - E4.4 Issue by roll to the work order, and the epic e2e [ ]
