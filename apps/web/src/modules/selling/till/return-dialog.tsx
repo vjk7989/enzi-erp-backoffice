@@ -1,6 +1,7 @@
 "use client";
 
 import { skusOf } from "@enzi/domain/product/style";
+import { findSkuByScan } from "@enzi/domain/warehouse/scan";
 import { normalisePhone, type Customer } from "@enzi/domain/sales/customer";
 import { RETURN_REASONS, RETURN_REASON_LABELS, returnableQty, type ReturnReason } from "@enzi/domain/sales/customer-return";
 import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@enzi/ui";
@@ -73,8 +74,7 @@ export function ReturnDialog({ sale, open, onOpenChange }: { sale: SaleRow; open
 
   const swap = async () => {
     if (!done) return;
-    const c = code.trim().toUpperCase();
-    const hit = skus.find((k) => k.code === c || k.id.toUpperCase() === c);
+    const hit = findSkuByScan(code, skus);
     if (!hit) return setError(`No item with the code ${code.trim() || "(empty)"}`);
     setBusy(true);
     try {

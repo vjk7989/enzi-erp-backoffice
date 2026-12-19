@@ -8,6 +8,7 @@ import { priceSaleLines, STORE_OWNER_ID } from "@enzi/domain/sales/pos-sale";
 import { similarInStock } from "@enzi/domain/sales/similar";
 import { creditBalance } from "@enzi/domain/sales/store-credit";
 import { onHand } from "@enzi/domain/stock/ledger";
+import { findSkuByScan } from "@enzi/domain/warehouse/scan";
 import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Field, FilterChips, Input, Skeleton } from "@enzi/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,8 @@ import { PageHeader } from "@/src/shell/page-header";
 import { recordHref } from "@/src/shell/links";
 import { locationHooks, ALL as PLACES } from "@/src/modules/stock/locations/data";
 import { useMovements } from "@/src/modules/stock/ledger/data";
+import { imagesHooks, pictureFor } from "@/src/modules/stock/images/data";
+import { ItemImage } from "@/src/modules/stock/images/item-image";
 import { stylesHooks, ALL as STYLES } from "@/src/modules/stock/styles/data";
 import { creditHooks, customerHooks, pointsHooks, ALL as PEOPLE } from "../customers/data";
 import { EnrolDialog } from "../customers/enrol-dialog";
@@ -122,6 +125,7 @@ function Counter({ storeId }: { storeId: string }) {
   const [phone, setPhone] = useState("");
   const [customerId, setCustomerId] = useState("");
   const [note, setNote] = useState("");
+  const pictures = imagesHooks.useList(STYLES).data?.items ?? [];
   const [soldOut, setSoldOut] = useState("");
   const [enrolOpen, setEnrolOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
@@ -164,8 +168,7 @@ function Counter({ storeId }: { storeId: string }) {
     setCart(inCart ? cart.map((l) => (l.skuId === skuId ? { ...l, qty: l.qty + 1 } : l)) : [...cart, { skuId, qty: 1 }]);
   };
   const addByCode = () => {
-    const c = code.trim().toUpperCase();
-    const hit = skus.find((k) => k.code === c || k.id.toUpperCase() === c);
+    const hit = findSkuByScan(code, skus);
     if (!hit) return setNote(`No item with the code ${code.trim() || "(empty)"}`);
     setCode("");
     add(hit.id);
@@ -193,6 +196,8 @@ function Counter({ storeId }: { storeId: string }) {
   };
 
   const style = styles.find((s) => s.id === styleId);
+  const picked = style?.colours.find((c) => c.code === colour);
+  const picture = style && picked ? pictureFor(pictures, style.id, picked.code) : undefined;
   const colours = style?.colours ?? [];
   const sizes = style && colour ? skusOf(style).filter((k) => k.colour.code === colour) : [];
 
@@ -220,6 +225,7 @@ function Counter({ storeId }: { storeId: string }) {
         )}
         <FilterChips aria-label="Style" options={styles.map((s) => ({ value: s.id, label: s.name }))} value={styleId} onValueChange={(v) => { setStyleId(v); setColour(""); }} />
         {style && <FilterChips aria-label="Colour" options={colours.map((c) => ({ value: c.code, label: c.name }))} value={colour} onValueChange={setColour} />}
+        {style && picked && <ItemImage src={picture?.src} swatch={picked.swatch} alt={`${style.name} in ${picked.name}`} size="md" />}
         {sizes.length > 0 && (
           <ul className="flex flex-col gap-2">
             {sizes.map((k) => {

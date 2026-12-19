@@ -2,6 +2,7 @@
 
 import { can } from "@enzi/domain/access";
 import { skusOf } from "@enzi/domain/product/style";
+import { findSkuByScan } from "@enzi/domain/warehouse/scan";
 import { RETURN_REASON_LABELS, type Inspection, type ReturnLine } from "@enzi/domain/sales/customer-return";
 import { PAYMENT_METHODS } from "@enzi/domain/sales/order";
 import { Button, DataTable, DetailPanel, EmptyState, Field, formatINR, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, StatusPill, statusTone, toast } from "@enzi/ui";
@@ -75,8 +76,7 @@ export function ReturnDetail({ id }: { id: string }) {
   const inspection: Inspection[] = ret.lines.map((l) => ({ skuId: l.skuId, ready: n(result(l.skuId).ready), rework: n(result(l.skuId).rework), rejected: n(result(l.skuId).rejected) }));
 
   const swap = () => {
-    const c = code.trim().toUpperCase();
-    const hit = (styles.items ?? []).flatMap(skusOf).find((k) => k.code === c || k.id.toUpperCase() === c);
+    const hit = findSkuByScan(code, (styles.items ?? []).flatMap(skusOf));
     if (!hit) return setError(`No item with the code ${code.trim() || "(empty)"}`);
     return run(() => exchange(ret, { skuId: hit.id, qty: n(qty), method }), "Exchange order recorded.", (orderId) => router.push(recordHref("orders", orderId)));
   };
