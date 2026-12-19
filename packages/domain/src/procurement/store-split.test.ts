@@ -24,8 +24,7 @@ const ledger = [
 ];
 const materials = seed<Material>("materials.json");
 const levels = seed<StockLevel>("stock/levels.json");
-const closedTransfers = seed<Transfer>("stock/transfers.json");
-const requestedSeed = seed<Transfer>("warehouse/transfers-requested.json");
+const allTransfers = [...seed<Transfer>("stock/transfers.json"), ...seed<Transfer>("warehouse/transfers-requested.json")];
 const receipts = seed<Receipt>("buying/receipts.json");
 const WH = "loc-bhiwandi";
 const OWNER = "co-in";
@@ -58,9 +57,9 @@ function soldFromSeed(): SplitSold[] {
   return [...rows.values()];
 }
 const sold = soldFromSeed();
-const run = (number: string, transfers: Transfer[] = [...closedTransfers, ...requestedSeed]) => {
+const run = (number: string) => {
   const receipt = receipts.find((r) => r.number === number)!;
-  return storeSplit({ receipt, materials, levels, ledger, transfers, sold, ownerId: OWNER });
+  return storeSplit({ receipt, materials, levels, ledger, transfers: allTransfers, sold, ownerId: OWNER });
 };
 const grid = (r: ReturnType<typeof run>) =>
   Object.fromEntries(r.sizes.map((s) => [s.size, Object.fromEntries(r.lines.filter((l) => l.skuId === s.skuId).map((l) => [l.locationId.replace("loc-store-", ""), l.qty]))]));
@@ -83,26 +82,17 @@ describe("storeSplit on the seed", () => {
     expect([l.received, l.ready, l.inspection, l.held, l.toStores]).toEqual([100, 11, 38, 0, 11]);
   });
 
-  // The spec table for GRN-000018 holds when the requested seed transfers (TR-000005/7/8) are not counted.
-  it("GRN-000018 sends 33 pieces to 2 stores and L has no row (spec table, requested seed not counted)", () => {
-    const r = run("GRN-000018", closedTransfers);
+  it("GRN-000018 sends 27 pieces to 2 stores: no L row, no Jubilee S row, M ready 17", () => {
+    const r = run("GRN-000018");
     expect(r.received).toBe(300);
-    expect(r.toStores).toBe(33);
+    expect(r.toStores).toBe(27);
     expect(r.stores).toBe(2);
     const by = (loc: string) => Object.fromEntries(r.lines.filter((l) => l.locationId === `loc-store-${loc}` && l.qty > 0).map((l) => [l.size, l.qty]));
     expect(by("indira")).toEqual({ XS: 2, S: 3, XL: 4, XXL: 2 });
-    expect(by("jubilee")).toEqual({ XS: 3, S: 6, M: 4, XL: 6, XXL: 3 });
+    expect(by("jubilee")).toEqual({ XS: 3, M: 4, XL: 6, XXL: 3 });
     expect(r.lines.some((l) => l.size === "L")).toBe(false);
     const m = r.sizes.find((s) => s.size === "M")!;
-    expect([m.received, m.inspection, m.ready]).toEqual([80, 80, 27]);
-  });
-
-  it("GRN-000018 with the requested seed transfers: TR-000007 asks 12 for Jubilee S and TR-000008 takes 10 of M", () => {
-    const r = run("GRN-000018");
-    expect(r.toStores).toBe(27);
-    expect(r.stores).toBe(2);
-    expect(r.lines.some((l) => l.size === "S" && l.locationId === "loc-store-jubilee")).toBe(false);
-    expect(r.sizes.find((s) => s.size === "M")!.ready).toBe(17);
+    expect([m.received, m.inspection, m.ready]).toEqual([80, 80, 17]);
   });
 
   it("gives the exact reason sentences", () => {

@@ -74,7 +74,10 @@ export function storeSplit(i: {
   const received = new Map<string, number>();
   for (const l of i.receipt.lines) {
     const ids = skusOfLine(l, i.materials);
-    (l.sizes ?? []).forEach((s, k) => received.set(ids[k], (received.get(ids[k]) ?? 0) + s.qty));
+    if (ids.length === 0) continue;
+    (l.sizes ?? []).forEach((s, k) => {
+      if (ids[k] !== undefined) received.set(ids[k], (received.get(ids[k]) ?? 0) + s.qty);
+    });
   }
   const takenFrom = (skuId: string, statuses: readonly string[], to?: string) =>
     i.transfers
