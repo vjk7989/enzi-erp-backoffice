@@ -3,7 +3,7 @@
 import { fieldsFor } from "@enzi/domain/product/attributes";
 import { ITC_LABELS, departmentDefaults, isPickable, levelPath } from "@enzi/domain/product/hierarchy";
 import { skusOf, type Style } from "@enzi/domain/product/style";
-import { Button, Card, CardContent, CardHeader, CardTitle, DataTable, EmptyState, FactCell, FactRow, StatusPill, Swatch, formatINR, statusTone } from "@enzi/ui";
+import { Button, Card, CardContent, CardHeader, CardTitle, DataTable, EmptyState, FactCell, FactRow, Field, StatusPill, Swatch, formatINR, statusTone, toast } from "@enzi/ui";
 import { stageLabel, styleStageLists, type StageDef } from "@enzi/domain/production/stages";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
@@ -12,6 +12,8 @@ import { editHref, recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
 import { useProductTree } from "../product-setup/data";
 import { techPackHooks } from "../../making/tech-packs/data";
+import { imagesHooks, pictureFor, useRemovePicture, useSavePicture } from "../images/data";
+import { ItemImage } from "../images/item-image";
 import { canManageStyles } from "./access";
 import { groupFields } from "./attribute-inputs";
 import { ALL, launchText, stylesHooks } from "./data";
@@ -30,6 +32,67 @@ export function StyleDetail({ id }: { id: string }) {
 const stageText = (s: Readonly<StageDef>) => `${stageLabel(s.name)}${s.mode === "job-work" ? " (job work)" : ""}${s.minutes === undefined ? "" : ` · ${s.minutes} min`}`;
 
 type Row = { colour: Style["colours"][number]; codes: Record<string, string> };
+
+function PicturesCard({ style, manage }: { style: Style; manage: boolean }) {
+  const images = imagesHooks.useList(ALL).data?.items ?? [];
+  const save = useSavePicture();
+  const remove = useRemovePicture();
+  const [refusals, setRefusals] = useState<Record<string, string>>({});
+  const settle = (code: string, refusal: string | null, done: string) => {
+    setRefusals((r) => ({ ...r, [code]: refusal ?? "" }));
+    if (!refusal) toast(done);
+  };
+  return (
+    <Card aria-label="Pictures">
+      <CardHeader>
+        <CardTitle>
+          <h2>Pictures</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {style.colours.map((c) => {
+          const picture = pictureFor(images, style.id, c.code);
+          const inputId = `picture-${c.code}`;
+          return (
+            <div key={c.code} className="flex flex-wrap items-center gap-4">
+              <ItemImage src={picture?.src} swatch={c.swatch} alt={`${style.name} in ${c.name}`} size="md" />
+              <div className="flex flex-col gap-1">
+                <span className="font-semibold">{c.name}</span>
+                {!picture && <span className="text-sm text-muted-foreground">No picture</span>}
+              </div>
+              {manage && (
+                <div className="flex flex-wrap items-end gap-3">
+                  <Field label={`Picture for ${c.name}`} htmlFor={inputId} error={refusals[c.code] || undefined}>
+                    <input
+                      id={inputId}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="text-sm"
+                      onChange={(e) => {
+                        const input = e.currentTarget;
+                        const file = input.files?.[0];
+                        if (!file) return;
+                        void save(style.id, c.code, file).then((refusal) => {
+                          settle(c.code, refusal, `Picture saved for ${c.name}.`);
+                          input.value = "";
+                        });
+                      }}
+                    />
+                  </Field>
+                  {picture && (
+                    <Button variant="outline" onClick={() => void remove(style.id, c.code).then((refusal) => settle(c.code, refusal, `Picture removed for ${c.name}.`))}>
+                      {`Remove the ${c.name} picture`}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}
 
 function Body({ style, manage }: { style: Style; manage: boolean }) {
   const tree = useProductTree();
@@ -173,6 +236,7 @@ function Body({ style, manage }: { style: Style; manage: boolean }) {
           ))}
         </CardContent>
       </Card>
+      <PicturesCard style={style} manage={manage} />
       {editingStages && <StageListsDialog style={style} onClose={() => setEditingStages(false)} />}
       <DataTable data={rows} columns={columns} caption={`${style.colours.length} colours × ${sizes.length} sizes`} emptyText="This style has no colours." />
     </div>

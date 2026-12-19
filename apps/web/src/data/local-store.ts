@@ -27,7 +27,7 @@ export const AUDIT_KEY = "enzi:v1:audit";
 const SESSION_ID_KEY = "enzi:v1:session";
 const AUDIT_CAP = 2000;
 /** Stores that are themselves logs: auditing them would only repeat what they already say. */
-const NOT_AUDITED = new Set(["activity", "outbox", "messages"]);
+const NOT_AUDITED = new Set(["activity", "outbox", "messages", "item-images"]);
 
 export interface AuditChange {
   field: string;
