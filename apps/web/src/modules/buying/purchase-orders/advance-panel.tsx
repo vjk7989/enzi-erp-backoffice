@@ -10,7 +10,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { advanceHooks, recordAdvance } from "../../money/advances/data";
-import { fxRepo } from "../masters";
 
 /** What the order's terms ask as an advance, what is paid and what is left; finance and the founder record a payment. */
 export function AdvancePanel({ po }: { po: PurchaseOrder }) {
@@ -34,10 +33,9 @@ export function AdvancePanel({ po }: { po: PurchaseOrder }) {
   const submit = async () => {
     setSaving(true);
     try {
-      const rates = (await fxRepo.list({ pageSize: 10_000 })).items;
-      const r = await recordAdvance({ poId: po.id, amount: Number(amount), paidOn }, rates, { user, at: new Date().toISOString() });
+      const r = await recordAdvance({ poId: po.id, amount: Number(amount), paidOn }, { user, at: new Date().toISOString() });
       if (!r.ok) return setError(r.error);
-      toast(r.journalNumber ? `${r.advance.number} recorded and posted as ${r.journalNumber}.` : `${r.advance.number} recorded. Its month is closed, so it is not in the books yet.`);
+      toast(`${r.advance.number} recorded.`);
       await qc.invalidateQueries({ queryKey: ["money-supplier-advances"] });
       setOpen(false);
       setAmount("");
@@ -77,7 +75,7 @@ export function AdvancePanel({ po }: { po: PurchaseOrder }) {
           <DialogContent>
             <DialogTitle className="font-display text-base font-semibold">Record an advance</DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">
-              Paid to the supplier on {po.number}. It is posted in the books at the rate of the payment date.
+              Paid to the supplier on {po.number}. It reaches the books at the rate of the payment date, when new events are posted.
             </DialogDescription>
             <Field label={`Amount paid (${c})`} htmlFor="adv-amount" error={error}>
               <Input id="adv-amount" inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setError(null); }} />

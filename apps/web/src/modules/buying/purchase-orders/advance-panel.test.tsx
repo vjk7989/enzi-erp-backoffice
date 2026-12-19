@@ -38,7 +38,7 @@ describe("Advance card on the order", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText(/Amount paid/), { target: { value: "5044.50" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Record the advance" }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/^ADV-000001 recorded and posted as /)));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("ADV-000001 recorded."));
     expect(await screen.findByText("paid €5,044.50 · left €0.00")).toBeInTheDocument();
     expect((await advanceRepo.list({ pageSize: 10 })).items).toHaveLength(1);
   });

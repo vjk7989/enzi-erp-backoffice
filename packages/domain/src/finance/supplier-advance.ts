@@ -21,8 +21,6 @@ export const AdvanceSchema = z.object({
   /** Major units of the order's currency. */
   amount: z.number().positive(),
   paidOn: isoDate,
-  /** Missing when the paid-on month was already closed: the journal is not in the books. */
-  journalNumber: z.string().min(1).optional(),
   status: z.enum(ADVANCE_STATUSES),
   appliedTo: z.string().optional(),
   history: z.array(HistoryEntrySchema),
