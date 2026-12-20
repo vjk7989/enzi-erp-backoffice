@@ -921,3 +921,16 @@ The founder approved E19 (WIP value, stuck-WIP clearance, cost sheet to MRP) as 
 - The cost sheet suggests an MRP ending in 99.
 
 Epic gate (2026-12-21, main 3171a966+): domain 10,250; web 13,360 in six chunks; lint; typecheck; e2e 20/20 (e19, e17-e18, making-production, making-tech-packs, money-posting, e9, e14).
+
+## E30 plan approval (2026-12-21)
+
+The founder approved the E30 page kit plan (`docs/bmad/epics/e30-page-kit.md`) with both defaults: old screens move to the kit only inside a story that already changes them (FQ1), and E30 runs now, before the remaining business epics (FQ2). The founder's aim: reusable components so builds are faster, cost fewer tokens and do not break the UI.
+
+### ADR-210 New screens are built from the page kit and `@enzi/ui` (Proposed → Accepted when E30 merges)
+A brief names the kit blocks to use and links `packages/ui/CATALOG.md`.
+
+### ADR-211 No bulk rewrite of existing screens (Accepted)
+Existing screens move to the kit only inside a story that already changes them.
+
+### ADR-212 No raw table, button, input or select in module code (Proposed → Accepted with E30.5)
+A lint rule enforces it for new and touched files; existing files are listed as exceptions until touched.
