@@ -1,14 +1,14 @@
 "use client";
 
 import { ContractInputSchema, type Contract } from "@enzi/domain/procurement/contract";
-import { Button, EmptyState, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, toast } from "@enzi/ui";
+import { Button, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLogActivity } from "@/src/data/activity";
 import users from "@/src/data/seed/users.json";
 import { useSession } from "@/src/data/session";
-import { ReadOnlyNotice } from "../read-only";
+import { RecordGate } from "@/src/shell/record-gate";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "../suppliers/data";
 import { contractHooks } from "./data";
@@ -17,12 +17,19 @@ import { recordHref } from "@/src/shell/links";
 export function ContractForm({ id }: { id?: string }) {
   const { data: existing, isPending } = contractHooks.useOne(id);
   const { can } = useSession();
-  if (!can("contract.manage")) return <ReadOnlyNotice back={{ label: "Back to contracts", href: "/buying/contracts" }} />;
-  if (id && isPending) return <PageHeader eyebrow="Buying" title="Edit contract" />;
-  if (id && !existing) {
-    return <EmptyState title="We could not find this contract." action={<Link href="/buying/contracts" className="text-sm font-medium text-primary-text underline">Back to contracts</Link>} />;
-  }
-  return <FormBody existing={existing ?? undefined} />;
+  return (
+    <RecordGate
+      allowed={can("contract.manage")}
+      id={id}
+      isPending={isPending}
+      record={existing}
+      noun="contract"
+      back={{ label: "Back to contracts", href: "/buying/contracts" }}
+      loading={{ eyebrow: "Buying", title: "Edit contract" }}
+    >
+      {(record) => <FormBody existing={record} />}
+    </RecordGate>
+  );
 }
 
 function FormBody({ existing }: { existing?: Contract }) {
