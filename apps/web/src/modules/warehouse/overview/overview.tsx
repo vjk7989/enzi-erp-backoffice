@@ -19,9 +19,14 @@ export function WarehouseOverview() {
       title="Overview"
       subtitle="What waits at the warehouse, and where to deal with it."
       actions={
-        <Button asChild variant="outline">
-          <Link href="/warehouse/store-split">Split a receipt to stores</Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <Link href="/warehouse/store-split">Split a receipt to stores</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/warehouse/transfer-docs">Transfer tax invoices</Link>
+          </Button>
+        </div>
       }
     />
   );

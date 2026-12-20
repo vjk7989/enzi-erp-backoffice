@@ -119,13 +119,13 @@ describe("E28.3 AC1: the six KPI tiles are unchanged", () => {
     fake.value = LOADED;
     renderAs(<WarehouseOverview />, "usr-rajesh");
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual([HREF, ...TILE_HREFS]);
+    expect(hrefs).toEqual([HREF, "/warehouse/transfer-docs", ...TILE_HREFS]);
   });
 
   it("while loading, the link is the only link and no tile shows", () => {
     fake.value = LOADING;
     renderAs(<WarehouseOverview />, "usr-rajesh");
-    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([HREF]);
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([HREF, "/warehouse/transfer-docs"]);
     expect(screen.queryByText("To put away")).not.toBeInTheDocument();
   });
 });
