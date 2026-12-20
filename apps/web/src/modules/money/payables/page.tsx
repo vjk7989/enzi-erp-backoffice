@@ -2,19 +2,22 @@
 
 import { localToday } from "@enzi/domain/dates";
 import { formatMinor } from "@enzi/domain/finance/money";
-import { apAgeing, openCredits, paymentsDue } from "@enzi/domain/finance/payables";
+import { fromMinor } from "@enzi/domain/finance/money";
+import { apAgeing, appliedCreditMinor, paymentsDue } from "@enzi/domain/finance/payables";
+import { advanceMoney } from "@enzi/domain/finance/supplier-advance";
 import { Button, DataTable, ErrorState, FilterChips, SegmentedControl, StatusPill, formatDate } from "@enzi/ui";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { useMasters } from "../../buying/masters";
 import { invoiceHooks } from "../../buying/invoices/data";
 import { poHooks } from "../../buying/purchase-orders/data";
-import { returnHooks } from "../../buying/returns/data";
-import { runHooks, toPayableInvoice, toPayableNote } from "../payment-runs/data";
+import { runHooks, toPayableInvoice, useOpenCredits } from "../payment-runs/data";
 import { Ageing } from "./ageing";
+import { ApplyDialog, RefundDialog } from "./credit-actions";
 import { Grni, grniRows } from "./grni";
 
 const ALL = { pageSize: 10_000 } as const;
@@ -25,20 +28,23 @@ const TABS = [
   { value: "grni", label: "GRNI" },
 ];
 
-/** Money › Payables: what we owe suppliers, how old it is, credits to take off, and goods received without an invoice. Read only. */
+/** Money › Payables: what we owe suppliers, how old it is, credits to take off, and goods received without an invoice. Credits can be applied to an invoice or refunded by finance and the founder. */
 export function Payables() {
   const m = useMasters();
   const invoices = invoiceHooks.useList(ALL);
   const pos = poHooks.useList(ALL);
-  const returns = returnHooks.useList(ALL);
   const runs = runHooks.useList(ALL);
+  const runList = useMemo(() => runs.data?.items ?? [], [runs.data]);
+  const owed = useOpenCredits(runList);
+  const { can } = useSession();
+  const [acting, setActing] = useState<{ kind: "apply" | "refund"; id: string } | undefined>();
   const [tab, setTab] = useState("due");
   const [currency, setCurrency] = useState("all");
   const today = localToday();
 
-  const queries = [invoices, pos, returns, runs];
-  const failed = queries.some((q) => q.isError);
-  const loading = queries.some((q) => q.isPending) || m.loading;
+  const queries = [invoices, pos, runs];
+  const failed = owed.isError || queries.some((q) => q.isError);
+  const loading = owed.isPending || queries.some((q) => q.isPending) || m.loading;
 
   const view = useMemo(() => {
     const poList = pos.data?.items ?? [];
@@ -46,19 +52,23 @@ export function Payables() {
       const po = poList.find((p) => p.id === i.poId);
       return po ? [toPayableInvoice(i, po)] : [];
     });
-    const notes = (returns.data?.items ?? []).map(toPayableNote);
-    const runList = runs.data?.items ?? [];
     return {
       due: paymentsDue(payInvoices, runList, today),
-      credits: openCredits(notes, runList),
-      ageing: apAgeing(payInvoices, notes, today),
+      credits: owed.credits,
+      ageing: apAgeing(payInvoices, owed.all, today),
       grni: grniRows(poList, m.fx, today),
     };
-  }, [invoices.data, pos.data, returns.data, runs.data, m.fx, today]);
+  }, [invoices.data, pos.data, runList, owed.credits, owed.all, m.fx, today]);
 
   const currencies = [...new Set(view.due.map((i) => i.currency))].sort();
   const due = currency === "all" ? view.due : view.due.filter((i) => i.currency === currency);
   const amount = (minor: number, ccy: string) => `${formatMinor(minor, ccy)} ${ccy}`;
+  const symbol = (minor: number, ccy: string) => advanceMoney(fromMinor(minor, ccy), ccy);
+  const dueAmount = (i: (typeof due)[number]) => {
+    const applied = appliedCreditMinor(i.id, owed.all);
+    return applied > 0 ? `${symbol(i.totalMinor, i.currency)} less ${symbol(applied, i.currency)} credits = ${symbol(i.totalMinor - applied, i.currency)}` : amount(i.totalMinor, i.currency);
+  };
+  const acted = acting && view.credits.find((c) => c.id === acting.id);
 
   return (
     <>
@@ -84,7 +94,7 @@ export function Payables() {
                 { id: "supplier", header: "Supplier", accessorFn: (i) => m.supplierName(i.supplierId) },
                 { id: "invoice", header: "Invoice", accessorFn: (i) => i.number },
                 { id: "due", header: "Due date", accessorFn: (i) => i.dueDate, cell: ({ row: { original: i } }) => formatDate(i.dueDate) },
-                { id: "amount", header: "Amount", accessorFn: (i) => amount(i.totalMinor, i.currency) },
+                { id: "amount", header: "Amount", accessorFn: (i) => dueAmount(i) },
                 {
                   id: "flag",
                   header: "Status",
@@ -107,12 +117,33 @@ export function Payables() {
               { id: "note", header: "Debit note", accessorFn: (n) => n.number },
               { id: "raised", header: "Raised", accessorFn: (n) => n.raisedOn, cell: ({ row: { original: n } }) => formatDate(n.raisedOn) },
               { id: "amount", header: "Credit", accessorFn: (n) => amount(n.totalMinor, n.currency) },
+              { id: "kind", header: "Kind", accessorFn: (n) => (n.type === "advance" ? "Advance" : n.type === "debit-note" ? "Debit note" : "Credit note") },
+              ...(can("payment.prepare")
+                ? [
+                    {
+                      id: "actions",
+                      header: "Actions",
+                      cell: ({ row: { original: n } }: { row: { original: (typeof view.credits)[number] } }) => (
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline" onClick={() => setActing({ kind: "apply", id: n.id })}>
+                            Apply to an invoice
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setActing({ kind: "refund", id: n.id })}>
+                            Record a refund
+                          </Button>
+                        </div>
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
         ) : (
           <Grni rows={view.grni} loading={loading} supplierName={m.supplierName} materialLabel={m.materialLabel} />
         )}
       </div>
+      {acted && acting.kind === "apply" && <ApplyDialog credit={acted} invoices={view.due} onClose={() => setActing(undefined)} />}
+      {acted && acting.kind === "refund" && <RefundDialog credit={acted} onClose={() => setActing(undefined)} />}
     </>
   );
 }

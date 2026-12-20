@@ -37,6 +37,7 @@ import type { Ctx } from "@enzi/domain/procurement/requisition";
 import type { ReturnNote } from "@enzi/domain/procurement/return-note";
 import type { JobberBill } from "@enzi/domain/procurement/jobber-bill";
 import { postAdvance, type Advance } from "@enzi/domain/finance/supplier-advance";
+import { postCreditSettlement, postRefund, type CreditEvent } from "@enzi/domain/finance/vendor-credit";
 import { matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
 import type { Order } from "@enzi/domain/sales/order";
 import type { PointEntry } from "@enzi/domain/sales/loyalty";
@@ -47,6 +48,8 @@ import { lineSkuIds } from "@enzi/domain/stock/receipt-stock";
 import { invoiceRepo } from "../buying/invoices/data";
 import { jobberBillRepo } from "../buying/jobber-bills/data";
 import { advanceRepo } from "./advances/data";
+import { creditEventRepo } from "./payables/credits";
+import { apBooked, toPayableAdvance, toPayableNote } from "./payment-runs/data";
 import { materialRepo } from "../buying/materials/data";
 import { fxRepo, locationRepo } from "../buying/masters";
 import { poRepo } from "../buying/purchase-orders/data";
@@ -80,6 +83,8 @@ export type PostingData = {
   productionOrders?: readonly ProductionOrder[];
   /** Supplier advances: every one posts in the Singapore book on its paid-on date. */
   advances?: readonly Advance[];
+  /** Saved applies and refunds: a settlement posts its FX difference, a refund its bank entry (E13.6). */
+  creditEvents?: readonly CreditEvent[];
   notes: readonly ReturnNote[];
   /** There is no landed-cost store before S6.18. */
   landedCosts?: readonly LandedCost[];
@@ -117,7 +122,7 @@ const HREF_KIND: Record<string, RecordKind> = {
   "stock-count": "counts",
 };
 export const sourceHref = (type: string, id: string): string | undefined =>
-  HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : type === "jobber-bill" ? "/buying/jobber-bills" : type === "wip-clearance" || type === "wip-write-off" ? "/making/wip" : type === "supplier-advance" ? "/buying/purchase-orders" : undefined;
+  HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : type === "jobber-bill" ? "/buying/jobber-bills" : type === "wip-clearance" || type === "wip-write-off" ? "/making/wip" : type === "supplier-advance" ? "/buying/purchase-orders" : type === "credit-settlement" || type === "vendor-refund" ? "/money/payables" : undefined;
 
 type Outcome = { drafts: readonly (JournalDraft | NewJournal)[] } | { refusal: string } | undefined;
 const fromPosting = (p: Posting | undefined): Outcome => (p === undefined ? undefined : "refusal" in p ? p : { drafts: [p.draft] });
@@ -203,6 +208,35 @@ export function pendingPostings(data: PostingData): Pending {
   }
   for (const advance of data.advances ?? []) {
     add("supplier-advance", advance.id, `Advance ${advance.number}`, advance.paidOn, "co-sg", () => postAdvance({ ...env, advance }));
+  }
+  const creditSource = (id: string) => (data.advances ?? []).some((a) => a.id === id) ? "supplier-advance" : "debit-note";
+  const creditOf = (id: string) => {
+    const a = (data.advances ?? []).find((x) => x.id === id);
+    const n = data.notes.find((x) => x.id === id);
+    return a ? toPayableAdvance(a) : n ? toPayableNote(n) : undefined;
+  };
+  for (const e of data.creditEvents ?? []) {
+    if (e.kind === "settlement") {
+      const invoice = data.invoices.find((i) => i.id === e.subjectId);
+      add("credit-settlement", e.subjectId, `Settlement of ${invoice?.number ?? e.subjectId}`, e.date, "co-sg", () => {
+        const invoiceBooked = apBooked(data.journals, "supplier-invoice", e.subjectId);
+        if (!invoice || invoiceBooked === undefined) return { refusal: `Post the invoice first: ${invoice?.number ?? e.subjectId} has no payable in the books.` };
+        let credits = 0;
+        for (const id of e.creditIds) {
+          const booked = apBooked(data.journals, creditSource(id), id);
+          if (booked === undefined) return { refusal: `Post ${creditOf(id)?.number ?? id} first: it has no entry in the books.` };
+          credits += booked;
+        }
+        return postCreditSettlement({ ...env, invoice, invoiceBookedMinor: invoiceBooked, creditsBookedMinor: credits, date: e.date });
+      });
+    } else {
+      const credit = creditOf(e.subjectId);
+      add("vendor-refund", e.subjectId, `Refund of ${credit?.number ?? e.subjectId}`, e.date, "co-sg", () => {
+        const booked = apBooked(data.journals, creditSource(e.subjectId), e.subjectId);
+        if (!credit || booked === undefined) return { refusal: `Post ${credit?.number ?? e.subjectId} first: it has no entry in the books.` };
+        return postRefund({ ...env, credit, bookedMinor: -booked, date: e.date });
+      });
+    }
   }
   for (const bill of (data.jobberBills ?? []).filter((b) => b.status === "approved")) {
     add("jobber-bill", bill.id, `Jobber bill ${bill.number}`, bill.billDate, bill.companyId, () => postJobberBill({ ...env, bill }));
@@ -389,16 +423,16 @@ const ALL = { pageSize: 10_000 } as const;
 export const POSTING_KEY = "money-posting";
 
 export async function loadPostingData(): Promise<PostingData> {
-  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances] =
+  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances, creditEvents] =
     await Promise.all([
       bookRepo.list(ALL), fxRepo.list(ALL), periodRepo.list(ALL), journalRepo.list(ALL), materialRepo.list(ALL), styleRepo.list(ALL),
       poRepo.list(ALL), receiptRepo.list(ALL), invoiceRepo.list(ALL), returnRepo.list(ALL), taxInvoiceRepo.list(ALL), saleRepo.list(ALL),
       orderRepo.list(ALL), creditNoteRepo.list(ALL), creditRepo.list(ALL), pointsRepo.list(ALL), customerReturnRepo.list(ALL), sessionRepo.list(ALL),
-      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL),
+      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL), creditEventRepo.list(ALL),
     ]);
   return {
     books: books.items, rates: rates.items, periods: periods.items, journals: journals.items, materials: materials.items, styles: styles.items,
-    pos: pos.items, receipts: receipts.items, invoices: invoices.items, jobberBills: jobberBills.items, productionOrders: productionOrders.items, advances: advances.items, notes: notes.items, taxInvoices: taxInvoices.items, sales: sales.items,
+    pos: pos.items, receipts: receipts.items, invoices: invoices.items, jobberBills: jobberBills.items, productionOrders: productionOrders.items, advances: advances.items, creditEvents: creditEvents.items, notes: notes.items, taxInvoices: taxInvoices.items, sales: sales.items,
     orders: orders.items, creditNotes: creditNotes.items, creditEntries: creditEntries.items, pointEntries: pointEntries.items,
     returns: returns.items, sessions: sessions.items, movements: movements.items,
     locations: locations.items, chart: chartFrom(accounts.items),

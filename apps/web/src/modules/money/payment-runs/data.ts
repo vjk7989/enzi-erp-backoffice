@@ -119,11 +119,9 @@ export function toPayableAdvance(a: Advance): PayableNote {
 export function useOpenCredits(runs: readonly RunRef[]) {
   const returns = returnHooks.useList(ALL);
   const advances = advanceHooks.useList(ALL);
-  const credits = useMemo(
-    () => openCredits([...(returns.data?.items ?? []).map(toPayableNote), ...(advances.data?.items ?? []).map(toPayableAdvance)], runs),
-    [returns.data, advances.data, runs],
-  );
-  return { credits, isError: returns.isError || advances.isError };
+  const all = useMemo(() => [...(returns.data?.items ?? []).map(toPayableNote), ...(advances.data?.items ?? []).map(toPayableAdvance)], [returns.data, advances.data]);
+  const credits = useMemo(() => openCredits(all, runs), [all, runs]);
+  return { credits, all, isPending: returns.isPending || advances.isPending, isError: returns.isError || advances.isError };
 }
 
 const ALL = { pageSize: 10_000 } as const;
