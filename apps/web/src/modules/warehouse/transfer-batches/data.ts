@@ -12,6 +12,7 @@ import { ledgerRepo, MOVEMENTS_KEY } from "../../stock/ledger/data";
 import { useSales4w } from "../../stock/levels/data";
 import { transferRepo } from "../../stock/transfers/data";
 import { pickShortRepo } from "../pick-shorts/data";
+import { prepareDispatchDocs } from "../transfer-docs/data";
 
 export const transferBatchRepo = createLocalRepository<TransferBatch>({
   name: "transfer-batches",
@@ -143,6 +144,13 @@ async function dispatch(input: { batchId: string; user: User }): Promise<string 
     const step = dispatchTransfer(t, ctx, stock);
     if (!step.ok) return `${t.number}: ${step.error}`;
     steps.push({ t, step });
+  }
+  const docs = await prepareDispatchDocs(transfers.map((t) => t.id), input.user.name);
+  if ("error" in docs) return docs.error;
+  try {
+    await docs.commit();
+  } catch (e) {
+    return e instanceof Error ? e.message : "The tax invoices could not be made.";
   }
   const problem = await appendAll(steps.flatMap((s) => s.step.movements));
   if (problem) return problem;

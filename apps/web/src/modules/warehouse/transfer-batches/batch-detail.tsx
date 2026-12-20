@@ -15,8 +15,20 @@ import { OWNER_ID } from "../../stock/levels/data";
 import { skuLabel, stylesHooks, ALL as ALL_STYLES } from "../../stock/styles/data";
 import { ALL, transferHooks } from "../../stock/transfers/data";
 import { BatchStatusPill } from "./batch-list";
+import { transferDocHref, useTransferDocNeeded } from "../transfer-docs/data";
 import { Cartons } from "./cartons";
 import { transferBatchHooks, useBatchActions, type PickedRow } from "./data";
+
+/** A link to the tax invoice of a transfer that crosses GSTINs. */
+function TaxInvoiceLink({ transfer }: { transfer: Transfer }) {
+  const needed = useTransferDocNeeded(transfer);
+  if (!needed) return null;
+  return (
+    <Button asChild variant="outline" size="sm" className="self-start">
+      <Link href={transferDocHref(transfer.id)}>Tax invoice</Link>
+    </Button>
+  );
+}
 
 const back = { label: "Warehouse · Transfer batches", href: "/warehouse/transfer-batches" };
 
@@ -171,7 +183,10 @@ export function BatchDetail({ id }: { id: string }) {
         <div className="flex flex-col gap-4">
           <p className="text-sm font-medium">Cartons per store</p>
           {transfers.map((t) => (
-            <Cartons key={t.id} transfer={t} storeName={store(t)} skuName={skuName} canEdit={mayDispatch && b.status === "picked"} onSave={actions.saveCartons} />
+            <div key={t.id} className="flex flex-col gap-2">
+              <Cartons transfer={t} storeName={store(t)} skuName={skuName} canEdit={mayDispatch && b.status === "picked"} onSave={actions.saveCartons} />
+              <TaxInvoiceLink transfer={t} />
+            </div>
           ))}
         </div>
       )}

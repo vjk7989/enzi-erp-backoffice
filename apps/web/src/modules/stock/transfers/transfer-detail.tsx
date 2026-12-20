@@ -1,6 +1,6 @@
 "use client";
 
-import { can } from "@enzi/domain/access";
+import { can, canSee } from "@enzi/domain/access";
 import {
   atOwnPlace,
   cancelTransfer,
@@ -22,6 +22,7 @@ import { useMasters, userName } from "@/src/modules/buying/masters";
 import { PageHeader } from "@/src/shell/page-header";
 import { skuLabel, stylesHooks, ALL as ALL_STYLES } from "../styles/data";
 import { transferHooks, useTransferStep } from "./data";
+import { prepareDispatchDocs, transferDocHref, useTransferDocNeeded } from "../../warehouse/transfer-docs/data";
 import { ResolveSheet } from "./resolve-sheet";
 import { TransferStatusPill } from "./ui";
 
@@ -35,6 +36,7 @@ export function TransferDetail({ id }: { id: string }) {
   const { data: transfer, isLoading } = transferHooks.useOne(id);
   const { data: styles } = stylesHooks.useList(ALL_STYLES);
   const step = useTransferStep();
+  const docNeeded = useTransferDocNeeded(transfer ?? undefined);
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
   const [counts, setCounts] = useState<Record<string, string>>({});
@@ -68,11 +70,29 @@ export function TransferDetail({ id }: { id: string }) {
   const numbers = (lines: TransferLine[], fallback: (l: TransferLine) => number) =>
     Object.fromEntries(lines.map((l) => [l.skuId, counts[l.skuId] === undefined || counts[l.skuId] === "" ? fallback(l) : Number(counts[l.skuId])]));
 
-  const run = async (op: Parameters<typeof step>[1], done: string) => {
+  /** Makes the tax invoice a dispatch needs, or says why not; nothing is written when it says why not. */
+  const prepareDocs = async () => {
+    const prepared = await prepareDispatchDocs([t.id], user.name);
+    if ("error" in prepared) return prepared.error;
+    try {
+      await prepared.commit();
+    } catch (e) {
+      return e instanceof Error ? e.message : "The tax invoice could not be made.";
+    }
+    return undefined;
+  };
+
+  const run = async (op: Parameters<typeof step>[1], done: string, before?: () => Promise<string | undefined>) => {
     if (working.current) return;
     working.current = true;
     setBusy(true);
     try {
+      const stop = await before?.();
+      if (stop) {
+        setError(stop);
+        toast(stop);
+        return;
+      }
       const problem = await step(t.id, op);
       setError(problem ?? "");
       if (problem) toast(problem);
@@ -107,6 +127,11 @@ export function TransferDetail({ id }: { id: string }) {
         back={back}
         actions={
           <>
+            {docNeeded && canSee(user, "warehouse") && (
+              <Button asChild variant="outline">
+                <Link href={transferDocHref(t.id)}>Tax invoice</Link>
+              </Button>
+            )}
             {t.status === "requested" && mayDispatch && (
               <Button loading={busy} onClick={() =>
                   run((l, stock) => {
@@ -121,7 +146,7 @@ export function TransferDetail({ id }: { id: string }) {
               </Button>
             )}
             {t.status === "picked" && mayDispatch && (
-              <Button loading={busy} onClick={() => run((l, stock) => dispatchTransfer(l, ctx(), stock), `${t.number} is on its way.`)}>
+              <Button loading={busy} onClick={() => run((l, stock) => dispatchTransfer(l, ctx(), stock), `${t.number} is on its way.`, prepareDocs)}>
                 Dispatch
               </Button>
             )}
