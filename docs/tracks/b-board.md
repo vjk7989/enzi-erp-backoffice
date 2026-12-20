@@ -6,5 +6,5 @@ Planned 2026-12-20; founder approved with every default (FQ1-FQ8) 2026-12-21. E1
 - E21.1 Domain rules and the store (Dev A) ba69d790 [x]
 - E21.2 Make, e-way bill, prepare-at-dispatch, printable page (Dev A) [.]
 - E21.3 Gate both dispatch paths and link the invoice (Dev B) [ ]
-- E21.4 Tax invoice list and the overview link (Dev B) [.]
+- E21.4 Tax invoice list and the overview link (Dev B) eb4942b7 [x]
 - E21.5 Epic e2e and gate (Dev B) [ ]
