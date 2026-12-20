@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-20, afternoon. E14 approved. E19 (all 5 stories) and E28 merged to main; E28 awaits founder approval; E19's epic gate is green except its e2e, which could not start (Playwright browsers missing). E6 (track-i) and E13 (track-b) are green except their e2e for the same reason. Track-b is planning E21.
+**Updated:** 2026-12-21. E28 approved (2026-12-21); E21 plan approved and E21.1-E21.4 merged on track/b-e21 (tip 849bc911, green; e2e spec 6db9ff0e unrun). Earlier, 2026-12-20: E14 approved. E19 (all 5 stories) and E28 merged to main; E28 awaits founder approval; E19's epic gate is green except its e2e, which could not start (Playwright browsers missing). E6 (track-i) and E13 (track-b) are green except their e2e for the same reason. Track-b is planning E21.
 
 ## State
 - Approved: everything up to E18, plus E4, E9, E12, E17, E18 (2026-12-19) and **E14** (2026-12-20).
@@ -18,7 +18,8 @@
   1. Re-run the E19 e2e on main (`pnpm build` then the 7 specs, `--workers=1`), then ask the founder to approve E19 (FQ1-FQ11 were approved as a plan).
   2. Tell track-i: re-run `warehouse-transfers.spec.ts:148` (timed out in page setup), push `track/i-e6`; main merges (gate-worktree, ff-only) and asks the founder (E6 plan FQ1-FQ10 approved).
   3. Tell track-b: run the E13.8 e2e (`f2c55829`), merge, send the E13 report; main gates and merges; E13 FQ10 ("Mark as settled" removed on debit notes and credited CNRs) goes to the founder.
-- Track-b E21 (own-GSTIN transfers + e-way bill fields): planning on `track/b-e21`, ADRs from 184. **No build until the founder approves the plan.**
+- Track-b E21: plan approved 2026-12-21 (FQ1-FQ8 defaults); E21.1-E21.4 merged on `track/b-e21` (849bc911, edge tests 115, one fix round). E21.5 e2e (6db9ff0e) and E13.8 e2e (f2c55829) wait for browsers. Then main gates E13 and E21.
+- `D:\\Caches\\playwright` now holds only `ffmpeg-1013` (added 23:28 by something else); `chromium_headless_shell-1255` is still missing.
 - **Disk:** about 4-6 GB free on C: and G:. The founder holds a cleanup script `C:\Users\vijay\AppData\Local\Temp\claude\s\629899816019\scratchpad\cleanup-leftover-worktrees.ps1` (72 leftover merged worktree folders + 3 stray logs). Also by hand: `G:\enzi-erp-backoffice.gate-b-e28`, `gate-b-e14`, `gate-e9-e18`, `track-i-e6-research`, and `git worktree remove --force ..\enzi-erp-backoffice.track-b-e14`. A safety check blocks agents from `rm -rf` on G:\ top-level folders.
 
 ## Next step
