@@ -429,4 +429,11 @@ Test writer focus per story (about 10-20 each):
 | FQ6 | Do suppliers need the sizes as separate PO lines, or are the sizes in the PO notes enough? | D6: in the notes. |
 
 ## 9. Retrospective
-(empty; filled in after the epic gate and the founder's approval)
+Track side, written at hand-over to the main session (2026-12-20). The epic gate and founder approval are still to come.
+- 3 stories: E28.1 (domain, then the screen after main's E17.1 Suggested buys landed), E28.2 (domain, then the page), E28.3 (overview link and e2e). At most 3 agents, then 2 after the memory limit.
+- Edge tests: E28.1 24, E28.2 26, E28.3 19 (in 8 cases). Track check on main 8c3a0bdf: domain procurement+stock 4,610 (1 load timeout, which passed alone 5/5), web Suggested buys/warehouse/stock/shell, lint, typecheck. e2e: E28 2/2, e11 3/3.
+- Fix rounds: 2. E28.2: a garment line with no colour code made a size row with skuId `undefined`; such lines are now skipped. E28.3: the e2e read the transfers caption before the list loaded ("0 of 0"); it now waits for a non-zero total.
+- Doc correction: the GRN-000018 worked split was 33 pieces to 2 stores in the plan, but requested transfers count (R6), so it is 27 (Jubilee S has no row, M ready to send is 17).
+- Kept: no new store, schema or movement. The size split lives in the PO notes, and the store split makes requested transfers through `transfersFromSuggestions`. Replenishment and the nav are unchanged.
+- Deviations accepted: the receipt option label uses the material's full name ("Drift Jogger, stitched"). The "No sales of this colour…" sentence shows on screen but is not written into PO notes.
+- Change: wait for main's change to a shared screen (Suggested buys) before writing its edge tests; the domain part can go ahead. In e2e, wait for a loaded value, not just for an element to appear.
