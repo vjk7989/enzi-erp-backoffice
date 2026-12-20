@@ -7,4 +7,4 @@ Planned 2026-12-20; founder approved with every default (FQ1-FQ8) 2026-12-21. E1
 - E21.2 Make, e-way bill, prepare-at-dispatch, printable page (Dev A) fe3a64e3 [x]
 - E21.3 Gate both dispatch paths and link the invoice (Dev B) 78827a5b [x]
 - E21.4 Tax invoice list and the overview link (Dev B) eb4942b7 [x]
-- E21.5 Epic e2e and gate (Dev B) [.] (spec only; e2e waits for browsers)
+- E21.5 Epic e2e and gate (Dev B) 6db9ff0e [x] (e2e 19/19 with e28, money-stock-ic, stock-transfers, stock-views, warehouse-roles, warehouse-transfers)
