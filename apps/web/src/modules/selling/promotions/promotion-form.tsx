@@ -3,12 +3,13 @@
 import { can } from "@enzi/domain/access";
 import { localToday } from "@enzi/domain/dates";
 import { PROMOTION_KINDS, PromotionSchema } from "@enzi/domain/sales/promotion";
-import { Button, EmptyState, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, toast } from "@enzi/ui";
+import { EmptyState, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { useSession } from "@/src/data/session";
-import { PageHeader } from "@/src/shell/page-header";
+import { FormScreen } from "@/src/shell/form-screen";
+import { useZodForm } from "@/src/shell/use-zod-form";
 import { ReadOnlyNotice } from "../../buying/read-only";
 import { ALL as ALL_STYLES, stylesHooks } from "../../stock/styles/data";
 import { ALL, promotionHooks, promotionRepo, type PromotionRow } from "./data";
@@ -32,57 +33,52 @@ function FormBody({ existing }: { existing?: PromotionRow }) {
   const styles = stylesHooks.useList(ALL_STYLES);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [name, setName] = useState(existing?.name ?? "");
-  const [kind, setKind] = useState<string>(existing?.kind ?? "code");
-  const [pct, setPct] = useState(existing?.pct.toString() ?? "");
-  const [code, setCode] = useState(existing?.code ?? "");
-  const [buyQty, setBuyQty] = useState(existing?.buyQty?.toString() ?? "");
-  const [getQty, setGetQty] = useState(existing?.getQty?.toString() ?? "");
-  const [styleCodes, setStyleCodes] = useState<string[]>(existing?.styleCodes ?? []);
-  const [startsOn, setStartsOn] = useState(existing?.startsOn ?? localToday());
-  const [endsOn, setEndsOn] = useState(existing?.endsOn ?? "");
-  const [birthday, setBirthday] = useState(existing?.birthday ?? false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const f = useZodForm(PromotionSchema, {
+    name: existing?.name ?? "",
+    kind: (existing?.kind ?? "code") as string,
+    pct: existing?.pct.toString() ?? "",
+    code: existing?.code ?? "",
+    buyQty: existing?.buyQty?.toString() ?? "",
+    getQty: existing?.getQty?.toString() ?? "",
+    styleCodes: (existing?.styleCodes ?? []) as string[],
+    startsOn: existing?.startsOn ?? localToday(),
+    endsOn: existing?.endsOn ?? "",
+    birthday: existing?.birthday ?? false,
+  });
+  const { kind, birthday, styleCodes } = f.values;
   const num = (s: string) => (s.trim() === "" ? undefined : Number(s));
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const input = {
-      name: name.trim(),
-      kind,
-      pct: num(pct) ?? NaN,
-      code: kind === "code" ? code.trim() : undefined,
-      buyQty: kind === "buy-x-get-y" ? num(buyQty) : undefined,
-      getQty: kind === "buy-x-get-y" ? num(getQty) : undefined,
-      styleCodes,
-      startsOn,
-      endsOn,
-      birthday: kind === "member" && birthday ? true : undefined,
-    };
-    const parsed = PromotionSchema.safeParse({ id: existing?.id ?? "new", ...input });
-    if (!parsed.success) {
-      const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.path[0] === "name" ? "Enter a name." : issue.code === "invalid_type" ? "Fill this in." : issue.message;
-      setErrors(next);
-      return;
-    }
+  const submit = async () => {
+    const parsed = f.parse((v) => ({
+      id: existing?.id ?? "new",
+      name: v.name.trim(),
+      kind: v.kind,
+      pct: num(v.pct) ?? NaN,
+      code: v.kind === "code" ? v.code.trim() : undefined,
+      buyQty: v.kind === "buy-x-get-y" ? num(v.buyQty) : undefined,
+      getQty: v.kind === "buy-x-get-y" ? num(v.getQty) : undefined,
+      styleCodes: v.styleCodes,
+      startsOn: v.startsOn,
+      endsOn: v.endsOn,
+      birthday: v.kind === "member" && v.birthday ? true : undefined,
+    }));
+    if (!parsed) return;
     if (saving.current) return;
     saving.current = true;
     setBusy(true);
     try {
       // The stored rows at save time, not the list query, which may not have loaded yet.
-      const stored = parsed.data.code ? (await promotionRepo.list(ALL)).items : [];
+      const stored = parsed.code ? (await promotionRepo.list(ALL)).items : [];
       const taken = stored.find(
-        (o) => o.id !== existing?.id && o.code?.trim().toLowerCase() === parsed.data.code!.toLowerCase() && o.startsOn <= parsed.data.endsOn && parsed.data.startsOn <= o.endsOn,
+        (o) => o.id !== existing?.id && o.code?.trim().toLowerCase() === parsed.code!.toLowerCase() && o.startsOn <= parsed.endsOn && parsed.startsOn <= o.endsOn,
       );
       if (taken) {
-        setErrors({ code: `Code ${parsed.data.code} is already used by ${taken.name} on those dates.` });
+        f.setErrors({ code: `Code ${parsed.code} is already used by ${taken.name} on those dates.` });
         saving.current = false;
         setBusy(false);
         return;
       }
-      setErrors({});
-      const { id: _id, ...rest } = parsed.data;
+      const { id: _id, ...rest } = parsed;
       if (existing) {
         await update.mutateAsync({ id: existing.id, patch: rest });
         toast("The promotion is saved.");
@@ -98,17 +94,25 @@ function FormBody({ existing }: { existing?: PromotionRow }) {
     }
   };
 
-  const toggle = (c: string) => setStyleCodes((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]));
+  const toggle = (c: string) => f.set("styleCodes", styleCodes.includes(c) ? styleCodes.filter((x) => x !== c) : [...styleCodes, c]);
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-6">
-      <PageHeader eyebrow="Selling" title={existing ? "Edit this promotion" : "Add a promotion"} subtitle="Applies at the till and on web orders while it is live." back={{ label: "Selling · Promotions", href: BACK.href }} />
+    <FormScreen
+      eyebrow="Selling"
+      title={existing ? "Edit this promotion" : "Add a promotion"}
+      subtitle="Applies at the till and on web orders while it is live."
+      back={{ label: "Selling · Promotions", href: BACK.href }}
+      onSubmit={submit}
+      pending={busy}
+      submitLabel="Save promotion"
+      cancelHref={BACK.href}
+    >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Name" htmlFor="pr-name" error={errors.name}>
-          <Input id="pr-name" value={name} onChange={(e) => setName(e.target.value)} />
+        <Field label="Name" htmlFor="pr-name" error={f.errors.name && "Enter a name."}>
+          <Input id="pr-name" {...f.field("name")} />
         </Field>
         <Field label="Kind" htmlFor="pr-kind">
-          <Select value={kind} onValueChange={setKind}>
+          <Select value={kind} onValueChange={(v) => f.set("kind", v)}>
             <SelectTrigger id="pr-kind">
               <SelectValue />
             </SelectTrigger>
@@ -119,34 +123,34 @@ function FormBody({ existing }: { existing?: PromotionRow }) {
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Percent off" htmlFor="pr-pct" hint={kind === "buy-x-get-y" ? "100 makes the free pieces free." : undefined} error={errors.pct && "Enter a percent from 1 to 100."}>
-          <Input id="pr-pct" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} />
+        <Field label="Percent off" htmlFor="pr-pct" hint={kind === "buy-x-get-y" ? "100 makes the free pieces free." : undefined} error={f.errors.pct && "Enter a percent from 1 to 100."}>
+          <Input id="pr-pct" inputMode="decimal" {...f.field("pct")} />
         </Field>
         {kind === "code" && (
-          <Field label="Code" htmlFor="pr-code" error={errors.code}>
-            <Input id="pr-code" value={code} onChange={(e) => setCode(e.target.value)} />
+          <Field label="Code" htmlFor="pr-code" error={f.errors.code}>
+            <Input id="pr-code" {...f.field("code")} />
           </Field>
         )}
         {kind === "buy-x-get-y" && (
           <>
-            <Field label="Buy quantity" htmlFor="pr-buy" error={errors.buyQty && "Enter a whole number, 1 or more."}>
-              <Input id="pr-buy" inputMode="numeric" value={buyQty} onChange={(e) => setBuyQty(e.target.value)} />
+            <Field label="Buy quantity" htmlFor="pr-buy" error={f.errors.buyQty && "Enter a whole number, 1 or more."}>
+              <Input id="pr-buy" inputMode="numeric" {...f.field("buyQty")} />
             </Field>
-            <Field label="Get quantity" htmlFor="pr-get" error={errors.getQty && "Enter a whole number, 1 or more."}>
-              <Input id="pr-get" inputMode="numeric" value={getQty} onChange={(e) => setGetQty(e.target.value)} />
+            <Field label="Get quantity" htmlFor="pr-get" error={f.errors.getQty && "Enter a whole number, 1 or more."}>
+              <Input id="pr-get" inputMode="numeric" {...f.field("getQty")} />
             </Field>
           </>
         )}
-        <Field label="Starts on" htmlFor="pr-from" error={errors.startsOn}>
-          <Input id="pr-from" type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
+        <Field label="Starts on" htmlFor="pr-from" error={f.errors.startsOn}>
+          <Input id="pr-from" type="date" {...f.field("startsOn")} />
         </Field>
-        <Field label="Ends on" htmlFor="pr-to" hint="The last day it applies." error={errors.endsOn}>
-          <Input id="pr-to" type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+        <Field label="Ends on" htmlFor="pr-to" hint="The last day it applies." error={f.errors.endsOn}>
+          <Input id="pr-to" type="date" {...f.field("endsOn")} />
         </Field>
       </div>
       {kind === "member" && (
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={birthday} onChange={(e) => setBirthday(e.target.checked)} />
+          <input type="checkbox" checked={birthday} onChange={(e) => f.set("birthday", e.target.checked)} />
           Only in the member&apos;s birthday month
         </label>
       )}
@@ -162,12 +166,6 @@ function FormBody({ existing }: { existing?: PromotionRow }) {
           ))}
         </div>
       </fieldset>
-      <div className="flex gap-2">
-        <Button type="submit" disabled={busy}>Save promotion</Button>
-        <Button variant="outline" asChild>
-          <Link href={BACK.href}>Cancel</Link>
-        </Button>
-      </div>
-    </form>
+    </FormScreen>
   );
 }

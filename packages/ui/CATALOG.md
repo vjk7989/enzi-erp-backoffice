@@ -371,8 +371,19 @@ Coming in later stories. Do not build your own version; wait for the story or as
 - `RecordGate` - coming in E30.x: loading and not-found guard for one record.
 - `ListScreen` - coming in E30.x: header, filters, `DataTable` in one block.
 - `SelectFilter` - coming in E30.x: a `Select` that filters a list.
-- `useZodForm` - coming in E30.x: form state and zod errors in one hook.
-- `FormScreen` - coming in E30.x: header, fields, save and cancel in one block.
+- `useZodForm` - form state and zod errors in one hook. `useZodForm(schema, initialValues)` returns `values`, `set(name, v)`, `field(name)` (`value` + `onChange` for an `Input`), `errors` (first schema message per dotted path, after a failed `parse`), `setErrors`, and `parse(transform?)` (returns the parsed data, or null and sets the errors).
+  ```tsx
+  import { useZodForm } from "@/src/shell/use-zod-form";
+  const f = useZodForm(FormSchema, { name: existing?.name ?? "" });
+  const data = f.parse((v) => ({ name: v.name.trim() })); // null when invalid
+  <Field label="Name" htmlFor="s-name" error={f.errors.name}><Input id="s-name" {...f.field("name")} /></Field>
+  ```
+- `FormScreen` - `PageHeader`, a `noValidate` form, your fields and the Save / Cancel footer. Props: `eyebrow`, `title`, `subtitle`, `back`, `onSubmit`, `pending` (disables Save), `submitLabel`, `cancelHref`, children.
+  FormScreen guards double submit and shows a toast if onSubmit throws.
+  ```tsx
+  import { FormScreen } from "@/src/shell/form-screen";
+  <FormScreen eyebrow="Buying" title="New supplier" onSubmit={save} pending={create.isPending} submitLabel="Save supplier" cancelHref="/buying/suppliers">{fields}</FormScreen>
+  ```
 - `SimpleTable` - coming in E30.x: small read-only table for detail pages.
 
 ## Rules
