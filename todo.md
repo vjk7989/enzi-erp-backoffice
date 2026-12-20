@@ -414,7 +414,7 @@ Thread A — founder's test thread (order → stock → buy → make → deliver
   - E16.14 E2E and publish [ ]
 - E17 BOM shortage feeds Suggested buys built and merged 2026-12-19 (epic gate green) [x] approved 2026-12-19
 - E18 Production order with stage board per jobber, job-work challan, jobber bill (S6D.3–S6D.5) built and merged 2026-12-19 (epic gate green) [x] approved 2026-12-19
-- E19 WIP value, stuck-WIP clearance, cost sheet to MRP (S6D.6–S6D.8): plan docs/bmad/epics/e19-wip-cost-sheet.md (5 stories, 12 pts, no new account), FQ1-FQ11 with the founder [.] plan approved with defaults FQ1-FQ11 2026-12-19; all 5 stories merged 2026-12-20 (main 3171a966); epic gate running
+- E19 WIP value, stuck-WIP clearance, cost sheet to MRP (S6D.6–S6D.8): plan docs/bmad/epics/e19-wip-cost-sheet.md (5 stories, 12 pts, no new account), FQ1-FQ11 with the founder: plan approved with defaults FQ1-FQ11 2026-12-19; all 5 stories merged 2026-12-20 (main 3171a966); epic gate green 2026-12-21 (domain 10,250; web 13,360 in 6 chunks; lint; typecheck; e2e 20/20); awaiting founder approval [.]
 - E25 Deliver as an action on the order (B2B part gated by Q1) [ ]
 Thread B — masters and buying controls
 - E2 Tax master: HSN, ITC, bulk update with effective date (S6C.7) [x] approved 2026-12-19
