@@ -891,3 +891,15 @@ Epic gate (2026-12-20, on main 9bbb7964 + E14): domain 10,041; every web chunk (
 - Requested and picked transfers count as already asked for.
 - Ticked lines become one requested transfer per store through `transfersFromSuggestions`.
 - No new store, no schema change, no movement. The page sits at `/warehouse/store-split`, linked from the Warehouse overview header, so the receipt screens, Replenishment and the nav are unchanged.
+
+## E21 plan approval (2026-12-21)
+
+The founder approved the E21 plan (`docs/bmad/epics/e21-gstin-transfer-ewaybill.md` on `track/b-e21`) with every demo default, FQ1 to FQ8:
+- Stock sent between our own GSTINs leaves a tax invoice (stock transfer), not a delivery challan, valued at the style's standard cost, with IGST.
+- Invoices of ₹50,000 or less (tax included) are made automatically at dispatch. Above that, the warehouse makes the invoice, generates the e-way bill by hand on the portal, and records the vehicle, distance and 12-digit number (transporter optional); dispatch is refused until then.
+- One running number series per GSTIN (ST27-000001 …), not reset each financial year.
+- No posting of output IGST or input credit; the tax adviser decides later.
+- Warehouse roles only see the transfer invoices. Cancelling a picked transfer that has an invoice shows it as void.
+- Same-GSTIN transfers do not change. No government API.
+
+ADR-184 to ADR-186 are accepted as their stories merge. Cross-track files approved by main: `stock/transfers/transfer-detail.tsx` (additive; a refused dispatch leaves the transfer unchanged) and the new `packages/domain/src/warehouse/transfer-doc.ts`.
