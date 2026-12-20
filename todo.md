@@ -431,7 +431,7 @@ Thread B — masters and buying controls
 - E28 Size curve and store split on receipt built and merged 2026-12-20 (epic gate green: domain 10,250, web 13,342, lint, typecheck, e2e 14/14) [x] approved 2026-12-21
 Thread C — statutory and finance depth
 - E20 TDS on purchases and job work [ ]
-- E21 Transfer documents between own GSTINs + e-way bill fields: plan approved with defaults FQ1-FQ8 2026-12-21 (track/b-e21, docs/bmad/epics/e21-gstin-transfer-ewaybill.md); track-b building [.]
+- E21 Transfer documents between own GSTINs + e-way bill fields: plan approved with defaults FQ1-FQ8 2026-12-21 (track/b-e21, docs/bmad/epics/e21-gstin-transfer-ewaybill.md); built on track-b, merged 2026-12-21 (epic gate green: domain 10,347; web 5,885; lint; typecheck; e2e 20/20); awaiting founder approval [.]
 - E22 Reporting depth incl. inventory turns (S6C.9), cash flow, GST summary [ ]
 - E23 Bank and cash with reconciliation [ ]
 - E24 Controls: lock by module, editable roles, import mapper, saved views, unrealised FX [ ]
