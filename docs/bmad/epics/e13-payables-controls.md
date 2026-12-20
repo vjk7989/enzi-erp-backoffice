@@ -527,7 +527,13 @@ The epic gate runs the whole suite.
 | FQ10 | Retire "Mark as settled" for debit notes (money would stay unused in the books)? | Yes. Settle by run, apply or refund. |
 
 ## 9. Retrospective
-(empty; filled in after the epic gate and the founder's approval)
+Track side, written at hand-over to the main session (2026-12-21). The epic gate and founder approval are still to come.
+- 8 stories: E13.1 tolerance and duplicates, E13.2 supplier credit note on our note, E13.3 credit note screen (manual settle withdrawn, FQ10), E13.4 advances (domain, then runner-only posting), E13.5 advances and applied credits in payment runs, E13.6 apply a credit and refunds, E13.7 packing-list scan, E13.8 e2e. At most 2 agents after the memory limit.
+- Edge tests: about 32 / 31 / 72 / 30 / 24 / 29 / 27 for E13.1-E13.7 (it/test calls in the edge files each story touched). Track check on main 2fb92632: domain 10,482, web money/buying/warehouse/making/attention 6,108, lint and typecheck 0.
+- e2e: first run 10/12. Both misses were in specs, not the app: the E13 spec guessed "₹1,95,300" where money tables print "195300.00 INR", and S6.24's money-payments spec still expected "Mark as settled", which FQ10 retired. One fix round, then E13 2/2 and money-payments 1/1; e14, money-roles, warehouse-inbound and warehouse-roles 8/8.
+- Kept: advances, credit settlements and refunds post only through the posting runner (ADR-183). One new store, money-credit-events v1.
+- Change: when a story retires a control, search the e2e folder for its label in the same story, so an older spec is updated with it rather than at the epic e2e.
+
 
 ---
 Notes for the orchestrator:
