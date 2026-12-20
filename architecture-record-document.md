@@ -934,3 +934,18 @@ Existing screens move to the kit only inside a story that already changes them.
 
 ### ADR-212 No raw table, button, input or select in module code (Proposed → Accepted with E30.5)
 A lint rule enforces it for new and touched files; existing files are listed as exceptions until touched.
+## ADR-184 A transfer between two own GSTINs carries a tax invoice at standard cost with IGST; no posting — E21, 2026-12-20; Q9 demo default (D1, D2) — Proposed (founder approval of the epic pending)
+- When a transfer's from-site and to-site belong to different GSTINs (ADR-100 to ADR-102), the transfer carries a tax invoice. Same GSTIN: no document.
+- Value = the style's standard cost × picked pieces. The GST % is the HSN rule in force on that date. The tax is always IGST, because one GSTIN per state means different GSTINs are in different states.
+- Nothing is posted, so `posting.ts` is unchanged. The adviser decides on output/input IGST journals (FQ6).
+- Plan: `docs/bmad/epics/e21-gstin-transfer-ewaybill.md`.
+
+## ADR-185 Transfer tax invoices are their own store with a number series per GSTIN — E21, 2026-12-20; D4 — Proposed (founder approval of the epic pending)
+- New store `transfer-docs` v1, no seed. One invoice per transfer: a frozen snapshot of lines, parties and totals. Only the e-way bill fields can be edited, and only while the transfer is picked.
+- Numbers are `ST<state code>-000001` per supplying GSTIN, running on across financial years.
+- `TransferSchema` and `transfers` v1 are unchanged. A cancelled transfer's invoice shows as void; this is derived, not stored.
+
+## ADR-186 Dispatch makes the invoice up to ₹50,000; above that it needs the e-way bill details first; no government API — E21, 2026-12-20; D3, D5 — Proposed (founder approval of the epic pending)
+- Both dispatch paths (transfer detail, batch "Dispatch all") call one `prepareDispatchDocs`.
+- Up to ₹50,000 (tax included), a missing invoice is made at dispatch. Above that, the invoice must exist with a vehicle number, a distance and a 12-digit e-way bill number pasted back by hand, or dispatch is refused.
+- Invoices are written before the stock moves. A later refusal leaves the invoice on a picked transfer, where it is reused.
