@@ -10,14 +10,14 @@ Planned 2026-12-20; founder approved with every default (FQ1-FQ8) 2026-12-21. E1
 - E21.5 Epic e2e and gate (Dev B) 6db9ff0e [x] (e2e 19/19 with e28, money-stock-ic, stock-transfers, stock-views, warehouse-roles, warehouse-transfers)
 # Track B board: E13 payables controls
 
-Integration branch `track/b-e13` (cut from origin/main after E14) · plan `docs/bmad/epics/e13-payables-controls.md` · ADR-176 to ADR-183
+Integration branch `track/b-e13` (rebased onto origin/main 8c3a0bdf) · plan `docs/bmad/epics/e13-payables-controls.md` · ADR-176 to ADR-183
 E12 and E14 are on main. E28 is on `track/b-e28`.
 
-- E13.1 Invoice tolerance and duplicate check (Dev A) d53a1aab [x]
-- E13.2 Supplier credit note on our note: domain and posting (Dev B) e9d484f5 [x]
-- E13.3 Supplier credit note screen and manual-settle guard (Dev B) [.]
-- E13.4 Advances: domain, store, runner source, PO card (Dev A) 0f4e9910 fc1d6c70 [x]
-- E13.5 Credits in payment runs: advances and applied credits (Dev B) [ ]
-- E13.6 Apply a credit to an invoice, refunds, Payables credit actions (Dev B) [ ]
-- E13.7 Packing-list scan receipt on the arrival (Dev A) [ ]
+- E13.1 Invoice tolerance and duplicate check (Dev A) 6a67b95d [x]
+- E13.2 Supplier credit note on our note: domain and posting (Dev B) 32380ba8 [x]
+- E13.3 Supplier credit note screen and manual-settle guard (Dev B) af7fabec [x]
+- E13.4 Advances: domain, store, runner source, PO card (Dev A) 23a6625e eb67c98b [x]
+- E13.5 Credits in payment runs: advances and applied credits (Dev B) 55654a76 [x]
+- E13.6 Apply a credit to an invoice, refunds, Payables credit actions (Dev B) [.]
+- E13.7 Packing-list scan receipt on the arrival (Dev A) [.]
 - E13.8 Epic e2e and gate (Dev A) [ ]
