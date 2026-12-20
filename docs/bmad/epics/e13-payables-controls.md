@@ -285,7 +285,8 @@ Effect:
 - `warehouse/arrival.ts`: `packingList` (optional). `warehouse/packing-list.ts` (new): `parsePackingList`, `scanCarton`, `countedFrom`.
 
 ### 3.2 localStorage keys and seeds
-- New `money-supplier-advances` v1, seed `[]`. Every other store keeps its version. **No seed file changes**, so there are no count edits.
+- New `money-supplier-advances` v1, seed `[]`.
+- Added in E13.6 under ruling 3a: `money-credit-events` v1, seed `[]` (settlement and refund records the runner posts from; ids `settle-<invoiceId>`, `refund-<creditId>`; repo in `money/payables/credits.ts`). Every other store keeps its version. **No seed file changes**, so there are no count edits.
 
 ### 3.3 Web data
 - `money/advances/data.ts` (new): `advanceRepo`, `advanceHooks`, `recordAdvance(input, rates, ctx)` (own queue → `postJournals` → save; E14 expense pattern).
