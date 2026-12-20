@@ -18,6 +18,6 @@ E12 and E14 are on main. E28 is on `track/b-e28`.
 - E13.3 Supplier credit note screen and manual-settle guard (Dev B) af7fabec [x]
 - E13.4 Advances: domain, store, runner source, PO card (Dev A) 23a6625e eb67c98b [x]
 - E13.5 Credits in payment runs: advances and applied credits (Dev B) 55654a76 [x]
-- E13.6 Apply a credit to an invoice, refunds, Payables credit actions (Dev B) [.]
+- E13.6 Apply a credit to an invoice, refunds, Payables credit actions (Dev B) 8cba16b7 [x]
 - E13.7 Packing-list scan receipt on the arrival (Dev A) fc76810d [x]
-- E13.8 Epic e2e and gate (Dev A) [ ]
+- E13.8 Epic e2e and gate (Dev A) [.]
