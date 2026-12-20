@@ -2,11 +2,11 @@
 
 import type { Supplier } from "@enzi/domain";
 import { localToday } from "@enzi/domain/dates";
-import { Button, DataTable, FilterChips, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@enzi/ui";
+import { Button, DataTable, FilterChips, SelectFilter } from "@enzi/ui";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
 import { useSession } from "@/src/data/session";
-import { PageHeader } from "@/src/shell/page-header";
+import { ListScreen } from "@/src/shell/list-screen";
 import { ALL, supplierHooks } from "./data";
 import { ALL_ROWS, poHooks } from "../purchase-orders/data";
 import { receiptHooks } from "../receipts/data";
@@ -66,44 +66,31 @@ export function SuppliersList() {
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="Buying"
-        title="Suppliers"
-        subtitle="Everyone we buy cloth, trims, packaging and freight from."
-        actions={
-          can("supplier.manage") && (
-            <Button asChild>
-              <Link href="/buying/suppliers/new">New supplier</Link>
-            </Button>
-          )
-        }
-      />
-      <div className="flex flex-wrap items-center gap-4">
-        <FilterChips aria-label="Kind of supplier" options={KIND_CHIPS} value={kind} onValueChange={setKind} />
-        <FilterChips aria-label="Supplier status" options={STATUS_CHIPS} value={status} onValueChange={setStatus} />
-        <Select value={country} onValueChange={setCountry}>
-          <SelectTrigger aria-label="Country" className="h-8 w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All countries</SelectItem>
-            {countries.map((c) => (
-              <SelectItem key={c} value={c}>
-                {c}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <DataTable
-        data={shown}
-        columns={columns}
-        caption={`${shown.length} of ${all.length} suppliers`}
-        searchable
-        loading={isPending}
-        emptyText="No supplier matches these filters."
-      />
-    </div>
+    <ListScreen
+      eyebrow="Buying"
+      title="Suppliers"
+      subtitle="Everyone we buy cloth, trims, packaging and freight from."
+      actions={
+        can("supplier.manage") && (
+          <Button asChild>
+            <Link href="/buying/suppliers/new">New supplier</Link>
+          </Button>
+        )
+      }
+      filters={
+        <>
+          <FilterChips aria-label="Kind of supplier" options={KIND_CHIPS} value={kind} onValueChange={setKind} />
+          <FilterChips aria-label="Supplier status" options={STATUS_CHIPS} value={status} onValueChange={setStatus} />
+          <SelectFilter label="Country" allLabel="All countries" options={countries} value={country} onValueChange={setCountry} />
+        </>
+      }
+      rows={shown}
+      total={all.length}
+      noun="suppliers"
+      columns={columns}
+      searchable
+      loading={isPending}
+      emptyText="No supplier matches these filters."
+    />
   );
 }

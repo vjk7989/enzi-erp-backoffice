@@ -51,6 +51,7 @@ export {
 } from "./components/misc";
 export { SegmentedControl } from "./components/segmented-control";
 export { FilterChips } from "./components/filter-chips";
+export { SelectFilter } from "./components/select-filter";
 export { Stepper } from "./components/stepper";
 export {
   Dialog,

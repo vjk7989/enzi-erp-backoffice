@@ -50,6 +50,8 @@ Check this page before you write a component. Everything below is exported from 
   `` <SelectContent>{items}</SelectContent> ``
 - `SelectItem` - one option; `value` is required.
   `` <SelectItem value="all">All countries</SelectItem> ``
+- `SelectFilter` - a `Select` for list filters; first item (value "all") clears it. Props: `label` (accessible name), `allLabel`, `options` (string[] or { value, label }[]), `value`, `onValueChange`, `className`.
+  `` <SelectFilter label="Country" allLabel="All countries" options={countries} value={country} onValueChange={setCountry} /> ``
 - `ScanField` - barcode-wedge input; Enter sends the trimmed code. Props: `label`, `onScan`, `tone` (default, error), `message`.
   `` <ScanField label="Scan a barcode" onScan={addLine} tone={bad ? "error" : "default"} message="Not found." /> ``
 
@@ -369,8 +371,13 @@ export function SupplierDetail({ id }: { id: string }) {
 Coming in later stories. Do not build your own version; wait for the story or ask.
 
 - `RecordGate` - coming in E30.x: loading and not-found guard for one record.
-- `ListScreen` - coming in E30.x: header, filters, `DataTable` in one block.
-- `SelectFilter` - coming in E30.x: a `Select` that filters a list.
+- `ListScreen` - lives in `apps/web/src/shell/list-screen.tsx`: header, filter row, `DataTable` and an "N of M noun" caption in one block. Props: `eyebrow`, `title`, `subtitle`, `actions`, `filters`, `rows`, `total`, `noun`, `caption` (overrides), plus any `DataTable` prop (`columns`, `searchable`, `loading`, `emptyText`).
+  ```tsx
+  import { ListScreen } from "@/src/shell/list-screen";
+  <ListScreen eyebrow="Buying" title="Suppliers" rows={shown} total={all.length} noun="suppliers"
+    columns={columns} searchable loading={isPending} emptyText="No supplier matches these filters."
+    filters={<SelectFilter label="Country" allLabel="All countries" options={countries} value={country} onValueChange={setCountry} />} />
+  ```
 - `useZodForm` - form state and zod errors in one hook. `useZodForm(schema, initialValues)` returns `values`, `set(name, v)`, `field(name)` (`value` + `onChange` for an `Input`), `errors` (first schema message per dotted path, after a failed `parse`), `setErrors`, and `parse(transform?)` (returns the parsed data, or null and sets the errors).
   ```tsx
   import { useZodForm } from "@/src/shell/use-zod-form";

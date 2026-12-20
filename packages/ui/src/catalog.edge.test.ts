@@ -105,7 +105,7 @@ function importsIn(text: string): { names: string[]; spec: string }[] {
 }
 
 const SHELL_BLOCKS = ["PageHeader", "ReadOnlyNotice", "recordHref", "useSession().can"];
-const KIT = ["RecordGate", "ListScreen", "SelectFilter", "useZodForm", "FormScreen", "SimpleTable"];
+const KIT = ["RecordGate", "useZodForm", "FormScreen", "SimpleTable"];
 
 describe("CATALOG.md stays in sync with @enzi/ui (E30.1)", () => {
   it("AC1: every name exported from src/index.ts (following re-exports) is mentioned in backticks", () => {
