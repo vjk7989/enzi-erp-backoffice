@@ -18,7 +18,9 @@ test("6. payment run: unverified bank refused; credit taken off; maker cannot ap
   // Shree acknowledges debit note DN-000001, so it becomes an open credit.
   await page.goto("/buying/returns/view?id=ret-dn-1");
   await main.getByRole("button", { name: "Supplier acknowledged it" }).click();
-  await expect(main.getByRole("button", { name: "Mark as settled" })).toBeVisible();
+  // E13.3 (FQ10): an acknowledged debit note is settled by a run, an applied credit or a refund, never by hand.
+  await expect(main.getByText("Settled by a payment run, by applying it to an invoice, or by a refund (Money › Payables › Open credits).")).toBeVisible();
+  await expect(main.getByRole("button", { name: "Mark as settled" })).toHaveCount(0);
   // Metro Trims (bank account not verified) gets an invoice approved for payment.
   await page.goto("/buying/invoices/view?id=inv-000006");
   await main.getByRole("button", { name: "Approve for payment" }).click();
