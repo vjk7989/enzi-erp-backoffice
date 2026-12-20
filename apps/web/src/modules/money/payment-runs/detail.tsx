@@ -14,6 +14,7 @@ import { invoiceHooks } from "../../buying/invoices/data";
 import { useMasters } from "../../buying/masters";
 import { useActor } from "../../buying/requisitions/ctx";
 import { returnHooks } from "../../buying/returns/data";
+import { advanceHooks } from "../advances/data";
 import { approveRunNow, bankListNow, cancelRunNow, markPaidNow, runHooks } from "./data";
 import { RUN_LABEL, RUN_TONE } from "./list";
 
@@ -37,12 +38,13 @@ export function RunDetail({ id }: { id: string }) {
   const q = runHooks.useOne(id);
   const invoices = invoiceHooks.useList(ALL);
   const notes = returnHooks.useList(ALL);
+  const advances = advanceHooks.useList(ALL);
   const [paying, setPaying] = useState(false);
   const [payDate, setPayDate] = useState(localToday());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (q.isPending || invoices.isPending || notes.isPending || m.loading) return <Skeleton className="h-40 w-full" />;
+  if (q.isPending || invoices.isPending || notes.isPending || advances.isPending || m.loading) return <Skeleton className="h-40 w-full" />;
   const run = q.data;
   if (!run) {
     return (
@@ -147,7 +149,7 @@ export function RunDetail({ id }: { id: string }) {
             { id: "supplier", header: "Supplier", accessorFn: (i) => m.supplierName(i.supplierId) },
             { id: "ref", header: "Reference", accessorFn: (i) => i.reference },
             { id: "invoices", header: "Invoices", accessorFn: (i) => i.invoiceIds.map((x) => numberOf(invoices.data?.items, x)).join(", ") },
-            { id: "credits", header: "Credits", accessorFn: (i) => i.creditNoteIds.map((x) => numberOf(notes.data?.items, x)).join(", ") },
+            { id: "credits", header: "Credits", accessorFn: (i) => i.creditNoteIds.map((x) => numberOf([...(notes.data?.items ?? []), ...(advances.data?.items ?? [])], x)).join(", ") },
             { id: "amount", header: "To pay", accessorFn: (i) => i.amountMinor, cell: ({ row: { original: i } }) => amount(i.amountMinor), meta: { numeric: true } },
           ]}
         />

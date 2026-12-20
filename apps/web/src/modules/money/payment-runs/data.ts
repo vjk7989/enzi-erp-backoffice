@@ -1,12 +1,14 @@
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
+import { useMemo } from "react";
 import seed from "@/src/data/seed/money/payment-runs.json";
 
 import type { Journal } from "@enzi/domain/finance/journal";
 import { fromMinor, toMinor, type RateRow } from "@enzi/domain/finance/money";
-import type { PayableInvoice, PayableNote } from "@enzi/domain/finance/payables";
+import { openCredits, type PayableInvoice, type PayableNote, type RunRef } from "@enzi/domain/finance/payables";
 import { approveRun, cancelRun, generateBankList, makeRun, markPaid, PAYING_COMPANY, RUN_STATUSES, type RunInput } from "@enzi/domain/finance/payment-run";
 import { postPayment } from "@enzi/domain/finance/post-buying";
+import type { Advance } from "@enzi/domain/finance/supplier-advance";
 import { round2, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 import { returnTotals, settleReturn, type ReturnNote } from "@enzi/domain/procurement/return-note";
@@ -15,9 +17,10 @@ import { z } from "zod";
 
 import { invoiceRepo } from "../../buying/invoices/data";
 import { poRepo } from "../../buying/purchase-orders/data";
-import { returnRepo } from "../../buying/returns/data";
+import { returnHooks, returnRepo } from "../../buying/returns/data";
 import { supplierRepo } from "../../buying/suppliers/data";
 import { bookRepo, journalRepo, postJournals } from "../data";
+import { advanceHooks, advanceRepo } from "../advances/data";
 
 const Who = z.object({ id: z.string().min(1), name: z.string().min(1) });
 const PaymentRunSchema = z.object({
@@ -90,7 +93,37 @@ export function toPayableNote(n: ReturnNote): PayableNote {
     raisedOn: n.raisedOn,
     currency: n.currency,
     totalMinor: toMinor(returnTotals(n).total, n.currency),
+    poId: n.poId,
+    credited: n.supplierCredit !== undefined,
+    appliedTo: n.appliedTo,
   };
+}
+
+/** An advance as a credit: open counts as acknowledged, used or refunded as settled. */
+export function toPayableAdvance(a: Advance): PayableNote {
+  return {
+    id: a.id,
+    number: a.number,
+    supplierId: a.supplierId,
+    type: "advance",
+    status: a.status === "open" ? "acknowledged" : "settled",
+    raisedOn: a.paidOn,
+    currency: a.currency,
+    totalMinor: toMinor(a.amount, a.currency),
+    poId: a.poId,
+    appliedTo: a.appliedTo,
+  };
+}
+
+/** Open credits for a run: debit notes, credited credit note requests and open advances, less those applied or held by a run. */
+export function useOpenCredits(runs: readonly RunRef[]) {
+  const returns = returnHooks.useList(ALL);
+  const advances = advanceHooks.useList(ALL);
+  const credits = useMemo(
+    () => openCredits([...(returns.data?.items ?? []).map(toPayableNote), ...(advances.data?.items ?? []).map(toPayableAdvance)], runs),
+    [returns.data, advances.data, runs],
+  );
+  return { credits, isError: returns.isError || advances.isError };
 }
 
 const ALL = { pageSize: 10_000 } as const;
@@ -109,12 +142,12 @@ const missing = (id: string): { ok: false; error: string } => ({ ok: false, erro
 /** Makes a draft run from the chosen invoices and credits; a refused rule comes back as a sentence and nothing is saved. */
 export function createRun(input: RunInput, ctx: Ctx): Promise<Done<{ id: string }>> {
   return queued(async () => {
-    const [invoices, pos, notes, suppliers, runs] = await Promise.all([invoiceRepo.list(ALL), poRepo.list(ALL), returnRepo.list(ALL), supplierRepo.list(ALL), runRepo.list(ALL)]);
+    const [invoices, pos, notes, advances, suppliers, runs] = await Promise.all([invoiceRepo.list(ALL), poRepo.list(ALL), returnRepo.list(ALL), advanceRepo.list(ALL), supplierRepo.list(ALL), runRepo.list(ALL)]);
     const payInvoices = invoices.items.flatMap((i) => {
       const po = pos.items.find((p) => p.id === i.poId);
       return po ? [toPayableInvoice(i, po)] : [];
     });
-    const made = makeRun(input, { invoices: payInvoices, notes: notes.items.map(toPayableNote), suppliers: suppliers.items, runs: runs.items }, ctx);
+    const made = makeRun(input, { invoices: payInvoices, notes: [...notes.items.map(toPayableNote), ...advances.items.map(toPayableAdvance)], suppliers: suppliers.items, runs: runs.items }, ctx);
     if (!made.ok) return made;
     const { id, createdAt, ...rest } = made.patch;
     void createdAt;
@@ -159,7 +192,7 @@ export function cancelRunNow(id: string, ctx: Ctx): Promise<Done> {
 }
 
 /** What the Singapore book holds on the payables account (2000) for one source: credits less debits, or undefined when nothing was posted yet. */
-function apBooked(journals: readonly Journal[], type: string, id: string): number | undefined {
+export function apBooked(journals: readonly Journal[], type: string, id: string): number | undefined {
   const own = journals.filter((j) => j.companyId === PAYING_COMPANY && j.source !== "manual" && j.source.type === type && j.source.id === id);
   if (own.length === 0) return undefined;
   return own.flatMap((j) => j.lines).filter((l) => l.account === "2000").reduce((sum, l) => sum + l.credit - l.debit, 0);
@@ -175,10 +208,11 @@ export function markPaidNow(id: string, payDate: string, rates: readonly RateRow
     if (!run) return missing(id);
     const paid = markPaid(run, payDate, ctx);
     if (!paid.ok) return paid;
-    const [books, journals, invoices, notes] = await Promise.all([bookRepo.list(ALL), journalRepo.list(ALL), invoiceRepo.list(ALL), returnRepo.list(ALL)]);
+    const [books, journals, invoices, notes, advances] = await Promise.all([bookRepo.list(ALL), journalRepo.list(ALL), invoiceRepo.list(ALL), returnRepo.list(ALL), advanceRepo.list(ALL)]);
     const drafts: Parameters<typeof postJournals>[0][number][] = [];
     const invoicePatches: { id: string; patch: Parameters<typeof invoiceRepo.update>[1] }[] = [];
     const notePatches: { id: string; patch: Parameters<typeof returnRepo.update>[1] }[] = [];
+    const advancePatches: { id: string; patch: Parameters<typeof advanceRepo.update>[1] }[] = [];
     for (const it of run.items) {
       let booked = 0;
       for (const invoiceId of it.invoiceIds) {
@@ -192,6 +226,14 @@ export function markPaidNow(id: string, payDate: string, rates: readonly RateRow
         invoicePatches.push({ id: invoiceId, patch: t.patch });
       }
       for (const noteId of it.creditNoteIds) {
+        const adv = advances.items.find((x) => x.id === noteId);
+        if (adv) {
+          const ap = apBooked(journals.items, "supplier-advance", noteId);
+          if (ap === undefined) return { ok: false, error: `${adv.number} is not in the books yet; post new events first.` };
+          booked += ap;
+          advancePatches.push({ id: noteId, patch: { status: "used", history: [...adv.history, { at: ctx.at, by: ctx.user.name, text: `Used in ${run.number}.` }] } });
+          continue;
+        }
         const n = notes.items.find((x) => x.id === noteId);
         if (!n) return { ok: false, error: `Credit ${noteId} was not found.` };
         const ap = apBooked(journals.items, "debit-note", noteId);
@@ -210,6 +252,7 @@ export function markPaidNow(id: string, payDate: string, rates: readonly RateRow
     await runRepo.update(id, paid.patch);
     for (const p of invoicePatches) await invoiceRepo.update(p.id, p.patch);
     for (const p of notePatches) await returnRepo.update(p.id, p.patch);
+    for (const p of advancePatches) await advanceRepo.update(p.id, p.patch);
     return { ok: true };
   });
 }

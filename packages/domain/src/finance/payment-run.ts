@@ -128,12 +128,34 @@ export function makeRun(input: RunInput, data: RunData, ctx: Ctx): Result<Paymen
       if (seenNotes.has(id)) return refuse(`${n.number} is chosen twice.`);
       seenNotes.add(id);
       if (!isOpenCredit(n)) return refuse(`${n.number} is not an acknowledged debit note.`);
+      if (n.appliedTo && !it.invoiceIds.includes(n.appliedTo)) {
+        return refuse(`${n.number} is applied to ${data.invoices.find((i) => i.id === n.appliedTo)?.number ?? n.appliedTo}; it is paid with that invoice.`);
+      }
       if (usedCredits.has(id)) return refuse(`${n.number} is already applied in a payment run.`);
       if (n.currency !== input.currency) return refuse(`${n.number} is in ${n.currency}, the run in ${input.currency}; nothing is converted.`);
       net -= n.totalMinor;
     }
+    const creditNoteIds = [...it.creditNoteIds];
+    const chosen = it.invoiceIds.map((id) => data.invoices.find((i) => i.id === id)!);
+    const free = (n: PayableNote) => n.supplierId === it.supplierId && n.currency === input.currency && isOpenCredit(n) && !usedCredits.has(n.id) && !seenNotes.has(n.id);
+    const take = (n: PayableNote) => {
+      seenNotes.add(n.id);
+      creditNoteIds.push(n.id);
+      net -= n.totalMinor;
+    };
+    // R6 (1): a credit applied to a chosen invoice is paid with it.
+    for (const n of data.notes) if (n.appliedTo && it.invoiceIds.includes(n.appliedTo) && free(n)) take(n);
+    // R6 (2): an open advance on the order of a chosen invoice, when it is not more than that order's chosen invoices.
+    for (const poId of new Set(chosen.map((i) => i.poId))) {
+      let room = chosen.filter((i) => i.poId === poId).reduce((sum, i) => sum + i.totalMinor, 0);
+      for (const n of data.notes) {
+        if (n.type !== "advance" || n.poId !== poId || n.appliedTo || !free(n) || n.totalMinor > room) continue;
+        room -= n.totalMinor;
+        take(n);
+      }
+    }
     if (net <= 0) return refuse(`${supplier.name} nets to ${formatMinor(net, input.currency)} ${input.currency}; nothing to pay.`);
-    items.push({ supplierId: it.supplierId, invoiceIds: [...it.invoiceIds], creditNoteIds: [...it.creditNoteIds], amountMinor: net, reference: itemReference(number, items.length + 1) });
+    items.push({ supplierId: it.supplierId, invoiceIds: [...it.invoiceIds], creditNoteIds, amountMinor: net, reference: itemReference(number, items.length + 1) });
   }
   return {
     ok: true,

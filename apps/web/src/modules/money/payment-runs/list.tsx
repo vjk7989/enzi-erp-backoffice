@@ -2,7 +2,7 @@
 
 import { localToday } from "@enzi/domain/dates";
 import { formatMinor } from "@enzi/domain/finance/money";
-import { openCredits, paymentsDue } from "@enzi/domain/finance/payables";
+import { paymentsDue } from "@enzi/domain/finance/payables";
 import type { RunStatus } from "@enzi/domain/finance/payment-run";
 import { Button, DataTable, ErrorState, StatusPill, formatDate, type StatusTone } from "@enzi/ui";
 import { Plus } from "lucide-react";
@@ -17,8 +17,7 @@ import { PageHeader } from "@/src/shell/page-header";
 import { invoiceHooks } from "../../buying/invoices/data";
 import { useMasters } from "../../buying/masters";
 import { poHooks } from "../../buying/purchase-orders/data";
-import { returnHooks } from "../../buying/returns/data";
-import { runHooks, toPayableInvoice, toPayableNote } from "./data";
+import { runHooks, toPayableInvoice, useOpenCredits } from "./data";
 import { MakeDialog } from "./make-dialog";
 
 const ALL = { pageSize: 10_000 } as const;
@@ -34,12 +33,13 @@ export function RunList() {
   const runs = runHooks.useList(ALL);
   const invoices = invoiceHooks.useList(ALL);
   const pos = poHooks.useList(ALL);
-  const returns = returnHooks.useList(ALL);
   const [making, setMaking] = useState(false);
   const today = localToday();
 
-  const queries = [runs, invoices, pos, returns];
-  const failed = queries.some((q) => q.isError);
+  const runList = useMemo(() => runs.data?.items ?? [], [runs.data]);
+  const { credits, isError: creditsFailed } = useOpenCredits(runList);
+  const queries = [runs, invoices, pos];
+  const failed = creditsFailed || queries.some((q) => q.isError);
   const rows = useMemo(() => [...(runs.data?.items ?? [])].sort((a, b) => b.number.localeCompare(a.number)), [runs.data]);
   const open = useMemo(() => {
     const poList = pos.data?.items ?? [];
@@ -47,9 +47,8 @@ export function RunList() {
       const po = poList.find((p) => p.id === i.poId);
       return po ? [toPayableInvoice(i, po)] : [];
     });
-    const runList = runs.data?.items ?? [];
-    return { due: paymentsDue(payInvoices, runList, today), credits: openCredits((returns.data?.items ?? []).map(toPayableNote), runList) };
-  }, [invoices.data, pos.data, returns.data, runs.data, today]);
+    return { due: paymentsDue(payInvoices, runList, today), credits };
+  }, [invoices.data, pos.data, runList, credits, today]);
 
   return (
     <>
