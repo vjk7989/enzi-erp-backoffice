@@ -16,6 +16,8 @@ The job-work challan is not part of this epic. It belongs to E18 (`ux-flows.md:1
 Line numbers are from `track/b-e21` at `2fb92632`. Developers re-map lines by symbol name before each brief.
 
 ## Cross-track files (main's OK needed)
+Main's OK (2026-12-20, applies once the founder approves the plan): both files are approved. `transfer-detail.tsx` stays additive only, and a refusal leaves the transfer unchanged with no half-done dispatch. Rebase right before merging, because track-i's E6 may land first. `transfer-doc.ts` stays in `domain/src/warehouse`.
+
 | File | Owner | E21 change | Story |
 |---|---|---|---|
 | `apps/web/src/modules/stock/transfers/transfer-detail.tsx:108-127` | Track I | Additive. The Dispatch click awaits `prepareDispatchDocs([t.id])` and its `commit` before the existing `run(...)`. A "Tax invoice" outline link is added to `actions` when the transfer crosses GSTINs. | E21.3 |
