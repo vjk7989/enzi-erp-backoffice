@@ -912,3 +912,12 @@ The founder approved E28 (size curve and store split) as built, with every demo 
 - The store split page fills stores up to their maximum, fastest sellers first, by tick only (no quantity edit), and requests the transfers. Replenishment is unchanged.
 
 Epic gate (2026-12-20, track/b-e28 rebased on main c8d00297): domain 10,250; web 13,342 with no failures; lint; typecheck; e2e 14/14. Merged to main at 399ffa2d.
+
+## E19 approval (2026-12-21)
+
+The founder approved E19 (WIP value, stuck-WIP clearance, cost sheet to MRP) as built, with every plan default FQ1 to FQ11. ADR-200 to ADR-204 are accepted.
+- WIP is a computed report; material stays in 1310 at the factory place. Only job work sits in 1330 and clears at close-out to 1300 (co-in) or 1320 (co-sg), waiting for the exact jobber-bill journal key.
+- A founder-only write-off posts Dr 5300 / Cr 1310 through the posting runner; a blank "Back to stock" is refused.
+- The cost sheet suggests an MRP ending in 99.
+
+Epic gate (2026-12-21, main 3171a966+): domain 10,250; web 13,360 in six chunks; lint; typecheck; e2e 20/20 (e19, e17-e18, making-production, making-tech-packs, money-posting, e9, e14).
