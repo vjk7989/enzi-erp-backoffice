@@ -1,46 +1,37 @@
 # Hand-off
 
-**Updated:** 2026-12-19, late evening. E4, E9, E12 and E17/E18 are built, merged, published (gh-pages 80ff27c0, from main 1754fdc7) and approved. E6 is approved as a plan and is being built in track-i. Track-b is building E14, E28 and E13.
+**Updated:** 2026-12-20, afternoon. E14 approved. E19 (all 5 stories) and E28 merged to main; E28 awaits founder approval; E19's epic gate is green except its e2e, which could not start (Playwright browsers missing). E6 (track-i) and E13 (track-b) are green except their e2e for the same reason. Track-b is planning E21.
 
 ## State
-- Approved:
-  - Buying, Stock, Warehouse, Selling, wave G, Phase 5, Phase 6;
-  - E1, E2, E3, E8, E10, E11, E16;
-  - **E4, E9, E12, E17, E18** (all 2026-12-19).
-- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (republished 2026-12-19 with E4, E9, E12, E17/E18). Browsers that used the demo before need **Reset demo data** to see Threadline, account 5300 and account 1330.
-- Last gates (each one green; files that crashed for lack of memory passed when re-run alone):
-  - E4: domain 9,839, all web chunks, lint, typecheck, e2e 11/11.
-  - E12: domain 9,917, all web chunks, lint, typecheck, e2e 13/13.
-  - E9 + E17/E18: domain 9,839, all web chunks, lint, typecheck, e2e 16/16.
-- Parallel tracks (ADR-073 addenda 5-6): two local Claude sessions; main reviews and merges every track branch.
-  - track-i: `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`.
-  - track-b: `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`.
-- Agent cap: **2 agents per track for now**, set because of memory. The founder can raise it again; 10 in total is the rule in ADR-073 addendum 5.
+- Approved: everything up to E18, plus E4, E9, E12, E17, E18 (2026-12-19) and **E14** (2026-12-20).
+- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 80ff27c0 = main 1754fdc7: E4, E9, E12, E17/E18). **Not yet published:** E14, E19, E28. The founder was asked whether to publish now or after E19.
+- On main (2fb92632 + docs): E14 (b335c44a), E19.1-E19.5 (2e099434, c4984331, 8c3a0bdf, c8d00297, 3171a966), E28 (399ffa2d).
+- Gates:
+  - E14: green (domain 10,041, all web chunks, lint, typecheck, e2e 16/16).
+  - E28: green with no failures (domain 10,250, web 13,342, lint, typecheck, e2e 14/14). Awaits founder approval (6 FQs, demo defaults; doc on main).
+  - E19: domain 10,250, web 13,360, lint, typecheck all green. **e2e not run** (7 specs incl. e19-wip-cost-sheet; it passed 16/16 in E19.5's own run before the browsers vanished).
+- Tracks: track-i `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`, track-b `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`. 2 agents per track (memory).
 
-## In flight
-- **track-i, E6** (GS1 barcodes, labels and item images; plan approved with defaults FQ1-FQ10, ADR-190 to ADR-193) on `track/i-e6`.
-  - Merged on the track: E6.1 and E6.2.
-  - E6.4 is committed.
-  - E6.3 and E6.5 are in edge tests.
-  - Still to come: the e2e, then main runs the epic gate and merges.
-- **track-b** (procurement):
-  - `track/b-e14` (services and expenses) is rebased on main 4308fd49. Its e2e passes 2/2 and the rebase checks are finishing. Main runs the epic gate and merges.
-  - E12 percent rounding fix (`budget.ts:45`, multiply before dividing) is queued with E14.
-  - `track/b-e28` (size curve and store split): E28.1 and E28.2 are green on story branches and not yet merged.
-  - `track/b-e13` (payables controls, ADR-176 to ADR-182): E13.1 is green; E13.4 (advances) is being built.
-  - Then E21.
-- Main session: nothing building. Next candidate: **E19** (WIP value, stuck-WIP clearance, cost sheet to MRP), which builds on 1330. It needs a plan and founder approval first.
+## In flight / blocked
+- **Blocker: Playwright browsers missing.** `PLAYWRIGHT_BROWSERS_PATH=D:\Caches\playwright` (user and machine env), and that folder vanished about 13:30 on 2026-12-20 (likely the disk cleanup). Every e2e fails at `browserType.launch` for chrome-headless-shell-1255. Reinstalling is a download: founder's OK needed (`cd apps/web && pnpm exec playwright install chromium`). Both tracks hold their e2e and must not install.
+- When browsers are back:
+  1. Re-run the E19 e2e on main (`pnpm build` then the 7 specs, `--workers=1`), then ask the founder to approve E19 (FQ1-FQ11 were approved as a plan).
+  2. Tell track-i: re-run `warehouse-transfers.spec.ts:148` (timed out in page setup), push `track/i-e6`; main merges (gate-worktree, ff-only) and asks the founder (E6 plan FQ1-FQ10 approved).
+  3. Tell track-b: run the E13.8 e2e (`f2c55829`), merge, send the E13 report; main gates and merges; E13 FQ10 ("Mark as settled" removed on debit notes and credited CNRs) goes to the founder.
+- Track-b E21 (own-GSTIN transfers + e-way bill fields): planning on `track/b-e21`, ADRs from 184. **No build until the founder approves the plan.**
+- **Disk:** about 4-6 GB free on C: and G:. The founder holds a cleanup script `C:\Users\vijay\AppData\Local\Temp\claude\s\629899816019\scratchpad\cleanup-leftover-worktrees.ps1` (72 leftover merged worktree folders + 3 stray logs). Also by hand: `G:\enzi-erp-backoffice.gate-b-e28`, `gate-b-e14`, `gate-e9-e18`, `track-i-e6-research`, and `git worktree remove --force ..\enzi-erp-backoffice.track-b-e14`. A safety check blocks agents from `rm -rf` on G:\ top-level folders.
 
 ## Next step
-1. When track-i reports E6 done: rebase on main, run the epic gate (whole suite plus the E6 e2e and the till/handheld specs), merge, then ask the founder.
-2. When track-b reports E14 done: the same. Then E28 and E13 in order.
-3. Ask the founder whether main should plan E19.
+1. Get the browsers back (founder), then the three e2e runs above.
+2. Founder approvals: E28 (now), E19, E6, E13 as their gates finish; E21 plan.
+3. Republish the demo after approvals (Pages steps in Gotchas).
 4. Follow-ups:
-   - `standardOf` uses the INR standard cost, so SG shrinkage/COGS lines for style SKUs with no SG cost event post INR amounts.
-   - The opening-balances table holds 25 rows per page, and 25 accounts exist today.
-   - A double click on Approve for a jobber bill shows an "already approved" error toast.
-   - The E2 e2e start date is 2027-04-01.
-   - The E10 e2e uses the PO-IN-000202 seed dates.
+   - `standardOf` uses INR standard cost in the SG book.
+   - Opening-balances table holds 25 rows per page; 25 accounts exist.
+   - Jobber bill double-click Approve shows an "already approved" toast.
+   - E2 e2e start date 2027-04-01; E10 e2e uses PO-IN-000202 seed dates.
+   - E19 FQ10: finished-goods average cost excludes fabric and job work (later story).
+   - E13.7 packing-list scans live only on the page (a reload loses the scan).
 
 ## Lessons this phase
 - **Memory is the bottleneck.** The user-level `buckleson` (hypertrade) MCP started a ~0.6 GB Python server in every Claude session and agent, which ate 13 GB.
@@ -53,6 +44,8 @@
 - **Rulings that hold.**
   - A month cannot close until opening balances are posted. Tests that close a period call `openBooks()`, as in `periods.edge.test.tsx`.
   - Supplier advances post in the SG book, because Singapore pays every supplier (ADR-058 addendum 1).
+- **Rulings that hold (E19).** WIP is a report; only job work sits in 1330, cleared at close (1300/1320) or write-off (5300); a clearance waits for the exact `jobber-bill:<id>:in` (co-in) or `jobber-bill:<id>` (co-sg) journal. Runner-only posting for advances, credit settlements, refunds (ADR-183). A blank write-off "back" box is refused. Card dates use local time.
+- **Restarts and network drops** cut background runs and agents: after one, check /g/enzi-locks for stale slots (no vitest running = stale) and resume agents by SendMessage.
 - **Menu-count pins** (`nav.test.ts`, `sidebar.test.tsx`) collide when two tracks add menu items. Fix them at merge. Buying now has 16 sub-pages and the sidebar shows 18 links.
 
 ## Resources
