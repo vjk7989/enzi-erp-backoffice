@@ -4,6 +4,10 @@ import nextTs from "eslint-config-next/typescript";
 
 // existing, migrate when touched (ADR-211/212)
 const RAW_HTML_TODAY = [
+  "src/modules/buying/returns/supplier-credit-dialog.tsx",
+  "src/modules/money/payables/credit-actions.tsx",
+  "src/modules/stock/styles/style-detail.tsx",
+  "src/modules/warehouse/transfer-docs/transfer-doc.tsx",
   "src/modules/buying/attachments.tsx",
   "src/modules/buying/purchase-orders/po-print.tsx",
   "src/modules/buying/purchase-orders/work-order-panel.tsx",

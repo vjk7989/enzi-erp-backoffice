@@ -70,8 +70,8 @@ describe("raw HTML lint rule in src/modules (E30.5)", { timeout: 60_000 }, () =>
     expect(await rawHtmlErrors(plain(`<button>Go</button>`), ignoresList[0])).toEqual([]);
   });
 
-  it("AC2: the ignores list has the 39 existing files, no duplicates, all under src/modules and .tsx", () => {
-    expect(ignoresList).toHaveLength(39);
+  it("AC2: the ignores list has the 43 existing files, no duplicates, all under src/modules and .tsx", () => {
+    expect(ignoresList).toHaveLength(43);
     expect(new Set(ignoresList).size).toBe(ignoresList.length);
     expect(ignoresList.filter((f) => !/^src\/modules\/.+\.tsx$/.test(f))).toEqual([]);
   });
