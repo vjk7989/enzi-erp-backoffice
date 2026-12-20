@@ -428,7 +428,7 @@ Thread B — masters and buying controls
 - E12 Open-to-buy budget on the PO; approval delegation + phone approval built and merged 2026-12-19 [x] approved 2026-12-19
 - E13 Payables controls: advances, tolerance, duplicate check, DN/CN matching, vendor credit apply/refund, packing-list scan receipt [ ]
 - E14 Services and expenses: service PO, bill without PO, direct expenses built and merged 2026-12-20 (epic gate green; budget % rounding fix included) [x] approved 2026-12-20
-- E28 Size curve and store split on receipt built and merged 2026-12-20 (epic gate green: domain 10,250, web 13,342, lint, typecheck, e2e 14/14) [.] awaiting founder approval
+- E28 Size curve and store split on receipt built and merged 2026-12-20 (epic gate green: domain 10,250, web 13,342, lint, typecheck, e2e 14/14) [x] approved 2026-12-21
 Thread C — statutory and finance depth
 - E20 TDS on purchases and job work [ ]
 - E21 Transfer documents between own GSTINs + e-way bill fields: plan approved with defaults FQ1-FQ8 2026-12-21 (track/b-e21, docs/bmad/epics/e21-gstin-transfer-ewaybill.md); track-b building [.]

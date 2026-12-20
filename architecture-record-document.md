@@ -903,3 +903,12 @@ The founder approved the E21 plan (`docs/bmad/epics/e21-gstin-transfer-ewaybill.
 - Same-GSTIN transfers do not change. No government API.
 
 ADR-184 to ADR-186 are accepted as their stories merge. Cross-track files approved by main: `stock/transfers/transfer-detail.tsx` (additive; a refused dispatch leaves the transfer unchanged) and the new `packages/domain/src/warehouse/transfer-doc.ts`.
+
+## E28 approval (2026-12-21)
+
+The founder approved E28 (size curve and store split) as built, with every demo default FQ1 to FQ6. ADR-173 to ADR-175 are accepted.
+- One size curve per style and colour from recent sales, leaving out sold-out days (no stock at the start of the day and no sale that day). A colour with no sales gets no split.
+- Suggested buys writes the size split into the PO notes, not as separate PO lines.
+- The store split page fills stores up to their maximum, fastest sellers first, by tick only (no quantity edit), and requests the transfers. Replenishment is unchanged.
+
+Epic gate (2026-12-20, track/b-e28 rebased on main c8d00297): domain 10,250; web 13,342 with no failures; lint; typecheck; e2e 14/14. Merged to main at 399ffa2d.
