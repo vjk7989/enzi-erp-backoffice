@@ -78,3 +78,4 @@ export {
 export { LinkProvider, useLinkComponent, type LinkComponent } from "./components/link-context";
 export { Toaster, toast } from "./components/toast";
 export { DataTable } from "./components/data-table";
+export { SimpleTable } from "./components/simple-table";

@@ -105,7 +105,7 @@ function importsIn(text: string): { names: string[]; spec: string }[] {
 }
 
 const SHELL_BLOCKS = ["PageHeader", "ReadOnlyNotice", "recordHref", "useSession().can"];
-const KIT = ["RecordGate", "useZodForm", "FormScreen", "SimpleTable"];
+const KIT = ["RecordGate", "useZodForm", "FormScreen"];
 
 describe("CATALOG.md stays in sync with @enzi/ui (E30.1)", () => {
   it("AC1: every name exported from src/index.ts (following re-exports) is mentioned in backticks", () => {
@@ -187,7 +187,7 @@ describe("CATALOG.md stays in sync with @enzi/ui (E30.1)", () => {
     expect(unknown).toEqual([]);
   });
 
-  it("AC4: Page kit (E30) lists all six blocks, none of them exported yet", () => {
+  it("AC4: Page kit (E30) lists each block still to come, and none of them is exported yet", () => {
     const kit = section("## Page kit (E30)");
     expect(kit).not.toBe("");
     for (const k of KIT) expect(kit).toMatch(new RegExp("^- `" + k.replace(/[()]/g, "\\$&") + "`", "m"));

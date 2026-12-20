@@ -106,6 +106,11 @@ Check this page before you write a component. Everything below is exported from 
 
 - `DataTable` - the only table: sort, search, paging, loading rows, empty text, optional checkboxes. Props: `data`, `columns` (TanStack `ColumnDef[]`), `caption` (required), `onRowClick`, `searchable`, `columnFilters`, `highlightRow`, `loading`, `emptyText`, `selection` ({ selected, onChange, rowId, label, canSelect }). Column `meta`: `numeric`, `highlight`.
   `` <DataTable data={rows} columns={columns} caption={`${rows.length} suppliers`} searchable loading={isPending} /> ``
+- `SimpleTable` - small read-only table for print views and summaries: no paging, search or sort. Props: `columns` ({ key, header, align ("left", "right"), className }[]), `rows` (objects by column key), `caption` (accessible name, hidden), `footer` (totals rows), `dense`.
+  ```tsx
+  <SimpleTable caption="Lines" columns={[{ key: "sku", header: "SKU" }, { key: "qty", header: "Qty", align: "right" }]}
+    rows={lines.map((l) => ({ sku: l.sku, qty: l.qty }))} footer={[{ sku: "Total", qty: total }]} />
+  ```
 
 ## Feedback
 
@@ -391,7 +396,6 @@ Coming in later stories. Do not build your own version; wait for the story or as
   import { FormScreen } from "@/src/shell/form-screen";
   <FormScreen eyebrow="Buying" title="New supplier" onSubmit={save} pending={create.isPending} submitLabel="Save supplier" cancelHref="/buying/suppliers">{fields}</FormScreen>
   ```
-- `SimpleTable` - coming in E30.x: small read-only table for detail pages.
 
 ## Rules
 
