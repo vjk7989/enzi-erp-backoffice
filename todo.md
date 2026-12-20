@@ -421,7 +421,7 @@ Thread B — masters and buying controls
 - E3 Company, site and GSTIN settings, GST accounts mapped automatically [x] approved 2026-12-19
 - E4 Batch, serial, expiry, fabric roll/lot/shade (S6C.5) built and merged 2026-12-19 (rolls only; serial and expiry cut) [x] approved 2026-12-19
 - E5 CSV import/export, saved lists, copy (S6C.3, S6C.4) [ ]
-- E6 GS1 barcodes, labels, item images (S6C.6, S6C.10) [.] plan approved with defaults FQ1-FQ10 2026-12-19; track-i building on track/i-e6
+- E6 GS1 barcodes, labels, item images (S6C.6, S6C.10): plan approved with defaults FQ1-FQ10 2026-12-19; built on track-i, merged 2026-12-21 (epic gate green: domain 10,291; web 5,127; lint; typecheck; e2e 9/9); awaiting founder approval [.]
 - E7 Bundles, conversion and split (S6C.8, S6D.9) [ ]
 - E9 Opening balances + stock adjustments to shrinkage; month close checklist page built and merged 2026-12-19 (epic gate green) [x] approved 2026-12-19
 - E10 Supplier onboarding/KYC + MSME 45-day due date + scorecard standing [x] approved 2026-12-19
