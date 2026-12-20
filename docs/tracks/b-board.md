@@ -10,8 +10,8 @@ Planned 2026-12-20; founder approved with every default (FQ1-FQ8) 2026-12-21. E1
 - E21.5 Epic e2e and gate (Dev B) 6db9ff0e [x] (e2e 19/19 with e28, money-stock-ic, stock-transfers, stock-views, warehouse-roles, warehouse-transfers)
 # Track B board: E13 payables controls
 
-Integration branch `track/b-e13` (rebased onto origin/main 8c3a0bdf) · plan `docs/bmad/epics/e13-payables-controls.md` · ADR-176 to ADR-183
-E12 and E14 are on main. E28 is on `track/b-e28`.
+Integration branch `track/b-e13` (rebased onto origin/main 2fb92632) · plan `docs/bmad/epics/e13-payables-controls.md` · ADR-176 to ADR-183
+E12, E14 and E28 are on main.
 
 - E13.1 Invoice tolerance and duplicate check (Dev A) 6a67b95d [x]
 - E13.2 Supplier credit note on our note: domain and posting (Dev B) 32380ba8 [x]
