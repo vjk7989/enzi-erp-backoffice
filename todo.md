@@ -91,7 +91,7 @@ Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
 - ENZI-ERP-V1 review 3 (docs/benchmark/census/enzi-erp-v1-review-3.md): lead time days + MOQ on the price-list row, so the E11 due date (D2, 21 days) and an MOQ round-up come from data [ ]
 - Supplier scorecard rules from ENZI-ERP-V1 RULE-B1-34 (OTIF, QC pass rate, claim rate, lead-time variance) for the buying report and E11 supplier choice [ ]
 - Late PO milestone attention item (ENZI-ERP-V1 RULE-B1-21) [ ]
-- E28 size curve: leave stockout days out of the sales-velocity window (ENZI-ERP-V1 RULE-C3-03) [ ]
+- E28 size curve: leave stockout days out of the sales-velocity window (ENZI-ERP-V1 RULE-C3-03) [x] built in E28.1
 - PO detail page does not show the notes; suggested-buy reasons are visible only on edit (found by the E11.8 e2e) [ ]
 - Dialogs opened by state (no DialogTrigger) send focus to <body> on close, e.g. money/chart/chart-page.tsx:96; fix app-wide [ ]
 - Epic E8 R5 says "bring back always allowed"; the heading rule refuses a child under a retired heading. Reword R5 [ ]
@@ -428,7 +428,7 @@ Thread B — masters and buying controls
 - E12 Open-to-buy budget on the PO; approval delegation + phone approval built and merged 2026-12-19 [x] approved 2026-12-19
 - E13 Payables controls: advances, tolerance, duplicate check, DN/CN matching, vendor credit apply/refund, packing-list scan receipt [ ]
 - E14 Services and expenses: service PO, bill without PO, direct expenses built and merged 2026-12-20 (epic gate green; budget % rounding fix included) [x] approved 2026-12-20
-- E28 Size curve and store split on receipt [ ]
+- E28 Size curve and store split on receipt built and merged 2026-12-20 (epic gate green: domain 10,250, web 13,342, lint, typecheck, e2e 14/14) [.] awaiting founder approval
 Thread C — statutory and finance depth
 - E20 TDS on purchases and job work [ ]
 - E21 Transfer documents between own GSTINs + e-way bill fields [ ]
