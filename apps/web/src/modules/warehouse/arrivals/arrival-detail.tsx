@@ -9,6 +9,7 @@ import { ALL_ROWS, poHooks } from "@/src/modules/buying/purchase-orders/data";
 import { receiptHooks } from "@/src/modules/buying/receipts/data";
 import { PageHeader } from "@/src/shell/page-header";
 import { arrivalHooks } from "./data";
+import { PackingScan } from "./packing-scan";
 
 const back = { label: "Warehouse · Arrivals", href: "/warehouse/arrivals" };
 
@@ -53,6 +54,7 @@ export function ArrivalDetail({ id }: { id: string }) {
           </ul>
         </div>
       )}
+      <PackingScan arrival={arrival} po={po} status={status} />
       <DetailPanel
         title="Gate entry"
         items={[

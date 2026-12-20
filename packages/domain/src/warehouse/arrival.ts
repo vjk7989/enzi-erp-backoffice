@@ -22,6 +22,8 @@ const documents = z.object({
   inspectionCertificate: z.boolean(),
 });
 
+export const PackedCartonSchema = z.object({ carton: z.string().min(1), poLineId: z.string().min(1), qty: z.number().positive() });
+
 export const ArrivalSchema = z.object({
   ...recordFields,
   number: z.string().regex(/^ARR-\d{4,}$/, "Arrival numbers look like ARR-0001"),
@@ -34,6 +36,8 @@ export const ArrivalSchema = z.object({
   cartons: z.number().int("Cartons must be a whole number").min(1, "Enter at least one carton"),
   documents,
   note: z.string().optional(),
+  /** The supplier's packing list, one row per carton (E13.7). Saved while the arrival waits to be received. */
+  packingList: z.array(PackedCartonSchema).optional(),
 });
 export type Arrival = z.infer<typeof ArrivalSchema>;
 
