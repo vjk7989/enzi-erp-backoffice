@@ -863,3 +863,15 @@ ADR-200 to ADR-204 (epic doc §5) are accepted as their stories merge. Every new
 - Lines go to operating-expense accounts with input GST to 1400 (IN only), and an optional store tag feeds store P&L.
 - No drafts, edits or deletes; correction is by journal reversal. Source type `expense` stays outside the posting runner.
 - The entry point is Money › Payables. No nav or links change, following the E9.3 precedent.
+
+## E14 approval (2026-12-20)
+
+The founder approved E14 (services and expenses) as built, with every demo default FQ1 to FQ8 (`docs/bmad/epics/e14-*.md` §8). ADR-169 to ADR-172 are accepted.
+- Services bought: design, shoots, courier. Rent and electricity are direct expenses.
+- A service order for planned work; a bill without a PO for one-offs, refused above ₹2,00,000.
+- Only finance and the founder record expenses, paid from the bank or a cash account, never the till.
+- GST is claimed at the line's slab. Direct expenses are reached from Money › Payables. Singapore pays all service vendors.
+- A direct expense dated in a closed month is refused and nothing is saved.
+- The E12 budget percentage now multiplies before dividing (14.5 % shows 15 %).
+
+Epic gate (2026-12-20, on main 9bbb7964 + E14): domain 10,041; every web chunk (4 load timeouts green when re-run alone); lint; typecheck; e2e 16/16. Merged to main at b335c44a.
