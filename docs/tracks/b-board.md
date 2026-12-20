@@ -20,4 +20,4 @@ E12, E14 and E28 are on main.
 - E13.5 Credits in payment runs: advances and applied credits (Dev B) 55654a76 [x]
 - E13.6 Apply a credit to an invoice, refunds, Payables credit actions (Dev B) 8cba16b7 [x]
 - E13.7 Packing-list scan receipt on the arrival (Dev A) fc76810d [x]
-- E13.8 Epic e2e and gate (Dev A) [.]
+- E13.8 Epic e2e and gate (Dev A) 3d8c2640 [x] (e2e: E13 2/2, money-payments 1/1 after fix round 1; e14, money-roles, warehouse-inbound, warehouse-roles 8/8)
