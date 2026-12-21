@@ -1,6 +1,6 @@
 # Epic E21: Transfer documents between own GSTINs, with e-way bill fields
 
-Status: inception done (2026-12-20). **Founder approval pending; no build before it.** Planner: lean-planner (Opus). Track B (Buying + Warehouse), sixth epic. ADRs **ADR-184 to ADR-186**. Initiative row `docs/bmad/initiative-back-office.md:76` (M, depends on E3, which is on main). Q9 (`:105`) is open, so it is answered by labelled demo defaults (FQ1, FQ3). **5 stories, 9 points.**
+Status: **done.** Plan approved 2026-12-21 with every default (FQ1-FQ8); built on `track/b-e21`; merged to main d3f2d4ac after the epic gate; founder approved the epic 2026-12-21 (ed4b864a). Planner: lean-planner (Opus). Track B (Buying + Warehouse), sixth epic. ADRs **ADR-184 to ADR-186**. Initiative row `docs/bmad/initiative-back-office.md:76` (M, depends on E3, which is on main). Q9 (`:105`) is open, so it is answered by labelled demo defaults (FQ1, FQ3). **5 stories, 9 points.**
 
 ADR-075 is binding. This epic adds:
 - one new page: the transfer's tax invoice, printable, with the e-way bill form;
@@ -370,10 +370,11 @@ None are expected. The existing dispatch tests use TR-000005/6/7 (each under ₹
 | FQ8 | When a picked transfer with an invoice is cancelled, is "void" on screen enough? | Yes. |
 
 ## 9. Retrospective
-Track side, written at hand-over to the main session (2026-12-21). The epic gate and founder approval are still to come.
+Track side, written at hand-over to the main session (2026-12-21); closed after the gate and approval.
 - 5 stories: E21.1 (domain rules and the transfer-docs store), E21.4 (list and overview link), E21.2 (make, e-way bill fields, print view), E21.3 (the dispatch gate on both dispatch paths and the links), E21.5 (e2e). At most 2 agents.
 - Edge tests: E21.1 26, E21.2 36, E21.3 23, E21.4 30. Story checks: domain warehouse 368, web transfer-docs/overview 153, web warehouse+stock 2,593 (128 files), lint and typecheck clean each time. e2e: E21 2/2 plus e28, money-stock-ic, stock-transfers, stock-views, warehouse-roles and warehouse-transfers, 19/19 on the first run.
 - Fix rounds: 1. E21.4: the list sorted by number only; it now sorts by date, then number.
 - Kept: no posting and no government API. The shared transfer screen change is additive, and a refused dispatch leaves the transfer, its history and the stock ledger unchanged (edge test). One new store, `transfer-docs` v1.
+- Epic gate (main, on main after the E6 merge): domain 10,347, web 5,885, lint and typecheck clean, e2e 20/20. Merged d3f2d4ac; founder approved 2026-12-21. No rebase was needed on the track: main had no code change in the touched folders while E21 was built.
 - Change: the e2e was written blind while the browsers were missing and still passed first time, because each selector was checked against the source; keep doing that for specs written without a browser.
 
