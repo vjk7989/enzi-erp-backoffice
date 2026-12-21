@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BudgetDetail } from "@/src/modules/buying/budgets/budget-detail";
 import { ContractForm } from "@/src/modules/buying/contracts/contract-form";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
-import { RecordGate } from "./record-gate";
+import { RecordGate, gateFor } from "./record-gate";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -140,5 +140,71 @@ describe("RecordGate in the screens that use it", () => {
     expect(screen.getByText("Sourcing and the founder keep this list.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to contracts" })).toHaveAttribute("href", "/buying/contracts");
     expect(screen.queryByRole("heading", { name: "Edit contract" })).toBeNull();
+  });
+});
+
+describe("gateFor edges (E30.6)", () => {
+  const loadingHdr = { eyebrow: "Buying", title: "Edit widget" };
+  const base = { id: "w1", isPending: false, record: { name: "Acme", qty: 3 } as Rec | null | undefined, noun: "widget", back, loading: loadingHdr };
+
+  it("AC2 allowed false beats pending: read-only node, no loading header", () => {
+    render(<>{gateFor({ ...base, allowed: false, isPending: true, record: undefined })}</>);
+    expect(screen.getByText("You can view this but not change it.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Edit widget" })).toBeNull();
+  });
+
+  it("AC2 pending without an id returns null (new form)", () => {
+    expect(gateFor({ ...base, id: undefined, isPending: true, record: undefined })).toBeNull();
+    expect(gateFor({ ...base, id: "", isPending: true, record: null })).toBeNull();
+  });
+
+  it("AC2 pending with an id returns the loading header even when a record exists", () => {
+    render(<>{gateFor({ ...base, isPending: true })}</>);
+    expect(screen.getByRole("heading", { name: "Edit widget" })).toBeInTheDocument();
+  });
+
+  it("AC2 pending with no loading given returns a node that renders nothing (not null)", () => {
+    const node = gateFor({ ...base, isPending: true, loading: undefined });
+    expect(node).not.toBeNull();
+    const { container } = render(<>{node}</>);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("AC2 falsy-but-non-null records (0, '', false) are ready: null", () => {
+    for (const record of [0, "", false]) {
+      expect(gateFor<number | string | boolean>({ ...base, record })).toBeNull();
+    }
+  });
+
+  it("AC2 record null and record undefined with an id are both not-found", () => {
+    for (const record of [null, undefined]) {
+      const { unmount } = render(<>{gateFor({ ...base, record })}</>);
+      expect(screen.getByText("We could not find this widget.")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Back to widgets" })).toHaveAttribute("href", "/buying/widgets");
+      unmount();
+    }
+  });
+
+  it("AC2 RecordGate still renders children with a falsy record (0) and calls them once", () => {
+    const body = vi.fn((r: number) => <p>value {String(r)}</p>);
+    render(
+      <RecordGate<number> id="w1" isPending={false} record={0} noun="widget" back={back}>
+        {body}
+      </RecordGate>,
+    );
+    expect(screen.getByText("value 0")).toBeInTheDocument();
+    expect(body).toHaveBeenCalledTimes(1);
+    expect(body).toHaveBeenCalledWith(0);
+  });
+
+  it("AC2 RecordGate on a new form maps a null record to undefined for children", () => {
+    const body = vi.fn((r: Rec | undefined) => <p>Body {r?.name ?? "new"}</p>);
+    render(
+      <RecordGate<Rec> isPending={false} record={null} noun="widget" back={back}>
+        {body}
+      </RecordGate>,
+    );
+    expect(screen.getByText("Body new")).toBeInTheDocument();
+    expect(body).toHaveBeenCalledWith(undefined);
   });
 });

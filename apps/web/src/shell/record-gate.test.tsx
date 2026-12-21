@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { RecordGate } from "./record-gate";
+import { RecordGate, gateFor } from "./record-gate";
 
 const back = { label: "Back to suppliers", href: "/buying/suppliers" };
 const loading = { eyebrow: "Buying", title: "Edit supplier" };
@@ -65,5 +65,26 @@ describe("RecordGate", () => {
     gate({ isPending: true, record: null });
     expect(screen.getByText("Edit supplier")).toBeInTheDocument();
     expect(screen.queryByText(/could not find/)).not.toBeInTheDocument();
+  });
+});
+
+describe("gateFor", () => {
+  const base = { id: "s1", isPending: false, record: { name: "Acme" }, noun: "supplier", back, loading };
+
+  it("returns null when the record is ready", () => {
+    expect(gateFor(base)).toBeNull();
+  });
+
+  it("returns null in create mode (no id)", () => {
+    expect(gateFor({ ...base, id: undefined, record: undefined })).toBeNull();
+  });
+
+  it("returns the read-only, loading and not-found nodes", () => {
+    render(<>{gateFor({ ...base, allowed: false })}</>);
+    expect(screen.getByRole("link", { name: "Back to suppliers" })).toBeInTheDocument();
+    render(<>{gateFor({ ...base, isPending: true })}</>);
+    expect(screen.getByText("Edit supplier")).toBeInTheDocument();
+    render(<>{gateFor({ ...base, record: null })}</>);
+    expect(screen.getByText("We could not find this supplier.")).toBeInTheDocument();
   });
 });

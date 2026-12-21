@@ -373,15 +373,29 @@ export function SupplierDetail({ id }: { id: string }) {
 
 ## Page kit (E30)
 
-Coming in later stories. Do not build your own version; wait for the story or ask.
+Live in `apps/web/src/shell/`. Do not build your own version of these blocks.
 
-- `RecordGate` - coming in E30.x: loading and not-found guard for one record.
+- `RecordGate` - lives in `apps/web/src/shell/record-gate.tsx`: permission, loading and not-found states of a record screen, in that order. Props: `allowed` (false shows `ReadOnlyNotice`), `id`, `isPending`, `record`, `noun` (not-found text "We could not find this {noun}."), `back` ({ label, href }, the way out of not-found), `loading` ({ eyebrow, title } renders a `PageHeader`; any other node is rendered as is), `readOnlyText`, and `children(record)`. The record is `T` when `id` is a string and `T | undefined` otherwise (create mode).
+  ```tsx
+  import { RecordGate } from "@/src/shell/record-gate";
+  <RecordGate allowed={can("supplier.manage")} id={id} isPending={isPending} record={existing} noun="supplier"
+    back={{ label: "Back to suppliers", href: "/buying/suppliers" }} loading={{ eyebrow: "Buying", title: "Edit supplier" }}>
+    {(record) => <FormBody existing={record} />}
+  </RecordGate>
+  ```
 - `ListScreen` - lives in `apps/web/src/shell/list-screen.tsx`: header, filter row, `DataTable` and an "N of M noun" caption in one block. Props: `eyebrow`, `title`, `subtitle`, `actions`, `filters`, `rows`, `total`, `noun`, `caption` (overrides), plus any `DataTable` prop (`columns`, `searchable`, `loading`, `emptyText`).
+  Also: `back` ({ label, href }, to the header); `error` (message) with `onRetry` shows `ErrorState` instead of the table; `empty` (a node) replaces the table when `total` is 0 and not `loading`.
   ```tsx
   import { ListScreen } from "@/src/shell/list-screen";
   <ListScreen eyebrow="Buying" title="Suppliers" rows={shown} total={all.length} noun="suppliers"
     columns={columns} searchable loading={isPending} emptyText="No supplier matches these filters."
     filters={<SelectFilter label="Country" allLabel="All countries" options={countries} value={country} onValueChange={setCountry} />} />
+  ```
+- `gateFor` - same props as `RecordGate` minus `children`; returns the read-only, loading or not-found node, or null when the record is ready. For screens whose body cannot nest in a callback.
+  ```tsx
+  import { gateFor } from "@/src/shell/record-gate";
+  const gate = gateFor({ id, isPending, record: supplier, noun: "supplier", back, loading: { eyebrow: "Buying", title: "Supplier" } });
+  if (gate || !supplier) return gate;
   ```
 - `useZodForm` - form state and zod errors in one hook. `useZodForm(schema, initialValues)` returns `values`, `set(name, v)`, `field(name)` (`value` + `onChange` for an `Input`), `errors` (first schema message per dotted path, after a failed `parse`), `setErrors`, and `parse(transform?)` (returns the parsed data, or null and sets the errors).
   ```tsx

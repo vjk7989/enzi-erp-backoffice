@@ -37,6 +37,7 @@ import { useRef, useState } from "react";
 import { useLogActivity, useActivity } from "@/src/data/activity";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
+import { gateFor } from "@/src/shell/record-gate";
 import { contractHooks, today } from "../contracts/data";
 import { poHooks } from "../purchase-orders/data";
 import { PoStatusPill } from "../purchase-orders/ui";
@@ -73,19 +74,8 @@ export function SupplierDetail({ id }: { id: string }) {
   const [showBlocked, setShowBlocked] = useState(false);
   const [approveError, setApproveError] = useState("");
 
-  if (isPending) return <PageHeader eyebrow="Buying" title="Supplier" />;
-  if (!supplier) {
-    return (
-      <EmptyState
-        title="We could not find this supplier."
-        action={
-          <Link href="/buying/suppliers" className="text-sm font-medium text-primary-text underline">
-            Back to suppliers
-          </Link>
-        }
-      />
-    );
-  }
+  const gate = gateFor({ id, isPending, record: supplier, noun: "supplier", back: { label: "Back to suppliers", href: "/buying/suppliers" }, loading: { eyebrow: "Buying", title: "Supplier" } });
+  if (gate || !supplier) return gate;
 
   const blockedBy = contracts.items.length;
   const orderCount = orders.items.length;

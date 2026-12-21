@@ -3,11 +3,11 @@
 import { can } from "@enzi/domain/access";
 import { expenseTotals, type Expense } from "@enzi/domain/finance/expense";
 import { isReversed } from "@enzi/domain/finance/journal";
-import { Button, DataTable, EmptyState, ErrorState, StatusPill } from "@enzi/ui";
+import { Button, EmptyState, StatusPill } from "@enzi/ui";
 import Link from "next/link";
 
 import { useSession } from "@/src/data/session";
-import { PageHeader } from "@/src/shell/page-header";
+import { ListScreen } from "@/src/shell/list-screen";
 
 import { useMasters } from "../../buying/masters";
 import { useChart } from "../chart/data";
@@ -30,61 +30,54 @@ export function ExpensesPage() {
   const reversed = (e: Expense) => isReversed({ number: e.journalNumber, companyId: e.companyId }, journals.data?.items ?? []);
   const failed = expenses.isError || journals.isError;
   return (
-    <>
-      <PageHeader
-        eyebrow="Money"
-        title="Direct expenses"
-        subtitle="Costs paid straight from the bank, without a supplier bill to approve."
-        back={{ label: "Money · Payables", href: "/money/payables" }}
-        actions={
-          can(user, "money.post") ? (
-            <Button asChild>
-              <Link href="/money/expenses/new">Record an expense</Link>
-            </Button>
-          ) : undefined
-        }
-      />
-      <div className="mt-6">
-        {failed ? (
-          <ErrorState message="The expenses could not be loaded." onRetry={() => void expenses.refetch()} />
-        ) : !expenses.isPending && rows.length === 0 ? (
-          <EmptyState title="No expenses recorded yet." description="Record rent, courier and other costs paid straight from the bank." />
-        ) : (
-          <DataTable
-            caption="Direct expenses"
-            data={rows}
-            loading={expenses.isPending || journals.isPending}
-            columns={[
-              {
-                id: "number",
-                header: "Number",
-                accessorFn: (e) => e.number,
-                cell: ({ row: { original: e } }) => (
-                  <Link href={expenseHref(e.id)} className="font-semibold text-primary-text underline">
-                    {e.number}
-                  </Link>
-                ),
-              },
-              { id: "date", header: "Date", accessorFn: (e) => e.date },
-              { id: "company", header: "Company", accessorFn: (e) => companyCode(e.companyId) },
-              { id: "payee", header: "Paid to", accessorFn: (e) => e.payee },
-              {
-                id: "for",
-                header: "For",
-                accessorFn: (e) => `${accountLabel(e.lines[0]?.account ?? "")}${e.lines.length > 1 ? ` +${e.lines.length - 1} more` : ""}`,
-              },
-              { id: "store", header: "Store", accessorFn: (e) => (e.storeId ? (m.location(e.storeId)?.name ?? e.storeId) : "") },
-              { id: "total", header: "Total", accessorFn: (e) => expenseMoney(expenseTotals(e).total, currencyOf(e)) },
-              {
-                id: "status",
-                header: "Status",
-                accessorFn: (e) => (reversed(e) ? "Reversed" : "Posted"),
-                cell: ({ row: { original: e } }) => (reversed(e) ? <StatusPill tone="neutral">Reversed</StatusPill> : <StatusPill tone="green">Posted</StatusPill>),
-              },
-            ]}
-          />
-        )}
-      </div>
-    </>
+    <ListScreen
+      eyebrow="Money"
+      title="Direct expenses"
+      subtitle="Costs paid straight from the bank, without a supplier bill to approve."
+      back={{ label: "Money · Payables", href: "/money/payables" }}
+      actions={
+        can(user, "money.post") ? (
+          <Button asChild>
+            <Link href="/money/expenses/new">Record an expense</Link>
+          </Button>
+        ) : undefined
+      }
+      rows={rows}
+      total={rows.length}
+      noun="expenses"
+      caption="Direct expenses"
+      loading={expenses.isPending || journals.isPending}
+      error={failed ? "The expenses could not be loaded." : undefined}
+      onRetry={() => void expenses.refetch()}
+      empty={<EmptyState title="No expenses recorded yet." description="Record rent, courier and other costs paid straight from the bank." />}
+    columns={[
+      {
+        id: "number",
+        header: "Number",
+        accessorFn: (e) => e.number,
+        cell: ({ row: { original: e } }) => (
+          <Link href={expenseHref(e.id)} className="font-semibold text-primary-text underline">
+            {e.number}
+          </Link>
+        ),
+      },
+      { id: "date", header: "Date", accessorFn: (e) => e.date },
+      { id: "company", header: "Company", accessorFn: (e) => companyCode(e.companyId) },
+      { id: "payee", header: "Paid to", accessorFn: (e) => e.payee },
+      {
+        id: "for",
+        header: "For",
+        accessorFn: (e) => `${accountLabel(e.lines[0]?.account ?? "")}${e.lines.length > 1 ? ` +${e.lines.length - 1} more` : ""}`,
+      },
+      { id: "store", header: "Store", accessorFn: (e) => (e.storeId ? (m.location(e.storeId)?.name ?? e.storeId) : "") },
+      { id: "total", header: "Total", accessorFn: (e) => expenseMoney(expenseTotals(e).total, currencyOf(e)) },
+      {
+        id: "status",
+        header: "Status",
+        accessorFn: (e) => (reversed(e) ? "Reversed" : "Posted"),
+        cell: ({ row: { original: e } }) => (reversed(e) ? <StatusPill tone="neutral">Reversed</StatusPill> : <StatusPill tone="green">Posted</StatusPill>),
+      },
+    ]}
+    />
   );
 }

@@ -2,14 +2,13 @@
 
 import { localToday } from "@enzi/domain/dates";
 import { SUPPLIER_KINDS, SupplierInputBaseSchema, type Supplier } from "@enzi/domain";
-import { Button, EmptyState, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast } from "@enzi/ui";
-import Link from "next/link";
+import { Button, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast } from "@enzi/ui";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
 import { useLogActivity } from "@/src/data/activity";
 import { useSession } from "@/src/data/session";
-import { ReadOnlyNotice } from "../read-only";
-import { PageHeader } from "@/src/shell/page-header";
+import { FormScreen } from "@/src/shell/form-screen";
+import { RecordGate } from "@/src/shell/record-gate";
+import { useZodForm } from "@/src/shell/use-zod-form";
 import { supplierHooks } from "./data";
 import { recordHref } from "@/src/shell/links";
 
@@ -21,12 +20,19 @@ const blankContact = (): ContactRow => ({ name: "", role: "", email: "", phone: 
 export function SupplierForm({ id }: { id?: string }) {
   const { data: existing, isPending } = supplierHooks.useOne(id);
   const { can } = useSession();
-  if (!can("supplier.manage")) return <ReadOnlyNotice back={{ label: "Back to suppliers", href: "/buying/suppliers" }} />;
-  if (id && isPending) return <PageHeader eyebrow="Buying" title="Edit supplier" />;
-  if (id && !existing) {
-    return <EmptyState title="We could not find this supplier." action={<Link href="/buying/suppliers" className="text-sm font-medium text-primary-text underline">Back to suppliers</Link>} />;
-  }
-  return <FormBody existing={existing ?? undefined} />;
+  return (
+    <RecordGate
+      allowed={can("supplier.manage")}
+      id={id}
+      isPending={isPending}
+      record={existing}
+      noun="supplier"
+      back={{ label: "Back to suppliers", href: "/buying/suppliers" }}
+      loading={{ eyebrow: "Buying", title: "Edit supplier" }}
+    >
+      {(record) => <FormBody existing={record} />}
+    </RecordGate>
+  );
 }
 
 function FormBody({ existing }: { existing?: Supplier }) {
@@ -36,80 +42,73 @@ function FormBody({ existing }: { existing?: Supplier }) {
   const update = supplierHooks.useUpdate();
   const log = useLogActivity();
 
-  const [name, setName] = useState(existing?.name ?? "");
-  const [kind, setKind] = useState<Supplier["kind"]>(existing?.kind ?? "mill");
-  const [country, setCountry] = useState(existing?.country ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
-  const [paymentTerms, setPaymentTerms] = useState(existing?.paymentTerms ?? "");
-  const [rating, setRating] = useState(String(existing?.rating ?? 3));
-  const [contacts, setContacts] = useState<ContactRow[]>(
-    existing?.contacts.length ? existing.contacts.map((c) => ({ name: c.name, role: c.role ?? "", email: c.email ?? "", phone: c.phone ?? "" })) : [blankContact()],
-  );
-  const setContact = (i: number, patch: Partial<ContactRow>) => setContacts((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   const a = existing?.address;
-  const [line1, setLine1] = useState(a?.line1 ?? "");
-  const [line2, setLine2] = useState(a?.line2 ?? "");
-  const [city, setCity] = useState(a?.city ?? "");
-  const [state, setState] = useState(a?.state ?? "");
-  const [pin, setPin] = useState(a?.pin ?? "");
-  const [gstin, setGstin] = useState(existing?.gstin ?? "");
-  const [pan, setPan] = useState(existing?.pan ?? "");
-  const [msme, setMsme] = useState<string>(existing?.msme ?? "");
-  const [udyam, setUdyam] = useState(existing?.udyam ?? "");
-  const [accountName, setAccountName] = useState(existing?.bank?.accountName ?? "");
-  const [accountNo, setAccountNo] = useState(existing?.bank?.accountNo ?? "");
-  const [ifsc, setIfsc] = useState(existing?.bank?.ifsc ?? "");
-  const [swift, setSwift] = useState(existing?.bank?.swift ?? "");
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const f = useZodForm(FormSchema, {
+    name: existing?.name ?? "",
+    kind: existing?.kind ?? ("mill" as Supplier["kind"]),
+    country: existing?.country ?? "",
+    currency: existing?.currency ?? "INR",
+    paymentTerms: existing?.paymentTerms ?? "",
+    rating: String(existing?.rating ?? 3),
+    contacts: existing?.contacts.length ? existing.contacts.map((c) => ({ name: c.name, role: c.role ?? "", email: c.email ?? "", phone: c.phone ?? "" })) : [blankContact()],
+    line1: a?.line1 ?? "",
+    line2: a?.line2 ?? "",
+    city: a?.city ?? "",
+    state: a?.state ?? "",
+    pin: a?.pin ?? "",
+    gstin: existing?.gstin ?? "",
+    pan: existing?.pan ?? "",
+    msme: existing?.msme ?? "",
+    udyam: existing?.udyam ?? "",
+    accountName: existing?.bank?.accountName ?? "",
+    accountNo: existing?.bank?.accountNo ?? "",
+    ifsc: existing?.bank?.ifsc ?? "",
+    swift: existing?.bank?.swift ?? "",
+  });
+  const { contacts, country, msme } = f.values;
+  const setContact = (i: number, patch: Partial<ContactRow>) => f.set("contacts", contacts.map((c, j) => (j === i ? { ...c, ...patch } : c)));
 
   const india = country.trim().toLowerCase() === "india";
   const needsUdyam = india && (msme === "micro" || msme === "small" || msme === "medium");
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const parsed = FormSchema.safeParse({
-      name: name.trim(),
-      kind,
-      country: country.trim(),
-      currency: currency.trim().toUpperCase(),
-      paymentTerms: paymentTerms.trim(),
-      rating: Number(rating),
-      contacts: contacts
+  const submit = async () => {
+    const data = f.parse((v) => ({
+      name: v.name.trim(),
+      kind: v.kind,
+      country: v.country.trim(),
+      currency: v.currency.trim().toUpperCase(),
+      paymentTerms: v.paymentTerms.trim(),
+      rating: Number(v.rating),
+      contacts: v.contacts
         .filter((c) => c.name.trim() || c.role.trim() || c.email.trim() || c.phone.trim())
         .map((c) => ({ name: c.name.trim(), role: c.role.trim() || undefined, email: c.email.trim() || undefined, phone: c.phone.trim() || undefined })),
-      address: line1.trim() || line2.trim() || city.trim() || state.trim() || pin.trim()
-        ? { line1: line1.trim(), line2: line2.trim() || undefined, city: city.trim(), state: state.trim() || undefined, pin: pin.trim() || undefined, country: country.trim() }
+      address: v.line1.trim() || v.line2.trim() || v.city.trim() || v.state.trim() || v.pin.trim()
+        ? { line1: v.line1.trim(), line2: v.line2.trim() || undefined, city: v.city.trim(), state: v.state.trim() || undefined, pin: v.pin.trim() || undefined, country: v.country.trim() }
         : undefined,
-      gstin: gstin.trim().toUpperCase() || undefined,
-      pan: pan.trim().toUpperCase() || undefined,
-      msme: india && msme ? (msme as Supplier["msme"]) : undefined,
+      gstin: v.gstin.trim().toUpperCase() || undefined,
+      pan: v.pan.trim().toUpperCase() || undefined,
+      msme: india && v.msme ? (v.msme as Supplier["msme"]) : undefined,
       // A blank Udyam goes in as "" so the schema gives the "Enter the Udyam registration number." sentence.
-      udyam: needsUdyam ? udyam.trim() : undefined,
-      bank: accountName.trim() || accountNo.trim() || ifsc.trim() || swift.trim()
-        ? { ...existing?.bank, accountName: accountName.trim(), accountNo: accountNo.trim(), ifsc: ifsc.trim().toUpperCase() || undefined, swift: swift.trim().toUpperCase() || undefined }
+      udyam: needsUdyam ? v.udyam.trim() : undefined,
+      bank: v.accountName.trim() || v.accountNo.trim() || v.ifsc.trim() || v.swift.trim()
+        ? { ...existing?.bank, accountName: v.accountName.trim(), accountNo: v.accountNo.trim(), ifsc: v.ifsc.trim().toUpperCase() || undefined, swift: v.swift.trim().toUpperCase() || undefined }
         : undefined,
       status: existing?.status ?? "active",
       holdReason: existing?.holdReason,
-    });
-    if (!parsed.success) {
-      const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) next[issue.path.join(".")] ??= issue.message;
-      setErrors(next);
-      return;
-    }
-    setErrors({});
+    }));
+    if (!data) return;
     if (existing) {
       const was = existing.bank;
-      const now = parsed.data.bank;
+      const now = data.bank;
       const changed = was?.accountName !== now?.accountName || was?.accountNo !== now?.accountNo || was?.ifsc !== now?.ifsc || was?.swift !== now?.swift;
-      const patch = changed && now ? { ...parsed.data, bank: { ...now, changedBy: user.id, changedAt: localToday(), verifiedBy: undefined, verifiedAt: undefined } } : parsed.data;
+      const patch = changed && now ? { ...data, bank: { ...now, changedBy: user.id, changedAt: localToday(), verifiedBy: undefined, verifiedAt: undefined } } : data;
       await update.mutateAsync({ id: existing.id, patch });
       await log({ recordType: "supplier", recordId: existing.id, by: user.name, text: "Edited the supplier details" });
-      toast(`${parsed.data.name} is saved.`);
+      toast(`${data.name} is saved.`);
       router.push(recordHref("suppliers", existing.id));
     } else {
-      const bank = parsed.data.bank && { ...parsed.data.bank, changedBy: user.id, changedAt: localToday() };
-      const row = await create.mutateAsync({ ...parsed.data, bank, onboarding: "pending" });
+      const bank = data.bank && { ...data.bank, changedBy: user.id, changedAt: localToday() };
+      const row = await create.mutateAsync({ ...data, bank, onboarding: "pending" });
       await log({ recordType: "supplier", recordId: row.id, by: user.name, text: `Added ${row.name} as a supplier` });
       toast(`${row.name} is added to your suppliers.`);
       router.push(recordHref("suppliers", row.id));
@@ -119,19 +118,21 @@ function FormBody({ existing }: { existing?: Supplier }) {
   const back = existing ? recordHref("suppliers", existing.id) : "/buying/suppliers";
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-6">
-      <PageHeader
-        eyebrow="Buying"
-        title={existing ? `Edit ${existing.name}` : "New supplier"}
-        subtitle={existing ? "Change what we know about them." : "Add someone we buy from."}
-        back={{ label: existing ? existing.name : "Buying · Suppliers", href: back }}
-      />
+    <FormScreen
+      eyebrow="Buying"
+      title={existing ? `Edit ${existing.name}` : "New supplier"}
+      subtitle={existing ? "Change what we know about them." : "Add someone we buy from."}
+      back={{ label: existing ? existing.name : "Buying · Suppliers", href: back }}
+      onSubmit={submit}
+      submitLabel="Save supplier"
+      cancelHref={back}
+    >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Supplier name" htmlFor="s-name" error={errors.name} className="sm:col-span-2">
-          <Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} />
+        <Field label="Supplier name" htmlFor="s-name" error={f.errors.name} className="sm:col-span-2">
+          <Input id="s-name" {...f.field("name")} />
         </Field>
         <Field label="What they supply" htmlFor="s-kind">
-          <Select value={kind} onValueChange={(v) => setKind(v as Supplier["kind"])}>
+          <Select value={f.values.kind} onValueChange={(v) => f.set("kind", v as Supplier["kind"])}>
             <SelectTrigger id="s-kind">
               <SelectValue />
             </SelectTrigger>
@@ -144,78 +145,78 @@ function FormBody({ existing }: { existing?: Supplier }) {
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Country" htmlFor="s-country" error={errors.country}>
-          <Input id="s-country" value={country} onChange={(e) => setCountry(e.target.value)} />
+        <Field label="Country" htmlFor="s-country" error={f.errors.country}>
+          <Input id="s-country" {...f.field("country")} />
         </Field>
-        <Field label="Currency they bill in" htmlFor="s-currency" hint="Three letters, like INR or USD." error={errors.currency}>
-          <Input id="s-currency" value={currency} onChange={(e) => setCurrency(e.target.value)} />
+        <Field label="Currency they bill in" htmlFor="s-currency" hint="Three letters, like INR or USD." error={f.errors.currency}>
+          <Input id="s-currency" {...f.field("currency")} />
         </Field>
-        <Field label="Payment terms" htmlFor="s-terms" hint="For example Net 45 days." error={errors.paymentTerms}>
-          <Input id="s-terms" value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value)} />
+        <Field label="Payment terms" htmlFor="s-terms" hint="For example Net 45 days." error={f.errors.paymentTerms}>
+          <Input id="s-terms" {...f.field("paymentTerms")} />
         </Field>
-        <Field label="Rating from 1 to 5" htmlFor="s-rating" error={errors.rating}>
-          <Input id="s-rating" type="number" min={1} max={5} value={rating} onChange={(e) => setRating(e.target.value)} />
+        <Field label="Rating from 1 to 5" htmlFor="s-rating" error={f.errors.rating}>
+          <Input id="s-rating" type="number" min={1} max={5} {...f.field("rating")} />
         </Field>
       </div>
       <section aria-labelledby="s-contacts" className="flex flex-col gap-3">
         <h2 id="s-contacts" className="font-display text-base font-semibold">Contacts</h2>
-        {contacts.map((c, i) => (
+        {f.values.contacts.map((c, i) => (
           <div key={i} className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
-            <Field label={i === 0 ? "Main contact" : `Contact ${i + 1}`} htmlFor={`s-contact-${i}`} error={errors[`contacts.${i}.name`]}>
+            <Field label={i === 0 ? "Main contact" : `Contact ${i + 1}`} htmlFor={`s-contact-${i}`} error={f.errors[`contacts.${i}.name`]}>
               <Input id={`s-contact-${i}`} value={c.name} onChange={(e) => setContact(i, { name: e.target.value })} />
             </Field>
             <Field label={`Role ${i + 1}`} htmlFor={`s-role-${i}`}>
               <Input id={`s-role-${i}`} value={c.role} onChange={(e) => setContact(i, { role: e.target.value })} />
             </Field>
-            <Field label={`Contact email ${i + 1}`} htmlFor={`s-email-${i}`} error={errors[`contacts.${i}.email`]}>
+            <Field label={`Contact email ${i + 1}`} htmlFor={`s-email-${i}`} error={f.errors[`contacts.${i}.email`]}>
               <Input id={`s-email-${i}`} type="email" value={c.email} onChange={(e) => setContact(i, { email: e.target.value })} />
             </Field>
             <Field label={`Contact phone ${i + 1}`} htmlFor={`s-phone-${i}`}>
               <Input id={`s-phone-${i}`} value={c.phone} onChange={(e) => setContact(i, { phone: e.target.value })} />
             </Field>
-            {contacts.length > 1 && (
-              <Button type="button" variant="outline" className="w-fit" onClick={() => setContacts((cs) => cs.filter((_, j) => j !== i))}>
+            {f.values.contacts.length > 1 && (
+              <Button type="button" variant="outline" className="w-fit" onClick={() => f.set("contacts", f.values.contacts.filter((_, j) => j !== i))}>
                 Remove contact {i + 1}
               </Button>
             )}
           </div>
         ))}
-        <Button type="button" variant="outline" className="w-fit" onClick={() => setContacts((cs) => [...cs, blankContact()])}>
+        <Button type="button" variant="outline" className="w-fit" onClick={() => f.set("contacts", [...f.values.contacts, blankContact()])}>
           Add a contact
         </Button>
       </section>
       <section aria-labelledby="s-address" className="flex flex-col gap-3">
         <h2 id="s-address" className="font-display text-base font-semibold">Address</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Address line 1" htmlFor="s-line1" error={errors["address.line1"]} className="sm:col-span-2">
-            <Input id="s-line1" value={line1} onChange={(e) => setLine1(e.target.value)} />
+          <Field label="Address line 1" htmlFor="s-line1" error={f.errors["address.line1"]} className="sm:col-span-2">
+            <Input id="s-line1" {...f.field("line1")} />
           </Field>
           <Field label="Address line 2" htmlFor="s-line2" className="sm:col-span-2">
-            <Input id="s-line2" value={line2} onChange={(e) => setLine2(e.target.value)} />
+            <Input id="s-line2" {...f.field("line2")} />
           </Field>
-          <Field label="City" htmlFor="s-city" error={errors["address.city"]}>
-            <Input id="s-city" value={city} onChange={(e) => setCity(e.target.value)} />
+          <Field label="City" htmlFor="s-city" error={f.errors["address.city"]}>
+            <Input id="s-city" {...f.field("city")} />
           </Field>
           <Field label="State" htmlFor="s-state">
-            <Input id="s-state" value={state} onChange={(e) => setState(e.target.value)} />
+            <Input id="s-state" {...f.field("state")} />
           </Field>
           <Field label="PIN or postal code" htmlFor="s-pin">
-            <Input id="s-pin" value={pin} onChange={(e) => setPin(e.target.value)} />
+            <Input id="s-pin" {...f.field("pin")} />
           </Field>
         </div>
       </section>
       <section aria-labelledby="s-pay" className="flex flex-col gap-3">
         <h2 id="s-pay" className="font-display text-base font-semibold">Payments and tax</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="GSTIN" htmlFor="s-gstin" hint="Indian suppliers only." error={errors.gstin}>
-            <Input id="s-gstin" value={gstin} onChange={(e) => setGstin(e.target.value)} />
+          <Field label="GSTIN" htmlFor="s-gstin" hint="Indian suppliers only." error={f.errors.gstin}>
+            <Input id="s-gstin" {...f.field("gstin")} />
           </Field>
-          <Field label="PAN" htmlFor="s-pan" error={errors.pan}>
-            <Input id="s-pan" value={pan} onChange={(e) => setPan(e.target.value)} />
+          <Field label="PAN" htmlFor="s-pan" error={f.errors.pan}>
+            <Input id="s-pan" {...f.field("pan")} />
           </Field>
           {india && (
-            <Field label="MSME status" htmlFor="s-msme" error={errors.msme}>
-              <Select value={msme} onValueChange={setMsme}>
+            <Field label="MSME status" htmlFor="s-msme" error={f.errors.msme}>
+              <Select value={f.values.msme} onValueChange={(v) => f.set("msme", v)}>
                 <SelectTrigger id="s-msme">
                   <SelectValue placeholder="Choose" />
                 </SelectTrigger>
@@ -229,30 +230,24 @@ function FormBody({ existing }: { existing?: Supplier }) {
             </Field>
           )}
           {needsUdyam && (
-            <Field label="Udyam number" htmlFor="s-udyam" hint="Like UDYAM-MH-19-0012345." error={errors.udyam}>
-              <Input id="s-udyam" value={udyam} onChange={(e) => setUdyam(e.target.value)} />
+            <Field label="Udyam number" htmlFor="s-udyam" hint="Like UDYAM-MH-19-0012345." error={f.errors.udyam}>
+              <Input id="s-udyam" {...f.field("udyam")} />
             </Field>
           )}
-          <Field label="Bank account name" htmlFor="s-bank-name" error={errors["bank.accountName"]}>
-            <Input id="s-bank-name" value={accountName} onChange={(e) => setAccountName(e.target.value)} />
+          <Field label="Bank account name" htmlFor="s-bank-name" error={f.errors["bank.accountName"]}>
+            <Input id="s-bank-name" {...f.field("accountName")} />
           </Field>
-          <Field label="Bank account number" htmlFor="s-bank-no" error={errors["bank.accountNo"]}>
-            <Input id="s-bank-no" value={accountNo} onChange={(e) => setAccountNo(e.target.value)} />
+          <Field label="Bank account number" htmlFor="s-bank-no" error={f.errors["bank.accountNo"]}>
+            <Input id="s-bank-no" {...f.field("accountNo")} />
           </Field>
-          <Field label="IFSC" htmlFor="s-ifsc" hint="Indian suppliers. Enter an IFSC or a SWIFT code." error={errors["bank.ifsc"]}>
-            <Input id="s-ifsc" value={ifsc} onChange={(e) => setIfsc(e.target.value)} />
+          <Field label="IFSC" htmlFor="s-ifsc" hint="Indian suppliers. Enter an IFSC or a SWIFT code." error={f.errors["bank.ifsc"]}>
+            <Input id="s-ifsc" {...f.field("ifsc")} />
           </Field>
-          <Field label="SWIFT code" htmlFor="s-swift" hint="Foreign suppliers." error={errors["bank.swift"]}>
-            <Input id="s-swift" value={swift} onChange={(e) => setSwift(e.target.value)} />
+          <Field label="SWIFT code" htmlFor="s-swift" hint="Foreign suppliers." error={f.errors["bank.swift"]}>
+            <Input id="s-swift" {...f.field("swift")} />
           </Field>
         </div>
       </section>
-      <div className="flex gap-2">
-        <Button type="submit">Save supplier</Button>
-        <Button variant="outline" asChild>
-          <Link href={back}>Cancel</Link>
-        </Button>
-      </div>
-    </form>
+    </FormScreen>
   );
 }

@@ -129,3 +129,79 @@ describe("Suppliers on ListScreen (E30.3 AC1/AC4)", () => {
     expect(screen.getByRole("link", { name: "Threadline Embroidery Tiruppur" })).toBeInTheDocument();
   });
 });
+
+describe("ListScreen back / error / empty edges (E30.6)", () => {
+  const empty = <p>Nothing yet.</p>;
+
+  it("AC1 error wins over empty: total 0 with empty set still shows the error", () => {
+    render(<ListScreen {...base} rows={[]} total={0} empty={empty} error="Could not load." onRetry={vi.fn()} />);
+    expect(screen.getByText("Could not load.")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing yet.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("AC1 error wins over loading: no busy table while the error shows", () => {
+    render(<ListScreen {...base} rows={rows} total={2} loading error="Could not load." />);
+    expect(screen.getByText("Could not load.")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("AC1 error without onRetry renders the message and no retry button", () => {
+    render(<ListScreen {...base} rows={rows} total={2} error="Could not load." />);
+    expect(screen.getByText("Could not load.")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("AC1 error='' is falsy: the table renders as before (pinned)", () => {
+    render(<ListScreen {...base} rows={rows} total={2} error="" />);
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(caption()).toBe("2 of 2 things");
+  });
+
+  it("AC1 retry button calls onRetry once per click", () => {
+    const retry = vi.fn();
+    render(<ListScreen {...base} rows={[]} total={0} error="Could not load." onRetry={retry} />);
+    fireEvent.click(screen.getByRole("button"));
+    fireEvent.click(screen.getByRole("button"));
+    expect(retry).toHaveBeenCalledTimes(2);
+  });
+
+  it("AC1 empty is not shown while loading: the busy table shows instead", () => {
+    render(<ListScreen {...base} rows={[]} total={0} empty={empty} loading />);
+    expect(screen.queryByText("Nothing yet.")).not.toBeInTheDocument();
+    expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("AC1 empty is not shown when total is 1 even with no rows (filtered to nothing)", () => {
+    render(<ListScreen {...base} rows={[]} total={1} empty={empty} />);
+    expect(screen.queryByText("Nothing yet.")).not.toBeInTheDocument();
+    expect(caption()).toBe("0 of 1 things");
+  });
+
+  it("AC1 empty with total 0 wins even when rows are present (keyed on total, pinned)", () => {
+    render(<ListScreen {...base} rows={rows} total={0} empty={empty} />);
+    expect(screen.getByText("Nothing yet.")).toBeInTheDocument();
+    expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("AC1 empty with total 0 keeps the header and filter row", () => {
+    render(<ListScreen {...base} rows={[]} total={0} empty={empty} filters={<span>Filter chip</span>} />);
+    expect(screen.getByRole("heading", { level: 1, name: "T" })).toBeInTheDocument();
+    expect(screen.getByText("Filter chip")).toBeInTheDocument();
+    expect(screen.getByText("Nothing yet.")).toBeInTheDocument();
+  });
+
+  it("AC1 no empty prop: total 0 renders the table with emptyText as before", () => {
+    render(<ListScreen {...base} rows={[]} total={0} emptyText="Nothing matches." />);
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByText("Nothing matches.")).toBeInTheDocument();
+  });
+
+  it("AC1 back absent: header has no link; back present: link with href", () => {
+    const { rerender } = render(<ListScreen {...base} rows={rows} total={2} />);
+    expect(within(screen.getByRole("banner")).queryByRole("link")).not.toBeInTheDocument();
+    rerender(<ListScreen {...base} rows={rows} total={2} back={{ label: "Back to money", href: "/money" }} />);
+    expect(screen.getByRole("link", { name: /Back to money/ })).toHaveAttribute("href", "/money");
+  });
+});
