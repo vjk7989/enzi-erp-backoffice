@@ -1,32 +1,30 @@
 # Hand-off
 
-**Updated:** 2026-12-21. E28 approved (2026-12-21); E21 plan approved and E21.1-E21.4 merged on track/b-e21 (tip 849bc911, green; e2e spec 6db9ff0e unrun). Earlier, 2026-12-20: E14 approved. E19 (all 5 stories) and E28 merged to main; E28 awaits founder approval; E19's epic gate is green except its e2e, which could not start (Playwright browsers missing). E6 (track-i) and E13 (track-b) are green except their e2e for the same reason. Track-b is planning E21.
+**Updated:** 2026-12-21 (late). Founder approved E19, E28, E6, E13 and E21 today. E30 (page kit, the founder's design-system request) is fully merged on main; its epic gate is running. Both tracks are idle, waiting for the next epic.
 
 ## State
-- Approved: everything up to E18, plus E4, E9, E12, E17, E18 (2026-12-19) and **E14** (2026-12-20).
-- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 80ff27c0 = main 1754fdc7: E4, E9, E12, E17/E18). **Not yet published:** E14, E19, E28. The founder was asked whether to publish now or after E19.
-- On main (2fb92632 + docs): E14 (b335c44a), E19.1-E19.5 (2e099434, c4984331, 8c3a0bdf, c8d00297, 3171a966), E28 (399ffa2d).
-- Gates:
-  - E14: green (domain 10,041, all web chunks, lint, typecheck, e2e 16/16).
-  - E28: green with no failures (domain 10,250, web 13,342, lint, typecheck, e2e 14/14). Awaits founder approval (6 FQs, demo defaults; doc on main).
-  - E19: domain 10,250, web 13,360, lint, typecheck all green. **e2e not run** (7 specs incl. e19-wip-cost-sheet; it passed 16/16 in E19.5's own run before the browsers vanished).
-- Tracks: track-i `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`, track-b `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`. 2 agents per track (memory).
+- Approved: everything up to E19 that was planned, i.e. E1-E4, E6, E9, E10, E12, E13, E14, E17, E18, E19, E21, E28 (see todo.md for the full list). E27 dropped.
+- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 80ff27c0 = main 1754fdc7). **Not published yet:** E14, E19, E28, E6, E13, E21, E30.
+- Closing docs merged: E6 (PR #2, ea792643), E21 (PR #1, 26c48887), E13 status line (130e3a29).
+- E30 page kit on main (todo line 442, ADR-210/211/212):
+  - E30.1 `packages/ui/CATALOG.md` + drift test (79a97101)
+  - E30.2 `RecordGate` (5366b611); E30.6 adds `gateFor()` for screens that cannot nest their body
+  - E30.3 `ListScreen` + `SelectFilter` (bc152243); E30.6 adds `back`, `error`/`onRetry`, `empty`
+  - E30.4 `useZodForm` + `FormScreen` (61a54884)
+  - E30.5 `SimpleTable` + lint rule against raw table/button/input/select/textarea in modules (94297294); 43 older files are exempt in `RAW_HTML_TODAY` (`apps/web/eslint.config.mjs`) and migrate only when a story touches them
+  - E30.6 pilot (a509b18b): supplier form/detail and expenses page on the kit; 19 edge tests
+- Playwright browsers reinstalled 2026-12-21 (`D:\Caches\playwright`, `--only-shell`).
+- Tracks: track-i `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`, track-b `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`. Both idle. 2 agents per track (memory).
 
-## In flight / blocked
-- **Blocker: Playwright browsers missing.** `PLAYWRIGHT_BROWSERS_PATH=D:\Caches\playwright` (user and machine env), and that folder vanished about 13:30 on 2026-12-20 (likely the disk cleanup). Every e2e fails at `browserType.launch` for chrome-headless-shell-1255. Reinstalling is a download: founder's OK needed (`cd apps/web && pnpm exec playwright install chromium`). Both tracks hold their e2e and must not install.
-- When browsers are back:
-  1. Re-run the E19 e2e on main (`pnpm build` then the 7 specs, `--workers=1`), then ask the founder to approve E19 (FQ1-FQ11 were approved as a plan).
-  2. Tell track-i: re-run `warehouse-transfers.spec.ts:148` (timed out in page setup), push `track/i-e6`; main merges (gate-worktree, ff-only) and asks the founder (E6 plan FQ1-FQ10 approved).
-  3. Tell track-b: run the E13.8 e2e (`f2c55829`), merge, send the E13 report; main gates and merges; E13 FQ10 ("Mark as settled" removed on debit notes and credited CNRs) goes to the founder.
-- Track-b E21: plan approved 2026-12-21 (FQ1-FQ8 defaults); E21.1-E21.4 merged on `track/b-e21` (849bc911, edge tests 115, one fix round). E21.5 e2e (6db9ff0e) and E13.8 e2e (f2c55829) wait for browsers. Then main gates E13 and E21.
-- `D:\\Caches\\playwright` now holds only `ffmpeg-1013` (added 23:28 by something else); `chromium_headless_shell-1255` is still missing.
-- **Disk:** about 4-6 GB free on C: and G:. The founder holds a cleanup script `C:\Users\vijay\AppData\Local\Temp\claude\s\629899816019\scratchpad\cleanup-leftover-worktrees.ps1` (72 leftover merged worktree folders + 3 stray logs). Also by hand: `G:\enzi-erp-backoffice.gate-b-e28`, `gate-b-e14`, `gate-e9-e18`, `track-i-e6-research`, and `git worktree remove --force ..\enzi-erp-backoffice.track-b-e14`. A safety check blocks agents from `rm -rf` on G:\ top-level folders.
+## In flight
+- E30 epic gate on main (ui suite, web suite, build, e2e e10-suppliers, e12-budgets-approvals, e14-services-expenses, supplier-hold, wave-g-buying). Output: `G:\e30-gate.out`. Green → mark todo line 442 "awaiting founder approval", then ask the founder.
 
 ## Next step
-1. Get the browsers back (founder), then the three e2e runs above.
-2. Founder approvals: E28 (now), E19, E6, E13 as their gates finish; E21 plan.
-3. Republish the demo after approvals (Pages steps in Gotchas).
-4. Follow-ups:
+1. E30 gate result, then founder approval of E30.
+2. Republish the demo (Pages steps in Gotchas).
+3. Next epics, each needs a plan approved first: E5, E7, E20, E22, E23, E24, E25, E26, E29. New screens are built with the page kit; briefs link `packages/ui/CATALOG.md`.
+4. **Disk:** G: about 1 GB free. The founder holds the cleanup script `C:\Users\vijay\AppData\Local\Temp\claude\s\629899816019\scratchpad\cleanup-leftover-worktrees.ps1` (92 lines: track-B folders, gate-i-e6, gate-b-e21/e13/e28/e14, gate-e9-e18, track-i-e6-research, stray logs). Merged E30 worktrees (`e30-1` to `e30-6`) and `track-i-e6-docs` can also go.
+5. Follow-ups:
    - `standardOf` uses INR standard cost in the SG book.
    - Opening-balances table holds 25 rows per page; 25 accounts exist.
    - Jobber bill double-click Approve shows an "already approved" toast.
@@ -47,6 +45,7 @@
   - Supplier advances post in the SG book, because Singapore pays every supplier (ADR-058 addendum 1).
 - **Rulings that hold (E19).** WIP is a report; only job work sits in 1330, cleared at close (1300/1320) or write-off (5300); a clearance waits for the exact `jobber-bill:<id>:in` (co-in) or `jobber-bill:<id>` (co-sg) journal. Runner-only posting for advances, credit settlements, refunds (ADR-183). A blank write-off "back" box is refused. Card dates use local time.
 - **Restarts and network drops** cut background runs and agents: after one, check /g/enzi-locks for stale slots (no vitest running = stale) and resume agents by SendMessage.
+- **Page kit (E30).** Migrating an old screen pays only when the kit covers its shape; a re-indent with no gain is not worth it (E30.6 round 1). Track PRs that add raw HTML in modules now fail lint: use `@enzi/ui` or add the file to the exempt list only with a reason.
 - **Menu-count pins** (`nav.test.ts`, `sidebar.test.tsx`) collide when two tracks add menu items. Fix them at merge. Buying now has 16 sub-pages and the sidebar shows 18 links.
 
 ## Resources
