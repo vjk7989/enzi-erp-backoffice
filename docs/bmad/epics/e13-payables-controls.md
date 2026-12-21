@@ -1,6 +1,6 @@
 # Epic E13: Payables controls: invoice tolerance, duplicate check, supplier credit notes, advances, vendor credits applied and refunded, packing-list scan receipt
 
-Status: inception done (2026-12-19). Founder approval pending. Planner: lean-planner (Opus), acting as BMAD product owner and analyst. Track B (Buying), fifth epic. ADR range 160-189. E28 used ADR-173 to ADR-175, so this epic uses **ADR-176 to ADR-182**.
+Status: **done.** Built on track-b, merged b7121942 after the epic gate; founder approved the epic 2026-12-21 (ed4b864a). Planner: lean-planner (Opus), acting as BMAD product owner and analyst. Track B (Buying), fifth epic. ADR range 160-189. E28 used ADR-173 to ADR-175, so this epic uses **ADR-176 to ADR-182**.
 Initiative row: `docs/bmad/initiative-back-office.md:68` (size **L**, depends on E8). It absorbs Ginesys gap rows X6, X9, X15/B11 and F8 (`docs/benchmark/census/ginesys/gap-matrix.md:99,170,173,179,191,242`), plus X8 (packing list scan; the matrix files it under E15 at `:172,244`, but the initiative and `todo.md:429` put it in E13). V1 rules RULE-E1-08, RULE-E1-10 and RULE-E1-12 (`docs/benchmark/census/enzi-erp-v1-review-2.md:33`).
 The plan has **8 stories and 19 points**. That is above E14 (12) but inside L. Why: the scope names six separate controls. Each story is the smallest list / form / detail or domain rule that one control needs. Nothing beyond the scope is planned.
 
