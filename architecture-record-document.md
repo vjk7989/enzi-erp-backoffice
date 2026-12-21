@@ -985,3 +985,9 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - There is no `postJournals` call at save for these three. One path avoids double posting; source-key idempotency handles re-runs; a closed month gives the standard runner exception.
 - E14 direct expenses keep posting at save: a closed-month date is refused with the posting sentence and nothing is saved.
 
+
+## Founder approval of E6, E13 and E21 — 2026-12-21 — Accepted
+- The founder approved all three built epics ("Approve all three").
+- E6 (GS1 barcodes, labels, item images): its ADRs move from "founder approval pending" to accepted.
+- E13 (payables controls): ADR-178 to ADR-183 are accepted, including FQ10 — "Mark as settled" stays retired for debit notes and credited returns; settlement is by a payment run, applying to an invoice, or a refund.
+- E21 (transfer documents between own GSTINs, e-way bill fields): its ADRs are accepted.
