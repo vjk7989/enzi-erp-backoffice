@@ -1,7 +1,7 @@
 # Track B board: E21 transfer documents between own GSTINs + e-way bill fields
 
 Integration branch `track/b-e21` (cut from origin/main 2fb92632) · plan `docs/bmad/epics/e21-gstin-transfer-ewaybill.md` · ADR-184 to ADR-186
-Planned 2026-12-20; founder approved with every default (FQ1-FQ8) 2026-12-21. E13 is on `track/b-e13` (e2e waits for browsers).
+Planned 2026-12-20; founder approved with every default (FQ1-FQ8) 2026-12-21. Merged to main d3f2d4ac; epic approved by the founder 2026-12-21. E13 is merged (b7121942) and approved. Track B is idle until the next epic.
 
 - E21.1 Domain rules and the store (Dev A) ba69d790 [x]
 - E21.2 Make, e-way bill, prepare-at-dispatch, printable page (Dev A) fe3a64e3 [x]
