@@ -415,4 +415,10 @@ Why this split:
 | FQ10 | Do you need a log of who printed which labels and when? | D10: no. |
 
 ## 9. Retrospective
-(Empty until the epic is built and approved.)
+Approved by the founder 2026-12-21 as built, with every demo default (FQ1-FQ10). Built by track session I on `track/i-e6`, merged by the main session (c5c4a8c4).
+- 5 stories: E6.2 and E6.1 first, then E6.3, then E6.4 and E6.5 in parallel; at most 3 agents, cut to 2 after the machine ran out of memory. Track gate on the tip rebased onto main: domain 10,230, web slice 2,071, lint, typecheck; e2e 9/9 (E6 spec + till, company GSTIN, transfers, counts).
+- Edge tests: 27 (E6.1), 29 (E6.2), 22 (E6.3), 19 + 1 e2e (E6.4), 26 (E6.5).
+- Fix rounds: none. One e2e timed out in page setup at the gate (body never ran); it passed on a lone re-run.
+- Kept: GTINs live on the style keyed by SKU id, so no store version bump and no seed GTINs; one shared scan lookup replaced four local ones, and removed a crash path in the handheld count.
+- Deviations accepted: the picture resize sits in its own file so tests can mock it; "Give barcodes" shows without a prefix and refuses until one is set; the labels raw-colour check allows `var(--swatch-*)`; `gtin.ts` and `style.ts` import each other lazily.
+- Change: E6.1 reformatted a shared type export by accident (caught in E6.3); brief developers to leave untouched lines of shared files as they are. After a rebase, wait for the test browsers and the heavy queue rather than retrying in a loop.

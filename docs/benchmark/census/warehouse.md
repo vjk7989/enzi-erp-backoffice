@@ -391,9 +391,9 @@ Also checked: the wave 3 worktree. Tasks, overview and reports are already on ma
 | L-03 | Built | Carton labels per transfer. |
 | L-04 | Out of scope | Disc 6.4 not decided; ADR-035 #5. |
 | L-05 | Missing | No AWB label. Waits for courier (Disc 9.4). |
-| L-06 | Missing | Not built. |
+| L-06 | Missing | Not built; GS1-128 carton labels cut in E6 (ADR-192, FQ2). |
 | L-07 | Out of scope | ADR-035 #5: no printer API; print-styled pages. |
-| L-08 | Missing | One code per SKU. |
+| L-08 | Missing | One code per SKU: E6 gives each SKU one GTIN, no supplier barcodes (FQ3). |
 | D-01 | Built | `/warehouse` overview tiles (`modules/warehouse/overview`). |
 | D-02 | Built | `/warehouse/reports` bin occupancy and rule breaches; `/stock/levels`. |
 | D-03 | Built | `/warehouse/reports` put-away backlog by age; attention item `putaway-waiting`. |
