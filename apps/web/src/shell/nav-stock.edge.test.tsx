@@ -17,14 +17,16 @@ const stock = () => nav.find((i) => i.label === "Stock")!;
 describe("Stock nav edges", () => {
   beforeEach(() => localStorage.clear());
 
-  it("Stock has exactly its twelve children, Overview sharing the Stock href", () => {
+  it("Stock has exactly its fourteen children, Overview sharing the Stock href", () => {
     expect(stock().children!.map((c) => c.label)).toEqual([
       "Overview",
       "Styles and sizes",
+      "Bundles",
       "Locations",
       "Transfers",
       "Moves within a place",
       "Adjustments",
+      "Conversions",
       "Counts",
       "Stock levels",
       "Replenishment",
@@ -44,6 +46,8 @@ describe("Stock nav edges", () => {
   it.each([
     ["/stock/levels", "Stock levels"],
     ["/stock/replenishment", "Replenishment"],
+    ["/stock/bundles", "Bundles"],
+    ["/stock/conversions", "Conversions"],
   ])("at %s the %s child is the one current link", (path, label) => {
     at(path);
     const cur = current();

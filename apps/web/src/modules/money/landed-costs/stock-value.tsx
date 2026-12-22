@@ -14,6 +14,7 @@ import { useMovements } from "../../stock/ledger/data";
 import { skuLabel, stylesHooks } from "../../stock/styles/data";
 import { bookHooks, journalHooks } from "../data";
 import { landedCostHooks, valuation, type ValuationInputs } from "./data";
+import { ALL as ALL_CONVERSIONS, conversionHooks } from "../../stock/conversions/data";
 
 const ALL = { pageSize: 10_000 } as const;
 
@@ -28,8 +29,9 @@ export function StockValueView() {
   const styles = stylesHooks.useList(ALL);
   const movements = useMovements();
   const journals = journalHooks.useList(ALL);
+  const conversions = conversionHooks.useList(ALL_CONVERSIONS);
   const [companyId, setCompanyId] = useState("co-sg");
-  const loading = [books, receipts, pos, materials, lcs, styles, movements, journals].some((q) => q.isPending) || m.loading;
+  const loading = [books, receipts, pos, materials, lcs, styles, movements, journals, conversions].some((q) => q.isPending) || m.loading;
 
   const inputs: ValuationInputs | undefined = useMemo(
     () =>
@@ -45,8 +47,9 @@ export function StockValueView() {
             styles: styles.data!.items,
             movements: movements.data!,
             journals: journals.data!.items,
+            conversions: conversions.data!.items,
           },
-    [loading, receipts.data, pos.data, materials.data, lcs.data, m.fx, books.data, styles.data, movements.data, journals.data],
+    [loading, receipts.data, pos.data, materials.data, lcs.data, m.fx, books.data, styles.data, movements.data, journals.data, conversions.data],
   );
   const asOf = localToday();
   const view = useMemo(() => (inputs ? valuation(inputs, companyId, asOf) : undefined), [inputs, companyId, asOf]);

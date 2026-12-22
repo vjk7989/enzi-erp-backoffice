@@ -27,6 +27,8 @@ import {
 } from "@enzi/domain/finance/post-selling";
 import { postCustomsTransfer } from "@enzi/domain/finance/intercompany";
 import { postWipClearance, postWipWriteOff, wipClearanceDate } from "@enzi/domain/finance/post-wip";
+import { conversionCostEvents, postConversion } from "@enzi/domain/finance/post-conversion";
+import type { Conversion } from "@enzi/domain/stock/conversion";
 import type { ProductionOrder } from "@enzi/domain/production/order";
 import { postCapitalisation, postCogs, postShrinkage, dayOf, type StockPosting } from "@enzi/domain/finance/post-stock";
 import type { CostEvent } from "@enzi/domain/finance/valuation";
@@ -63,6 +65,7 @@ import { saleRepo, sessionRepo, type SaleRow, type SessionRow } from "../selling
 import { productionOrderRepo } from "../making/production-orders/data";
 import { ledgerRepo } from "../stock/ledger/data";
 import { styleRepo } from "../stock/styles/data";
+import { conversionHref, conversionRepo } from "../stock/conversions/data";
 import { accountRepo, storeIdsOf } from "./chart/data";
 import { bookRepo, journalRepo, periodRepo, postJournals } from "./data";
 import { companyCode } from "./data";
@@ -97,6 +100,8 @@ export type PostingData = {
   returns: readonly ReturnRow[];
   sessions: readonly SessionRow[];
   movements: readonly Movement[];
+  /** Stock conversions (E7). */
+  conversions?: readonly Conversion[];
   /** Without locations nothing is tagged by store and store ids are not checked. */
   locations?: readonly Location[];
   /** The live chart; the starter chart when absent. */
@@ -122,7 +127,7 @@ const HREF_KIND: Record<string, RecordKind> = {
   "stock-count": "counts",
 };
 export const sourceHref = (type: string, id: string): string | undefined =>
-  HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : type === "jobber-bill" ? "/buying/jobber-bills" : type === "wip-clearance" || type === "wip-write-off" ? "/making/wip" : type === "supplier-advance" ? "/buying/purchase-orders" : type === "credit-settlement" || type === "vendor-refund" ? "/money/payables" : undefined;
+  type === "stock-conversion" ? conversionHref(id) : HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : type === "jobber-bill" ? "/buying/jobber-bills" : type === "wip-clearance" || type === "wip-write-off" ? "/making/wip" : type === "supplier-advance" ? "/buying/purchase-orders" : type === "credit-settlement" || type === "vendor-refund" ? "/money/payables" : undefined;
 
 type Outcome = { drafts: readonly (JournalDraft | NewJournal)[] } | { refusal: string } | undefined;
 const fromPosting = (p: Posting | undefined): Outcome => (p === undefined ? undefined : "refusal" in p ? p : { drafts: [p.draft] });
@@ -312,6 +317,15 @@ export function pendingPostings(data: PostingData): Pending {
     if (value !== undefined) events.push({ companyId: "co-in", kind: "transferIn", skuId: into.skuId, date: dayOf(into.at), seq: events.length, qty: into.qty, valueMinor: value });
   }
 
+  // After the transfers, so an input that came through customs has its cost; the posting ignores its own and later outputs.
+  events.push(...conversionCostEvents(data.conversions ?? [], events, data.styles));
+  for (const c of data.conversions ?? []) {
+    add("stock-conversion", c.id, `Conversion ${c.number}`, dayOf(c.at), IN, () => {
+      const out = postConversion(c, events, data.styles);
+      return typeof out === "string" ? { refusal: out } : { drafts: [out] };
+    });
+  }
+
   // Stock: one call per reference and owner, so one missing cost does not hide the others.
   const groups = new Map<string, Movement[]>();
   for (const m of data.movements) {
@@ -423,19 +437,19 @@ const ALL = { pageSize: 10_000 } as const;
 export const POSTING_KEY = "money-posting";
 
 export async function loadPostingData(): Promise<PostingData> {
-  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances, creditEvents] =
+  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances, creditEvents, conversions] =
     await Promise.all([
       bookRepo.list(ALL), fxRepo.list(ALL), periodRepo.list(ALL), journalRepo.list(ALL), materialRepo.list(ALL), styleRepo.list(ALL),
       poRepo.list(ALL), receiptRepo.list(ALL), invoiceRepo.list(ALL), returnRepo.list(ALL), taxInvoiceRepo.list(ALL), saleRepo.list(ALL),
       orderRepo.list(ALL), creditNoteRepo.list(ALL), creditRepo.list(ALL), pointsRepo.list(ALL), customerReturnRepo.list(ALL), sessionRepo.list(ALL),
-      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL), creditEventRepo.list(ALL),
+      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL), creditEventRepo.list(ALL), conversionRepo.list(ALL),
     ]);
   return {
     books: books.items, rates: rates.items, periods: periods.items, journals: journals.items, materials: materials.items, styles: styles.items,
     pos: pos.items, receipts: receipts.items, invoices: invoices.items, jobberBills: jobberBills.items, productionOrders: productionOrders.items, advances: advances.items, creditEvents: creditEvents.items, notes: notes.items, taxInvoices: taxInvoices.items, sales: sales.items,
     orders: orders.items, creditNotes: creditNotes.items, creditEntries: creditEntries.items, pointEntries: pointEntries.items,
     returns: returns.items, sessions: sessions.items, movements: movements.items,
-    locations: locations.items, chart: chartFrom(accounts.items),
+    locations: locations.items, chart: chartFrom(accounts.items), conversions: conversions.items,
   };
 }
 

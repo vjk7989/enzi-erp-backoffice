@@ -5,6 +5,8 @@ import seed from "@/src/data/seed/money/landed-costs.json";
 import { localToday } from "@enzi/domain/dates";
 import type { Material } from "@enzi/domain";
 import { allocate, LandedCostSchema, postLandedCostRecord, type LandedCharge, type LandedCost, type LandedCostAllocation, type ReceiptLine as LcLine } from "@enzi/domain/finance/landed-cost";
+import { conversionCostEvents } from "@enzi/domain/finance/post-conversion";
+import type { Conversion } from "@enzi/domain/stock/conversion";
 import { findBySource, sourceKey, type Journal } from "@enzi/domain/finance/journal";
 import { allocateUnits, convertUnits, rateOn, toMinor, type RateRow } from "@enzi/domain/finance/money";
 import { postLandedCost } from "@enzi/domain/finance/post-buying";
@@ -71,6 +73,7 @@ export type ValuationInputs = {
   styles: readonly Style[];
   movements: readonly Movement[];
   journals: readonly Journal[];
+  conversions?: readonly Conversion[];
 };
 
 /**
@@ -125,6 +128,7 @@ export function costEvents(i: ValuationInputs): { events: CostEvent[]; problems:
       }
     }
   }
+  events.push(...conversionCostEvents(i.conversions ?? [], events, i.styles));
   return { events, problems };
 }
 

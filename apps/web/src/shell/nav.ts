@@ -78,10 +78,12 @@ export const nav: NavItem[] = [
     children: [
       { label: "Overview", href: "/stock" },
       { label: "Styles and sizes", href: "/stock/styles" },
+      { label: "Bundles", href: "/stock/bundles" },
       { label: "Locations", href: "/stock/locations" },
       { label: "Transfers", href: "/stock/transfers" },
       { label: "Moves within a place", href: "/stock/moves" },
       { label: "Adjustments", href: "/stock/adjustments" },
+      { label: "Conversions", href: "/stock/conversions" },
       { label: "Counts", href: "/stock/counts" },
       { label: "Stock levels", href: "/stock/levels" },
       { label: "Replenishment", href: "/stock/replenishment" },
