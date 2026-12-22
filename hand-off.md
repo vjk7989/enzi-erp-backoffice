@@ -31,6 +31,8 @@
    - E2 e2e start date 2027-04-01; E10 e2e uses PO-IN-000202 seed dates.
    - E19 FQ10: finished-goods average cost excludes fabric and job work (later story).
    - E13.7 packing-list scans live only on the page (a reload loses the scan).
+   - Pre-existing (flagged by track I in E7.5): Money posting counts customs transfer costs and Finance stock value counts landed costs, but neither counts both, so a stock value can differ between the two pages.
+   - Check scope (E22.2 lesson): a story's pre-merge run covers every web folder whose tests import the changed files (`grep -rl <module> apps/web/src --include=*.test.tsx`).
 
 ## Lessons this phase
 - **Memory is the bottleneck.** The user-level `buckleson` (hypertrade) MCP started a ~0.6 GB Python server in every Claude session and agent, which ate 13 GB.
