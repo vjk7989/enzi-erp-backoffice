@@ -5,7 +5,7 @@ Planned 2026-12-22; founder approved with every default (FQ1-FQ10) 2026-12-22. E
 
 - E20.1 Domain TDS rules (Dev A) 90e28e92 [x]
 - E20.2 TDS payable account 2170 (Dev B) cf5b42e4 [x]
-- E20.3 TDS section on the supplier (Dev B) [.]
+- E20.3 TDS section on the supplier (Dev B) e94ccf9d [x]
 - E20.4 Fix TDS at approval (Dev A) [.] (green 72ec11a7; merges after E20.3)
 - E20.5 Post TDS through the runner (Dev A) [ ]
 - E20.6 Net TDS in payables and runs (Dev B) [ ]
