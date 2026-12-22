@@ -3,7 +3,7 @@
 Integration branch `track/b-e20` (cut from origin/main 43aaa8bf) · plan `docs/bmad/epics/e20-tds.md` · ADR-187 to ADR-189
 Planned 2026-12-22; founder approved with every default (FQ1-FQ10) 2026-12-22. E13 and E21 are merged and approved.
 
-- E20.1 Domain TDS rules (Dev A) [.]
+- E20.1 Domain TDS rules (Dev A) 90e28e92 [x]
 - E20.2 TDS payable account 2170 (Dev B) [.]
 - E20.3 TDS section on the supplier (Dev B) [ ]
 - E20.4 Fix TDS at approval (Dev A) [ ]
