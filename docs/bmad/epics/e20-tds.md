@@ -85,6 +85,7 @@ The run still "deducts and shows net", as the scope asks; the deduction is made 
 - B1 (E20.4): `JobberBill` gets no "paid" status. Paid = optional `paidIn` (run number), set by `payJobberBill`, which keeps the status "approved". A "paid" status would drop paid bills out of `posting.ts` and `production/wip.ts`, which only take approved bills.
 - B2 (E20.4): an "earlier" document for the FY totals is approved or paid, or already carries a frozen `tds` (a held invoice stays counted).
 - B3 (E20.4): the invoice detail shows the label "TDS" with the page's `formatMoney` value ("₹5,040"), plus the note.
+- B5 (E20.5): TDS never exceeds the document: `amount = min(amount, base)`; when capped the note ends " Capped at this bill's value; ₹{short} not deducted." (no carry-forward). When `total − tds` is 0, the IN journal has no Cr 2500 line and there is no SG 1250/2000 pair; such a payable (`totalMinor` 0) is left out of `paymentsDue` (E20.6) and stays approved.
 - B4 (E20.1): the 194C one-bill sentence applies whenever the bill alone is over ₹30,000 and nothing is caught up. The no-PAN prefix only when amount > 0. "1 earlier bill" singular.
 
 ## 1. Current code
