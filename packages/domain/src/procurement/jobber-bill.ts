@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { can } from "../access";
 import { isRealDate } from "../dates";
+import { TdsSchema } from "../finance/tds";
 import { nextNumber } from "../masters";
 import { round2 } from "./purchase-order";
 import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Ctx, type Result } from "./requisition";
@@ -44,6 +45,10 @@ export const JobberBillSchema = z.object({
   lines: z.array(JobberBillLineSchema).min(1),
   status: z.enum(["recorded", "approved"]),
   history: z.array(HistoryEntrySchema),
+  /** Frozen at approval. */
+  tds: TdsSchema.optional(),
+  /** Number of the payment run that paid the bill. */
+  paidIn: z.string().optional(),
 });
 export type JobberBill = z.infer<typeof JobberBillSchema>;
 
@@ -124,10 +129,18 @@ export function recordJobberBill(input: RecordBillInput, c: RecordBillContext): 
   return { ok: true, patch: { ...bill, history: [historyEntry(ctx, text)] } };
 }
 
-export type BillApproval = Pick<JobberBill, "status" | "history">;
+export type BillApproval = Pick<JobberBill, "status" | "history" | "tds" | "paidIn">;
 
 export function approveJobberBill(bill: JobberBill, ctx: Ctx): Result<BillApproval> {
   if (!can(ctx.user, "invoice.decide")) return { ok: false, error: "Only finance or the founder can approve a jobber bill." };
   if (bill.status === "approved") return { ok: false, error: `${bill.number} is already approved.` };
   return { ok: true, patch: { status: "approved", history: [...bill.history, historyEntry(ctx, `${ctx.user.name} approved jobber bill ${bill.number}.`)] } };
+}
+
+/** An approved bill paid by a payment run. */
+export function payJobberBill(bill: JobberBill, run: string, ctx: Ctx): Result<BillApproval> {
+  if (!can(ctx.user, "invoice.decide")) return { ok: false, error: "Only finance or the founder can pay a jobber bill." };
+  if (bill.status !== "approved") return { ok: false, error: `${bill.number} is not approved for payment.` };
+  if (bill.paidIn) return { ok: false, error: `${bill.number} is already paid in ${bill.paidIn}.` };
+  return { ok: true, patch: { status: "approved", paidIn: run, history: [...bill.history, historyEntry(ctx, `Paid in ${run}.`)] } };
 }

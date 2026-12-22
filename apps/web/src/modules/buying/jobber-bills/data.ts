@@ -10,6 +10,7 @@ import { productionOrderRepo } from "../../making/production-orders/data";
 import { serial } from "../../making/tech-packs/data";
 import { poRepo } from "../purchase-orders/data";
 import { supplierRepo } from "../suppliers/data";
+import { tdsAtApproval } from "../tds";
 
 export const jobberBillRepo = createLocalRepository<JobberBill>({
   name: "jobber-bills",
@@ -62,6 +63,8 @@ export function approveBill(id: string, ctx: Ctx): Promise<Result<JobberBill>> {
     const bill = await jobberBillRepo.get(id);
     if (!bill) return { ok: false, error: "That bill is no longer there." };
     const r = approveJobberBill(bill, ctx);
-    return r.ok ? { ok: true, patch: await jobberBillRepo.update(id, r.patch) } : r;
+    if (!r.ok) return r;
+    const tds = bill.tds ?? (await tdsAtApproval("jobber-bill", id));
+    return { ok: true, patch: await jobberBillRepo.update(id, { ...r.patch, ...(tds && { tds }) }) };
   });
 }
