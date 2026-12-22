@@ -120,11 +120,12 @@ export function WipPage() {
           </Select>
         </Field>
       </div>
-      <dl className="grid gap-2 text-sm sm:grid-cols-4">
+      <dl className="grid gap-2 text-sm sm:grid-cols-5">
         {[
           ["Material at factories", wip.materialMinor],
           ["Job work", wip.labourMinor],
           ["Total", total],
+          ["Conversions (extra cost)", wip.conversionMinor],
           ["Account 1330 (India book)", wip.glMinor],
         ].map(([label, minor]) => (
           <div key={label as string}>
@@ -135,7 +136,7 @@ export function WipPage() {
           </div>
         ))}
       </dl>
-      {!wip.loading && wip.labourMinor !== wip.glMinor ? <p className="text-sm text-muted-foreground">The books differ until Money posts new events.</p> : null}
+      {!wip.loading && wip.labourMinor - wip.conversionMinor !== wip.glMinor ? <p className="text-sm text-muted-foreground">The books differ until Money posts new events.</p> : null}
       {wip.failed ? (
         <ErrorState message="The production orders could not be loaded." />
       ) : (

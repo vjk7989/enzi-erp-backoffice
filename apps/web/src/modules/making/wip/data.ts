@@ -4,6 +4,7 @@ import { averageCosts, type SkuCost } from "@enzi/domain/finance/valuation";
 import type { Ctx, Result } from "@enzi/domain/procurement/requisition";
 import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { ProductionOrder } from "@enzi/domain/production/order";
+import { isReversed } from "@enzi/domain/finance/journal";
 import { wipOf, type Wip } from "@enzi/domain/production/wip";
 import { writeOffOrder, type WriteOffInput } from "@enzi/domain/production/write-off";
 import { balances } from "@enzi/domain/stock/ledger";
@@ -55,7 +56,7 @@ export function useWip(today = localToday()) {
   const failed = orders.isError;
 
   return useMemo(() => {
-    if (loading) return { loading: true as const, failed, rows: [] as WipRow[], materialMinor: 0, labourMinor: 0, glMinor: 0, today };
+    if (loading) return { loading: true as const, failed, rows: [] as WipRow[], materialMinor: 0, labourMinor: 0, conversionMinor: 0, glMinor: 0, today };
     const { events } = costEvents({
       receipts: receipts.data!.items,
       pos: pos.data!.items,
@@ -100,12 +101,19 @@ export function useWip(today = localToday()) {
       .flatMap((j) => j.lines)
       .filter((l) => l.account === WIP_ACCOUNT)
       .reduce((s, l) => s + l.debit - l.credit, 0);
+    // conversion extra cost clears 1330 with no production order; a reversed journal cleared nothing
+    const conversionMinor = journals
+      .data!.items.filter((j) => j.companyId === WIP_BOOK && j.source !== "manual" && j.source.type === "stock-conversion" && !isReversed(j, journals.data!.items))
+      .flatMap((j) => j.lines)
+      .filter((l) => l.account === WIP_ACCOUNT)
+      .reduce((s, l) => s + l.credit, 0);
     return {
       loading: false as const,
       failed,
       rows,
       materialMinor: valued.reduce((s, w) => s + w.materialMinor, 0),
       labourMinor: valued.reduce((s, w) => s + w.labourMinor, 0),
+      conversionMinor,
       glMinor,
       today,
     };
