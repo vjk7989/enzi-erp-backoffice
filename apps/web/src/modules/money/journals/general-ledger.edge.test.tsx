@@ -223,9 +223,9 @@ describe("trial balance link (AC 5)", () => {
   it("carries the chosen period's scope, not only the fiscal year", async () => {
     await post(draft("co-sg", "2026-12-10", "1100", "3000", 5_000, "SG capital"));
     show(<TrialBalance />);
-    await screen.findByRole("link", { name: "1100" });
+    await screen.findByRole("link", { name: /^1100 / });
     choose(screen.getByRole("combobox", { name: "Period" }), "2026-12");
-    const link = await screen.findByRole("link", { name: "3000" });
+    const link = await screen.findByRole("link", { name: /^3000 / });
     expect(scopeOf(link.getAttribute("href")!)).toEqual({
       path: "/money/journals/general-ledger",
       query: { company: "co-sg", account: "3000", from: "2026-12-01", to: "2026-12-31" },
@@ -236,11 +236,12 @@ describe("trial balance link (AC 5)", () => {
     await accountRepo.create({ code: "1105", name: "Bank SG current", type: "asset", subType: "cash", parentId: "acc-1100", status: "active" });
     await post(draft("co-sg", "2026-12-10", "1105", "3000", 5_000, "SG capital"));
     show(<TrialBalance />);
-    const child = await screen.findByRole("link", { name: "1105" });
+    const child = await screen.findByRole("link", { name: /^1105 / });
     expect(scopeOf(child.getAttribute("href")!).query).toEqual({ company: "co-sg", account: "1105", ...FY });
-    expect(screen.getByRole("link", { name: "3000" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^3000 / })).toBeInTheDocument();
     const heading = screen.getByRole("row", { name: /^1100 Bank/ });
     expect(within(heading).queryByRole("link")).toBeNull();
-    expect(screen.queryByRole("link", { name: "1100" })).toBeNull();
+    expect(within(heading).getByText("1100 Bank").closest("a")).toBeNull();
+    expect(screen.queryByRole("link", { name: /^1100 / })).toBeNull();
   });
 });

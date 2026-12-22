@@ -59,7 +59,7 @@ describe("general ledger", () => {
   it("is reached from the trial balance account code with the same scope", async () => {
     await post();
     show(<TrialBalance />);
-    const href = (await screen.findByRole("link", { name: "1100" })).getAttribute("href")!;
+    const href = (await screen.findByRole("link", { name: /^1100 / })).getAttribute("href")!;
     const [path, query] = href.split("?");
     expect(path).toBe("/money/journals/general-ledger");
     expect(Object.fromEntries(new URLSearchParams(query))).toEqual({ company: "co-sg", account: "1100", from: "2026-04-01", to: "2027-03-31" });
