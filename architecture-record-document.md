@@ -1017,5 +1017,29 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - E22 Reporting depth (main, ADR-213 to ADR-217, FQ1-FQ8 defaults).
 - Shared-file order: E7 and E20 both add a `MOVEMENT_KINDS` entry; E20 and E22.5 both add to `money/payables/page.tsx`. Whoever merges second rebases and keeps both.
 
+## ADR-217 addendum 1 — supplier refunds on the vendor statement — E22.5, 2026-12-22 — Accepted (main session ruling)
+- A supplier refund (E13, source `vendor-refund`, Dr Bank / Cr Trade payables) is a credit row on the vendor statement, on the refund date, so a refunded debit note, credited return or advance nets to 0.
+- Credits applied to an invoice add no row (the link posts nothing). Goods-return notes stay out (R6).
+- Same-day order: invoices, notes, payments, refunds, then number.
+
+## ADR-142 Convert and split are one conversion document with a new `conversion` movement kind; no type master — E7, 2026-12-22 — Accepted (plan approved 2026-12-22)
+- One output = convert, 2-5 outputs = split; the kind is derived, so there is no conversion type master (gap matrix P14).
+- It takes ready `co-in` stock out (unbinned first, then bins in code order) and puts the outputs in as ready, unbinned, in one ledger batch with `refType "conversion"`.
+- Never edited or cancelled; a mistake is corrected by a conversion the other way. Permission `stock.adjust`.
+
+## ADR-143 Conversion cost is the input's average plus extra cost, spread by MRP × qty, valued by Money — E7, 2026-12-22 — Accepted (plan approved 2026-12-22)
+- Money values the input with `cogs` on the local day (style cost fallback), adds the extra cost and allocates the total over the outputs by MRP × qty with `allocateUnits`, exact to the paisa.
+- The outputs become `transferIn` cost events (`finance/post-conversion.ts`), used by both cost-event builders (posting and stock value).
+- Journal Dr 1300 total / Cr 1300 input value / Cr 1330 extra cost (FQ6). Money refuses a conversion whose input has no cost or whose output has no known MRP, and stock value leaves it out, so the books and stock value agree.
+## ADR-140 A bundle is a virtual kit in its own store; stock = min of its children; never priced above MRP — E7, 2026-12-22 — Accepted (plan approved 2026-12-22)
+- Store `enzi:v1:bundles` (v1, 2 rows seeded inline). A bundle names 2-10 different child SKUs, one of each, and holds no stock of its own; what it can sell at a store is the lowest ready `co-in` count of its children.
+- Code `BND-…` (never equal to an `ENZ-` SKU code), scanned through the shared `findSkuByScan`. Price at or below the sum of the children's MRPs (Legal Metrology).
+- The price is split over the children by MRP with `allocateUnits`, exact to the paisa (`product/bundle.ts` `bundleSplit`). Multi-packs of one SKU are not built (FQ1). Add or edit: `style.manage`.
+
+## ADR-141 The till sells a bundle as child sale lines; one line per SKU per sale — E7, 2026-12-22 — Accepted (plan approved 2026-12-22)
+- `planSale` expands each bundle × qty into one line per child with `bundleId`, its `bundleSplit` share as the price and its MRP as `listPrice`. No member price or offer applies to bundle lines; loose lines keep theirs.
+- Ledger (`saleOut` per child), COGS, the tax invoice (one line per child with the child's HSN, so GST per child), credit notes and returns are unchanged and work per child.
+- A sale may not hold one SKU twice (loose and in a bundle, or in two bundles), because returns price by SKU (`customer-return.ts:230`). A bundle with a not-yet-launched child is refused to non-members with the existing launch sentence.
+
 ### ADR-189 addendum 1 — E20.4, 2026-12-22 — Proposed
 - A paid jobber bill keeps status `approved` and gains `paidIn` (the run number) instead of a new `paid` status, because the posting runner and the WIP clearance read only approved bills and neither may change in E20.

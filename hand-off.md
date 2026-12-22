@@ -4,7 +4,7 @@
 
 ## State
 - Approved: everything up to E19 that was planned, i.e. E1-E4, E6, E9, E10, E12, E13, E14, E17, E18, E19, E21, E28 (see todo.md for the full list). E27 dropped.
-- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 80ff27c0 = main 1754fdc7). **Not published yet:** E14, E19, E28, E6, E13, E21, E30.
+- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 3788fea0 = main 70a34c7f, 2026-12-22): everything approved up to E30, plus E22.1. Pages build needs NODE_OPTIONS=--max-old-space-size=4096 when RAM is tight.
 - Closing docs merged: E6 (PR #2, ea792643), E21 (PR #1, 26c48887), E13 status line (130e3a29).
 - E30 page kit on main, approved 2026-12-22 (todo line 442, ADR-210/211/212):
   - E30.1 `packages/ui/CATALOG.md` + drift test (79a97101)
@@ -31,6 +31,8 @@
    - E2 e2e start date 2027-04-01; E10 e2e uses PO-IN-000202 seed dates.
    - E19 FQ10: finished-goods average cost excludes fabric and job work (later story).
    - E13.7 packing-list scans live only on the page (a reload loses the scan).
+   - Pre-existing (flagged by track I in E7.5): Money posting counts customs transfer costs and Finance stock value counts landed costs, but neither counts both, so a stock value can differ between the two pages.
+   - Check scope (E22.2 lesson): a story's pre-merge run covers every web folder whose tests import the changed files (`grep -rl <module> apps/web/src --include=*.test.tsx`).
 
 ## Lessons this phase
 - **Memory is the bottleneck.** The user-level `buckleson` (hypertrade) MCP started a ~0.6 GB Python server in every Claude session and agent, which ate 13 GB.

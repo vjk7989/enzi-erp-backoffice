@@ -5,6 +5,8 @@ import seed from "@/src/data/seed/money/landed-costs.json";
 import { localToday } from "@enzi/domain/dates";
 import type { Material } from "@enzi/domain";
 import { allocate, LandedCostSchema, postLandedCostRecord, type LandedCharge, type LandedCost, type LandedCostAllocation, type ReceiptLine as LcLine } from "@enzi/domain/finance/landed-cost";
+import { conversionCostEvents } from "@enzi/domain/finance/post-conversion";
+import type { Conversion } from "@enzi/domain/stock/conversion";
 import { findBySource, sourceKey, type Journal } from "@enzi/domain/finance/journal";
 import { allocateUnits, convertUnits, rateOn, toMinor, type RateRow } from "@enzi/domain/finance/money";
 import { postLandedCost } from "@enzi/domain/finance/post-buying";
@@ -71,6 +73,7 @@ export type ValuationInputs = {
   styles: readonly Style[];
   movements: readonly Movement[];
   journals: readonly Journal[];
+  conversions?: readonly Conversion[];
 };
 
 /**
@@ -125,6 +128,7 @@ export function costEvents(i: ValuationInputs): { events: CostEvent[]; problems:
       }
     }
   }
+  events.push(...conversionCostEvents(i.conversions ?? [], events, i.styles));
   return { events, problems };
 }
 
@@ -145,7 +149,8 @@ export function valuation(i: ValuationInputs, companyId: string, asOf: string): 
   const book = i.books.find((b) => b.companyId === companyId);
   if (!book) return { ok: false, error: `There is no book for ${companyId}.` };
   const { events, problems } = costEvents(i);
-  const held = [...new Set(i.movements.filter((m) => m.ownerId === companyId).map((m) => m.skuId))];
+  const movements = i.movements.filter((x) => localToday(new Date(x.at)) <= asOf);
+  const held = [...new Set(movements.filter((m) => m.ownerId === companyId).map((m) => m.skuId))];
   const avg = averageCosts(events, { companyId, asOf, styles: i.styles, skuIds: held });
   if (!avg.ok) return avg;
   // Standard cost is in rupees; show it in the book's own currency.
@@ -153,11 +158,11 @@ export function valuation(i: ValuationInputs, companyId: string, asOf: string): 
   const costs = Object.fromEntries(
     Object.entries(avg.patch.costs).map(([id, c]) => [id, c.standard && toBook !== undefined ? { ...c, avgMinor: convertUnits(c.avgMinor, toBook) } : c]),
   );
-  const sv = stockValue(i.movements, costs, companyId);
+  const sv = stockValue(movements, costs, companyId);
   if (!sv.ok) return sv;
   const rows = Object.entries(sv.patch.perSku).map(([skuId, v]) => ({ skuId, qty: v.qty, avgMinor: costs[skuId]!.avgMinor, valueMinor: v.valueMinor, standard: costs[skuId]!.standard }));
   const glMinor = i.journals
-    .filter((j) => j.companyId === companyId)
+    .filter((j) => j.companyId === companyId && j.date <= asOf)
     .flatMap((j) => j.lines)
     .filter((l) => (GL_INVENTORY as readonly string[]).includes(l.account))
     .reduce((s, l) => s + l.debit - l.credit, 0);

@@ -1,6 +1,7 @@
 "use client";
 
 import { localToday } from "@enzi/domain/dates";
+import { bundleAvailable, type Bundle } from "@enzi/domain/product/bundle";
 import { skusOf, type Style } from "@enzi/domain/product/style";
 import { normalisePhone } from "@enzi/domain/sales/customer";
 import { balance } from "@enzi/domain/sales/loyalty";
@@ -16,11 +17,12 @@ import { useMemo, useState } from "react";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { recordHref } from "@/src/shell/links";
+import { bundleHooks } from "@/src/modules/stock/bundles/data";
 import { locationHooks, ALL as PLACES } from "@/src/modules/stock/locations/data";
 import { useMovements } from "@/src/modules/stock/ledger/data";
 import { imagesHooks, pictureFor } from "@/src/modules/stock/images/data";
 import { ItemImage } from "@/src/modules/stock/images/item-image";
-import { stylesHooks, ALL as STYLES } from "@/src/modules/stock/styles/data";
+import { skuLabel, stylesHooks, ALL as STYLES } from "@/src/modules/stock/styles/data";
 import { creditHooks, customerHooks, pointsHooks, ALL as PEOPLE } from "../customers/data";
 import { EnrolDialog } from "../customers/enrol-dialog";
 import { CloseDialog } from "./close-dialog";
@@ -31,6 +33,7 @@ import { TenderDialog, type Tenders } from "./tender-dialog";
 const money = (n: number) => `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const WAREHOUSE = "loc-bhiwandi";
 type CartLine = { skuId: string; qty: number };
+type CartBundle = { bundleId: string; qty: number };
 
 /** The till: open it, ring up items, find the customer, take payment. A sale ends on its receipt. */
 export function TillPage() {
@@ -117,7 +120,10 @@ function Counter({ storeId }: { storeId: string }) {
   const { data: cr } = creditHooks.useList(PEOPLE);
   const { data: promoData } = promotionHooks.useList(ALL_PROMOS);
 
+  const { data: bundleData } = bundleHooks.useList(ALL);
+
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [kits, setKits] = useState<CartBundle[]>([]);
   const [code, setCode] = useState("");
   const [offer, setOffer] = useState("");
   const [styleId, setStyleId] = useState("");
@@ -135,6 +141,13 @@ function Counter({ storeId }: { storeId: string }) {
   const moves = ledger ?? [];
   const ready = (skuId: string, at = storeId) => onHand(moves, { skuId, locationId: at, state: "ready", ownerId: STORE_OWNER_ID });
   const places = placeData?.items ?? [];
+  const bundles = bundleData?.items ?? [];
+  const kitRows = kits.flatMap((k) => {
+    const bundle = bundles.find((b) => b.id === k.bundleId);
+    return bundle ? [{ bundle, qty: k.qty }] : [];
+  });
+  const kitPieces = kitRows.flatMap((r) => r.bundle.skuIds.map((skuId) => ({ skuId, qty: r.qty })));
+  const already = (skuId: string) => `${skuLabel(skuId, styles)} is already in this sale. Sell the bundle in a separate sale.`;
   const elsewhere = (skuId: string) =>
     places
       .filter((l) => l.id !== storeId && (l.kind === "store" || l.id === WAREHOUSE))
@@ -152,11 +165,12 @@ function Counter({ storeId }: { storeId: string }) {
   );
   const lineOf = (skuId: string) => (priced.ok ? priced.lines.find((x) => x.skuId === skuId) : undefined);
   const priceOf = (skuId: string) => lineOf(skuId)?.unitPrice ?? 0;
-  const total = Math.round(cart.reduce((s, l) => s + priceOf(l.skuId) * l.qty, 0) * 100) / 100;
+  const total = Math.round((cart.reduce((s, l) => s + priceOf(l.skuId) * l.qty, 0) + kitRows.reduce((s, r) => s + r.bundle.price * r.qty, 0)) * 100) / 100;
   const points = customer && member ? balance(pts?.items ?? [], customer.id, today) : undefined;
   const credit = customer ? creditBalance(cr?.items ?? [], customer.id) : undefined;
 
   const add = (skuId: string) => {
+    if (kitPieces.some((p) => p.skuId === skuId)) return setNote(already(skuId));
     const have = ready(skuId);
     const inCart = cart.find((l) => l.skuId === skuId)?.qty ?? 0;
     if (inCart + 1 > have) {
@@ -167,13 +181,26 @@ function Counter({ storeId }: { storeId: string }) {
     setSoldOut("");
     setCart(inCart ? cart.map((l) => (l.skuId === skuId ? { ...l, qty: l.qty + 1 } : l)) : [...cart, { skuId, qty: 1 }]);
   };
-  const addByCode = () => {
-    const hit = findSkuByScan(code, skus);
-    if (!hit) return setNote(`No item with the code ${code.trim() || "(empty)"}`);
-    setCode("");
-    add(hit.id);
+  const addBundle = (bundle: Bundle) => {
+    const inCart = kits.find((k) => k.bundleId === bundle.id)?.qty ?? 0;
+    const others = new Set([...cart.map((l) => l.skuId), ...kitRows.filter((r) => r.bundle.id !== bundle.id).flatMap((r) => r.bundle.skuIds)]);
+    const clash = bundle.skuIds.find((id) => others.has(id));
+    if (clash) return setNote(already(clash));
+    setSoldOut("");
+    if (bundleAvailable(bundle, moves, storeId) - inCart < 1) return setNote("Only 0 ready at this store");
+    setNote("");
+    setKits(inCart ? kits.map((k) => (k.bundleId === bundle.id ? { ...k, qty: k.qty + 1 } : k)) : [...kits, { bundleId: bundle.id, qty: 1 }]);
   };
-  const similar = soldOut ? similarInStock(soldOut, styles, [...moves, ...cart.map((l) => ({ skuId: l.skuId, locationId: storeId, state: "ready" as const, ownerId: STORE_OWNER_ID, qty: -l.qty }))], storeId, { channel: "store", ownerId: STORE_OWNER_ID, member, today }) : [];
+  const lowerBundle = (bundleId: string) => setKits(kits.flatMap((k) => (k.bundleId !== bundleId ? [k] : k.qty > 1 ? [{ ...k, qty: k.qty - 1 }] : [])));
+  const addByCode = () => {
+    const sku = findSkuByScan(code, skus);
+    const bundle = sku ? undefined : findSkuByScan(code, bundles.filter((b) => b.status === "active"));
+    if (!sku && !bundle) return setNote(`No item with the code ${code.trim() || "(empty)"}`);
+    setCode("");
+    if (sku) add(sku.id);
+    else addBundle(bundle!);
+  };
+  const similar = soldOut ? similarInStock(soldOut, styles, [...moves, ...[...cart, ...kitPieces].map((l) => ({ skuId: l.skuId, locationId: storeId, state: "ready" as const, ownerId: STORE_OWNER_ID, qty: -l.qty }))], storeId, { channel: "store", ownerId: STORE_OWNER_ID, member, today }) : [];
   const similarPrice = (skuId: string) => {
     const r = priceSaleLines([{ skuId, qty: 1 }], { at: new Date().toISOString(), ...(customer ? { customer } : {}), code: offer }, { styleOf: (id) => skus.find((k) => k.id === id)?.style, promotions, today });
     return r.ok ? r.lines[0]?.unitPrice : undefined;
@@ -189,7 +216,7 @@ function Counter({ storeId }: { storeId: string }) {
   };
 
   const complete = async (tenders: Tenders) => {
-    const res = await sell({ storeId, lines: cart, tenders, ...(customer ? { customer } : {}), ...(offer.trim() ? { code: offer } : {}) });
+    const res = await sell({ storeId, lines: cart, ...(kits.length ? { bundles: kits } : {}), tenders, ...(customer ? { customer } : {}), ...(offer.trim() ? { code: offer } : {}) });
     if (!res.ok) return res.error;
     router.push(recordHref("sales", res.sale.id));
     return undefined;
@@ -278,7 +305,7 @@ function Counter({ storeId }: { storeId: string }) {
             <CardTitle>Basket</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            {cart.length === 0 ? (
+            {cart.length === 0 && kits.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nothing in the basket yet.</p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -303,6 +330,28 @@ function Counter({ storeId }: { storeId: string }) {
                     </li>
                   );
                 })}
+                {kitRows.map(({ bundle, qty }) => (
+                  <li key={bundle.id} className="flex items-center justify-between gap-3 text-sm">
+                    <div>
+                      <span>
+                        {bundle.name} × {qty} · {money(bundle.price * qty)}
+                      </span>
+                      <ul className="text-xs text-muted-foreground">
+                        {bundle.skuIds.map((id) => (
+                          <li key={id}>{skuLabel(id, styles)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <span className="flex items-center gap-2">
+                      <Button variant="outline" aria-label={`Add one ${bundle.name}`} onClick={() => addBundle(bundle)}>
+                        +
+                      </Button>
+                      <Button variant="outline" aria-label={`Remove one ${bundle.name}`} onClick={() => lowerBundle(bundle.id)}>
+                        −
+                      </Button>
+                    </span>
+                  </li>
+                ))}
               </ul>
             )}
             <Field label="Offer code" htmlFor="till-offer">
@@ -324,7 +373,7 @@ function Counter({ storeId }: { storeId: string }) {
                 {note}
               </p>
             )}
-            <Button disabled={cart.length === 0 || !priced.ok} onClick={() => setPayOpen(true)}>
+            <Button disabled={(cart.length === 0 && kits.length === 0) || !priced.ok} onClick={() => setPayOpen(true)}>
               Take payment
             </Button>
           </CardContent>

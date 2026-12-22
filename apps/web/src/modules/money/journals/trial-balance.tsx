@@ -4,6 +4,7 @@ import { localToday } from "@enzi/domain/dates";
 import { trialBalance, type TrialRow } from "@enzi/domain/finance/journal";
 import { formatMinor } from "@enzi/domain/finance/money";
 import { DataTable, ErrorState, Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@enzi/ui";
+import Link from "next/link";
 import { useState } from "react";
 
 import { PageHeader } from "@/src/shell/page-header";
@@ -116,12 +117,17 @@ export function TrialBalance() {
                 id: "account",
                 header: "Account",
                 accessorFn: (r) => `${r.code} ${r.name}`,
-                cell: ({ row: { original: r } }) => (
-                  <span className={r.child ? "pl-6" : r.heading ? "font-semibold" : undefined}>
-                    {r.code} {r.name}
-                    {r.retired ? " (retired)" : ""}
-                  </span>
-                ),
+                cell: ({ row: { original: r } }) => {
+                  const label = `${r.code} ${r.name}${r.retired ? " (retired)" : ""}`;
+                  const indent = r.child ? "pl-6 " : "";
+                  return r.heading || !range ? (
+                    <span className={r.child ? "pl-6" : r.heading ? "font-semibold" : undefined}>{label}</span>
+                  ) : (
+                    <Link href={`/money/journals/general-ledger?${new URLSearchParams({ company: range.companyId, account: r.code, from: range.from, to: range.to })}`} className={`${indent}text-primary-text underline`}>
+                      {label}
+                    </Link>
+                  );
+                },
               },
               { id: "opening", header: "Opening", accessorFn: (r) => r.opening, cell: ({ row: { original: r } }) => money(r.opening), meta: { numeric: true } },
               { id: "debit", header: "Debit", accessorFn: (r) => r.debit, cell: ({ row: { original: r } }) => money(r.debit), meta: { numeric: true } },
