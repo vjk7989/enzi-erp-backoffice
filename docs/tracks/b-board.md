@@ -1,3 +1,18 @@
+# Track B board: E20 TDS on purchases and job work
+
+Integration branch `track/b-e20` (cut from origin/main 43aaa8bf) · plan `docs/bmad/epics/e20-tds.md` · ADR-187 to ADR-189
+Planned 2026-12-22; founder approval pending, no build before it. E13 and E21 are merged and approved.
+
+- E20.1 Domain TDS rules (Dev A) [ ]
+- E20.2 TDS payable account 2170 (Dev B) [ ]
+- E20.3 TDS section on the supplier (Dev B) [ ]
+- E20.4 Fix TDS at approval (Dev A) [ ]
+- E20.5 Post TDS through the runner (Dev A) [ ]
+- E20.6 Net TDS in payables and runs (Dev B) [ ]
+- E20.7 Jobber bills in payment runs (Dev B) [ ]
+- E20.8 Quarterly TDS payable list (Dev B) [ ]
+- E20.9 Epic e2e and gate (Dev A) [ ]
+
 # Track B board: E21 transfer documents between own GSTINs + e-way bill fields
 
 Integration branch `track/b-e21` (cut from origin/main 2fb92632) · plan `docs/bmad/epics/e21-gstin-transfer-ewaybill.md` · ADR-184 to ADR-186
