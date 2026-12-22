@@ -101,6 +101,7 @@ export function Payables() {
                   accessorFn: (i) => (i.dueDate < today ? "Overdue" : "Not due"),
                   cell: ({ row: { original: i } }) => (i.dueDate < today ? <StatusPill tone="red">Overdue</StatusPill> : null),
                 },
+                { id: "statement", header: "Account", cell: ({ row: { original: i } }) => <Link href={`/money/payables/statement?supplier=${i.supplierId}`} className="text-sm font-medium text-primary-text underline">Statement</Link> },
               ]}
             />
           </>
