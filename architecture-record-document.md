@@ -1035,3 +1035,8 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - Store `enzi:v1:bundles` (v1, 2 rows seeded inline). A bundle names 2-10 different child SKUs, one of each, and holds no stock of its own; what it can sell at a store is the lowest ready `co-in` count of its children.
 - Code `BND-…` (never equal to an `ENZ-` SKU code), scanned through the shared `findSkuByScan`. Price at or below the sum of the children's MRPs (Legal Metrology).
 - The price is split over the children by MRP with `allocateUnits`, exact to the paisa (`product/bundle.ts` `bundleSplit`). Multi-packs of one SKU are not built (FQ1). Add or edit: `style.manage`.
+
+## ADR-141 The till sells a bundle as child sale lines; one line per SKU per sale — E7, 2026-12-22 — Accepted (plan approved 2026-12-22)
+- `planSale` expands each bundle × qty into one line per child with `bundleId`, its `bundleSplit` share as the price and its MRP as `listPrice`. No member price or offer applies to bundle lines; loose lines keep theirs.
+- Ledger (`saleOut` per child), COGS, the tax invoice (one line per child with the child's HSN, so GST per child), credit notes and returns are unchanged and work per child.
+- A sale may not hold one SKU twice (loose and in a bundle, or in two bundles), because returns price by SKU (`customer-return.ts:230`). A bundle with a not-yet-launched child is refused to non-members with the existing launch sentence.

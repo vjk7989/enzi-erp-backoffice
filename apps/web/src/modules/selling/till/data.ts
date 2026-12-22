@@ -17,6 +17,7 @@ import { useSession, type SessionUser } from "@/src/data/session";
 import posSeed from "@/src/data/seed/selling/pos-sales.json";
 import sessionSeed from "@/src/data/seed/selling/till-sessions.json";
 import { locationRepo } from "@/src/modules/buying/masters";
+import { bundleRepo } from "@/src/modules/stock/bundles/data";
 import { ledgerRepo } from "@/src/modules/stock/ledger/data";
 import { styleRepo } from "@/src/modules/stock/styles/data";
 import { creditRepo, pointsRepo } from "../customers/data";
@@ -38,7 +39,7 @@ const SaleRowSchema = z.object({
   sessionId: z.string().min(1),
   at: z.string(),
   customerId: z.string().optional(),
-  lines: z.array(z.object({ skuId: z.string().min(1), qty: z.number().int().positive(), unitPrice: money, listPrice: money.optional(), promotionId: z.string().optional() })).min(1),
+  lines: z.array(z.object({ skuId: z.string().min(1), qty: z.number().int().positive(), unitPrice: money, listPrice: money.optional(), promotionId: z.string().optional(), bundleId: z.string().optional() })).min(1),
   tenders: z.array(z.object({ method: z.enum(TENDER_METHODS), amount: z.number().positive(), ref: z.string().optional() })).min(1),
   changeGiven: money,
 });
@@ -107,6 +108,7 @@ export function serialised<T>(key: string, run: () => Promise<T>, done: () => vo
 export type SellInput = {
   storeId: string;
   lines: { skuId: string; qty: number }[];
+  bundles?: { bundleId: string; qty: number }[];
   tenders: { method: TenderMethod; amount: number }[];
   customer?: Customer;
   code?: string;
@@ -115,14 +117,14 @@ export type SellOutcome = { ok: true; sale: SaleRow; invoice: StoredInvoice } | 
 
 async function sell(i: SellInput, user: SessionUser): Promise<SellOutcome> {
   const all = async <T extends { id: string }>(repo: { list: (q: typeof ALL) => Promise<{ items: T[] }> }) => (await repo.list(ALL)).items;
-  const [sessions, sales, styles, ledger, points, credit, promotions] = await Promise.all([
-    all(sessionRepo), all(saleRepo), all(styleRepo), all(ledgerRepo), all(pointsRepo), all(creditRepo), all(promotionRepo),
+  const [sessions, sales, styles, ledger, points, credit, promotions, bundles] = await Promise.all([
+    all(sessionRepo), all(saleRepo), all(styleRepo), all(ledgerRepo), all(pointsRepo), all(creditRepo), all(promotionRepo), all(bundleRepo),
   ]);
   const at = new Date().toISOString();
   const number = nextSaleNumber(sales, i.storeId);
   const plan = planSale(
-    { id: number, number, at, by: user.name, lines: i.lines, tenders: i.tenders, ...(i.customer ? { customer: i.customer } : {}), ...(i.code ? { code: i.code } : {}) },
-    { session: sessions.find((s) => s.storeId === i.storeId && s.status === "open"), styleOf: styleOfSku(styles), ledger, points, credit, promotions },
+    { id: number, number, at, by: user.name, lines: i.lines, ...(i.bundles ? { bundles: i.bundles } : {}), tenders: i.tenders, ...(i.customer ? { customer: i.customer } : {}), ...(i.code ? { code: i.code } : {}) },
+    { session: sessions.find((s) => s.storeId === i.storeId && s.status === "open"), styleOf: styleOfSku(styles), bundleOf: (id) => bundles.find((b) => b.id === id), ledger, points, credit, promotions },
   );
   if (!plan.ok) return plan;
   const reg = registrationFor(i.storeId, await loadRegistrations()); // before any write: a store with no GSTIN refuses the sale whole
@@ -167,7 +169,7 @@ export function useSell() {
   const sendReceipt = useSendMessages("receipt", () => ctx.current);
   return (i: SellInput): Promise<SellOutcome> => {
     if (!canSellAt(user, can, i.storeId)) return Promise.resolve({ ok: false, error: REFUSED });
-    const key = JSON.stringify(["sell", user.id, i.storeId, i.lines, i.tenders, i.customer?.id, i.code]);
+    const key = JSON.stringify(["sell", user.id, i.storeId, i.lines, i.bundles, i.tenders, i.customer?.id, i.code]);
     return serialised(
       key,
       async () => {
