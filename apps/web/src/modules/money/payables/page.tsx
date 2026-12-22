@@ -72,7 +72,7 @@ export function Payables() {
 
   return (
     <>
-      <PageHeader eyebrow="Money" title="Payables" subtitle="What we owe suppliers. Singapore pays all suppliers." actions={<Button asChild variant="outline"><Link href="/money/expenses">Direct expenses</Link></Button>} />
+      <PageHeader eyebrow="Money" title="Payables" subtitle="What we owe suppliers. Singapore pays all suppliers." actions={<><Button asChild variant="outline"><Link href="/money/expenses">Direct expenses</Link></Button><Button asChild variant="outline"><Link href="/money/tds">TDS payable</Link></Button></>} />
       <div className="mt-6 flex flex-col gap-4">
         <SegmentedControl aria-label="Payables view" options={TABS} value={tab} onValueChange={setTab} />
         {failed ? (
