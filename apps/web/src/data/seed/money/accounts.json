@@ -128,6 +128,14 @@
     "status": "active"
   },
   {
+    "id": "acc-2170",
+    "code": "2170",
+    "name": "TDS payable",
+    "type": "liability",
+    "subType": "tax",
+    "status": "active"
+  },
+  {
     "id": "acc-2200",
     "code": "2200",
     "name": "CGST output",

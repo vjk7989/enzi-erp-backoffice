@@ -72,6 +72,7 @@ export const STARTER_CHART: readonly ChartAccount[] = Object.freeze([
   a("2100", "GRNI", "liability", "payable"),
   a("2150", "Accrued freight", "liability", "payable"),
   a("2160", "Customs duty payable", "liability", "tax"),
+  a("2170", "TDS payable", "liability", "tax"),
   a("2200", "CGST output", "liability", "tax"),
   a("2210", "SGST output", "liability", "tax"),
   a("2220", "IGST output", "liability", "tax"),

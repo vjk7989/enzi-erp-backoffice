@@ -1040,3 +1040,6 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - `planSale` expands each bundle × qty into one line per child with `bundleId`, its `bundleSplit` share as the price and its MRP as `listPrice`. No member price or offer applies to bundle lines; loose lines keep theirs.
 - Ledger (`saleOut` per child), COGS, the tax invoice (one line per child with the child's HSN, so GST per child), credit notes and returns are unchanged and work per child.
 - A sale may not hold one SKU twice (loose and in a bundle, or in two bundles), because returns price by SKU (`customer-return.ts:230`). A bundle with a not-yet-launched child is refused to non-members with the existing launch sentence.
+
+### ADR-189 addendum 1 — E20.4, 2026-12-22 — Proposed
+- A paid jobber bill keeps status `approved` and gains `paidIn` (the run number) instead of a new `paid` status, because the posting runner and the WIP clearance read only approved bills and neither may change in E20.

@@ -24,6 +24,7 @@
     "pan": "AAAPS1234C",
     "msme": "medium",
     "udyam": "UDYAM-GJ-22-0001234",
+    "tdsSection": "194Q",
     "bank": {
       "accountName": "Shree Textiles Surat Pvt Ltd",
       "accountNo": "50200012345678",
@@ -218,6 +219,7 @@
     "pan": "AAACK5678D",
     "msme": "micro",
     "udyam": "UDYAM-TN-27-0004567",
+    "tdsSection": "194C",
     "bank": {
       "accountName": "Kavya Apparels Tiruppur Pvt Ltd",
       "accountNo": "000405123456",
@@ -353,6 +355,7 @@
     "pan": "AAAFM9012E",
     "msme": "micro",
     "udyam": "UDYAM-MH-19-0012345",
+    "tdsSection": "194Q",
     "bank": {
       "accountName": "Metro Trims Pvt Ltd",
       "accountNo": "31234567890",
@@ -450,6 +453,7 @@
     "pan": "AAACP3456F",
     "msme": "small",
     "udyam": "UDYAM-MH-17-0098765",
+    "tdsSection": "194Q",
     "bank": {
       "accountName": "PackCraft Bhiwandi Pvt Ltd",
       "accountNo": "50200098765432",
@@ -487,6 +491,7 @@
     "pan": "AAACT7812H",
     "msme": "micro",
     "udyam": "UDYAM-TN-27-0006123",
+    "tdsSection": "194C",
     "bank": {
       "accountName": "Threadline Embroidery Tiruppur",
       "accountNo": "000405987654",

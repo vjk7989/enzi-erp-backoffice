@@ -4,12 +4,12 @@ import { localToday } from "@enzi/domain/dates";
 import { formatMinor } from "@enzi/domain/finance/money";
 import type { PayableInvoice, PayableNote } from "@enzi/domain/finance/payables";
 import { PAYING_COMPANY } from "@enzi/domain/finance/payment-run";
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Field, FilterChips, Input, formatDate, toast } from "@enzi/ui";
+import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogTitle, Field, FilterChips, Input, formatDate, toast } from "@enzi/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useActor } from "../../buying/requisitions/ctx";
-import { createRun } from "./data";
+import { createRun, lessTds } from "./data";
 
 /** Pick what to pay: due invoices per supplier, and open credits to take off. The run is one currency; nothing is converted. */
 export function MakeDialog({
@@ -97,15 +97,15 @@ export function MakeDialog({
                 .filter((i) => i.supplierId === sid)
                 .map((i) => (
                   <label key={i.id} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" className="size-4 accent-primary" checked={picked.has(i.id)} onChange={(e) => toggle(i.id, e.target.checked)} />
-                    Invoice {i.number} · due {formatDate(i.dueDate)} · {amount(i.totalMinor)}
+                    <Checkbox checked={picked.has(i.id)} onChange={(e) => toggle(i.id, e.target.checked)} />
+                    Invoice {i.number} · due {formatDate(i.dueDate)} · {i.tdsMinor ? lessTds(i) : amount(i.totalMinor)}
                   </label>
                 ))}
               {notes
                 .filter((n) => n.supplierId === sid)
                 .map((n) => (
                   <label key={n.id} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" className="size-4 accent-primary" checked={picked.has(n.id)} onChange={(e) => toggle(n.id, e.target.checked)} />
+                    <Checkbox checked={picked.has(n.id)} onChange={(e) => toggle(n.id, e.target.checked)} />
                     Credit {n.number} · minus {amount(n.totalMinor)}
                   </label>
                 ))}

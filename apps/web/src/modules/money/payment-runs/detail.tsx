@@ -1,7 +1,8 @@
 "use client";
 
 import { localToday } from "@enzi/domain/dates";
-import { formatMinor, type RateRow } from "@enzi/domain/finance/money";
+import { formatMinor, fromMinor, type RateRow } from "@enzi/domain/finance/money";
+import { advanceMoney } from "@enzi/domain/finance/supplier-advance";
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, DataTable, DetailPanel, EmptyState, Field, HistoryTimeline, Input, Skeleton, StatusPill, formatDate, formatDateTime, toast } from "@enzi/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -10,16 +11,15 @@ import { useState } from "react";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 
-import { invoiceHooks } from "../../buying/invoices/data";
 import { useMasters } from "../../buying/masters";
 import { useActor } from "../../buying/requisitions/ctx";
 import { returnHooks } from "../../buying/returns/data";
 import { advanceHooks } from "../advances/data";
-import { approveRunNow, bankListNow, cancelRunNow, markPaidNow, runHooks } from "./data";
+import { approveRunNow, bankListNow, cancelRunNow, lessTds, markPaidNow, runHooks, usePayableInvoices } from "./data";
 import { RUN_LABEL, RUN_TONE } from "./list";
 
 const ALL = { pageSize: 10_000 } as const;
-const KEYS = ["money-payment-runs", "money-journals", "supplier-invoices", "returns"];
+const KEYS = ["money-payment-runs", "money-journals", "supplier-invoices", "jobber-bills", "returns"];
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -36,7 +36,7 @@ export function RunDetail({ id }: { id: string }) {
   const { user, ctx } = useActor();
   const qc = useQueryClient();
   const q = runHooks.useOne(id);
-  const invoices = invoiceHooks.useList(ALL);
+  const payables = usePayableInvoices();
   const notes = returnHooks.useList(ALL);
   const advances = advanceHooks.useList(ALL);
   const [paying, setPaying] = useState(false);
@@ -44,7 +44,7 @@ export function RunDetail({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (q.isPending || invoices.isPending || notes.isPending || advances.isPending || m.loading) return <Skeleton className="h-40 w-full" />;
+  if (q.isPending || payables.isPending || notes.isPending || advances.isPending || m.loading) return <Skeleton className="h-40 w-full" />;
   const run = q.data;
   if (!run) {
     return (
@@ -77,6 +77,9 @@ export function RunDetail({ id }: { id: string }) {
   const total = run.items.reduce((s, i) => s + i.amountMinor, 0);
   const amount = (minor: number) => `${formatMinor(minor, run.currency)} ${run.currency}`;
   const maker = user.id === run.madeBy.id;
+  /** The item's invoices and jobber bills that had TDS deducted. */
+  const withTds = (ids: readonly string[]) => ids.flatMap((x) => payables.all.filter((p) => p.id === x && p.tdsMinor));
+  const tdsOf = (ids: readonly string[]) => withTds(ids).reduce((s, p) => s + (p.tdsMinor ?? 0), 0);
 
   const bankList = () =>
     void act(async () => {
@@ -148,8 +151,23 @@ export function RunDetail({ id }: { id: string }) {
           columns={[
             { id: "supplier", header: "Supplier", accessorFn: (i) => m.supplierName(i.supplierId) },
             { id: "ref", header: "Reference", accessorFn: (i) => i.reference },
-            { id: "invoices", header: "Invoices", accessorFn: (i) => i.invoiceIds.map((x) => numberOf(invoices.data?.items, x)).join(", ") },
+            {
+              id: "invoices",
+              header: "Invoices",
+              accessorFn: (i) => i.invoiceIds.map((x) => numberOf(payables.all, x)).join(", "),
+              cell: ({ row: { original: i }, getValue }) => (
+                <>
+                  {getValue<string>()}
+                  {withTds(i.invoiceIds).map((p) => (
+                    <span key={p.id} className="block text-xs text-muted-foreground">
+                      {p.number}: {lessTds(p)}
+                    </span>
+                  ))}
+                </>
+              ),
+            },
             { id: "credits", header: "Credits", accessorFn: (i) => i.creditNoteIds.map((x) => numberOf([...(notes.data?.items ?? []), ...(advances.data?.items ?? [])], x)).join(", ") },
+            { id: "tds", header: "TDS", accessorFn: (i) => tdsOf(i.invoiceIds), cell: ({ row: { original: i } }) => (tdsOf(i.invoiceIds) ? advanceMoney(fromMinor(tdsOf(i.invoiceIds), run.currency), run.currency) : ""), meta: { numeric: true } },
             { id: "amount", header: "To pay", accessorFn: (i) => i.amountMinor, cell: ({ row: { original: i } }) => amount(i.amountMinor), meta: { numeric: true } },
           ]}
         />

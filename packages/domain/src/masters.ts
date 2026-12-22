@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TDS_SECTION_CODES } from "./finance/tds";
 import { ITC_ELIGIBILITY } from "./product/hsn";
 import { BomLineSchema } from "./production/bom";
 import { GSTIN_FORMAT, STATE_ABBRS, type StateAbbr } from "./sales/gst";
@@ -158,6 +159,8 @@ export const SupplierSchema = z.object({
     .toUpperCase()
     .regex(UDYAM_FORMAT, { error: (i) => (i.input === "" ? UDYAM_BLANK : UDYAM_BAD) })
     .optional(),
+  /** Indian suppliers: the income-tax section TDS is deducted under (E20). */
+  tdsSection: z.enum(TDS_SECTION_CODES).optional(),
   /** A supplier added after E10 waits for the founder's approval; none means approved (ADR-160). */
   onboarding: z.literal("pending").optional(),
 });

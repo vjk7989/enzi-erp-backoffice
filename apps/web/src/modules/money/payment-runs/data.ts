@@ -8,17 +8,22 @@ import { fromMinor, toMinor, type RateRow } from "@enzi/domain/finance/money";
 import { openCredits, type PayableInvoice, type PayableNote, type RunRef } from "@enzi/domain/finance/payables";
 import { approveRun, cancelRun, generateBankList, makeRun, markPaid, PAYING_COMPANY, RUN_STATUSES, type RunInput } from "@enzi/domain/finance/payment-run";
 import { postPayment } from "@enzi/domain/finance/post-buying";
-import type { Advance } from "@enzi/domain/finance/supplier-advance";
+import { advanceMoney, type Advance } from "@enzi/domain/finance/supplier-advance";
+import { billTotals, payJobberBill, type JobberBill } from "@enzi/domain/procurement/jobber-bill";
 import { round2, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 import { returnTotals, settleReturn, type ReturnNote } from "@enzi/domain/procurement/return-note";
 import { transitionInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
+import { msmePayBy, termDays } from "@enzi/domain/procurement/supplier-kyc";
+import { addDays } from "@enzi/domain/sales/case";
+import type { Supplier } from "@enzi/domain";
 import { z } from "zod";
 
-import { invoiceRepo } from "../../buying/invoices/data";
-import { poRepo } from "../../buying/purchase-orders/data";
+import { invoiceHooks, invoiceRepo } from "../../buying/invoices/data";
+import { jobberBillHooks, jobberBillRepo } from "../../buying/jobber-bills/data";
+import { poHooks, poRepo } from "../../buying/purchase-orders/data";
 import { returnHooks, returnRepo } from "../../buying/returns/data";
-import { supplierRepo } from "../../buying/suppliers/data";
+import { supplierHooks, supplierRepo } from "../../buying/suppliers/data";
 import { bookRepo, journalRepo, postJournals } from "../data";
 import { advanceHooks, advanceRepo } from "../advances/data";
 
@@ -61,7 +66,7 @@ export const runRepo = createLocalRepository<RunRecord>({
 });
 export const runHooks = createEntityHooks("money-payment-runs", runRepo);
 
-/** What the supplier billed: lines at the billed rate, plus each line's tax at the order line's tax %, in minor units of the order's currency. */
+/** What the supplier billed: lines at the billed rate, plus each line's tax at the order line's tax %, in minor units of the order's currency; TDS frozen at approval comes off what we owe. */
 export function toPayableInvoice(inv: SupplierInvoice, po: Pick<PurchaseOrder, "currency" | "lines">): PayableInvoice {
   let net = 0;
   let tax = 0;
@@ -78,8 +83,66 @@ export function toPayableInvoice(inv: SupplierInvoice, po: Pick<PurchaseOrder, "
     dueDate: inv.dueDate,
     status: inv.status,
     currency: po.currency,
-    totalMinor: toMinor(round2(net) + round2(tax), po.currency),
+    ...owed(round2(net) + round2(tax), inv.tds?.amount, po.currency),
   };
+}
+
+/** What we owe on a billed total: less the TDS, with both figures kept for display when there is any. */
+function owed(total: number, tdsAmount: number | undefined, currency: string) {
+  const gross = toMinor(total, currency);
+  const tds = toMinor(tdsAmount ?? 0, currency);
+  return { totalMinor: gross - tds, ...(tds > 0 && { grossMinor: gross, tdsMinor: tds }) };
+}
+
+/** A jobber bill as payables see it: no order behind it; due by the supplier's terms, within the MSME limit. */
+export function toPayableJobberBill(bill: JobberBill, supplier: Supplier): PayableInvoice {
+  const terms = addDays(bill.billDate, termDays(supplier.paymentTerms) ?? 30);
+  const msme = msmePayBy(supplier, supplier.paymentTerms, bill.billDate);
+  return {
+    id: bill.id,
+    number: bill.number,
+    supplierId: bill.supplierId,
+    poId: "",
+    dueDate: msme && msme.payBy < terms ? msme.payBy : terms,
+    status: bill.paidIn ? "paid" : bill.status === "approved" ? "approved" : "draft",
+    currency: "INR",
+    ...owed(billTotals(bill).total, bill.tds?.amount, "INR"),
+  };
+}
+
+/** Every supplier invoice and jobber bill as payables see them. */
+function payablesOf(invoices: readonly SupplierInvoice[], pos: readonly PurchaseOrder[], bills: readonly JobberBill[], suppliers: readonly Supplier[]): PayableInvoice[] {
+  return [
+    ...invoices.flatMap((i) => {
+      const po = pos.find((p) => p.id === i.poId);
+      return po ? [toPayableInvoice(i, po)] : [];
+    }),
+    ...bills.flatMap((b) => {
+      const supplier = suppliers.find((s) => s.id === b.supplierId);
+      return supplier ? [toPayableJobberBill(b, supplier)] : [];
+    }),
+  ];
+}
+
+/** `data` is the invoices and the approved, unpaid jobber bills; `all` also has the other bills, to name a run's documents. */
+export function usePayableInvoices() {
+  const invoices = invoiceHooks.useList(ALL);
+  const pos = poHooks.useList(ALL);
+  const bills = jobberBillHooks.useList(ALL);
+  const suppliers = supplierHooks.useList(ALL);
+  const all = useMemo(
+    () => payablesOf(invoices.data?.items ?? [], pos.data?.items ?? [], bills.data?.items ?? [], suppliers.data?.items ?? []),
+    [invoices.data, pos.data, bills.data, suppliers.data],
+  );
+  const data = useMemo(() => all.filter((p) => p.poId !== "" || p.status === "approved"), [all]);
+  const queries = [invoices, pos, bills, suppliers];
+  return { data, all, isPending: queries.some((q) => q.isPending), isError: queries.some((q) => q.isError), refetch: () => queries.forEach((q) => void q.refetch()) };
+}
+
+/** "₹2,64,600.00 less TDS ₹5,040.00 = ₹2,59,560.00" for an invoice with TDS. */
+export function lessTds(i: PayableInvoice): string {
+  const money = (minor: number) => advanceMoney(fromMinor(minor, i.currency), i.currency);
+  return `${money(i.grossMinor ?? i.totalMinor)} less TDS ${money(i.tdsMinor ?? 0)} = ${money(i.totalMinor)}`;
 }
 
 /** A return note as a credit: its total with tax, in the note's own currency. */
@@ -140,11 +203,8 @@ const missing = (id: string): { ok: false; error: string } => ({ ok: false, erro
 /** Makes a draft run from the chosen invoices and credits; a refused rule comes back as a sentence and nothing is saved. */
 export function createRun(input: RunInput, ctx: Ctx): Promise<Done<{ id: string }>> {
   return queued(async () => {
-    const [invoices, pos, notes, advances, suppliers, runs] = await Promise.all([invoiceRepo.list(ALL), poRepo.list(ALL), returnRepo.list(ALL), advanceRepo.list(ALL), supplierRepo.list(ALL), runRepo.list(ALL)]);
-    const payInvoices = invoices.items.flatMap((i) => {
-      const po = pos.items.find((p) => p.id === i.poId);
-      return po ? [toPayableInvoice(i, po)] : [];
-    });
+    const [invoices, pos, bills, notes, advances, suppliers, runs] = await Promise.all([invoiceRepo.list(ALL), poRepo.list(ALL), jobberBillRepo.list(ALL), returnRepo.list(ALL), advanceRepo.list(ALL), supplierRepo.list(ALL), runRepo.list(ALL)]);
+    const payInvoices = payablesOf(invoices.items, pos.items, bills.items, suppliers.items);
     const made = makeRun(input, { invoices: payInvoices, notes: [...notes.items.map(toPayableNote), ...advances.items.map(toPayableAdvance)], suppliers: suppliers.items, runs: runs.items }, ctx);
     if (!made.ok) return made;
     const { id, createdAt, ...rest } = made.patch;
@@ -197,7 +257,7 @@ export function apBooked(journals: readonly Journal[], type: string, id: string)
 }
 
 /**
- * Marks a run paid: posts one payment journal per supplier (all or nothing), then sets the run paid, its invoices paid and
+ * Marks a run paid: posts one payment journal per supplier (all or nothing), then sets the run paid, its invoices paid, its jobber bills paid in the run and
  * its applied debit notes settled. Everything is checked before anything is written, so a refusal writes nothing.
  */
 export function markPaidNow(id: string, payDate: string, rates: readonly RateRow[], ctx: Ctx): Promise<Done> {
@@ -206,15 +266,26 @@ export function markPaidNow(id: string, payDate: string, rates: readonly RateRow
     if (!run) return missing(id);
     const paid = markPaid(run, payDate, ctx);
     if (!paid.ok) return paid;
-    const [books, journals, invoices, notes, advances] = await Promise.all([bookRepo.list(ALL), journalRepo.list(ALL), invoiceRepo.list(ALL), returnRepo.list(ALL), advanceRepo.list(ALL)]);
+    const [books, journals, invoices, bills, notes, advances] = await Promise.all([bookRepo.list(ALL), journalRepo.list(ALL), invoiceRepo.list(ALL), jobberBillRepo.list(ALL), returnRepo.list(ALL), advanceRepo.list(ALL)]);
     const drafts: Parameters<typeof postJournals>[0][number][] = [];
     const invoicePatches: { id: string; patch: Parameters<typeof invoiceRepo.update>[1] }[] = [];
+    const billPatches: { id: string; patch: Parameters<typeof jobberBillRepo.update>[1] }[] = [];
     const notePatches: { id: string; patch: Parameters<typeof returnRepo.update>[1] }[] = [];
     const advancePatches: { id: string; patch: Parameters<typeof advanceRepo.update>[1] }[] = [];
     for (const it of run.items) {
       let booked = 0;
       for (const invoiceId of it.invoiceIds) {
         const inv = invoices.items.find((i) => i.id === invoiceId);
+        const bill = bills.items.find((b) => b.id === invoiceId);
+        if (bill) {
+          const ap = apBooked(journals.items, "jobber-bill", invoiceId);
+          if (ap === undefined) return { ok: false, error: `Post the jobber bill first (Money › Overview → Post new events): ${bill.number} has no payable in the books.` };
+          booked += ap;
+          const paidBill = payJobberBill(bill, run.number, ctx);
+          if (!paidBill.ok) return paidBill;
+          billPatches.push({ id: invoiceId, patch: paidBill.patch });
+          continue;
+        }
         if (!inv) return { ok: false, error: `Invoice ${invoiceId} was not found.` };
         const ap = apBooked(journals.items, "supplier-invoice", invoiceId);
         if (ap === undefined) return { ok: false, error: `Post the invoice first (Money › Overview → Post new events): ${inv.number} has no payable in the books.` };
@@ -249,6 +320,7 @@ export function markPaidNow(id: string, payDate: string, rates: readonly RateRow
     if (!result.ok) return { ok: false, error: result.refusals.map((r) => r.error).join(" ") };
     await runRepo.update(id, paid.patch);
     for (const p of invoicePatches) await invoiceRepo.update(p.id, p.patch);
+    for (const p of billPatches) await jobberBillRepo.update(p.id, p.patch);
     for (const p of notePatches) await returnRepo.update(p.id, p.patch);
     for (const p of advancePatches) await advanceRepo.update(p.id, p.patch);
     return { ok: true };

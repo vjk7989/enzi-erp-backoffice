@@ -13,7 +13,7 @@ const records = (accounts as unknown as Omit<Account, "createdAt" | "updatedAt">
 
 describe("money-accounts seed", () => {
   it("has 38 system rows equal to the starter chart plus 8 founder rows", () => {
-    expect(records).toHaveLength(47);
+    expect(records).toHaveLength(48);
     for (const c of STARTER_CHART) {
       const r = records.find((x) => x.code === c.code);
       expect(r, c.code).toMatchObject({ name: c.name, type: c.type, subType: c.subType });
@@ -24,9 +24,9 @@ describe("money-accounts seed", () => {
     for (const r of records) expect(accountProblem(r, r, records, new Set()), r.code).toBeNull();
   });
 
-  it("builds a 47-account chart with the founder headings", () => {
+  it("builds a 48-account chart with the founder headings", () => {
     const chart = chartFrom(records);
-    expect(chart).toHaveLength(47);
+    expect(chart).toHaveLength(48);
     const parent = (code: string) => chart.find((c) => c.code === code)?.parentCode;
     for (const c of ["6310", "6320", "6330"]) expect(parent(c)).toBe("6300");
     for (const c of ["6410", "6420"]) expect(parent(c)).toBe("6400");

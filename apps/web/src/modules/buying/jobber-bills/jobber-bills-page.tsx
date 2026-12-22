@@ -125,11 +125,12 @@ export function JobberBillsPage() {
     { id: "net", header: "Net", accessorFn: (b) => billTotals(b).net, cell: ({ getValue }) => rupees(getValue<number>()), meta: { numeric: true } },
     { id: "gst", header: "GST", accessorFn: (b) => billTotals(b).gst, cell: ({ getValue }) => rupees(getValue<number>()), meta: { numeric: true } },
     { id: "total", header: "Total", accessorFn: (b) => billTotals(b).total, cell: ({ getValue }) => rupees(getValue<number>()), meta: { numeric: true } },
+    { id: "tds", header: "TDS", accessorFn: (b) => b.tds?.amount ?? 0, cell: ({ getValue }) => (getValue<number>() ? rupees(getValue<number>()) : ""), meta: { numeric: true } },
     {
       id: "status",
       header: "Status",
-      accessorFn: (b) => b.status,
-      cell: ({ row: { original: b } }) => <StatusPill tone={b.status === "approved" ? "green" : "amber"}>{b.status === "approved" ? "Approved" : "Recorded"}</StatusPill>,
+      accessorFn: (b) => (b.paidIn ? "Paid" : b.status === "approved" ? "Approved" : "Recorded"),
+      cell: ({ row: { original: b }, getValue }) => <StatusPill tone={b.status === "approved" ? "green" : "amber"}>{getValue<string>()}</StatusPill>,
     },
     ...(decide
       ? [

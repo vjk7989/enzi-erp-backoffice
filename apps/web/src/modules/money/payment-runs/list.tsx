@@ -14,10 +14,8 @@ import { useSession } from "@/src/data/session";
 import { recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
 
-import { invoiceHooks } from "../../buying/invoices/data";
 import { useMasters } from "../../buying/masters";
-import { poHooks } from "../../buying/purchase-orders/data";
-import { runHooks, toPayableInvoice, useOpenCredits } from "./data";
+import { runHooks, useOpenCredits, usePayableInvoices } from "./data";
 import { MakeDialog } from "./make-dialog";
 
 const ALL = { pageSize: 10_000 } as const;
@@ -31,24 +29,18 @@ export function RunList() {
   const m = useMasters();
   const { can } = useSession();
   const runs = runHooks.useList(ALL);
-  const invoices = invoiceHooks.useList(ALL);
-  const pos = poHooks.useList(ALL);
+  const payables = usePayableInvoices();
   const [making, setMaking] = useState(false);
   const today = localToday();
 
   const runList = useMemo(() => runs.data?.items ?? [], [runs.data]);
   const { credits, isError: creditsFailed } = useOpenCredits(runList);
-  const queries = [runs, invoices, pos];
+  const queries = [runs, payables];
   const failed = creditsFailed || queries.some((q) => q.isError);
   const rows = useMemo(() => [...(runs.data?.items ?? [])].sort((a, b) => b.number.localeCompare(a.number)), [runs.data]);
   const open = useMemo(() => {
-    const poList = pos.data?.items ?? [];
-    const payInvoices = (invoices.data?.items ?? []).flatMap((i) => {
-      const po = poList.find((p) => p.id === i.poId);
-      return po ? [toPayableInvoice(i, po)] : [];
-    });
-    return { due: paymentsDue(payInvoices, runList, today), credits };
-  }, [invoices.data, pos.data, runList, credits, today]);
+    return { due: paymentsDue(payables.data, runList, today), credits };
+  }, [payables.data, runList, credits, today]);
 
   return (
     <>

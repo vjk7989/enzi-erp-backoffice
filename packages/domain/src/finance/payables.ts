@@ -17,7 +17,11 @@ export interface PayableInvoice {
   dueDate: string;
   status: InvoiceStatus;
   currency: string;
+  /** What we owe the supplier: the billed total less any TDS. */
   totalMinor: number;
+  /** Set only when TDS was deducted, for display: the billed total and the TDS. */
+  grossMinor?: number;
+  tdsMinor?: number;
 }
 
 /** A debit note as payables see it: a credit of `totalMinor` against what we owe the supplier. */
@@ -55,12 +59,12 @@ export function creditsInRuns(runs: readonly RunRef[]): Set<string> {
 export const isOpenCredit = (n: Pick<PayableNote, "type" | "status" | "credited">) =>
   n.status === "acknowledged" && (n.type === "debit-note" || n.type === "advance" || (n.type === "credit-note-request" && n.credited === true));
 
-/** Approved invoices that no live or paid run holds: overdue first (oldest due date first), then by due date, then number. */
+/** Approved invoices with something owed (TDS can take all of it) that no live or paid run holds: overdue first (oldest due date first), then by due date, then number. */
 export function paymentsDue(invoices: readonly PayableInvoice[], runs: readonly RunRef[], today: string): PayableInvoice[] {
   const taken = invoicesInLiveRuns(runs);
   const overdue = (i: PayableInvoice) => i.dueDate < today;
   return invoices
-    .filter((i) => i.status === "approved" && !taken.has(i.id))
+    .filter((i) => i.status === "approved" && i.totalMinor !== 0 && !taken.has(i.id))
     .sort((a, b) => Number(overdue(b)) - Number(overdue(a)) || a.dueDate.localeCompare(b.dueDate) || a.number.localeCompare(b.number));
 }
 

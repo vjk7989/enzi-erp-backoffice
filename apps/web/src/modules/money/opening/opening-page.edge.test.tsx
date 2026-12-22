@@ -72,6 +72,8 @@ describe("Opening balances page: live totals (AC1)", () => {
     await type("Debit 2000 Trade payables", "1.234");
     await type("Credit 2000 Trade payables", "-5");
     await type("Credit 3000 Share capital", "1e3");
+    // 26 accounts since 2170 (E20.2): 3100 sits on page 2 of the 25-row table.
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await type("Credit 3100 Retained earnings", "");
     expect(totals()).not.toHaveTextContent("NaN");
     expect(totals()).toHaveTextContent("Total debits ₹100.50");
@@ -107,7 +109,7 @@ describe("Opening balances page: live totals (AC1)", () => {
 });
 
 describe("Opening balances page: form layout (AC1)", () => {
-  it("shows the header, back link, input ids and every opening account on one page", async () => {
+  it("shows the header, back link, input ids and every opening account across two pages of 25", async () => {
     as("usr-farah", <OpeningBalancesPage companyId="co-in" />);
     expect(await screen.findByText("ENZI India · INR · dated 1 Nov 2026, the first day of the books.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Opening balances" })).toBeInTheDocument();
@@ -115,10 +117,18 @@ describe("Opening balances page: form layout (AC1)", () => {
     expect(screen.getByLabelText("Debit 1100 Bank")).toHaveAttribute("id", "ob-dr-1100");
     expect(screen.getByLabelText("Credit 1100 Bank")).toHaveAttribute("id", "ob-cr-1100");
     const table = screen.getByRole("table", { name: "Opening balances" });
-    // 1330 Work in progress (E18.2) is an asset, so it joins the form: 25 accounts, exactly one DataTable page of 25.
+    // 1330 Work in progress (E18.2) and 2170 TDS payable (E20.2) join the form: 26 accounts, so the 26th
+    // (3100 Retained earnings) sits on page 2 of the default 25-row page.
     expect(within(table).getAllByLabelText(/^Debit /)).toHaveLength(25);
     expect(within(table).getAllByLabelText(/^Credit /)).toHaveLength(25);
     expect(within(table).getByLabelText("Debit 1330 Work in progress")).toHaveAttribute("id", "ob-dr-1330");
+    expect(within(table).getByLabelText("Credit 2170 TDS payable")).toHaveAttribute("id", "ob-cr-2170");
+    expect(within(table).queryByLabelText("Debit 3100 Retained earnings")).not.toBeInTheDocument();
+    const next = screen.getByRole("button", { name: "Next" });
+    expect(next).toBeEnabled();
+    fireEvent.click(next);
+    expect(within(table).getAllByLabelText(/^Debit /)).toHaveLength(1);
+    expect(within(table).getByLabelText("Debit 3100 Retained earnings")).toHaveAttribute("id", "ob-dr-3100");
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 });
@@ -141,6 +151,8 @@ describe("Opening balances page: problems list", () => {
     expect(within(alert).getAllByRole("listitem").map((li) => li.textContent)).toEqual([R15_FIRST, R15_SECOND]);
     expect(await openings()).toHaveLength(0);
 
+    // 3100 is the 26th account since 2170 (E20.2), on page 2; the page-1 amounts must still count.
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await type("Debit 3100 Retained earnings", "50000");
     expect(totals()).toHaveTextContent("Difference ₹0.00");
     fireEvent.click(screen.getByRole("button", POST));

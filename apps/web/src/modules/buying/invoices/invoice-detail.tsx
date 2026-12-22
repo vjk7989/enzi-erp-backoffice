@@ -44,6 +44,7 @@ import { useSession } from "@/src/data/session";
 import { Attachments } from "../attachments";
 import { PageHeader } from "@/src/shell/page-header";
 import { useMasters } from "../masters";
+import { tdsAtApproval } from "../tds";
 import { poHooks } from "../purchase-orders/data";
 import { formatRate } from "../purchase-orders/format";
 import { Money, swatchOf, type Columns } from "../purchase-orders/ui";
@@ -103,7 +104,12 @@ export function InvoiceDetail({ id }: { id: string }) {
     toast(message);
   };
 
-  const decide = (message: string, note?: string) => void save(transitionInvoice(invoice, "approved", ctx(), { note }), message);
+  const decide = async (message: string, note?: string) => {
+    const r = transitionInvoice(invoice, "approved", ctx(), { note });
+    // TDS is fixed at the first approval; a document that has it keeps it.
+    const tds = r.ok && !invoice.tds ? await tdsAtApproval("invoice", invoice.id) : undefined;
+    await save(r.ok && tds ? { ok: true, patch: { ...r.patch, tds } } : r, message);
+  };
   const paidIn = runs.data?.items.find((r) => r.status === "paid" && r.items.some((i) => i.invoiceIds.includes(invoice.id)));
 
   const columns: Columns<LineMatch> = [
@@ -181,7 +187,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                 Match it to the order
               </Button>
             ) : null}
-            {invoice.status === "matched" && decider ? <Button onClick={() => decide(`${invoice.supplierRef} is approved for payment.`)}>Approve for payment</Button> : null}
+            {invoice.status === "matched" && decider ? <Button onClick={() => void decide(`${invoice.supplierRef} is approved for payment.`)}>Approve for payment</Button> : null}
             {invoice.status === "on-hold" && decider ? (
               <Button onClick={() => void save(releaseInvoice(invoice, ctx()), `${invoice.supplierRef} is released.`)}>Release the hold</Button>
             ) : null}
@@ -250,6 +256,19 @@ export function InvoiceDetail({ id }: { id: string }) {
               { label: "Due", value: formatDate(invoice.dueDate) },
               { label: "Value", value: <Money amount={sub} currency={cur} fxRate={po.fxRate} /> },
               { label: "Tax", value: <Money amount={tax} currency={cur} fxRate={po.fxRate} /> },
+              ...(invoice.tds
+                ? [
+                    {
+                      label: "TDS",
+                      value: (
+                        <span className="flex flex-col gap-1">
+                          <span data-numeric className="font-mono">{formatMoney(invoice.tds.amount, "INR")}</span>
+                          <span className="text-muted-foreground">{invoice.tds.note}</span>
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
               ...(paidIn
                 ? [
                     {
@@ -287,7 +306,7 @@ export function InvoiceDetail({ id }: { id: string }) {
               disabled={text.trim() === ""}
               onClick={() => {
                 if (ask === "hold") void save(transitionInvoice(invoice, "on-hold", ctx(), { note: text }), `Payment of ${invoice.supplierRef} is held.`);
-                else decide(`${invoice.supplierRef} is approved with the difference accepted.`, text);
+                else void decide(`${invoice.supplierRef} is approved with the difference accepted.`, text);
                 setAsk(null);
                 setText("");
               }}
