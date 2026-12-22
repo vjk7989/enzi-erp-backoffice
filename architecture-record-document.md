@@ -996,3 +996,16 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - The founder approved E30 as built ("Approve E30"). ADR-210, ADR-211 and ADR-212 are accepted.
 - New screens use the kit (RecordGate/gateFor, ListScreen, useZodForm/FormScreen, SimpleTable) and `@enzi/ui`; briefs link `packages/ui/CATALOG.md`. The 43 exempt files migrate only when a story touches them.
 - Follow-up fix e206b474: `field.tsx` and `data-table.tsx` are client components, so `next dev` renders the console.
+
+## ADR-187 ENZI India deducts TDS when it approves an Indian supplier's or jobber's document; it posts to 2170 TDS payable in the IN book and Singapore pays the net — E20, 2026-12-22; Q9 demo default (D2, D3) — Proposed (founder approval of the epic pending)
+- Singapore pays every supplier (ADR-058 add. 1), but Indian TDS needs an Indian deductor with a TAN. ENZI India, which buys and books the expense, deducts it at approval (the date of credit).
+- The IN journal of the invoice or jobber bill credits 2170 TDS payable with the TDS and 2500 IC payable with the rest. SG's 1250 / 2000 carry the net, so the SG payment run pays only the net.
+- Posted through the existing `supplier-invoice` and `jobber-bill` runner sources (ADR-183); `posting.ts` is unchanged. SG-company documents carry no TDS. This closes the TDS part of ADR-079.
+
+## ADR-188 TDS is a frozen record on the invoice or jobber bill; sections, rates and thresholds are demo data; payables treat gross − TDS as owed — E20, 2026-12-22; D1, D4-D8 — Proposed (founder approval of the epic pending)
+- `finance/tds.ts` holds the sections (194C, 194J technical/professional, 194Q) with rates, no-PAN rates, thresholds and the catch-up rule. The labels are data, so the Income-tax Act 2025 renaming is a one-row change.
+- The TDS is worked out once at approval and stored on the document (`tds`, with `deductedOn`); it is never recomputed. No new store and no schema version bump; the quarterly TDS payable list is derived from the documents.
+- `PayableInvoice.totalMinor` is gross − TDS, so payment runs, advances, credits and settlement need no change.
+
+## ADR-189 Jobber bills are paid in payment runs like supplier invoices — E20, 2026-12-22 — Proposed (founder approval of the epic pending)
+- An approved, posted jobber bill becomes a payable with `poId` empty, so no advance matches it. `JobberBill.status` gains `paid`. A bill not yet posted is refused at mark-paid.
