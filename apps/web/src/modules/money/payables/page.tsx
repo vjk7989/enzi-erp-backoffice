@@ -13,9 +13,8 @@ import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { useMasters } from "../../buying/masters";
-import { invoiceHooks } from "../../buying/invoices/data";
 import { poHooks } from "../../buying/purchase-orders/data";
-import { runHooks, toPayableInvoice, useOpenCredits } from "../payment-runs/data";
+import { lessTds, runHooks, useOpenCredits, usePayableInvoices } from "../payment-runs/data";
 import { Ageing } from "./ageing";
 import { ApplyDialog, RefundDialog } from "./credit-actions";
 import { Grni, grniRows } from "./grni";
@@ -31,7 +30,7 @@ const TABS = [
 /** Money › Payables: what we owe suppliers, how old it is, credits to take off, and goods received without an invoice. Credits can be applied to an invoice or refunded by finance and the founder. */
 export function Payables() {
   const m = useMasters();
-  const invoices = invoiceHooks.useList(ALL);
+  const payables = usePayableInvoices();
   const pos = poHooks.useList(ALL);
   const runs = runHooks.useList(ALL);
   const runList = useMemo(() => runs.data?.items ?? [], [runs.data]);
@@ -42,23 +41,19 @@ export function Payables() {
   const [currency, setCurrency] = useState("all");
   const today = localToday();
 
-  const queries = [invoices, pos, runs];
+  const queries = [payables, pos, runs];
   const failed = owed.isError || queries.some((q) => q.isError);
   const loading = owed.isPending || queries.some((q) => q.isPending) || m.loading;
 
   const view = useMemo(() => {
     const poList = pos.data?.items ?? [];
-    const payInvoices = (invoices.data?.items ?? []).flatMap((i) => {
-      const po = poList.find((p) => p.id === i.poId);
-      return po ? [toPayableInvoice(i, po)] : [];
-    });
     return {
-      due: paymentsDue(payInvoices, runList, today),
+      due: paymentsDue(payables.data, runList, today),
       credits: owed.credits,
-      ageing: apAgeing(payInvoices, owed.all, today),
+      ageing: apAgeing(payables.data, owed.all, today),
       grni: grniRows(poList, m.fx, today),
     };
-  }, [invoices.data, pos.data, runList, owed.credits, owed.all, m.fx, today]);
+  }, [payables.data, pos.data, runList, owed.credits, owed.all, m.fx, today]);
 
   const currencies = [...new Set(view.due.map((i) => i.currency))].sort();
   const due = currency === "all" ? view.due : view.due.filter((i) => i.currency === currency);
@@ -66,7 +61,9 @@ export function Payables() {
   const symbol = (minor: number, ccy: string) => advanceMoney(fromMinor(minor, ccy), ccy);
   const dueAmount = (i: (typeof due)[number]) => {
     const applied = appliedCreditMinor(i.id, owed.all);
-    return applied > 0 ? `${symbol(i.totalMinor, i.currency)} less ${symbol(applied, i.currency)} credits = ${symbol(i.totalMinor - applied, i.currency)}` : amount(i.totalMinor, i.currency);
+    if (applied === 0) return i.tdsMinor ? lessTds(i) : amount(i.totalMinor, i.currency);
+    const net = i.tdsMinor ? `${lessTds(i)}, ` : `${symbol(i.totalMinor, i.currency)} `;
+    return `${net}less ${symbol(applied, i.currency)} credits = ${symbol(i.totalMinor - applied, i.currency)}`;
   };
   const acted = acting && view.credits.find((c) => c.id === acting.id);
 
@@ -142,7 +139,7 @@ export function Payables() {
           <Grni rows={view.grni} loading={loading} supplierName={m.supplierName} materialLabel={m.materialLabel} />
         )}
       </div>
-      {acted && acting.kind === "apply" && <ApplyDialog credit={acted} invoices={view.due} onClose={() => setActing(undefined)} />}
+      {acted && acting.kind === "apply" && <ApplyDialog credit={acted} invoices={view.due.filter((i) => i.poId !== "")} onClose={() => setActing(undefined)} />}
       {acted && acting.kind === "refund" && <RefundDialog credit={acted} onClose={() => setActing(undefined)} />}
     </>
   );

@@ -11,17 +11,15 @@ import { useState } from "react";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 
-import { invoiceHooks } from "../../buying/invoices/data";
 import { useMasters } from "../../buying/masters";
-import { poHooks } from "../../buying/purchase-orders/data";
 import { useActor } from "../../buying/requisitions/ctx";
 import { returnHooks } from "../../buying/returns/data";
 import { advanceHooks } from "../advances/data";
-import { approveRunNow, bankListNow, cancelRunNow, lessTds, markPaidNow, runHooks, toPayableInvoice } from "./data";
+import { approveRunNow, bankListNow, cancelRunNow, lessTds, markPaidNow, runHooks, usePayableInvoices } from "./data";
 import { RUN_LABEL, RUN_TONE } from "./list";
 
 const ALL = { pageSize: 10_000 } as const;
-const KEYS = ["money-payment-runs", "money-journals", "supplier-invoices", "returns"];
+const KEYS = ["money-payment-runs", "money-journals", "supplier-invoices", "jobber-bills", "returns"];
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -38,8 +36,7 @@ export function RunDetail({ id }: { id: string }) {
   const { user, ctx } = useActor();
   const qc = useQueryClient();
   const q = runHooks.useOne(id);
-  const invoices = invoiceHooks.useList(ALL);
-  const pos = poHooks.useList(ALL);
+  const payables = usePayableInvoices();
   const notes = returnHooks.useList(ALL);
   const advances = advanceHooks.useList(ALL);
   const [paying, setPaying] = useState(false);
@@ -47,7 +44,7 @@ export function RunDetail({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (q.isPending || invoices.isPending || pos.isPending || notes.isPending || advances.isPending || m.loading) return <Skeleton className="h-40 w-full" />;
+  if (q.isPending || payables.isPending || notes.isPending || advances.isPending || m.loading) return <Skeleton className="h-40 w-full" />;
   const run = q.data;
   if (!run) {
     return (
@@ -80,14 +77,8 @@ export function RunDetail({ id }: { id: string }) {
   const total = run.items.reduce((s, i) => s + i.amountMinor, 0);
   const amount = (minor: number) => `${formatMinor(minor, run.currency)} ${run.currency}`;
   const maker = user.id === run.madeBy.id;
-  /** The item's invoices that had TDS deducted. */
-  const withTds = (ids: readonly string[]) =>
-    ids.flatMap((x) => {
-      const inv = invoices.data?.items.find((v) => v.id === x);
-      const po = pos.data?.items.find((p) => p.id === inv?.poId);
-      const pay = inv && po ? toPayableInvoice(inv, po) : undefined;
-      return pay?.tdsMinor ? [pay] : [];
-    });
+  /** The item's invoices and jobber bills that had TDS deducted. */
+  const withTds = (ids: readonly string[]) => ids.flatMap((x) => payables.all.filter((p) => p.id === x && p.tdsMinor));
   const tdsOf = (ids: readonly string[]) => withTds(ids).reduce((s, p) => s + (p.tdsMinor ?? 0), 0);
 
   const bankList = () =>
@@ -163,7 +154,7 @@ export function RunDetail({ id }: { id: string }) {
             {
               id: "invoices",
               header: "Invoices",
-              accessorFn: (i) => i.invoiceIds.map((x) => numberOf(invoices.data?.items, x)).join(", "),
+              accessorFn: (i) => i.invoiceIds.map((x) => numberOf(payables.all, x)).join(", "),
               cell: ({ row: { original: i }, getValue }) => (
                 <>
                   {getValue<string>()}
