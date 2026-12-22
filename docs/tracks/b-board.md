@@ -11,7 +11,7 @@ Planned 2026-12-22; founder approved with every default (FQ1-FQ10) 2026-12-22. E
 - E20.6 Net TDS in payables and runs (Dev B) c1b3e5fd [x] (AC3 mark-paid checked in E20.7)
 - E20.7 Jobber bills in payment runs (Dev B) 4792aa31 [x]
 - E20.8 Quarterly TDS payable list (Dev A, moved for balance) 7e830bce [x]
-- E20.9 Epic e2e and gate (Dev A) [.]
+- E20.9 Epic e2e and gate (Dev A) d1898ea8 [.] (track gate running)
 
 # Track B board: E21 transfer documents between own GSTINs + e-way bill fields
 
