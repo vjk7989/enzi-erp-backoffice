@@ -80,7 +80,7 @@ describe("turnsLines (R8 inputs)", () => {
     ["2028-03-01", "2028-02-29"],
     ["2027-01-01", "2026-12-31"],
   ])("the day before %s is %s (month, leap and year rollover)", (from, before) => {
-    const costsAt = vi.fn(() => ({}));
+    const costsAt = vi.fn((_date: string) => ({}));
     turnsLines([], costsAt, from, from, byStore);
     expect(costsAt.mock.calls.map((c) => c[0])).toContain(before);
   });

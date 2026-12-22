@@ -20,7 +20,7 @@ const COMPANY = "co-in";
 
 const monthRange = (today: string) => {
   const [y, m] = today.split("-").map(Number);
-  return { from: `${today.slice(0, 7)}-01`, to: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) };
+  return { from: `${today.slice(0, 7)}-01`, to: `${today.slice(0, 7)}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}` };
 };
 
 const COLUMNS = [
