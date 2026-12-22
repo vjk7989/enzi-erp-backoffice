@@ -397,7 +397,7 @@ Thread A — founder's test thread (order → stock → buy → make → deliver
   - E11.6 Reorder levels page [x] 4eeb11c
   - E11.7 Replenishment uses Checkbox selection [x] 940cb251
   - E11.8 E2E and publish [x] e5359f5
-- E16 Stage list on the style + multi-level BOM, shrinkage, MTO/MTS (S6D.1, S6D.2; ADR-070..072) [.] (building)
+- E16 Stage list on the style + multi-level BOM, shrinkage, MTO/MTS (S6D.1, S6D.2; ADR-070..072) approved 2026-12-19 [x]
   - E16.1 Domain: BOM module, shrinkage, semi-finished kind [x] 96bd048
   - E16.2 Domain: stage lists on the style [x] 5161f8d
   - E16.3 Domain: production order follows its stage list [x] 96c271e
