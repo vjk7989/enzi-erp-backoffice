@@ -1,9 +1,10 @@
-# Track I board — E6 GS1 barcodes, labels and item images (`docs/bmad/epics/e6-barcodes-labels-images.md`)
+# Track I board — E7 bundles, conversion and split (`docs/bmad/epics/e7-bundles-conversion.md`)
 
-Integration branch: `track/i-e6`. Markers at line end: `[ ]` pending · `[.]` ongoing · `[x]` done.
+Integration branch: `track/i-e7`. Markers at line end: `[ ]` pending · `[.]` ongoing · `[x]` done.
+E6 is done (main c5c4a8c4, approved 2026-12-21).
 
-- E6.1 Domain: GTIN check digit, prefix, bulk assign, EAN-13 modules, scan lookup [x] 736d3e9b
-- E6.2 Item pictures: store, upload on style detail, thumbnails, seed drawings [x] d63f088f
-- E6.3 GS1 prefix, bulk assign and EAN-13 SKU labels [x] 762a7322
-- E6.4 Till and returns scan by barcode, till pictures, GTIN on style detail, e2e [x] 09bad3e2 (e2e 2bbb592e)
-- E6.5 Handheld scans by barcode; picture on the pick row [x] c0c0cddc
+- E7.1 Bundles: domain rules and list / form / detail screens [.] building (dev A)
+- E7.2 Conversion domain, `conversion` movement kind and the posting rule [.] building (dev B)
+- E7.3 Till sells bundles: child lines, one line per SKU, GST and returns per child [ ]
+- E7.4 Conversion screens: list, one form for convert and split, detail [ ]
+- E7.5 Money posts conversions, stock value, Stock nav entries, epic e2e [ ]
