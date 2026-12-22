@@ -80,7 +80,7 @@ describe("Compare periods tab (AC 6)", () => {
     nav.params = new URLSearchParams("report=compare");
     render(<MoneyReports />, { wrapper: AppProviders });
     const tabs = within(screen.getByRole("navigation", { name: "Report" })).getAllByRole("link").map((a) => a.textContent);
-    expect(tabs).toEqual(["Profit and loss", "Store P&L", "Balance sheet", "Liabilities and export", "Compare periods"]);
+    expect(tabs).toEqual(["Profit and loss", "Store P&L", "Balance sheet", "Liabilities and export", "Compare periods", "GST summary"]);
     expect(screen.getByRole("link", { name: "Compare periods" })).toHaveAttribute("aria-current", "page");
     expect(await screen.findByLabelText("Compare periods SG")).toBeInTheDocument();
   });
