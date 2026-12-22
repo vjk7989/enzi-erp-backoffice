@@ -63,12 +63,25 @@ export const OPENING_R1: { code: string; debit?: string; credit?: string }[] = [
   { code: "3100", debit: "50000" },
 ];
 
+/** Turns the table's pages until the field is on screen: the opening form has more accounts than one page holds. */
+async function showField(main: Locator, field: Locator) {
+  if (await field.count()) return;
+  const previous = main.getByRole("button", { name: "Previous" });
+  while (await previous.isEnabled()) await previous.click();
+  for (let i = 0; i < 3 && !(await field.count()); i++) await main.getByRole("button", { name: "Next" }).click();
+  await expect(field, "the field is on none of the first four pages").toHaveCount(1);
+}
+
 /** Types opening balance rows into Money › Books › Opening balances (inputs ob-dr-<code> / ob-cr-<code>). */
 export async function fillOpening(page: Page, rows: { code: string; debit?: string; credit?: string }[]) {
   const main = page.getByRole("main");
   for (const r of rows) {
-    if (r.debit) await fillStable(main.locator(`#ob-dr-${r.code}`), r.debit);
-    if (r.credit) await fillStable(main.locator(`#ob-cr-${r.code}`), r.credit);
+    for (const [side, value] of [["dr", r.debit], ["cr", r.credit]] as const) {
+      if (!value) continue;
+      const field = main.locator(`#ob-${side}-${r.code}`);
+      await showField(main, field);
+      await fillStable(field, value);
+    }
   }
 }
 

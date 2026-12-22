@@ -2,6 +2,7 @@ import { can } from "@enzi/domain/access";
 import { openingAccounts, openingCount, openingDraft, openingJournal, type OpeningRow } from "@enzi/domain/finance/opening";
 import { chartFrom } from "@enzi/domain/finance/chart";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
+import { useMemo } from "react";
 
 import { accountRepo, useChart } from "../chart/data";
 import { bookHooks, bookRepo, journalHooks, journalRepo, periodHooks, periodRepo, postJournals } from "../data";
@@ -15,11 +16,12 @@ export function useOpening(companyId: string) {
   const periods = periodHooks.useList(ALL);
   const journals = journalHooks.useList(ALL);
   const chart = useChart();
+  const accounts = useMemo(() => openingAccounts(chart.chart), [chart.chart]);
   const all = journals.data?.items ?? [];
   return {
     book: books.data?.items.find((b) => b.companyId === companyId),
     date: goLiveOf(periods.data?.items ?? [], companyId, all),
-    accounts: openingAccounts(chart.chart),
+    accounts,
     posted: openingJournal(all, companyId),
     isPending: books.isPending || periods.isPending || journals.isPending || chart.isPending,
     isError: books.isError || periods.isError || journals.isError || chart.isError,
