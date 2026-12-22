@@ -1016,3 +1016,13 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - E20 TDS (track B, ADR-187 to ADR-189, FQ1-FQ10 defaults). Main OKs the shared-file changes: account 2170 TDS payable in `finance/books.ts` and the seed (chart pins 39→40, 47→48), optional `tdsSection` on suppliers, the TDS split in `post-buying.ts`, gross/TDS fields in `payables.ts`, payment runs net of TDS with jobber bills, and a new `money/tds` route.
 - E22 Reporting depth (main, ADR-213 to ADR-217, FQ1-FQ8 defaults).
 - Shared-file order: E7 and E20 both add a `MOVEMENT_KINDS` entry; E20 and E22.5 both add to `money/payables/page.tsx`. Whoever merges second rebases and keeps both.
+
+## ADR-142 Convert and split are one conversion document with a new `conversion` movement kind; no type master — E7, 2026-12-22 — Accepted (plan approved 2026-12-22)
+- One output = convert, 2-5 outputs = split; the kind is derived, so there is no conversion type master (gap matrix P14).
+- It takes ready `co-in` stock out (unbinned first, then bins in code order) and puts the outputs in as ready, unbinned, in one ledger batch with `refType "conversion"`.
+- Never edited or cancelled; a mistake is corrected by a conversion the other way. Permission `stock.adjust`.
+
+## ADR-143 Conversion cost is the input's average plus extra cost, spread by MRP × qty, valued by Money — E7, 2026-12-22 — Accepted (plan approved 2026-12-22)
+- Money values the input with `cogs` on the local day (style cost fallback), adds the extra cost and allocates the total over the outputs by MRP × qty with `allocateUnits`, exact to the paisa.
+- The outputs become `transferIn` cost events (`finance/post-conversion.ts`), used by both cost-event builders (posting and stock value).
+- Journal Dr 1300 total / Cr 1300 input value / Cr 1330 extra cost (FQ6). Money refuses a conversion whose input has no cost or whose output has no known MRP, and stock value leaves it out, so the books and stock value agree.

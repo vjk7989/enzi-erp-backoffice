@@ -29,6 +29,7 @@ export const MOVEMENT_KINDS = [
   "sale",
   "sale-return",
   "consumption",
+  "conversion",
 ] as const;
 export type MovementKind = (typeof MOVEMENT_KINDS)[number];
 
