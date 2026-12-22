@@ -276,18 +276,18 @@ describe("books screens (AC 3, AC 5)", () => {
     expect(screen.queryByText("co-sg")).not.toBeInTheDocument();
   });
 
-  // E8.6 spec change (§4 item 1): the card lists the live chart (39 system + 8 founder accounts; 1330 joined with E18.2), sorted by code.
-  it("detail renders the whole live 47-account chart", async () => {
+  // E8.6 spec change (§4 item 1): the card lists the live chart (40 system + 8 founder accounts; 1330 joined with E18.2, 2170 with E20.2), sorted by code.
+  it("detail renders the whole live 48-account chart", async () => {
     as("usr-farah", <BookDetail id="co-in" />);
     const table = await screen.findByRole("table", { name: "Chart of accounts" });
-    expect(STARTER_CHART).toHaveLength(39);
+    expect(STARTER_CHART).toHaveLength(40);
     const box = within(table.parentElement!.parentElement!);
-    expect(await box.findByText("1–25 of 47")).toBeInTheDocument();
+    expect(await box.findByText("1–25 of 48")).toBeInTheDocument();
     const seen = within(table).getAllByRole("row").slice(1).map((r) => r.querySelector("td")?.textContent);
     fireEvent.click(box.getByRole("button", { name: "Next" }));
     seen.push(...within(table).getAllByRole("row").slice(1).map((r) => r.querySelector("td")?.textContent));
     const seeded = accountsSeed.map((a) => a.code).sort();
-    expect(seeded).toHaveLength(47);
+    expect(seeded).toHaveLength(48);
     expect(seen).toEqual(seeded);
     expect(seen).toEqual(expect.arrayContaining(["6300", "6310", "6320", "6330", "6400", "6410", "6420", "6500"]));
   });

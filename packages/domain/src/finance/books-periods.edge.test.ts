@@ -23,6 +23,7 @@ const PLAN_CHART: readonly [string, string][] = [
   ["2100", "GRNI"],
   ["2150", "Accrued freight"],
   ["2160", "Customs duty payable"],
+  ["2170", "TDS payable"],
   ["2200", "CGST output"],
   ["2210", "SGST output"],
   ["2220", "IGST output"],
@@ -66,7 +67,7 @@ const facts = { today: "2027-12-14", pending: 0, drafts: 0, exceptions: 0, place
 const close = (p: Period): Period => ({ ...p, status: "closed" });
 
 describe("STARTER_CHART edges", () => {
-  it("matches the plan's 39 codes and names in order (5300 appended by E9.1, then 1330 by E18.2)", () => {
+  it("matches the plan's 40 codes and names in order (5300 appended by E9.1, then 1330 by E18.2)", () => {
     expect(STARTER_CHART.map((c) => [c.code, c.name])).toEqual(PLAN_CHART);
   });
   it("has unique 4-digit codes", () => {

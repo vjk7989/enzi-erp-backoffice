@@ -13,8 +13,8 @@ const fin = { id: "u1", name: "Fin", role: "finance" } as const;
 
 describe("chart", () => {
   it("has 38 unique codes", () => {
-    expect(STARTER_CHART).toHaveLength(39);
-    expect(new Set(STARTER_CHART.map((c) => c.code)).size).toBe(39);
+    expect(STARTER_CHART).toHaveLength(40);
+    expect(new Set(STARTER_CHART.map((c) => c.code)).size).toBe(40);
   });
   it("looks up and refuses", () => {
     expect(account("2100")).toMatchObject({ name: "GRNI", type: "liability", normal: "credit" });
