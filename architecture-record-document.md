@@ -1016,3 +1016,8 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - E20 TDS (track B, ADR-187 to ADR-189, FQ1-FQ10 defaults). Main OKs the shared-file changes: account 2170 TDS payable in `finance/books.ts` and the seed (chart pins 39→40, 47→48), optional `tdsSection` on suppliers, the TDS split in `post-buying.ts`, gross/TDS fields in `payables.ts`, payment runs net of TDS with jobber bills, and a new `money/tds` route.
 - E22 Reporting depth (main, ADR-213 to ADR-217, FQ1-FQ8 defaults).
 - Shared-file order: E7 and E20 both add a `MOVEMENT_KINDS` entry; E20 and E22.5 both add to `money/payables/page.tsx`. Whoever merges second rebases and keeps both.
+
+## ADR-217 addendum 1 — supplier refunds on the vendor statement — E22.5, 2026-12-22 — Accepted (main session ruling)
+- A supplier refund (E13, source `vendor-refund`, Dr Bank / Cr Trade payables) is a credit row on the vendor statement, on the refund date, so a refunded debit note, credited return or advance nets to 0.
+- Credits applied to an invoice add no row (the link posts nothing). Goods-return notes stay out (R6).
+- Same-day order: invoices, notes, payments, refunds, then number.
