@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { BalanceSheetReport } from "./balance-sheet";
+import { CashFlowReport } from "./cash-flow";
 import { CompareReport } from "./compare";
 import { GstSummaryReport } from "./gst-summary";
 import { LiabilitiesReport } from "./liabilities";
@@ -18,6 +19,7 @@ const REPORTS = [
   { id: "balance-sheet", label: "Balance sheet" },
   { id: "liabilities", label: "Liabilities and export" },
   { id: "compare", label: "Compare periods" },
+  { id: "cash-flow", label: "Cash flow" },
   { id: "gst", label: "GST summary" },
 ] as const;
 
@@ -34,7 +36,7 @@ export function MoneyReports() {
           </Link>
         ))}
       </nav>
-      <div className="mt-6">{report.id === "pnl" ? <PnlReport /> : report.id === "store-pnl" ? <StorePnlReport /> : report.id === "balance-sheet" ? <BalanceSheetReport /> : report.id === "compare" ? <CompareReport /> : report.id === "gst" ? <GstSummaryReport /> : <LiabilitiesReport />}</div>
+      <div className="mt-6">{report.id === "pnl" ? <PnlReport /> : report.id === "store-pnl" ? <StorePnlReport /> : report.id === "balance-sheet" ? <BalanceSheetReport /> : report.id === "compare" ? <CompareReport /> : report.id === "cash-flow" ? <CashFlowReport /> : report.id === "gst" ? <GstSummaryReport /> : <LiabilitiesReport />}</div>
     </>
   );
 }
