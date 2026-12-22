@@ -432,7 +432,7 @@ Thread B — masters and buying controls
 Thread C — statutory and finance depth
 - E20 TDS on purchases and job work [ ]
 - E21 Transfer documents between own GSTINs + e-way bill fields: plan approved with defaults FQ1-FQ8 2026-12-21 (track/b-e21, docs/bmad/epics/e21-gstin-transfer-ewaybill.md); built on track-b, merged 2026-12-21 (epic gate green: domain 10,347; web 5,885; lint; typecheck; e2e 20/20); approved 2026-12-21 [x]
-- E22 Reporting depth incl. inventory turns (S6C.9), cash flow, GST summary [ ]
+- E22 Reporting depth incl. inventory turns (S6C.9), cash flow, GST summary: planned 2026-12-22 (docs/bmad/epics/e22-reporting-depth.md, 7 stories, 13 pts, ADR-213 to ADR-217, FQ1-FQ8); awaiting founder plan approval [ ]
 - E23 Bank and cash with reconciliation [ ]
 - E24 Controls: lock by module, editable roles, import mapper, saved views, unrealised FX [ ]
 Thread E — storefront (last)
