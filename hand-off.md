@@ -6,7 +6,7 @@
 - Approved: everything up to E19 that was planned, i.e. E1-E4, E6, E9, E10, E12, E13, E14, E17, E18, E19, E21, E28 (see todo.md for the full list). E27 dropped.
 - Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 80ff27c0 = main 1754fdc7). **Not published yet:** E14, E19, E28, E6, E13, E21, E30.
 - Closing docs merged: E6 (PR #2, ea792643), E21 (PR #1, 26c48887), E13 status line (130e3a29).
-- E30 page kit on main, gate green, awaiting founder approval (todo line 442, ADR-210/211/212):
+- E30 page kit on main, approved 2026-12-22 (todo line 442, ADR-210/211/212):
   - E30.1 `packages/ui/CATALOG.md` + drift test (79a97101)
   - E30.2 `RecordGate` (5366b611); E30.6 adds `gateFor()` for screens that cannot nest their body
   - E30.3 `ListScreen` + `SelectFilter` (bc152243); E30.6 adds `back`, `error`/`onRetry`, `empty`
@@ -17,10 +17,10 @@
 - Tracks: track-i `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`, track-b `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`. Both idle. 2 agents per track (memory).
 
 ## In flight
-- E30 epic gate green (ui 490, web 13,808, lint, typecheck, build, e2e 17/17). Awaiting founder approval.
+- E30 approved 2026-12-22. Dev-mode crash (missing "use client" in field.tsx and data-table.tsx) fixed e206b474.
 
 ## Next step
-1. E30 gate result, then founder approval of E30.
+1. E30 done.
 2. Republish the demo (Pages steps in Gotchas).
 3. Next epics, each needs a plan approved first: E5, E7, E20, E22, E23, E24, E25, E26, E29. New screens are built with the page kit; briefs link `packages/ui/CATALOG.md`.
 4. **Disk:** G: about 1 GB free. The founder holds the cleanup script `C:\Users\vijay\AppData\Local\Temp\claude\s\629899816019\scratchpad\cleanup-leftover-worktrees.ps1` (92 lines: track-B folders, gate-i-e6, gate-b-e21/e13/e28/e14, gate-e9-e18, track-i-e6-research, stray logs). Merged E30 worktrees (`e30-1` to `e30-6`) and `track-i-e6-docs` can also go.

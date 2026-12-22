@@ -991,3 +991,8 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - E6 (GS1 barcodes, labels, item images): its ADRs move from "founder approval pending" to accepted.
 - E13 (payables controls): ADR-178 to ADR-183 are accepted, including FQ10 — "Mark as settled" stays retired for debit notes and credited returns; settlement is by a payment run, applying to an invoice, or a refund.
 - E21 (transfer documents between own GSTINs, e-way bill fields): its ADRs are accepted.
+
+## Founder approval of E30 Page kit — 2026-12-22 — Accepted
+- The founder approved E30 as built ("Approve E30"). ADR-210, ADR-211 and ADR-212 are accepted.
+- New screens use the kit (RecordGate/gateFor, ListScreen, useZodForm/FormScreen, SimpleTable) and `@enzi/ui`; briefs link `packages/ui/CATALOG.md`. The 43 exempt files migrate only when a story touches them.
+- Follow-up fix e206b474: `field.tsx` and `data-table.tsx` are client components, so `next dev` renders the console.

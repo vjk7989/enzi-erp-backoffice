@@ -439,7 +439,7 @@ Thread E — storefront (last)
 - E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) [ ]
 Thread D — B2B (founder: in scope)
 - E26 B2B receivables [ ]
-- E30 Page kit: catalogue, RecordGate, ListScreen, useZodForm/FormScreen, SimpleTable + lint rule, pilot (docs/bmad/epics/e30-page-kit.md, 6 stories, 11 pts): plan approved with defaults FQ1-FQ2 2026-12-21; all 6 stories merged (pilot a509b18b); epic gate green 2026-12-21 (ui 490; web 13,808; lint; typecheck; build; e2e 17/17); awaiting founder approval [.]
+- E30 Page kit: catalogue, RecordGate, ListScreen, useZodForm/FormScreen, SimpleTable + lint rule, pilot (docs/bmad/epics/e30-page-kit.md, 6 stories, 11 pts): plan approved with defaults FQ1-FQ2 2026-12-21; all 6 stories merged (pilot a509b18b); epic gate green 2026-12-21 (ui 490; web 13,808; lint; typecheck; build; e2e 17/17); approved 2026-12-22 [x]
 - E27 Franchise and marketplace sales — N/R (founder: own website and stores only) [x]
 
 ## Phase 7 — HR and payroll (user decision 2026-12-12, ADR-036 addendum 1)
