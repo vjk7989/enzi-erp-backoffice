@@ -1016,3 +1016,6 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - E20 TDS (track B, ADR-187 to ADR-189, FQ1-FQ10 defaults). Main OKs the shared-file changes: account 2170 TDS payable in `finance/books.ts` and the seed (chart pins 39→40, 47→48), optional `tdsSection` on suppliers, the TDS split in `post-buying.ts`, gross/TDS fields in `payables.ts`, payment runs net of TDS with jobber bills, and a new `money/tds` route.
 - E22 Reporting depth (main, ADR-213 to ADR-217, FQ1-FQ8 defaults).
 - Shared-file order: E7 and E20 both add a `MOVEMENT_KINDS` entry; E20 and E22.5 both add to `money/payables/page.tsx`. Whoever merges second rebases and keeps both.
+
+### ADR-189 addendum 1 — E20.4, 2026-12-22 — Proposed
+- A paid jobber bill keeps status `approved` and gains `paidIn` (the run number) instead of a new `paid` status, because the posting runner and the WIP clearance read only approved bills and neither may change in E20.

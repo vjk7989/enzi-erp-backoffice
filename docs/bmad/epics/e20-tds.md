@@ -81,6 +81,12 @@ The run still "deducts and shows net", as the scope asks; the deduction is made 
 - **(d)** Jobber bills enter payment runs as `PayableInvoice`s (`poId: ""`, so no advance matches them). `JobberBill.status` gains `"paid"`.
 - **(e)** No new permission. The approver (`invoice.decide`) fixes TDS, and anyone who can see Money sees the list.
 
+**Build rulings (main, 2026-12-22; override the text below where they differ):**
+- B1 (E20.4): `JobberBill` gets no "paid" status. Paid = optional `paidIn` (run number), set by `payJobberBill`, which keeps the status "approved". A "paid" status would drop paid bills out of `posting.ts` and `production/wip.ts`, which only take approved bills.
+- B2 (E20.4): an "earlier" document for the FY totals is approved or paid, or already carries a frozen `tds` (a held invoice stays counted).
+- B3 (E20.4): the invoice detail shows the label "TDS" with the page's `formatMoney` value ("₹5,040"), plus the note.
+- B4 (E20.1): the 194C one-bill sentence applies whenever the bill alone is over ₹30,000 and nothing is caught up. The no-PAN prefix only when amount > 0. "1 earlier bill" singular.
+
 ## 1. Current code
 | What | Where |
 |---|---|
