@@ -1043,3 +1043,13 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 
 ### ADR-189 addendum 1 — E20.4, 2026-12-22 — Proposed
 - A paid jobber bill keeps status `approved` and gains `paidIn` (the run number) instead of a new `paid` status, because the posting runner and the WIP clearance read only approved bills and neither may change in E20.
+
+## Founder approval of built epics E7, E20 and E22 (2026-12-23)
+
+- Status: accepted.
+- The founder approved all three built epics as merged on main:
+  - E7 Bundles, conversion and split (track I, merged at 952779fa).
+  - E20 TDS on purchases and job work (track B, PR #5, merged at 12f06928), including build ruling B5 (TDS capped at the document base; a zero-owed payable stays out of payment runs).
+  - E22 Reporting depth (main, last story 5d8234bd, gate fix 94a976ff).
+- Follow-ups carried, not built: payment-run dialog labels a jobber bill "Invoice"; overdue jobber bills raise no attention item; sweep other DataTable screens for the page-reset-on-render issue; Money posting and Finance stock value count different import costs (customs transfers vs landed costs).
+
