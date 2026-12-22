@@ -1,4 +1,5 @@
 import { localToday } from "../dates";
+import { bundleSplit, type Bundle } from "../product/bundle";
 import { priceFor } from "./pricing";
 import { applyPromotions, type Promotion } from "./promotion";
 import { LOYALTY_RULES, type Customer } from "./customer";
@@ -15,7 +16,7 @@ export const UPI_DEMO_REF = "DEMO-UPI";
 
 export type Tender = { method: TenderMethod; amount: number; ref?: string };
 /** `listPrice` and `promotionId` are set when an offer lowered the price; sales made before offers existed have neither. */
-export type SaleLine = { skuId: string; qty: number; unitPrice: number; listPrice?: number; promotionId?: string };
+export type SaleLine = { skuId: string; qty: number; unitPrice: number; listPrice?: number; promotionId?: string; bundleId?: string };
 export type Sale = {
   id: string;
   number: string;
@@ -34,6 +35,8 @@ export type SaleInput = {
   at: string;
   by: string;
   lines: { skuId: string; qty: number }[];
+  /** Sold as child lines at their share of the bundle price: no member price, no offer. */
+  bundles?: { bundleId: string; qty: number }[];
   tenders: { method: TenderMethod; amount: number }[];
   customer?: Customer;
   /** An offer code typed at the till. There is no manual discount. */
@@ -44,6 +47,8 @@ export type SaleContext = {
   session: TillSession | undefined;
   /** The style a SKU belongs to; undefined when the SKU is unknown. */
   styleOf: (skuId: string) => (Pick<Style, "mrp" | "memberPrice"> & Partial<Pick<Style, "code" | "name" | "colours" | "launchOn">>) | undefined;
+  /** The bundle an id names. When given, `styleOf` must return whole styles: `bundleSplit` reads their SKUs. */
+  bundleOf?: (bundleId: string) => Pick<Bundle, "price" | "skuIds" | "status"> | undefined;
   /** The offers that exist; the live ones are picked by date. */
   promotions?: readonly Promotion[];
   /** The local day of the sale; defaults to the local day of `at`. */
@@ -60,6 +65,19 @@ export type SalePlan =
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const fail = (error: string): SalePlan => ({ ok: false, error });
 const bySource = (x: { binId?: string }, y: { binId?: string }) => Number(!!x.binId) - Number(!!y.binId) || (x.binId ?? "").localeCompare(y.binId ?? "");
+
+type SkuStyle = NonNullable<ReturnType<SaleContext["styleOf"]>>;
+
+/** "Pace Tee · Ember · M", as far as the style given can name it. */
+function labelOf(skuId: string, style: SkuStyle): string {
+  const p = parseSkuId(skuId);
+  return p ? `${style.name ?? p.styleCode} · ${style.colours?.find((k) => k.code === p.colourCode)?.name ?? p.colourCode} · ${p.size}` : skuId;
+}
+
+function notYetOnSale(skuId: string, style: SkuStyle, member: boolean, today: string): string | undefined {
+  if (!style.launchOn || onSaleFor({ launchOn: style.launchOn }, { member }, today)) return undefined;
+  return `${labelOf(skuId, style)} launches on ${style.launchOn}; until then only members can buy it`;
+}
 
 /**
  * Prices the basket: member price or MRP, then the best live offer per line. Refuses a style that is not yet on sale to this customer.
@@ -78,11 +96,8 @@ export function priceSaleLines(
   for (const { skuId, qty } of items) {
     const style = c.styleOf(skuId);
     if (!style) return { ok: false, error: `Unknown item ${skuId}` };
-    if (style.launchOn && !onSaleFor({ launchOn: style.launchOn }, { member }, today)) {
-      const p = parseSkuId(skuId);
-      const label = p ? `${style.name ?? p.styleCode} · ${style.colours?.find((k) => k.code === p.colourCode)?.name ?? p.colourCode} · ${p.size}` : skuId;
-      return { ok: false, error: `${label} launches on ${style.launchOn}; until then only members can buy it` };
-    }
+    const early = notYetOnSale(skuId, style, member, today);
+    if (early) return { ok: false, error: early };
     priced.push({ skuId, styleCode: style.code ?? "", qty, listPrice: style.mrp });
     floor.set(skuId, priceFor(style, { member }));
   }
@@ -106,10 +121,39 @@ export function priceSaleLines(
   };
 }
 
+/** Each bundle × qty as one line per child. A SKU may be on only one line of a sale: refunds find the line by SKU. */
+function bundleLines(i: SaleInput, c: SaleContext, loose: ReadonlySet<string>): { ok: true; lines: SaleLine[] } | { ok: false; error: string } {
+  const qtyById = new Map<string, number>();
+  for (const b of i.bundles ?? []) {
+    if (!Number.isInteger(b.qty) || b.qty <= 0) return { ok: false, error: "Sell a whole number of pieces above zero" };
+    qtyById.set(b.bundleId, (qtyById.get(b.bundleId) ?? 0) + b.qty);
+  }
+  const member = i.customer?.member !== undefined;
+  const today = c.today ?? localToday(new Date(i.at));
+  const taken = new Set(loose);
+  const lines: SaleLine[] = [];
+  for (const [bundleId, qty] of qtyById) {
+    const bundle = c.bundleOf?.(bundleId);
+    if (bundle?.status !== "active") return { ok: false, error: `Unknown item ${bundleId}` };
+    const styles = new Map<string, SkuStyle>();
+    for (const skuId of bundle.skuIds) {
+      const style = c.styleOf(skuId);
+      if (!style) return { ok: false, error: `Unknown item ${skuId}` };
+      if (taken.has(skuId)) return { ok: false, error: `${labelOf(skuId, style)} is already in this sale. Sell the bundle in a separate sale.` };
+      const early = notYetOnSale(skuId, style, member, today);
+      if (early) return { ok: false, error: early };
+      taken.add(skuId);
+      styles.set(skuId, style);
+    }
+    for (const l of bundleSplit(bundle, [...new Set(styles.values())] as Style[])) lines.push({ ...l, qty, bundleId });
+  }
+  return { ok: true, lines };
+}
+
 export function planSale(i: SaleInput, c: SaleContext): SalePlan {
   const { session } = c;
   if (!session || session.status !== "open") return fail("Open a till session before selling");
-  if (i.lines.length === 0) return fail("Add at least one item");
+  if (i.lines.length === 0 && !i.bundles?.length) return fail("Add at least one item");
 
   const qtyBySku = new Map<string, number>();
   for (const l of i.lines) {
@@ -120,7 +164,9 @@ export function planSale(i: SaleInput, c: SaleContext): SalePlan {
   const member = i.customer?.member !== undefined;
   const priced = priceSaleLines([...qtyBySku].map(([skuId, qty]) => ({ skuId, qty })), i, c);
   if (!priced.ok) return fail(priced.error);
-  const lines = priced.lines;
+  const kits = bundleLines(i, c, new Set(qtyBySku.keys()));
+  if (!kits.ok) return fail(kits.error);
+  const lines = [...priced.lines, ...kits.lines];
   const total = r2(lines.reduce((s, l) => s + l.unitPrice * l.qty, 0));
 
   const paid: Record<TenderMethod, number> = { cash: 0, card: 0, upi: 0, "store-credit": 0, points: 0 };

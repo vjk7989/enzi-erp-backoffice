@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { recordHref, taxInvoicePrintHref } from "@/src/shell/links";
+import { bundleHooks } from "@/src/modules/stock/bundles/data";
 import { locationHooks } from "@/src/modules/stock/locations/data";
 import { skuLabel, stylesHooks, ALL as STYLES } from "@/src/modules/stock/styles/data";
 import { pointsHooks, ALL as ALL_ROWS } from "../customers/data";
@@ -30,6 +31,7 @@ export function SaleView({ id }: { id: string }) {
   const { data: returns } = customerReturnHooks.useList(ALL_ROWS);
   const { data: notes } = useCreditNotes();
   const { data: promos } = promotionHooks.useList(ALL_PROMOS);
+  const { data: bundles } = bundleHooks.useList(ALL_ROWS);
   const { user, can } = useSession();
   const [returning, setReturning] = useState(false);
 
@@ -54,6 +56,7 @@ export function SaleView({ id }: { id: string }) {
   const canReturn = canSellAt(user, can, sale.storeId) && sale.lines.some((l) => l.qty > (returnedQtyOf(sale.id, mine).get(l.skuId) ?? 0));
   const total = sale.lines.reduce((s, l) => s + l.unitPrice * l.qty, 0);
   const saved = Math.round(sale.lines.reduce((s, l) => s + ((l.listPrice ?? l.unitPrice) - l.unitPrice) * l.qty, 0) * 100) / 100;
+  const bundleName = (id: string) => bundles?.items.find((b) => b.id === id)?.name ?? "a bundle";
   const offerName = (id?: string) => promos?.items.find((p) => p.id === id)?.name ?? "Offer";
 
   return (
@@ -82,7 +85,7 @@ export function SaleView({ id }: { id: string }) {
         <tbody>
           {sale.lines.map((l) => (
             <tr key={l.skuId} className="border-b border-border">
-              <td className="px-2 py-1.5">{skuLabel(l.skuId, styles?.items ?? [])}</td>
+              <td className="px-2 py-1.5">{skuLabel(l.skuId, styles?.items ?? [])}{l.bundleId && ` · in ${bundleName(l.bundleId)}`}</td>
               <td className="px-2 py-1.5 text-right">{l.qty}</td>
               <td className="px-2 py-1.5 text-right">
                 {l.listPrice !== undefined && l.listPrice !== l.unitPrice && (
