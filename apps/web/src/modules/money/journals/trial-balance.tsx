@@ -4,6 +4,7 @@ import { localToday } from "@enzi/domain/dates";
 import { trialBalance, type TrialRow } from "@enzi/domain/finance/journal";
 import { formatMinor } from "@enzi/domain/finance/money";
 import { DataTable, ErrorState, Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@enzi/ui";
+import Link from "next/link";
 import { useState } from "react";
 
 import { PageHeader } from "@/src/shell/page-header";
@@ -118,7 +119,14 @@ export function TrialBalance() {
                 accessorFn: (r) => `${r.code} ${r.name}`,
                 cell: ({ row: { original: r } }) => (
                   <span className={r.child ? "pl-6" : r.heading ? "font-semibold" : undefined}>
-                    {r.code} {r.name}
+                    {r.heading || !range ? (
+                      r.code
+                    ) : (
+                      <Link href={`/money/journals/general-ledger?${new URLSearchParams({ company: range.companyId, account: r.code, from: range.from, to: range.to })}`} className="text-primary-text underline">
+                        {r.code}
+                      </Link>
+                    )}{" "}
+                    {r.name}
                     {r.retired ? " (retired)" : ""}
                   </span>
                 ),
