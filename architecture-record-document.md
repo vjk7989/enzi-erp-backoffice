@@ -1026,3 +1026,7 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - Money values the input with `cogs` on the local day (style cost fallback), adds the extra cost and allocates the total over the outputs by MRP × qty with `allocateUnits`, exact to the paisa.
 - The outputs become `transferIn` cost events (`finance/post-conversion.ts`), used by both cost-event builders (posting and stock value).
 - Journal Dr 1300 total / Cr 1300 input value / Cr 1330 extra cost (FQ6). Money refuses a conversion whose input has no cost or whose output has no known MRP, and stock value leaves it out, so the books and stock value agree.
+## ADR-140 A bundle is a virtual kit in its own store; stock = min of its children; never priced above MRP — E7, 2026-12-22 — Accepted (plan approved 2026-12-22)
+- Store `enzi:v1:bundles` (v1, 2 rows seeded inline). A bundle names 2-10 different child SKUs, one of each, and holds no stock of its own; what it can sell at a store is the lowest ready `co-in` count of its children.
+- Code `BND-…` (never equal to an `ENZ-` SKU code), scanned through the shared `findSkuByScan`. Price at or below the sum of the children's MRPs (Legal Metrology).
+- The price is split over the children by MRP with `allocateUnits`, exact to the paisa (`product/bundle.ts` `bundleSplit`). Multi-packs of one SKU are not built (FQ1). Add or edit: `style.manage`.
