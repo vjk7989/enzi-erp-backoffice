@@ -1021,3 +1021,13 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - A supplier refund (E13, source `vendor-refund`, Dr Bank / Cr Trade payables) is a credit row on the vendor statement, on the refund date, so a refunded debit note, credited return or advance nets to 0.
 - Credits applied to an invoice add no row (the link posts nothing). Goods-return notes stay out (R6).
 - Same-day order: invoices, notes, payments, refunds, then number.
+
+## ADR-142 Convert and split are one conversion document with a new `conversion` movement kind; no type master — E7, 2026-12-22 — Accepted (plan approved 2026-12-22)
+- One output = convert, 2-5 outputs = split; the kind is derived, so there is no conversion type master (gap matrix P14).
+- It takes ready `co-in` stock out (unbinned first, then bins in code order) and puts the outputs in as ready, unbinned, in one ledger batch with `refType "conversion"`.
+- Never edited or cancelled; a mistake is corrected by a conversion the other way. Permission `stock.adjust`.
+
+## ADR-143 Conversion cost is the input's average plus extra cost, spread by MRP × qty, valued by Money — E7, 2026-12-22 — Accepted (plan approved 2026-12-22)
+- Money values the input with `cogs` on the local day (style cost fallback), adds the extra cost and allocates the total over the outputs by MRP × qty with `allocateUnits`, exact to the paisa.
+- The outputs become `transferIn` cost events (`finance/post-conversion.ts`), used by both cost-event builders (posting and stock value).
+- Journal Dr 1300 total / Cr 1300 input value / Cr 1330 extra cost (FQ6). Money refuses a conversion whose input has no cost or whose output has no known MRP, and stock value leaves it out, so the books and stock value agree.
