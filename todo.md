@@ -422,7 +422,7 @@ Thread B — masters and buying controls
 - E4 Batch, serial, expiry, fabric roll/lot/shade (S6C.5) built and merged 2026-12-19 (rolls only; serial and expiry cut) [x] approved 2026-12-19
 - E5 CSV import/export, saved lists, copy (S6C.3, S6C.4) [ ]
 - E6 GS1 barcodes, labels, item images (S6C.6, S6C.10): plan approved with defaults FQ1-FQ10 2026-12-19; built on track-i, merged 2026-12-21 (epic gate green: domain 10,291; web 5,127; lint; typecheck; e2e 9/9); approved 2026-12-21 [x]
-- E7 Bundles, conversion and split (S6C.8, S6D.9): planned 2026-12-22 on track-i (docs/bmad/epics/e7-bundles-conversion.md, 5 stories, 12 pts, ADR-140 to ADR-143, FQ1-FQ11); plan approved with defaults 2026-12-22; building [.]
+- E7 Bundles, conversion and split (S6C.8, S6D.9): planned 2026-12-22 on track-i (docs/bmad/epics/e7-bundles-conversion.md, 5 stories, 12 pts, ADR-140 to ADR-143, FQ1-FQ11); plan approved with defaults 2026-12-22; built 2026-12-22 (E22.1-E22.7 on main, last 94a976ff; gate: domain 10,706/10,706; web 13,865/13,869 with 3 load timeouts that pass alone (108/108) and 1 real defect fixed in 94a976ff; lint and typecheck clean after the fix; build OK; e2e 16/16); awaiting founder approval [.]
 - E9 Opening balances + stock adjustments to shrinkage; month close checklist page built and merged 2026-12-19 (epic gate green) [x] approved 2026-12-19
 - E10 Supplier onboarding/KYC + MSME 45-day due date + scorecard standing [x] approved 2026-12-19
 - E12 Open-to-buy budget on the PO; approval delegation + phone approval built and merged 2026-12-19 [x] approved 2026-12-19
