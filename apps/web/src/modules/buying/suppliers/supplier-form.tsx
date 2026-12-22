@@ -1,6 +1,7 @@
 "use client";
 
 import { localToday } from "@enzi/domain/dates";
+import { isIndia, TDS_SECTION_CODES, TDS_SECTIONS } from "@enzi/domain/finance/tds";
 import { SUPPLIER_KINDS, SupplierInputBaseSchema, type Supplier } from "@enzi/domain";
 import { Button, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast } from "@enzi/ui";
 import { useRouter } from "next/navigation";
@@ -60,6 +61,7 @@ function FormBody({ existing }: { existing?: Supplier }) {
     pan: existing?.pan ?? "",
     msme: existing?.msme ?? "",
     udyam: existing?.udyam ?? "",
+    tdsSection: existing?.tdsSection ?? "none",
     accountName: existing?.bank?.accountName ?? "",
     accountNo: existing?.bank?.accountNo ?? "",
     ifsc: existing?.bank?.ifsc ?? "",
@@ -68,7 +70,7 @@ function FormBody({ existing }: { existing?: Supplier }) {
   const { contacts, country, msme } = f.values;
   const setContact = (i: number, patch: Partial<ContactRow>) => f.set("contacts", contacts.map((c, j) => (j === i ? { ...c, ...patch } : c)));
 
-  const india = country.trim().toLowerCase() === "india";
+  const india = isIndia(country);
   const needsUdyam = india && (msme === "micro" || msme === "small" || msme === "medium");
 
   const submit = async () => {
@@ -90,6 +92,7 @@ function FormBody({ existing }: { existing?: Supplier }) {
       msme: india && v.msme ? (v.msme as Supplier["msme"]) : undefined,
       // A blank Udyam goes in as "" so the schema gives the "Enter the Udyam registration number." sentence.
       udyam: needsUdyam ? v.udyam.trim() : undefined,
+      tdsSection: india && v.tdsSection !== "none" ? (v.tdsSection as Supplier["tdsSection"]) : undefined,
       bank: v.accountName.trim() || v.accountNo.trim() || v.ifsc.trim() || v.swift.trim()
         ? { ...existing?.bank, accountName: v.accountName.trim(), accountNo: v.accountNo.trim(), ifsc: v.ifsc.trim().toUpperCase() || undefined, swift: v.swift.trim().toUpperCase() || undefined }
         : undefined,
@@ -232,6 +235,23 @@ function FormBody({ existing }: { existing?: Supplier }) {
           {needsUdyam && (
             <Field label="Udyam number" htmlFor="s-udyam" hint="Like UDYAM-MH-19-0012345." error={f.errors.udyam}>
               <Input id="s-udyam" {...f.field("udyam")} />
+            </Field>
+          )}
+          {india && (
+            <Field label="TDS section" htmlFor="s-tds" error={f.errors.tdsSection}>
+              <Select value={f.values.tdsSection} onValueChange={(v) => f.set("tdsSection", v)}>
+                <SelectTrigger id="s-tds">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
+                  {TDS_SECTION_CODES.map((code) => (
+                    <SelectItem key={code} value={code}>
+                      {TDS_SECTIONS[code].label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Field>
           )}
           <Field label="Bank account name" htmlFor="s-bank-name" error={f.errors["bank.accountName"]}>

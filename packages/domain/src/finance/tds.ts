@@ -43,6 +43,9 @@ export type Tds = z.infer<typeof TdsSchema>;
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
+/** The India test for suppliers, shared with the supplier form and detail: a typed country may differ in case or spacing. */
+export const isIndia = (country: string) => country.trim().toLowerCase() === "india";
+
 /** TDS on one document, or undefined when none applies. `doc.base` and `earlier` bases exclude GST. */
 export function tdsFor({
   supplier,
@@ -58,7 +61,7 @@ export function tdsFor({
   today: string;
 }): Tds | undefined {
   const { name, country, pan, tdsSection: section } = supplier;
-  if (companyId !== "co-in" || country !== "India" || !section) return undefined;
+  if (companyId !== "co-in" || !isIndia(country) || !section) return undefined;
 
   const rule = TDS_SECTIONS[section];
   const code = section.split("-")[0];

@@ -1,6 +1,8 @@
 "use client";
 
 import { localToday } from "@enzi/domain/dates";
+import { isIndia, TDS_SECTIONS } from "@enzi/domain/finance/tds";
+import type { Supplier } from "@enzi/domain";
 import { supplierOrderLines } from "@enzi/domain/procurement/receipt";
 import { isCommitted } from "@enzi/domain/procurement/purchase-order";
 import { leadTimeLabel, supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
@@ -51,6 +53,13 @@ import { READ_ONLY } from "../read-only";
 import { editHref, recordHref } from "@/src/shell/links";
 
 const MSME_LABEL = { micro: "Micro", small: "Small", medium: "Medium" } as const;
+
+/** The section and the rate tdsFor would use: higher with no PAN, lower for a P (person) or H (HUF) PAN where there is one. */
+function tdsText({ tdsSection, pan }: Supplier) {
+  if (!tdsSection) return "Not set";
+  const { label, pct, individualPct, noPanPct } = TDS_SECTIONS[tdsSection];
+  return `${label} · ${!pan ? noPanPct : "PH".includes(pan[3]) ? (individualPct ?? pct) : pct} %`;
+}
 const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
 
 export function SupplierDetail({ id }: { id: string }) {
@@ -333,8 +342,8 @@ export function SupplierDetail({ id }: { id: string }) {
               { label: "Currency", value: supplier.currency },
               { label: "Terms", value: supplier.paymentTerms },
               { label: "Rating", value: `${supplier.rating} of 5` },
-              ...(supplier.country.trim().toLowerCase() === "india"
-                ? [{ label: "MSME", value: supplier.msme === "no" ? "Not an MSME" : supplier.msme ? `${MSME_LABEL[supplier.msme]} · ${supplier.udyam}` : "Not recorded" }]
+              ...(isIndia(supplier.country)
+                ? [{ label: "MSME", value: supplier.msme === "no" ? "Not an MSME" : supplier.msme ? `${MSME_LABEL[supplier.msme]} · ${supplier.udyam}` : "Not recorded" }, { label: "TDS section", value: tdsText(supplier) }]
                 : []),
               { label: "Status", value: <SupplierStatusPill supplier={supplier} /> },
             ]}
