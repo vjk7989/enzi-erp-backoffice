@@ -430,7 +430,7 @@ Thread B — masters and buying controls
 - E14 Services and expenses: service PO, bill without PO, direct expenses built and merged 2026-12-20 (epic gate green; budget % rounding fix included) [x] approved 2026-12-20
 - E28 Size curve and store split on receipt built and merged 2026-12-20 (epic gate green: domain 10,250, web 13,342, lint, typecheck, e2e 14/14) [x] approved 2026-12-21
 Thread C — statutory and finance depth
-- E20 TDS on purchases and job work: planned 2026-12-22 on track-b (docs/bmad/epics/e20-tds.md, 9 stories, 17 pts, ADR-187 to ADR-189, FQ1-FQ10); plan approved with defaults 2026-12-22; building [.]
+- E20 TDS on purchases and job work: planned 2026-12-22 on track-b (docs/bmad/epics/e20-tds.md, 9 stories, 17 pts, ADR-187 to ADR-189, FQ1-FQ10); plan approved with defaults 2026-12-22; built 2026-12-23 on track-b, merged to main via PR #5 at 12f06928 (track gate: domain 10,896, web 14,136, lint, typecheck, e2e 19/19; CI pass; main spot check money payables/payment-runs/opening/tds 257/257); follow-ups: run dialog labels jobber bill "Invoice", overdue jobber bills raise no attention item, sweep DataTable page reset; awaiting founder approval [.]
 - E21 Transfer documents between own GSTINs + e-way bill fields: plan approved with defaults FQ1-FQ8 2026-12-21 (track/b-e21, docs/bmad/epics/e21-gstin-transfer-ewaybill.md); built on track-b, merged 2026-12-21 (epic gate green: domain 10,347; web 5,885; lint; typecheck; e2e 20/20); approved 2026-12-21 [x]
 - E22 Reporting depth incl. inventory turns (S6C.9), cash flow, GST summary: planned 2026-12-22 (docs/bmad/epics/e22-reporting-depth.md, 7 stories, 13 pts, ADR-213 to ADR-217, FQ1-FQ8); plan approved with defaults 2026-12-22; building [.]
 - E23 Bank and cash with reconciliation [ ]
