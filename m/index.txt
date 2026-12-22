@@ -3,48 +3,50 @@
 3:I[80274,["$2"],"default"]
 4:I[25513,["$2"],"default"]
 8:"/enzi-erp-backoffice/_next/static/chunks/17mre38nl7k1h.js"
-9:"/enzi-erp-backoffice/_next/static/chunks/3yhpsgyk_hcse.js"
-a:"/enzi-erp-backoffice/_next/static/chunks/3ljuan-s2-h26.js"
-b:"/enzi-erp-backoffice/_next/static/chunks/32o7j9z3g7xrg.js"
+9:"/enzi-erp-backoffice/_next/static/chunks/0fvk8_gm_uq84.js"
+a:"/enzi-erp-backoffice/_next/static/chunks/0eoiiyytknd14.js"
+b:"/enzi-erp-backoffice/_next/static/chunks/3doo_4120hoi1.js"
 c:I[35826,["$2","$8","$9","$a","$b"],"AppProviders"]
 d:I[67660,["$2","$8","$9","$a","$b"],"RequireSignIn"]
 e:I[70743,["$2","$8","$9","$a","$b"],"HandheldShell"]
 10:I[98474,["$2"],"ClientPageRoot"]
 11:"/enzi-erp-backoffice/_next/static/chunks/2s6q48lg9pzya.js"
-12:"/enzi-erp-backoffice/_next/static/chunks/43bu5t1x6l14c.js"
-13:"/enzi-erp-backoffice/_next/static/chunks/2k4ryz-je0813.js"
-14:"/enzi-erp-backoffice/_next/static/chunks/325jv3kue362f.js"
-15:"/enzi-erp-backoffice/_next/static/chunks/3wqanhd4ll2uz.js"
-16:"/enzi-erp-backoffice/_next/static/chunks/1a-9fn1d472rn.js"
-17:"/enzi-erp-backoffice/_next/static/chunks/43ko3a0rzftgr.js"
+12:"/enzi-erp-backoffice/_next/static/chunks/11i4ls7w_8mf2.js"
+13:"/enzi-erp-backoffice/_next/static/chunks/325jv3kue362f.js"
+14:"/enzi-erp-backoffice/_next/static/chunks/2drqswso5rsf7.js"
+15:"/enzi-erp-backoffice/_next/static/chunks/43bu5t1x6l14c.js"
+16:"/enzi-erp-backoffice/_next/static/chunks/3vpmeawlk4whm.js"
+17:"/enzi-erp-backoffice/_next/static/chunks/309zeoqlodm4r.js"
 18:"/enzi-erp-backoffice/_next/static/chunks/2_c8_c9qshbx6.js"
-19:"/enzi-erp-backoffice/_next/static/chunks/0g9qs2hu36497.js"
+19:"/enzi-erp-backoffice/_next/static/chunks/3wjelbkq7-7x9.js"
 1a:"/enzi-erp-backoffice/_next/static/chunks/2j41ypod8umgw.js"
-1b:I[97796,["$2","$8","$9","$a","$b","$11","$12","$13","$14","$15","$16","$17","$18","$19","$1a"],"default"]
-21:"ViewportBoundary"
-22:I[28561,["$2"],"$21"]
-24:"MetadataBoundary"
-25:I[28561,["$2"],"$24"]
-26:"$Sreact.suspense"
-28:I[94900,["$2"],"default",1]
-:HL["/enzi-erp-backoffice/_next/static/chunks/0mm5698twvum1.css","style"]
+1b:"/enzi-erp-backoffice/_next/static/chunks/0ya_b_ft0x91k.js"
+1c:I[97796,["$2","$8","$9","$a","$b","$11","$12","$13","$14","$15","$16","$17","$18","$19","$1a","$1b"],"default"]
+23:"ViewportBoundary"
+24:I[28561,["$2"],"$23"]
+26:"MetadataBoundary"
+27:I[28561,["$2"],"$26"]
+28:"$Sreact.suspense"
+2a:I[94900,["$2"],"default",1]
+:HL["/enzi-erp-backoffice/_next/static/chunks/3berwavqn1bsr.css","style"]
 :HL["/enzi-erp-backoffice/_next/static/media/73c8302d2fdfe340-s.p.30xqm3yldpj47.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/enzi-erp-backoffice/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/enzi-erp-backoffice/_next/static/media/9f5be66613d9c872-s.p.27korwsf9c79u.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/enzi-erp-backoffice/_next/static/media/a036da9e181f7bda-s.p.17c61zbdzi3u-.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/enzi-erp-backoffice/_next/static/media/ccec9650a2860370-s.p.1n39pr48h_zbv.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 6:X
-f:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$L10",null,{"Component":"$1b","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@1c","$@1d"]}}],[["$","script","script-0",{"src":"/enzi-erp-backoffice/_next/static/chunks/2s6q48lg9pzya.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/enzi-erp-backoffice/_next/static/chunks/43bu5t1x6l14c.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/enzi-erp-backoffice/_next/static/chunks/2k4ryz-je0813.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/enzi-erp-backoffice/_next/static/chunks/325jv3kue362f.js","async":true,"nonce":"$undefined"}],["$","script","script-4",{"src":"/enzi-erp-backoffice/_next/static/chunks/3wqanhd4ll2uz.js","async":true,"nonce":"$undefined"}],["$","script","script-5",{"src":"/enzi-erp-backoffice/_next/static/chunks/1a-9fn1d472rn.js","async":true,"nonce":"$undefined"}],["$","script","script-6",{"src":"/enzi-erp-backoffice/_next/static/chunks/43ko3a0rzftgr.js","async":true,"nonce":"$undefined"}],["$","script","script-7",{"src":"/enzi-erp-backoffice/_next/static/chunks/2_c8_c9qshbx6.js","async":true,"nonce":"$undefined"}],"$L1e","$L1f"],"$L20"]}],"p":false,"v":null}}]]
-7:[["children",{"s":"m","h":512,"d":{"r":["$","$1","c",{"children":[[["$","script","script-0",{"src":"/enzi-erp-backoffice/_next/static/chunks/17mre38nl7k1h.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/enzi-erp-backoffice/_next/static/chunks/3yhpsgyk_hcse.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/enzi-erp-backoffice/_next/static/chunks/3ljuan-s2-h26.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/enzi-erp-backoffice/_next/static/chunks/32o7j9z3g7xrg.js","async":true,"nonce":"$undefined"}]],["$","$Lc",null,{"strictSession":true,"children":["$","$Ld",null,{"children":["$","$Le",null,{"children":["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]}]}]}]]}],"p":false,"v":null},"c":"$Qf"}]]
+f:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$L10",null,{"Component":"$1c","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@1d","$@1e"]}}],[["$","script","script-0",{"src":"/enzi-erp-backoffice/_next/static/chunks/2s6q48lg9pzya.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/enzi-erp-backoffice/_next/static/chunks/11i4ls7w_8mf2.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/enzi-erp-backoffice/_next/static/chunks/325jv3kue362f.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/enzi-erp-backoffice/_next/static/chunks/2drqswso5rsf7.js","async":true,"nonce":"$undefined"}],["$","script","script-4",{"src":"/enzi-erp-backoffice/_next/static/chunks/43bu5t1x6l14c.js","async":true,"nonce":"$undefined"}],["$","script","script-5",{"src":"/enzi-erp-backoffice/_next/static/chunks/3vpmeawlk4whm.js","async":true,"nonce":"$undefined"}],["$","script","script-6",{"src":"/enzi-erp-backoffice/_next/static/chunks/309zeoqlodm4r.js","async":true,"nonce":"$undefined"}],["$","script","script-7",{"src":"/enzi-erp-backoffice/_next/static/chunks/2_c8_c9qshbx6.js","async":true,"nonce":"$undefined"}],"$L1f","$L20","$L21"],"$L22"]}],"p":false,"v":null}}]]
+7:[["children",{"s":"m","h":512,"d":{"r":["$","$1","c",{"children":[[["$","script","script-0",{"src":"/enzi-erp-backoffice/_next/static/chunks/17mre38nl7k1h.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/enzi-erp-backoffice/_next/static/chunks/0fvk8_gm_uq84.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/enzi-erp-backoffice/_next/static/chunks/0eoiiyytknd14.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/enzi-erp-backoffice/_next/static/chunks/3doo_4120hoi1.js","async":true,"nonce":"$undefined"}]],["$","$Lc",null,{"strictSession":true,"children":["$","$Ld",null,{"children":["$","$Le",null,{"children":["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]}]}]}]]}],"p":false,"v":null},"c":"$Qf"}]]
 5:[["children",{"s":"(handheld)","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:props:notFound:0:1:props:style","children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":"$0:t:t:d:r:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:1:props:style","children":404}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:2:props:style","children":["$","h2",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:2:props:children:props:style","children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$6"},"c":"$Q7"}]]
-0:{"P":null,"c":["","m",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/enzi-erp-backoffice/_next/static/chunks/0mm5698twvum1.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/enzi-erp-backoffice/_next/static/chunks/3a1ck2crczfma.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","className":"Q5vzFa_variable bvHveq_variable iYqAfW_variable","children":["$","body",null,{"children":["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]]}],"p":false,"v":null},"c":"$Q5"},"h":{"r":["$","$1","h",{"children":[null,["$","$L22",null,{"children":"$L23"}],["$","$L25",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$26",null,{"name":"Next.Metadata","children":"$L27"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$28",[["$","link","0",{"rel":"stylesheet","href":"/enzi-erp-backoffice/_next/static/chunks/0mm5698twvum1.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"joKKJn8rSelKfPvHFFa3h"}
-29:I[28561,["$2"],"OutletBoundary"]
+0:{"P":null,"c":["","m",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/enzi-erp-backoffice/_next/static/chunks/3berwavqn1bsr.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/enzi-erp-backoffice/_next/static/chunks/3a1ck2crczfma.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","className":"Q5vzFa_variable bvHveq_variable iYqAfW_variable","children":["$","body",null,{"children":["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]]}],"p":false,"v":null},"c":"$Q5"},"h":{"r":["$","$1","h",{"children":[null,["$","$L24",null,{"children":"$L25"}],["$","$L27",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$28",null,{"name":"Next.Metadata","children":"$L29"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$2a",[["$","link","0",{"rel":"stylesheet","href":"/enzi-erp-backoffice/_next/static/chunks/3berwavqn1bsr.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"qPMcLU70mV78J__-Ul_Er"}
+2b:I[28561,["$2"],"OutletBoundary"]
 6:C
-1e:["$","script","script-8",{"src":"/enzi-erp-backoffice/_next/static/chunks/0g9qs2hu36497.js","async":true,"nonce":"$undefined"}]
-1f:["$","script","script-9",{"src":"/enzi-erp-backoffice/_next/static/chunks/2j41ypod8umgw.js","async":true,"nonce":"$undefined"}]
-20:["$","$L29",null,{"children":["$","$26",null,{"name":"Next.MetadataOutlet","children":"$@2a"}]}]
-1c:{}
-1d:"$f:0:1:d:r:props:children:0:props:serverProvidedParams:params"
-23:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
-27:[["$","title","0",{"children":"Enzi ERP"}]]
-2a:null
+1f:["$","script","script-8",{"src":"/enzi-erp-backoffice/_next/static/chunks/3wjelbkq7-7x9.js","async":true,"nonce":"$undefined"}]
+20:["$","script","script-9",{"src":"/enzi-erp-backoffice/_next/static/chunks/2j41ypod8umgw.js","async":true,"nonce":"$undefined"}]
+21:["$","script","script-10",{"src":"/enzi-erp-backoffice/_next/static/chunks/0ya_b_ft0x91k.js","async":true,"nonce":"$undefined"}]
+22:["$","$L2b",null,{"children":["$","$28",null,{"name":"Next.MetadataOutlet","children":"$@2c"}]}]
+1d:{}
+1e:"$f:0:1:d:r:props:children:0:props:serverProvidedParams:params"
+25:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+29:[["$","title","0",{"children":"Enzi ERP"}]]
+2c:null
