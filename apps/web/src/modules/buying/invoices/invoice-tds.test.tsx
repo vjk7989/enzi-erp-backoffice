@@ -2,7 +2,6 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderAs } from "../purchase-orders/test-utils";
-import { supplierRepo } from "../suppliers/data";
 import { invoiceRepo } from "./data";
 import { InvoiceDetail } from "./invoice-detail";
 
@@ -17,15 +16,8 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-12-22T10:00:00+05:30"));
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.scrollIntoView ??= () => {};
-  // SupplierSchema has no tdsSection until E20.3, so the store would drop it.
-  vi.spyOn(supplierRepo, "list").mockResolvedValue({
-    items: [{ id: "sup-kavya", name: "Kavya Apparels Tiruppur", country: "India", pan: "AAACK5678D", tdsSection: "194C" }],
-  } as never);
 });
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
-});
+afterEach(() => vi.useRealTimers());
 
 describe("TDS on invoice approval", () => {
   it("stores it, shows it, and keeps it through hold and release", async () => {

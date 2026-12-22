@@ -1,5 +1,5 @@
 import { localToday } from "@enzi/domain/dates";
-import { tdsFor, type Tds, type TdsSectionCode } from "@enzi/domain/finance/tds";
+import { tdsFor, type Tds } from "@enzi/domain/finance/tds";
 import { billTotals } from "@enzi/domain/procurement/jobber-bill";
 import { invoiceSubtotal } from "@enzi/domain/procurement/supplier-invoice";
 
@@ -40,7 +40,7 @@ export async function tdsAtApproval(kind: "invoice" | "jobber-bill", id: string)
   const supplier = suppliers.items.find((s) => s.id === doc?.supplierId);
   if (!doc?.companyId || !supplier) return undefined;
   return tdsFor({
-    supplier: supplier as typeof supplier & { tdsSection?: TdsSectionCode },
+    supplier,
     companyId: doc.companyId,
     doc,
     earlier: docs.filter((d) => d !== doc && d.supplierId === doc.supplierId && d.companyId === "co-in" && (d.status === "approved" || d.status === "paid" || d.tds !== undefined)),

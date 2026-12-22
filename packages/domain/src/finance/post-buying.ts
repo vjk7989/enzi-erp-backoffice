@@ -3,6 +3,7 @@ import { netRate, round2, type PurchaseOrder } from "../procurement/purchase-ord
 import { billTotals, type JobberBill } from "../procurement/jobber-bill";
 import type { Receipt } from "../procurement/receipt";
 import type { ReturnNote } from "../procurement/return-note";
+import type { Tds } from "./tds";
 import { returnLineSubtotal, returnLineTax } from "../procurement/return-note";
 import type { InvoiceMatch, SupplierInvoice } from "../procurement/supplier-invoice";
 import type { Book } from "./books";
@@ -77,6 +78,13 @@ export function postReceipt(a: Env & { receipt: Receipt; po: PurchaseOrder; garm
   return { drafts: [draft(po.companyId, receipt.receivedOn, "receipt", receipt.id, undefined, `${receipt.number} received`, lines)] };
 }
 
+/** TDS kept back from what the supplier is owed, in the document's currency and at the book rate; zero without TDS. */
+function withheld(tds: Tds | undefined, currency: string, r: number): { foreign: number; book: number } {
+  const foreign = toMinor(tds?.amount ?? 0, currency);
+  return { foreign, book: convertUnits(foreign, r) };
+}
+const tdsPayable = (book: number): JournalLine[] => (book > 0 ? [cr("2170", book)] : []);
+
 /* ---------- supplier invoice ---------- */
 
 /** What GRNI holds for a PO line: foreign and book value of everything received so far, at each receipt-date rate. */
@@ -128,21 +136,26 @@ export function postSupplierInvoice(a: Env & { invoice: SupplierInvoice; po: Pur
     const ap = convertUnits(apForeign, rInv);
     const taxBook = convertUnits(tax, rInv);
     const spend = allocateUnits(gross, ap - taxBook);
-    const fx = { currency: po.currency, amount: apForeign };
+    const kept = withheld(invoice.tds, po.currency, rInv);
+    const due = ap - kept.book;
+    const fx = { currency: po.currency, amount: apForeign - kept.foreign };
     const payable = po.companyId === SG ? "2000" : "2500";
     const lines: JournalLine[] = [
       ...accounts.flatMap((x, i) => (spend[i]! > 0 ? [dr(x.account, spend[i]!, { fx: { currency: po.currency, amount: gross[i]! }, memo: x.poLineId })] : [])),
       ...(taxBook > 0 ? [dr("1400", taxBook)] : []),
-      cr(payable, ap, { fx }),
+      ...(due > 0 ? [cr(payable, due, { fx })] : []),
+      ...tdsPayable(kept.book),
     ];
     const memo = `${invoice.number} approved`;
     if (po.companyId === SG) return { drafts: [draft(SG, invoice.invoiceDate, "supplier-invoice", invoice.id, undefined, memo, lines)] };
+    if (due === 0) return { drafts: [draft(po.companyId, invoice.invoiceDate, "supplier-invoice", invoice.id, "in", memo, lines)] };
     const sg = bookOf(a, SG);
     if (isFail(sg)) return sg;
     const rIc = rate(a, book.currency, sg.currency, invoice.invoiceDate);
     if (isFail(rIc)) return rIc;
-    const owed = convertUnits(ap, rIc);
-    const icFx = { currency: book.currency, amount: ap };
+    const owed = convertUnits(due, rIc);
+    if (owed === 0) return { drafts: [draft(po.companyId, invoice.invoiceDate, "supplier-invoice", invoice.id, "in", memo, lines)] };
+    const icFx = { currency: book.currency, amount: due };
     return {
       drafts: [
         draft(po.companyId, invoice.invoiceDate, "supplier-invoice", invoice.id, "in", memo, lines),
@@ -179,25 +192,30 @@ export function postSupplierInvoice(a: Env & { invoice: SupplierInvoice; po: Pur
   const drift = grniAtInvoice - grniBook;
   const price = ap - taxBook - grniAtInvoice;
 
-  const fx = { currency: po.currency, amount: apForeign };
+  const kept = withheld(invoice.tds, po.currency, rInv);
+  const due = ap - kept.book;
+  const fx = { currency: po.currency, amount: apForeign - kept.foreign };
   const payable = po.companyId === SG ? "2000" : "2500";
   const lines: JournalLine[] = [
     ...grniLines.filter((g) => g.book > 0).map((g) => dr("2100", g.book, { fx: { currency: po.currency, amount: g.foreign }, memo: g.poLineId })),
     ...(taxBook > 0 ? [dr("1400", taxBook)] : []),
     ...signed(price, "5100", "5100"),
     ...signed(drift, "6900", "4900"),
-    cr(payable, ap, { fx }),
+    ...(due > 0 ? [cr(payable, due, { fx })] : []),
+    ...tdsPayable(kept.book),
   ];
   const memo = `${invoice.number} approved`;
   if (po.companyId === SG) return { drafts: [draft(SG, invoice.invoiceDate, "supplier-invoice", invoice.id, undefined, memo, lines)] };
 
-  // Singapore pays every supplier: IN owes SG, SG owes the supplier.
+  // Singapore pays every supplier: IN owes SG, SG owes the supplier. With TDS taking it all, nothing is owed.
+  if (due === 0) return { drafts: [draft(po.companyId, invoice.invoiceDate, "supplier-invoice", invoice.id, "in", memo, lines)] };
   const sg = bookOf(a, SG);
   if (isFail(sg)) return sg;
   const rIc = rate(a, book.currency, sg.currency, invoice.invoiceDate);
   if (isFail(rIc)) return rIc;
-  const owed = convertUnits(ap, rIc);
-  const icFx = { currency: book.currency, amount: ap };
+  const owed = convertUnits(due, rIc);
+  if (owed === 0) return { drafts: [draft(po.companyId, invoice.invoiceDate, "supplier-invoice", invoice.id, "in", memo, lines)] };
+  const icFx = { currency: book.currency, amount: due };
   return {
     drafts: [
       draft(po.companyId, invoice.invoiceDate, "supplier-invoice", invoice.id, "in", memo, lines),
@@ -223,18 +241,22 @@ export function postJobberBill(a: Env & { bill: JobberBill }): PostResult {
   const net = convertUnits(toMinor(t.net, "INR"), rBill);
   const gst = convertUnits(gstMinor, rBill);
   const total = net + gst;
-  const fx = { currency: "INR", amount: totalMinor };
+  const kept = withheld(bill.tds, "INR", rBill);
+  const due = total - kept.book;
+  const fx = { currency: "INR", amount: totalMinor - kept.foreign };
   const payable = bill.companyId === SG ? "2000" : "2500";
-  const lines: JournalLine[] = [dr("1330", net), ...(gst > 0 ? [dr("1400", gst)] : []), cr(payable, total, { fx })];
+  const lines: JournalLine[] = [dr("1330", net), ...(gst > 0 ? [dr("1400", gst)] : []), ...(due > 0 ? [cr(payable, due, { fx })] : []), ...tdsPayable(kept.book)];
   const memo = `${bill.number} approved`;
   if (bill.companyId === SG) return { drafts: [draft(SG, bill.billDate, "jobber-bill", bill.id, undefined, memo, lines)] };
 
+  if (due === 0) return { drafts: [draft(bill.companyId, bill.billDate, "jobber-bill", bill.id, "in", memo, lines)] };
   const sg = bookOf(a, SG);
   if (isFail(sg)) return sg;
   const rIc = rate(a, book.currency, sg.currency, bill.billDate);
   if (isFail(rIc)) return rIc;
-  const owed = convertUnits(total, rIc);
-  const icFx = { currency: book.currency, amount: total };
+  const owed = convertUnits(due, rIc);
+  if (owed === 0) return { drafts: [draft(bill.companyId, bill.billDate, "jobber-bill", bill.id, "in", memo, lines)] };
+  const icFx = { currency: book.currency, amount: due };
   return {
     drafts: [
       draft(bill.companyId, bill.billDate, "jobber-bill", bill.id, "in", memo, lines),

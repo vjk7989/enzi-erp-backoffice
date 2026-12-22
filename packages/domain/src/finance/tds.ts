@@ -101,8 +101,11 @@ export function tdsFor({
         : `${code}: ${rupees(fy)} this year is under ${rupees(rule.yearly)}; nothing deducted.`;
     }
   }
-  const amount = Math.round((taxedBase * pct) / 100);
+  // A catch-up can ask for more than this document holds; the rest is not deducted.
+  const wanted = Math.round((taxedBase * pct) / 100);
+  const amount = Math.min(wanted, Math.floor(base));
   if (!pan && amount > 0) note = `No PAN for ${name}, so ${code} is deducted at ${pct} %. ${note}`;
+  if (amount < wanted) note += ` Capped at this bill's value; ${rupees(wanted - amount)} not deducted.`;
   return { section, pct, base, taxedBase, amount, caughtUp, deductedOn: today, note };
 }
 

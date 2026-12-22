@@ -30,6 +30,16 @@ describe("tdsFor", () => {
     expect(run(30001).amount).toBe(600);
   });
 
+  it("never deducts more than the bill's own value", () => {
+    const earlier = [bill("a", 29000), bill("b", 29000), bill("c", 29000)];
+    expect(run(14000, earlier, { ...kavya, pan: undefined })).toMatchObject({
+      taxedBase: 101000,
+      amount: 14000,
+      caughtUp: ["a", "b", "c"],
+      note: "No PAN for Kavya, so 194C is deducted at 20 %. 194C at 20 %: Kavya has ₹1,01,000 this year, over ₹1,00,000; 3 earlier bills taken in. Capped at this bill's value; ₹6,200 not deducted.",
+    });
+  });
+
   it("catches up undeducted bills of the same year once", () => {
     const earlier = [taxed("a", 40000), bill("b", 25000), bill("c", 20000), bill("old", 90000, "2026-03-31")];
     const first = run(20000, earlier);
