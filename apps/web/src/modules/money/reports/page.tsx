@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { BalanceSheetReport } from "./balance-sheet";
+import { CompareReport } from "./compare";
 import { LiabilitiesReport } from "./liabilities";
 import { PnlReport } from "./pnl";
 import { StorePnlReport } from "./store-pnl";
@@ -15,6 +16,7 @@ const REPORTS = [
   { id: "store-pnl", label: "Store P&L" },
   { id: "balance-sheet", label: "Balance sheet" },
   { id: "liabilities", label: "Liabilities and export" },
+  { id: "compare", label: "Compare periods" },
 ] as const;
 
 export function MoneyReports() {
@@ -30,7 +32,7 @@ export function MoneyReports() {
           </Link>
         ))}
       </nav>
-      <div className="mt-6">{report.id === "pnl" ? <PnlReport /> : report.id === "store-pnl" ? <StorePnlReport /> : report.id === "balance-sheet" ? <BalanceSheetReport /> : <LiabilitiesReport />}</div>
+      <div className="mt-6">{report.id === "pnl" ? <PnlReport /> : report.id === "store-pnl" ? <StorePnlReport /> : report.id === "balance-sheet" ? <BalanceSheetReport /> : report.id === "compare" ? <CompareReport /> : <LiabilitiesReport />}</div>
     </>
   );
 }
