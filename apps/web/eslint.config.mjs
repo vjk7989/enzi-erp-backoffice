@@ -20,7 +20,6 @@ const RAW_HTML_TODAY = [
   "src/modules/making/production-orders/job-dialogs.tsx",
   "src/modules/making/production-orders/stage-report-dialog.tsx",
   "src/modules/money/payables/ageing.tsx",
-  "src/modules/money/payment-runs/make-dialog.tsx",
   "src/modules/money/reports/pnl.tsx",
   "src/modules/money/reports/store-pnl.tsx",
   "src/modules/money/store-money/day-close.tsx",

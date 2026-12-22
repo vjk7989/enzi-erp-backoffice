@@ -8,7 +8,7 @@ import { fromMinor, toMinor, type RateRow } from "@enzi/domain/finance/money";
 import { openCredits, type PayableInvoice, type PayableNote, type RunRef } from "@enzi/domain/finance/payables";
 import { approveRun, cancelRun, generateBankList, makeRun, markPaid, PAYING_COMPANY, RUN_STATUSES, type RunInput } from "@enzi/domain/finance/payment-run";
 import { postPayment } from "@enzi/domain/finance/post-buying";
-import type { Advance } from "@enzi/domain/finance/supplier-advance";
+import { advanceMoney, type Advance } from "@enzi/domain/finance/supplier-advance";
 import { round2, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 import { returnTotals, settleReturn, type ReturnNote } from "@enzi/domain/procurement/return-note";
@@ -61,7 +61,7 @@ export const runRepo = createLocalRepository<RunRecord>({
 });
 export const runHooks = createEntityHooks("money-payment-runs", runRepo);
 
-/** What the supplier billed: lines at the billed rate, plus each line's tax at the order line's tax %, in minor units of the order's currency. */
+/** What the supplier billed: lines at the billed rate, plus each line's tax at the order line's tax %, in minor units of the order's currency; TDS frozen at approval comes off what we owe. */
 export function toPayableInvoice(inv: SupplierInvoice, po: Pick<PurchaseOrder, "currency" | "lines">): PayableInvoice {
   let net = 0;
   let tax = 0;
@@ -70,6 +70,8 @@ export function toPayableInvoice(inv: SupplierInvoice, po: Pick<PurchaseOrder, "
     net += amount;
     tax += (amount * (po.lines.find((p) => p.id === l.poLineId)?.taxPct ?? 0)) / 100;
   }
+  const gross = toMinor(round2(net) + round2(tax), po.currency);
+  const tds = toMinor(inv.tds?.amount ?? 0, po.currency);
   return {
     id: inv.id,
     number: inv.number,
@@ -78,8 +80,15 @@ export function toPayableInvoice(inv: SupplierInvoice, po: Pick<PurchaseOrder, "
     dueDate: inv.dueDate,
     status: inv.status,
     currency: po.currency,
-    totalMinor: toMinor(round2(net) + round2(tax), po.currency),
+    totalMinor: gross - tds,
+    ...(tds > 0 && { grossMinor: gross, tdsMinor: tds }),
   };
+}
+
+/** "₹2,64,600.00 less TDS ₹5,040.00 = ₹2,59,560.00" for an invoice with TDS. */
+export function lessTds(i: PayableInvoice): string {
+  const money = (minor: number) => advanceMoney(fromMinor(minor, i.currency), i.currency);
+  return `${money(i.grossMinor ?? i.totalMinor)} less TDS ${money(i.tdsMinor ?? 0)} = ${money(i.totalMinor)}`;
 }
 
 /** A return note as a credit: its total with tax, in the note's own currency. */
