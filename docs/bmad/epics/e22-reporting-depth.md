@@ -1,6 +1,6 @@
 # Epic E22: Reporting depth (P&L and balance sheet compare, general ledger, cash flow, GST by rate/HSN, vendor statement, stock value as of a date, inventory turns)
 
-Status: **plan, awaiting founder approval.** Planner: lean-planner (Opus). Initiative I6 Finance depth, gap-matrix row `docs/benchmark/census/ginesys/gap-matrix.md:264` (L, depends on E8, which is done). It also closes S6C.9 (`docs/plan.md:997`). ADRs **ADR-213 to ADR-217**. **7 stories, 13 points, 3 developers.**
+Status: **plan approved with defaults FQ1-FQ8 2026-12-22; building on main.** Planner: lean-planner (Opus). Initiative I6 Finance depth, gap-matrix row `docs/benchmark/census/ginesys/gap-matrix.md:264` (L, depends on E8, which is done). It also closes S6C.9 (`docs/plan.md:997`). ADRs **ADR-213 to ADR-217**. **7 stories, 13 points, 3 developers.**
 
 ADR-075 is binding:
 - every report is a read-only screen with filters and a CSV download;

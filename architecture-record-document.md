@@ -1009,3 +1009,10 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 
 ## ADR-189 Jobber bills are paid in payment runs like supplier invoices — E20, 2026-12-22 — Proposed (founder approval of the epic pending)
 - An approved, posted jobber bill becomes a payable with `poId` empty, so no advance matches it. `JobberBill.status` gains `paid`. A bill not yet posted is refused at mark-paid.
+
+## Founder approval of the E7, E20 and E22 plans — 2026-12-22 — Accepted
+- The founder approved all three plans with every demo default ("Approve all three").
+- E7 Bundles, conversion and split (track I, ADR-140 to ADR-143, FQ1-FQ11 defaults). Conversion extra cost clears 1330 through jobber bills (FQ6); the E19 WIP view shows it as its own source, not under a production order.
+- E20 TDS (track B, ADR-187 to ADR-189, FQ1-FQ10 defaults). Main OKs the shared-file changes: account 2170 TDS payable in `finance/books.ts` and the seed (chart pins 39→40, 47→48), optional `tdsSection` on suppliers, the TDS split in `post-buying.ts`, gross/TDS fields in `payables.ts`, payment runs net of TDS with jobber bills, and a new `money/tds` route.
+- E22 Reporting depth (main, ADR-213 to ADR-217, FQ1-FQ8 defaults).
+- Shared-file order: E7 and E20 both add a `MOVEMENT_KINDS` entry; E20 and E22.5 both add to `money/payables/page.tsx`. Whoever merges second rebases and keeps both.
