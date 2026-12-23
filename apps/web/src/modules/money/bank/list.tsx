@@ -52,11 +52,16 @@ export function BankList() {
       subtitle="The bank and cash accounts of each company."
       back={{ label: "Money", href: "/money" }}
       actions={
-        manage ? (
-          <Button asChild>
-            <Link href="/money/bank/new">New account</Link>
+        <>
+          <Button asChild variant="outline">
+            <Link href="/money/bank/transfers">Transfers</Link>
           </Button>
-        ) : undefined
+          {manage && (
+            <Button asChild>
+              <Link href="/money/bank/new">New account</Link>
+            </Button>
+          )}
+        </>
       }
       filters={
         <SelectFilter

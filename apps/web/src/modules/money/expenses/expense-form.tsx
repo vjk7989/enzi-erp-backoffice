@@ -2,7 +2,7 @@
 
 import { can } from "@enzi/domain/access";
 import { localToday } from "@enzi/domain/dates";
-import { expenseAccounts, expenseProblems, expenseTotals, GST_SLABS, paidFromAccounts, type ExpenseInput } from "@enzi/domain/finance/expense";
+import { expenseAccounts, expenseProblems, expenseTotals, GST_SLABS, type ExpenseInput } from "@enzi/domain/finance/expense";
 import { Button, Card, CardContent, EmptyState, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,8 +12,9 @@ import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { useMasters } from "../../buying/masters";
+import { bankHooks } from "../bank/data";
 import { storeIdsOf, useChart } from "../chart/data";
-import { expenseHref, expenseMoney, recordExpense, useBookCurrency } from "./data";
+import { companyPaidFrom, expenseHref, expenseMoney, recordExpense, useBookCurrency } from "./data";
 
 const back = { label: "Money · Direct expenses", href: "/money/expenses" };
 const NO_STORE = "none";
@@ -29,6 +30,7 @@ export function ExpenseForm() {
   const router = useRouter();
   const m = useMasters();
   const { chart } = useChart();
+  const banks = bankHooks.useList({ pageSize: 10_000 }).data?.items ?? [];
   const [companyId, setCompanyId] = useState("co-in");
   const [date, setDate] = useState(localToday());
   const [payee, setPayee] = useState("");
@@ -93,6 +95,8 @@ export function ExpenseForm() {
               value={companyId}
               onValueChange={(v) => {
                 setCompanyId(v);
+                // 1100 is every company's main account; another company's bank account cannot stay chosen.
+                if (!companyPaidFrom(chart, banks, v).some((c) => c.code === paidFrom)) setPaidFrom("1100");
                 if (v === SG) setStoreId(NO_STORE);
               }}
             >
@@ -123,7 +127,7 @@ export function ExpenseForm() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {paidFromAccounts(chart).map((c) => (
+                {companyPaidFrom(chart, banks, companyId).map((c) => (
                   <SelectItem key={c.code} value={c.code}>
                     {c.code} · {c.name}
                   </SelectItem>

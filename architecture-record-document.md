@@ -1076,3 +1076,9 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - Supersedes "settling them is out of scope for the demo" in ADR-058 addendum 1.
 - SG→IN posts SG Dr 1250 / Cr SG account (amount sent) and IN Dr IN account / Cr 2500 (amount received); IN→SG is the mirror. Source `bank-transfer`, id the TRF number, keys `:sg` / `:in`, sender first. Within one company: Dr to / Cr from, one journal.
 - Each leg is in its own book currency; the difference between sent and received is not booked as FX here. Whether some funding is a loan or share capital is for the adviser (FQ5).
+
+## ADR-224 Bank transfers and bank-line entries post when saved, not through the runner — E23.6, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- Like E14 direct expenses (the exception in ADR-183): a match must know its journal number at once, and a closed month or a module lock (E24.1, source `bank-transfer`/`bank-line` → money) must refuse on screen.
+- A transfer is posted in its own serial queue with ONE `postJournals` call for all legs (all or nothing); its number is TRF-000001 upward. Transfers have no store: the list is read from journals with source `bank-transfer`.
+- Reverse posts the mirror of every remaining leg together on the transfer's own date, so a closed or locked month refuses it until reopened. A leg reversed alone from Journals makes the transfer "Partly reversed".
+- An expense may be paid only from an account of its own company (a cash account linked to another company's bank record is refused); unlinked cash accounts still work.
