@@ -39,7 +39,7 @@ E12, E14 and E28 are on main.
 
 ## E23 Bank and cash with reconciliation (plan approved 2026-12-24; branch track/b-e23 from main 73de69cb)
 - E23.1 Domain: accounts and transfers (Dev B) b5ff958e [x]
-- E23.2 Domain: statement parsing (Dev A; waits for E5.1 readCsv on main) [ ]
+- E23.2 Domain: statement parsing (Dev A; stacked on E5.1 dbaec83b, merge after E5.1 is on main) [.]
 - E23.3 Domain: matching and rules (Dev A) [ ]
 - E23.4 Domain: reconciliation (Dev B) [ ]
 - E23.5 Web: accounts list and form (Dev B) ee55c31f [x]
