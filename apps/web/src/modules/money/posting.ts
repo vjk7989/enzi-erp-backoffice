@@ -14,6 +14,7 @@ import { sourceKey, validateJournal, type Journal, type NewJournal } from "@enzi
 import type { LandedCost } from "@enzi/domain/finance/landed-cost";
 import { convertUnits, allocateUnits, rateOn, toMinor, type RateRow } from "@enzi/domain/finance/money";
 import { postingRefusal } from "@enzi/domain/finance/periods";
+import { lockRefusal, type ModuleLock } from "@enzi/domain/finance/locks";
 import { postDebitNote, postJobberBill, postLandedCost, postReceipt, postSupplierInvoice, type JournalDraft } from "@enzi/domain/finance/post-buying";
 import {
   postCreditIssueWithoutNote,
@@ -67,13 +68,15 @@ import { ledgerRepo } from "../stock/ledger/data";
 import { styleRepo } from "../stock/styles/data";
 import { conversionHref, conversionRepo } from "../stock/conversions/data";
 import { accountRepo, storeIdsOf } from "./chart/data";
-import { bookRepo, journalRepo, periodRepo, postJournals } from "./data";
+import { bookRepo, journalRepo, lockRepo, periodRepo, postJournals } from "./data";
 import { companyCode } from "./data";
 
 export type PostingData = {
-  books: readonly Book[];
+  books: readonly (Book & { name?: string })[];
   rates: readonly RateRow[];
   periods: readonly Period[];
+  /** Module locks (E24). */
+  locks?: readonly ModuleLock[];
   journals: readonly Journal[];
   materials: readonly Pick<Material, "id" | "name" | "kind" | "styleCode" | "colourCode">[];
   styles: readonly Style[];
@@ -110,7 +113,7 @@ export type PostingData = {
 
 /** A journal ready to number: `postJournals` needs `by` and `at` added. */
 export type PendingDraft = JournalDraft;
-export type PostingException = { sourceType: string; sourceId: string; label: string; reason: string; href?: string; /** The source book and its date, so a period can count its exceptions. */ companyId?: string; date?: string };
+export type PostingException = { sourceType: string; sourceId: string; label: string; reason: string; href?: string; /** The source book and its date, so a period can count its exceptions. */ companyId?: string; date?: string; /** Each journal it would post; absent when none could be built. */ legs?: { companyId: string; date: string }[] };
 export type Pending = { drafts: PendingDraft[]; exceptions: PostingException[]; /** Events before each book's ledger start, by company: opening history, not posted. */ earlier?: Record<string, number> };
 
 const HREF_KIND: Record<string, RecordKind> = {
@@ -366,7 +369,7 @@ function finish(data: PostingData, sources: readonly Source[]): Pending & { earl
   const known = new Set(data.journals.flatMap((j) => (j.source === "manual" ? [] : [j.source.key])));
   const storeIds = data.locations ? storeIdsOf(data.locations) : undefined;
   for (const s of sources) {
-    const refuse = (reason: string) => exceptions.push({ sourceType: s.type, sourceId: s.id, label: s.label, reason, href: sourceHref(s.type, s.id), companyId: s.companyId, date: s.date });
+    const refuse = (reason: string, legs?: PostingException["legs"]) => exceptions.push({ sourceType: s.type, sourceId: s.id, label: s.label, reason, href: sourceHref(s.type, s.id), companyId: s.companyId, date: s.date, legs });
     if (!s.out) continue;
     const goLive = goLiveOf(data.periods, s.companyId, data.journals);
     if (goLive !== undefined && s.date < goLive) {
@@ -381,10 +384,10 @@ function finish(data: PostingData, sources: readonly Source[]): Pending & { earl
     const problem = mine
       .map((d) => {
         const book = data.books.find((b) => b.companyId === d.companyId);
-        return !book ? `There is no book for ${d.companyId}.` : (bookProblem(book) ?? validateJournal(d, book, data.chart, storeIds) ?? postingRefusal([...data.periods], d.companyId, d.date));
+        return !book ? `There is no book for ${d.companyId}.` : (bookProblem(book) ?? validateJournal(d, book, data.chart, storeIds) ?? postingRefusal([...data.periods], d.companyId, d.date) ?? lockRefusal(data.locks ?? [], d, book.name ?? d.companyId));
       })
       .find((p) => p !== undefined);
-    if (problem) refuse(problem);
+    if (problem) refuse(problem, mine.map((d) => ({ companyId: d.companyId, date: d.date })));
     else
       for (const d of mine) {
         known.add(d.source.key);
@@ -437,19 +440,19 @@ const ALL = { pageSize: 10_000 } as const;
 export const POSTING_KEY = "money-posting";
 
 export async function loadPostingData(): Promise<PostingData> {
-  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances, creditEvents, conversions] =
+  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances, creditEvents, conversions, locks] =
     await Promise.all([
       bookRepo.list(ALL), fxRepo.list(ALL), periodRepo.list(ALL), journalRepo.list(ALL), materialRepo.list(ALL), styleRepo.list(ALL),
       poRepo.list(ALL), receiptRepo.list(ALL), invoiceRepo.list(ALL), returnRepo.list(ALL), taxInvoiceRepo.list(ALL), saleRepo.list(ALL),
       orderRepo.list(ALL), creditNoteRepo.list(ALL), creditRepo.list(ALL), pointsRepo.list(ALL), customerReturnRepo.list(ALL), sessionRepo.list(ALL),
-      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL), creditEventRepo.list(ALL), conversionRepo.list(ALL),
+      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL), creditEventRepo.list(ALL), conversionRepo.list(ALL), lockRepo.list(ALL),
     ]);
   return {
     books: books.items, rates: rates.items, periods: periods.items, journals: journals.items, materials: materials.items, styles: styles.items,
     pos: pos.items, receipts: receipts.items, invoices: invoices.items, jobberBills: jobberBills.items, productionOrders: productionOrders.items, advances: advances.items, creditEvents: creditEvents.items, notes: notes.items, taxInvoices: taxInvoices.items, sales: sales.items,
     orders: orders.items, creditNotes: creditNotes.items, creditEntries: creditEntries.items, pointEntries: pointEntries.items,
     returns: returns.items, sessions: sessions.items, movements: movements.items,
-    locations: locations.items, chart: chartFrom(accounts.items), conversions: conversions.items,
+    locations: locations.items, chart: chartFrom(accounts.items), conversions: conversions.items, locks: locks.items,
   };
 }
 

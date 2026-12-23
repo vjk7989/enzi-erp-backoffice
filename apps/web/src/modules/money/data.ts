@@ -8,6 +8,7 @@ import { bookProblem, BookSchema } from "@enzi/domain/finance/books";
 import { periodOf, PeriodSchema } from "@enzi/domain/finance/calendar";
 import { findBySource, isReversed, JournalLineSchema, JournalSchema, nextJournalNumber, validateJournal, type Journal, type NewJournal } from "@enzi/domain/finance/journal";
 import { chartFrom } from "@enzi/domain/finance/chart";
+import { lockRefusal, ModuleLockSchema } from "@enzi/domain/finance/locks";
 import { postingRefusal } from "@enzi/domain/finance/periods";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 import { z } from "zod";
@@ -21,6 +22,8 @@ const BookRecordSchema = BookSchema.extend({ ...stamps, name: z.string().min(1) 
 type BookRecord = z.infer<typeof BookRecordSchema>;
 const PeriodRecordSchema = PeriodSchema.extend({ createdAt: z.string(), updatedAt: z.string() });
 type PeriodRecord = z.infer<typeof PeriodRecordSchema>;
+const LockRecordSchema = ModuleLockSchema.extend(stamps);
+type LockRecord = z.infer<typeof LockRecordSchema>;
 const JournalRecordSchema = JournalSchema.extend(stamps);
 type JournalRecord = z.infer<typeof JournalRecordSchema>;
 
@@ -50,6 +53,10 @@ export const periodRepo = createLocalRepository<PeriodRecord>({
   version: 1,
 });
 export const periodHooks = createEntityHooks("money-periods", periodRepo);
+
+/** One row per company and module, id `<companyId>:<module>`. */
+export const lockRepo = createLocalRepository<LockRecord>({ name: "money-locks", schema: LockRecordSchema, seed: [], version: 1 });
+export const lockHooks = createEntityHooks("money-locks", lockRepo);
 
 const rawJournalRepo = createLocalRepository<JournalRecord>({ name: "money-journals", schema: JournalRecordSchema, seed: [], version: 1 });
 
@@ -89,7 +96,7 @@ export type PostResult =
 export function postJournals(drafts: readonly NewJournal[], ctx: Ctx): Promise<PostResult> {
   return serial(async () => {
     if (!can(ctx.user, "money.post")) return { ok: false, refusals: [{ index: 0, error: "Only finance or the founder can post journals." }] };
-    const [books, periods, journals, accounts, locations] = await Promise.all([bookRepo.list(ALL), periodRepo.list(ALL), journalRepo.list(ALL), accountRepo.list(ALL), locationRepo.list(ALL)]);
+    const [books, periods, journals, accounts, locations, locks] = await Promise.all([bookRepo.list(ALL), periodRepo.list(ALL), journalRepo.list(ALL), accountRepo.list(ALL), locationRepo.list(ALL), lockRepo.list(ALL)]);
     const chart = chartFrom(accounts.items);
     const storeIds = storeIdsOf(locations.items);
     const all: Journal[] = [...journals.items];
@@ -101,7 +108,7 @@ export function postJournals(drafts: readonly NewJournal[], ctx: Ctx): Promise<P
       const refuse = (error: string) => void refusals.push({ index, error });
       const book = books.items.find((b) => b.companyId === d.companyId);
       if (!book) return refuse(`No book exists for ${d.companyId}.`);
-      const problem = bookProblem(book) ?? validateJournal(d, book, chart, storeIds) ?? postingRefusal(periods.items, d.companyId, d.date);
+      const problem = bookProblem(book) ?? validateJournal(d, book, chart, storeIds) ?? postingRefusal(periods.items, d.companyId, d.date) ?? lockRefusal(locks.items, d, book.name);
       if (problem) return refuse(problem);
       if (d.reversalOf) {
         const original = all.find((j) => j.companyId === d.companyId && j.number === d.reversalOf);

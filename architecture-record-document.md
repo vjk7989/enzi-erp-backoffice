@@ -1060,3 +1060,9 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - E24.9 (column matching) and separate saved views are not built.
 - Still for the adviser, shown as demo rules until confirmed: revaluation rules (E24 FQ4) and whether Singapore to India transfers settle the intercompany balance (E23 FQ5).
 - Merge order: E5.1 before E23.2; E24.7 before E23.11.
+
+## ADR-228 Locks by module act on posting, not on document entry — E24.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- One record per company and module (buying, selling, stock, money): a `through` date and its history, in `enzi:v1:money-locks`. A journal dated on or before it is refused, on top of the month close; a closed month stays closed whatever the locks say, and reopening does not change a lock.
+- The module of a journal comes from its source type (`finance/locks.ts` `MODULE_BY_SOURCE`); manual journals, reversals and unlisted types are money.
+- Documents still save. A late one shows as a posting exception, as it does today for a closed month.
+- Moving a lock forward needs `period.close`, the end of an ended period, and nothing it would newly shut out: unposted events, open exceptions and draft journals already on or before the current date, or in a closed month, do not count, and a two-company event is judged leg by leg (build ruling L1). Moving it back or removing it needs `period.reopen` and a reason.
