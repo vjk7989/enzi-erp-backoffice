@@ -420,7 +420,7 @@ Thread B — masters and buying controls
 - E2 Tax master: HSN, ITC, bulk update with effective date (S6C.7) [x] approved 2026-12-19
 - E3 Company, site and GSTIN settings, GST accounts mapped automatically [x] approved 2026-12-19
 - E4 Batch, serial, expiry, fabric roll/lot/shade (S6C.5) built and merged 2026-12-19 (rolls only; serial and expiry cut) [x] approved 2026-12-19
-- E5 CSV import/export, saved lists, copy (S6C.3, S6C.4) [ ]
+- E5 CSV import/export, saved lists, copy (S6C.3, S6C.4): planned 2026-12-23 (docs/bmad/epics/e5-csv-saved-lists.md, 6 stories, 13 pts, ADR-218 to ADR-222, FQ1-FQ7); awaiting founder approval of the plan [ ]
 - E6 GS1 barcodes, labels, item images (S6C.6, S6C.10): plan approved with defaults FQ1-FQ10 2026-12-19; built on track-i, merged 2026-12-21 (epic gate green: domain 10,291; web 5,127; lint; typecheck; e2e 9/9); approved 2026-12-21 [x]
 - E7 Bundles, conversion and split (S6C.8, S6D.9): planned 2026-12-22 on track-i (docs/bmad/epics/e7-bundles-conversion.md, 5 stories, 12 pts, ADR-140 to ADR-143, FQ1-FQ11); plan approved with defaults 2026-12-22; built 2026-12-22 on track-i, merged to main at 952779fa (track gate: domain 10,661, web 13,944, lint, typecheck, build, e2e 13/13; main gate after rebase on E22: money/stock/warehouse web 3,872, domain finance/stock 2,345, lint, typecheck, build, e2e 10/10); approved 2026-12-23 [x]
 - E9 Opening balances + stock adjustments to shrinkage; month close checklist page built and merged 2026-12-19 (epic gate green) [x] approved 2026-12-19
@@ -433,8 +433,8 @@ Thread C — statutory and finance depth
 - E20 TDS on purchases and job work: planned 2026-12-22 on track-b (docs/bmad/epics/e20-tds.md, 9 stories, 17 pts, ADR-187 to ADR-189, FQ1-FQ10); plan approved with defaults 2026-12-22; built 2026-12-23 on track-b, merged to main via PR #5 at 12f06928 (track gate: domain 10,896, web 14,136, lint, typecheck, e2e 19/19; CI pass; main spot check money payables/payment-runs/opening/tds 257/257); follow-ups: run dialog labels jobber bill "Invoice", overdue jobber bills raise no attention item, sweep DataTable page reset; approved 2026-12-23 [x]
 - E21 Transfer documents between own GSTINs + e-way bill fields: plan approved with defaults FQ1-FQ8 2026-12-21 (track/b-e21, docs/bmad/epics/e21-gstin-transfer-ewaybill.md); built on track-b, merged 2026-12-21 (epic gate green: domain 10,347; web 5,885; lint; typecheck; e2e 20/20); approved 2026-12-21 [x]
 - E22 Reporting depth incl. inventory turns (S6C.9), cash flow, GST summary: planned 2026-12-22 (docs/bmad/epics/e22-reporting-depth.md, 7 stories, 13 pts, ADR-213 to ADR-217, FQ1-FQ8); plan approved with defaults 2026-12-22; built 2026-12-22 on main (E22.1-E22.7, last 5d8234bd, gate fix 94a976ff; gate: domain 10,706, web 13,865/13,869 with 3 load timeouts passing alone, lint, typecheck, build, e2e 16/16); approved 2026-12-23 [x]
-- E23 Bank and cash with reconciliation [ ]
-- E24 Controls: lock by module, editable roles, import mapper, saved views, unrealised FX [ ]
+- E23 Bank and cash with reconciliation: planned 2026-12-23 (docs/bmad/epics/e23-bank-reconciliation.md, 12 stories, 24 pts, ADR-223 to ADR-227, FQ1-FQ8); awaiting founder approval of the plan [ ]
+- E24 Controls: lock by module, editable roles, import mapper, saved views, unrealised FX: planned 2026-12-23 (docs/bmad/epics/e24-controls.md, 8 stories, 13 pts, ADR-228 to ADR-232, FQ1-FQ8); awaiting founder approval of the plan [ ]
 Thread E — storefront (last)
 - E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) [ ]
 Thread D — B2B (founder: in scope)
