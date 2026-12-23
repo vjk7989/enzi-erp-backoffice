@@ -3,73 +3,36 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-19 · **Epics:** E9 (main), E4 (track-i), E12 (track-b) building; E17+E18 planning · **Agents working now:** up to 10 (ADR-073 addendum 5)
-Browser tracks are dropped (ADR-073 addendum 4); this session runs every track.
+**Updated:** 2026-12-24 · **Epics building:** E24 (main), E5 (track-i), E23 (track-b) · finished epics are listed under "Back-office initiative"
 
 ### Agents now
-| Agent | Model | Role | Working on | Worktree / branch | Status |
-|---|---|---|---|---|---|
-| Orchestrator | Opus | plans, briefs, merges, keeps docs | E9 wave 1; merges track-i and track-b | main | [.] |
-| Session track-i | Opus + agents | builds E4 on `track/i-e4` | E4 wave 1 | track/i-e4 | [x] E4 merged 895df575 |
-| Session track-b | Opus + agents | E12 merged; builds E14, E28, E13 | track/b-e14, b-e28, b-e13 | track-b branches | [.] |
+| Agent | Role | Working on | Worktree / branch | Status |
+|---|---|---|---|---|
+| Orchestrator (Opus) | plans, briefs, merges, keeps docs | E24; merges track PRs | main | [.] |
+| Developer A (Sonnet) | developer | E24.2 | e24-2-locks-screen | [.] |
+| Developer C (Sonnet) | developer | E24.6 lock check | e24-6-revaluation | [.] |
+| Test writer (Opus) | edge tests | E24.4 | e24-4-edit-roles | [.] |
+| Test runner (Haiku) | whole suites | E24.3, waiting in the heavy queue | e24-3-rights | [.] |
+| Session track-i | builds E5 | E5.1 wide check | track/i-e5 | [.] |
+| Session track-b | builds E23 | E23.5 pre-merge check | track/b-e23 | [.] |
 
-### Kanban — F track (main session): E9 Opening balances, shrinkage, close checklist (docs/bmad/epics/e9-opening-shrinkage-close.md)
-| Story | Dev | Status |
-|---|---|---|
-| E9.1 Stock adjustments and counts post to 5300 Stock shrinkage (M) | A | [x] c001dc19 |
-| E9.2 Opening balances: domain and data (M) | B | [x] 9458ed25 |
-| E9.3 Opening balances page, book link, epic e2e (L) | B | [x] page 9f68a768, e2e be2e4255 |
-| E9.4 Close checklist rows and the opening fact (S) | A | [x] dc4802e9 |
-| E9.5 Month close checklist page (M) | A | [x] be2e4255 |
-
-### Kanban — P track (main session): E17 + E18 Production need, stage board, job work (docs/bmad/epics/e17-e18-production-jobwork.md)
-| Story | Dev | Status |
-|---|---|---|
-| E17.1 Production need in Suggested buys (M) | A | [x] ef81f7f7 |
-| E18.1 Domain: send, receive, close short, stage board (L) | B | [x] eeb5b6c2 |
-| E18.2 Jobber bills, posting, 1330 Work in progress (M; after E9.1, chart counts 38 → 39) | A | [x] cb97f406 |
-| E18.3 Stage board UI, dialogs, Threadline seed (L) | B | [x] 1412ed14 |
-| E18.4 Job work page and challan print (M) | C | [x] c18639d4 |
-| E18.5 Jobber bills page, posting, e2e (L; after E9.1, posting.ts) | C | [x] 9fcc52a7 |
-
-### Kanban — I track (session track-i): E4 Fabric rolls (docs/bmad/epics/e4-fabric-rolls.md; board docs/tracks/i-board.md on track/i-e4)
+### Kanban — main: E24 Controls (docs/bmad/epics/e24-controls.md)
 | Story | Status |
 |---|---|
-| E4.1 Domain: rolls on receipts, posting, QC, issue by roll (M) | [x] 90e1b3b3 |
-| E4.2 Receipt form and detail record rolls (M) | [x] 48e0c87c |
-| E4.3 Fabric rolls page, QC, nav, warehouse task (M) | [x] 4f0484d5 |
-| E4.4 Issue by roll, epic e2e (L) | [x] f1ea2a35 |
+| E24.1 Module locks: rules and enforcement | [x] ea68c6a2 |
+| E24.2 Locks section on the Periods page | [.] building |
+| E24.3 Rights: defaults plus stored differences | [.] committed on its branch, whole suites queued |
+| E24.4 Edit what a role can do | [.] edge tests |
+| E24.5 Exchange rates (after E24.2) | [ ] |
+| E24.6 Unrealised FX: calculation and posting | [.] lock check being wired |
+| E24.7 Revaluation screen and checklist row (after E24.6) | [ ] |
+| E24.8 Epic e2e and gate | [ ] |
 
-### Kanban — B track (session track-b): E12 Open-to-buy, delegation, phone approval (docs/bmad/epics/e12-open-to-buy-delegation.md; board docs/tracks/b-board.md on track/b-e12)
-| Story | Status |
+### Tracks (story boards: docs/tracks/i-board.md and b-board.md on each track branch)
+| Epic | Status |
 |---|---|
-| E12.1 Budget domain, PO budget field, over-budget founder level, seeds (M) | [ ] |
-| E12.2 Budgets list, dialog, detail (M) | [ ] |
-| E12.3 Budget on the PO, live meter, acting user (M) | [ ] |
-| E12.4 Delegation in the engine, settings section (M) | [ ] |
-| E12.5 Phone approval, home tile, menu, epic e2e (L) | [ ] |
-
-### Done epics
-| Epic | Result | Status |
-|---|---|---|
-| E1 Product hierarchy + named attributes | 10 stories, published gh-pages 838fcc5, approved 2026-12-17 | [x] |
-| E8 Editable chart of accounts + store P&L | 9 stories, published gh-pages 51ac41e, approved 2026-12-18 | [x] |
-| E11 Suggested buys | 8 stories, published gh-pages 9c108fc, approved 2026-12-18 | [x] |
-| E16 Stage list + multi-level BOM | 14 stories, whole suite 21,513/21,513, published gh-pages f8dcd98, approved 2026-12-19 | [x] |
-| E3 Company, site and GSTIN settings | 7 stories, published gh-pages f8dcd98, approved 2026-12-19 | [x] |
-| E2 Tax master | 5 stories, gate domain 9,588 + web 12,529 + e2e 185, published gh-pages c275e69, approved 2026-12-19 | [x] |
-| E10 Supplier onboarding, MSME, scorecard | 5 stories, same gate, published gh-pages c275e69, approved 2026-12-19 | [x] |
-
-### Up next (after E1)
-| Order | Epic | Size | Status |
-|---|---|---|---|
-| 1 | E8 Editable chart of accounts + store P&L | L | [.] |
-| 2 | E11 Suggested buys | M | [x] approved 2026-12-18 |
-| 3 | E16 Stage list + multi-level BOM | L | [x] approved 2026-12-19 |
-| 4 | E17 + E18 BOM shortage to buys; production stage board | S + L | [ ] |
-| 5 | E19 WIP value | M | [ ] |
-| 6 | E25 Deliver on the order (B2B) | L | [ ] |
-| last | E29 Storefront website | L | [ ] |
+| E5 CSV, saved lists, copy (track-i) | [.] E5.4 and E5.5 merged on the track; E5.1 in its wide check |
+| E23 Bank reconciliation (track-b) | [.] E23.1 merged on the track; E23.5 in its check; E23.2 waits for E5.1, E23.11 for E24.7 |
 
 ## Phase 0 — Setup (orchestrator)
 - Project rules frozen in CLAUDE.md [x]
