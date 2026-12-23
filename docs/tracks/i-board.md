@@ -14,5 +14,5 @@ E6 is done (main c5c4a8c4, approved 2026-12-21).
 - E5.2 Style file: columns, dry run and apply [ ]
 - E5.3 Import screen [ ]
 - E5.4 Copy a style [x] 83095efb
-- E5.5 Copy a transfer or a web order [.] testing: edge tests (dev B)
+- E5.5 Copy a transfer or a web order [x] 95f8105f
 - E5.6 Styles list: export, saved lists, epic e2e [ ]
