@@ -1080,3 +1080,9 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - Realised FX on payment is unchanged: it reads the invoice's own booked value, so nothing counts twice.
 - V1: a revaluation whose reversal is dated on or before D has no effect at D, so it does not count as already posted; the next run posts it again with its own D + 1 reversal. A reversal dated after D changes nothing.
 - V2: unposted events and exceptions dated in the month block only when they are `co-sg`, or their source is a supplier invoice, jobber bill or debit note of either company. An India till or stock exception does not block.
+
+## ADR-232 Exchange rates are kept by hand and frozen once their month is closed in either book — E24.5, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- A rate is `{ date, from, to, rate }` in the `fx` store, kept on Money › Exchange rates (`/money/fx`, linked from Periods; no menu item). Add, edit and delete need `money.post`.
+- Refused: the same currency twice, a rate of zero or less, a date after today, a second row for the same pair (in that direction) and date, and any change dated in a month that is closed in either book, including moving a rate out of or into one.
+- Posted journals never change. A new rate affects later postings and the default rate on new purchase orders.
+- Saved views stay with E5; column matching is optional.

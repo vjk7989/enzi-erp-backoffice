@@ -27,7 +27,16 @@ export function Periods() {
 
   return (
     <>
-      <PageHeader eyebrow="Money" title="Periods" subtitle="Close a month once everything in it is posted. Months close in order." />
+      <PageHeader
+        eyebrow="Money"
+        title="Periods"
+        subtitle="Close a month once everything in it is posted. Months close in order."
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/money/fx">Exchange rates</Link>
+          </Button>
+        }
+      />
       <div className="mt-6 flex flex-col gap-6">
         {BOOKS.map((id) => {
           const rows = items.filter((p) => p.companyId === id && p.fiscalYear === FY).sort((a, b) => a.start.localeCompare(b.start));
