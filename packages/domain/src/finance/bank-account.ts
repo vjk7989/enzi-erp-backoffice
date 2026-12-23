@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { StatementMappingSchema } from "./bank-statement";
 import type { ChartAccount } from "./books";
 
 export const BankAccountSchema = z.object({
@@ -14,8 +15,8 @@ export const BankAccountSchema = z.object({
   /** Only the last 4 digits are kept, never the full number. */
   last4: z.string().regex(/^(\d{4})?$/, "Enter the last 4 digits only."),
   startOn: z.iso.date(),
-  /** The remembered statement column mapping; E23.2 defines its fields. */
-  mapping: z.looseObject({}).optional(),
+  /** The remembered statement column mapping. */
+  mapping: StatementMappingSchema.optional(),
 });
 export type BankAccount = z.infer<typeof BankAccountSchema>;
 
