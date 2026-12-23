@@ -1096,3 +1096,9 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 ## ADR-220 Imports are all or nothing through one `saveAll` write — E5.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
 - `saveAll({ create, update })` on the local repository validates every row, then writes the store once; a bad row, an unknown id or a full disk changes neither the store nor the audit trail.
 - Each created or updated record gets its own audit line. The import checks the data again at apply.
+
+## ADR-229 Rights are code defaults plus stored differences, read through one source inside `can` — E24.3, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- `enzi:v1:role-permissions` holds only differences `{ role, kind, key, allowed }`. `can` and `canSee` read them through `setOverrideSource`, so the call sites do not change; passing rights to about 300 of them was rejected.
+- The founder, the auditor, `users.manage`, the three sample approval actions and the areas Today, Needs attention and Settings are fixed, also against hand-edited data, so nobody can be locked out. Unreadable data gives the defaults. This is demo access control, not security.
+- Approval rules now check their levels' rights only while active: a switched-off rule naming a role that lost the right would otherwise fail to load, and the whole saved list would fall back to the seed.
+- Known limit (2026-12-24): stored rows are trusted once they are readable, except rows for fixed rights, which are always ignored. A row edited by hand in the browser can still contradict an active approval rule (the rule list then fails to load), allow an action without its area, or leave an action with no role. The edit screen refuses all three, and "Reset demo data" repairs them. The founder can always reach Settings.
