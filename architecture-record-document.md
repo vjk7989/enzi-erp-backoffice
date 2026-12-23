@@ -1060,3 +1060,13 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - E24.9 (column matching) and separate saved views are not built.
 - Still for the adviser, shown as demo rules until confirmed: revaluation rules (E24 FQ4) and whether Singapore to India transfers settle the intercompany balance (E23 FQ5).
 - Merge order: E5.1 before E23.2; E24.7 before E23.11.
+
+## ADR-223 A bank account owns one ledger code — E23.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- 1100 Bank is each company's main account (seeds `bank-sg-main`, `bank-in-main`). A new bank or cash account gets the first free code in 1150-1199 (retired codes count as used), created as an ordinary asset/cash chart account in the same save; the user never types a code.
+- Accounts are in the book currency only. Only the last 4 digits of an account number are kept (`last4` empty or exactly 4 digits); the full number is never stored.
+- Bank lines may post only to `bankPostAccounts`: active, not a heading, not cash or inventory sub-types, and not the control accounts 1250, 2000, 2100, 2300, 2400, 2410, 2500.
+
+## ADR-227 Singapore ↔ India transfers settle 1250/2500 at the amounts sent and received — E23.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- Supersedes "settling them is out of scope for the demo" in ADR-058 addendum 1.
+- SG→IN posts SG Dr 1250 / Cr SG account (amount sent) and IN Dr IN account / Cr 2500 (amount received); IN→SG is the mirror. Source `bank-transfer`, id the TRF number, keys `:sg` / `:in`, sender first. Within one company: Dr to / Cr from, one journal.
+- Each leg is in its own book currency; the difference between sent and received is not booked as FX here. Whether some funding is a loan or share capital is for the adviser (FQ5).
