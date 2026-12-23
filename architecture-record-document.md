@@ -1053,3 +1053,10 @@ A lint rule enforces it for new and touched files; existing files are listed as 
   - E22 Reporting depth (main, last story 5d8234bd, gate fix 94a976ff).
 - Follow-ups carried, not built: payment-run dialog labels a jobber bill "Invoice"; overdue jobber bills raise no attention item; sweep other DataTable screens for the page-reset-on-render issue; Money posting and Finance stock value count different import costs (customs transfers vs landed costs).
 
+## Founder approval of the E5, E23 and E24 plans (2026-12-24)
+
+- Status: accepted. The founder approved all three plans with every default answer (E5 FQ1-FQ7, E23 FQ1-FQ8, E24 FQ1-FQ8).
+- ADR-218 to ADR-222 (E5, track I), ADR-223 to ADR-227 (E23, track B) and ADR-228 to ADR-232 (E24, main) are accepted as proposed in the epic documents. Each is written out here by the story that builds it.
+- E24.9 (column matching) and separate saved views are not built.
+- Still for the adviser, shown as demo rules until confirmed: revaluation rules (E24 FQ4) and whether Singapore to India transfers settle the intercompany balance (E23 FQ5).
+- Merge order: E5.1 before E23.2; E24.7 before E23.11.

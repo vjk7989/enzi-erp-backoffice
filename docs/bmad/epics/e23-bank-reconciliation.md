@@ -1,6 +1,7 @@
 # Epic E23: Bank and cash with reconciliation
 
 Status: inception done (2026-12-23). **Founder approval pending; no build before it.** Planner: lean-planner (Opus). ADRs **223 to 227** (none of them is used yet in `architecture-record-document.md`). Initiative row `docs/bmad/initiative-back-office.md:78` (size L, depends on E8, done). Gap matrix F3 `docs/benchmark/census/ginesys/gap-matrix.md:186,265`.
+**Update 2026-12-24: plan approved by the founder with all defaults; building on track-b.**
 
 **12 stories, 24 points.** Size L is right: six screens, four new stores, and a money rule behind each of match, post and finish.
 
