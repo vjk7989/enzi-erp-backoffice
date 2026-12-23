@@ -99,3 +99,9 @@ it("judges each leg of a two-company event by its own company (L1)", async () =>
   expect(await setLock({ companyId: "co-sg", module: "buying", through: "2026-12-31" }, finance)).toEqual({ ok: true });
   vi.setSystemTime(new Date(2026, 11, 14));
 });
+
+it("says nothing changes when finance picks the lock as it stands", async () => {
+  await lockRepo.createWithId("co-sg:money", { ...sg, through: "2026-10-31", history: [] });
+  expect(await setLock({ ...sg, through: "2026-10-31" }, finance)).toEqual({ ok: false, error: "It is already locked to 2026-10-31." });
+  expect(await clearLock({ companyId: "co-in", module: "money", reason: "" }, finance)).toEqual({ ok: false, error: "There is no lock to remove." });
+});

@@ -11,6 +11,7 @@ import { PageHeader } from "@/src/shell/page-header";
 import { useMasters } from "../../buying/masters";
 import { periodHooks } from "../data";
 import { ReopenDialog } from "./close-dialog";
+import { LocksSection } from "./locks-section";
 
 const BOOKS = ["co-sg", "co-in"] as const;
 const FY = 2026;
@@ -85,6 +86,7 @@ export function Periods() {
             </section>
           );
         })}
+        <LocksSection companyIds={BOOKS} />
       </div>
     </>
   );

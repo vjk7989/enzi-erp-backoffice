@@ -83,10 +83,10 @@ export const movesForward = ({ current, through }: Pick<LockChange, "current" | 
 
 /** One sentence when the lock cannot be changed like this, else undefined. What is still waiting is checked by the caller. */
 export function lockProblem(c: LockChange, user: Actor): string | undefined {
+  if (c.through === c.current) return c.current === undefined ? "There is no lock to remove." : `It is already locked to ${c.current}.`;
   const forward = movesForward(c);
   if (forward && !can(user, "period.close")) return "Only finance or the founder can lock a module.";
   if (!forward && !can(user, "period.reopen")) return "Only the founder can move a lock back or remove it.";
-  if (c.through === c.current) return c.current === undefined ? "There is no lock to remove." : `It is already locked to ${c.current}.`;
   if (c.through !== undefined && !c.periods.some((p) => p.end === c.through && p.end < c.today)) return "Lock to the last day of a month that has ended.";
   if (!forward && !c.reason.trim()) return "Say why the lock is being moved back.";
   return undefined;
