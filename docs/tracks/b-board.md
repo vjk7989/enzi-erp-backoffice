@@ -38,11 +38,11 @@ E12, E14 and E28 are on main.
 - E13.8 Epic e2e and gate (Dev A) 3d8c2640 [x] (e2e: E13 2/2, money-payments 1/1 after fix round 1; e14, money-roles, warehouse-inbound, warehouse-roles 8/8)
 
 ## E23 Bank and cash with reconciliation (plan approved 2026-12-24; branch track/b-e23 from main 73de69cb)
-- E23.1 Domain: accounts and transfers (Dev B) [.]
+- E23.1 Domain: accounts and transfers (Dev B) b5ff958e [x]
 - E23.2 Domain: statement parsing (Dev A; waits for E5.1 readCsv on main) [ ]
 - E23.3 Domain: matching and rules (Dev A) [ ]
 - E23.4 Domain: reconciliation (Dev B) [ ]
-- E23.5 Web: accounts list and form (Dev B) [ ]
+- E23.5 Web: accounts list and form (Dev B) [.]
 - E23.6 Web: transfers; expenses pay from own company's account (Dev B) [ ]
 - E23.7 Web: account page and import (Dev A) [ ]
 - E23.8 Web: match and "Needs you" (Dev A) [ ]
