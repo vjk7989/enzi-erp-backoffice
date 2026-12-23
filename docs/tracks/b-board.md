@@ -43,7 +43,7 @@ E12, E14 and E28 are on main.
 - E23.3 Domain: matching and rules (Dev A) [ ]
 - E23.4 Domain: reconciliation (Dev B) [ ]
 - E23.5 Web: accounts list and form (Dev B) ee55c31f [x]
-- E23.6 Web: transfers; expenses pay from own company's account (Dev B) [ ]
+- E23.6 Web: transfers; expenses pay from own company's account (Dev B) [.]
 - E23.7 Web: account page and import (Dev A) [ ]
 - E23.8 Web: match and "Needs you" (Dev A) [ ]
 - E23.9 Web: rules (Dev A) [ ]
