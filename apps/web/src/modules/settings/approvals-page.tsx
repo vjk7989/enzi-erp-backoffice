@@ -1,6 +1,6 @@
 "use client";
 
-import { ROLES, can } from "@enzi/domain/access";
+import { ACTIONS, ROLES, can } from "@enzi/domain/access";
 import type { UserRole } from "@enzi/domain";
 import { APPROVAL_DOCUMENTS, ApprovalRuleSchema, approvePermission, type ApprovalDocument, type ApprovalRule } from "@enzi/domain/procurement/approvals";
 import {
@@ -12,6 +12,7 @@ import {
   DialogDescription,
   DialogTitle,
   Field,
+  FieldError,
   Input,
   Select,
   SelectContent,
@@ -32,6 +33,8 @@ import { PageHeader } from "@/src/shell/page-header";
 
 const DOCUMENT_LABEL: Record<ApprovalDocument, string> = { po: "Purchase order", template: "PO template", "work-order": "Work order" };
 const roleLabel = (id: string) => ROLES.find((r) => r.id === id)?.label ?? id;
+const rightLabel = (document: ApprovalDocument) => ACTIONS.find((a) => a.key === approvePermission(document))!.label;
+const mayApprove = (role: UserRole, document: ApprovalDocument) => can({ role }, approvePermission(document));
 type Columns = ComponentProps<typeof DataTable<ApprovalRule>>["columns"];
 const NONE = "none";
 
@@ -42,7 +45,13 @@ export function ApprovalRulesPage() {
   const update = approvalRuleHooks.useUpdate();
   const [editing, setEditing] = useState<ApprovalRule | "new" | null>(null);
 
+  const [refusal, setRefusal] = useState<string>();
+
   const toggle = async (r: ApprovalRule) => {
+    setRefusal(undefined);
+    // The schema refuses such a rule with a thrown error nobody would see, so say why first.
+    const lacking = r.active ? undefined : r.levels.find((role) => !mayApprove(role, r.document));
+    if (lacking) return setRefusal(`${r.name} stays off: ${roleLabel(lacking)} no longer has "${rightLabel(r.document)}". Edit the rule or change the role's rights first.`);
     await update.mutateAsync({ id: r.id, patch: { active: !r.active } });
     toast(r.active ? `${r.name} is switched off.` : `${r.name} is switched on.`);
   };
@@ -97,6 +106,7 @@ export function ApprovalRulesPage() {
       <p role="note" className="rounded-md bg-highlight p-3 text-sm text-status-amber-foreground">
         Demo thresholds — ENZI to confirm.
       </p>
+      {refusal && <FieldError>{refusal}</FieldError>}
       <DataTable data={rules} columns={columns} caption={`${rules.length} rules. When several match, the one with the most levels applies.`} />
       <DelegationsSection />
       {editing && <RuleDialog rule={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
@@ -115,10 +125,13 @@ function RuleDialog({ rule, onClose }: { rule?: ApprovalRule; onClose: () => voi
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Only roles that hold the approve action for this kind of document can ever decide a level.
-  const options = ROLES.filter((r) => can({ role: r.id }, approvePermission(document)));
+  const options = ROLES.filter((r) => mayApprove(r.id, document));
+  // A level naming any other role stays on screen until the person replaces or removes it.
+  const lacks = (l: UserRole | typeof NONE): l is UserRole => l !== NONE && !mayApprove(l, document);
 
   const save = async () => {
-    const chosen = levels.filter((l): l is UserRole => l !== NONE && options.some((o) => o.id === l));
+    if (levels.some(lacks)) return;
+    const chosen = levels.filter((l): l is UserRole => l !== NONE);
     const now = new Date().toISOString();
     const parsed = ApprovalRuleSchema.safeParse({
       id: rule?.id ?? "new",
@@ -174,13 +187,14 @@ function RuleDialog({ rule, onClose }: { rule?: ApprovalRule; onClose: () => voi
           </Field>
         </div>
         {levels.map((l, i) => (
-          <Field key={i} label={`Level ${i + 1}`} htmlFor={`rule-level-${i}`} error={i === 0 ? errors.levels : undefined}>
+          <Field key={i} label={`Level ${i + 1}`} htmlFor={`rule-level-${i}`} error={lacks(l) ? `${roleLabel(l)} no longer has "${rightLabel(document)}". Pick another role or remove this level.` : i === 0 ? errors.levels : undefined}>
             <Select value={l} onValueChange={(v) => setLevels((s) => s.map((x, j) => (j === i ? (v as UserRole) : x)))}>
               <SelectTrigger id={`rule-level-${i}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {i > 0 && <SelectItem value={NONE}>No level {i + 1}</SelectItem>}
+                {(i > 0 || l === NONE || lacks(l)) && <SelectItem value={NONE}>No level {i + 1}</SelectItem>}
+                {lacks(l) && <SelectItem value={l}>{roleLabel(l)} (no longer allowed to approve)</SelectItem>}
                 {options.map((r) => (
                   <SelectItem key={r.id} value={r.id}>
                     {r.label}
