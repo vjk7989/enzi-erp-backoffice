@@ -16,11 +16,13 @@ export type CloseFacts = {
   placeholders: number;
   /** The book has an opening-balance journal that is not reversed. Absent: the opening row is left out. */
   openingPosted?: boolean;
+  /** Why the foreign payables still need revaluing; empty when done. Absent: the revaluation row is left out (E24 R8). */
+  revaluationProblems?: string[];
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export type CloseItem = { key: "order" | "ended" | "posted" | "drafts" | "exceptions" | "settings" | "opening"; label: string; done: boolean; problems: string[] };
+export type CloseItem = { key: "order" | "ended" | "posted" | "drafts" | "exceptions" | "settings" | "revaluation" | "opening"; label: string; done: boolean; problems: string[] };
 
 /** One Done / To do row per close check, in the order shown to the user. */
 export function closeChecklist(period: Period, all: readonly Period[], facts: CloseFacts): CloseItem[] {
@@ -36,6 +38,7 @@ export function closeChecklist(period: Period, all: readonly Period[], facts: Cl
     row("exceptions", "No posting exceptions are open", facts.exceptions > 0 ? [`${plural(facts.exceptions, "posting exception is", "posting exceptions are")} still open.`] : []),
     row("settings", "Adviser settings are confirmed", facts.placeholders > 0 ? [`${plural(facts.placeholders, "journal uses", "journals use")} a setting the adviser has not confirmed.`] : []),
   ];
+  if (facts.revaluationProblems !== undefined) items.push(row("revaluation", "Foreign payables are revalued", facts.revaluationProblems));
   if (facts.openingPosted !== undefined) items.push(row("opening", "Opening balances are posted", facts.openingPosted ? [] : ["The opening balances are not posted yet."]));
   return items;
 }

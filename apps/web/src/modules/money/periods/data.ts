@@ -3,17 +3,26 @@ import { localToday } from "@enzi/domain/dates";
 import type { Period } from "@enzi/domain/finance/calendar";
 import type { Journal } from "@enzi/domain/finance/journal";
 import { openingJournal } from "@enzi/domain/finance/opening";
+import { PAYING_COMPANY } from "@enzi/domain/finance/payment-run";
 import { closeChecklist, reopenProblem, type CloseFacts, type CloseItem } from "@enzi/domain/finance/periods";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 
 import { serial } from "../../making/tech-packs/data";
 import { draftRepo, periodRepo } from "../data";
+import { loadRevaluation } from "../fx/revaluation";
 import { loadPostingData, pendingPostings, type PostingException } from "../posting";
 
 const ALL = { pageSize: 10_000 } as const;
 const within = (p: Period, companyId: string, date: string) => companyId === p.companyId && p.start <= date && date <= p.end;
 
 export type CloseCheck = { blockers: string[]; items: CloseItem[]; exceptions: PostingException[] };
+
+/** What the revaluation row says is still to do (E24 R8); empty when done. */
+async function revaluationProblems(periodId: string): Promise<string[]> {
+  const r = await loadRevaluation(periodId);
+  if (!r.ok) return [r.error];
+  return r.view.done ? [] : ["The foreign payables are not revalued yet."];
+}
 
 /** Reads everything fresh and says what still stops this period from closing. */
 export async function closeCheck(periodId: string): Promise<CloseCheck> {
@@ -34,6 +43,7 @@ export async function closeCheck(periodId: string): Promise<CloseCheck> {
     exceptions: exceptions.length,
     placeholders: data.journals.filter((j) => j.placeholder && within(period, j.companyId, j.date) && (isCustoms(j) ? markupOpen : unconfirmed)).length,
     openingPosted: openingJournal(data.journals, period.companyId) !== undefined,
+    revaluationProblems: period.companyId === PAYING_COMPANY ? await revaluationProblems(periodId) : undefined,
   };
   const items = closeChecklist(period, data.periods, facts);
   return { blockers: items.flatMap((i) => i.problems), items, exceptions };

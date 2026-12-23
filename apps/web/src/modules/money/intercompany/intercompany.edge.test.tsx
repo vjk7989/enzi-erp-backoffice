@@ -15,6 +15,7 @@ import type { Movement } from "@enzi/domain/stock/ledger";
 
 import { ledgerRepo } from "../../stock/ledger/data";
 import { bookRepo, journalRepo, periodRepo, postJournals } from "../data";
+import { postRevaluation } from "../fx/revaluation";
 import { postOpening } from "../opening/data";
 import { closeCheck, closePeriod } from "../periods/data";
 import { loadPostingData, pendingPostings, postDrafts, postNewEvents, type PostingData } from "../posting";
@@ -405,7 +406,7 @@ describe("AC2/AC3 posting and the period close blocker", () => {
     vi.setSystemTime(new Date("2027-01-05T04:30:00.000Z"));
     const n = (await customs()).filter((j) => j.companyId === "co-sg").length + (await otherPlaceholders("co-sg", "2026-12"));
     const r = await closePeriod(SG_DEC, finance);
-    expect(r).toEqual({ ok: false, error: `Close ${SG_NOV} first; it is still open. ${n} journal${n === 1 ? "" : "s"} use${n === 1 ? "s" : ""} a setting the adviser has not confirmed.` });
+    expect(r).toEqual({ ok: false, error: `Close ${SG_NOV} first; it is still open. ${n} journal${n === 1 ? "" : "s"} use${n === 1 ? "s" : ""} a setting the adviser has not confirmed. The foreign payables are not revalued yet.` });
   });
 
   it("after confirming and running the posting on the seed: IC journals carry no flag and December is blocked only by the order rule", async () => {
@@ -417,6 +418,8 @@ describe("AC2/AC3 posting and the period close blocker", () => {
     expect(ic.some((j) => j.placeholder)).toBe(false);
     expect(await otherPlaceholders("co-sg", "2026-12")).toBe(0);
     vi.setSystemTime(new Date("2027-01-05T04:30:00.000Z"));
+    expect(await closePeriod(SG_DEC, finance)).toEqual({ ok: false, error: `Close ${SG_NOV} first; it is still open. The foreign payables are not revalued yet.` });
+    await mustOk(postRevaluation(SG_DEC, finance)); // E24 R8: a Singapore month with foreign payables is revalued before it closes
     expect(await closePeriod(SG_DEC, finance)).toEqual({ ok: false, error: `Close ${SG_NOV} first; it is still open.` });
     await mustOk(closePeriod(SG_NOV, finance));
     await mustOk(closePeriod(SG_DEC, finance));
