@@ -1065,3 +1065,13 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - A copy action opens the new-record form filled from the source (`?copy=<id>`, handed to the form as a prop). Nothing is saved until submit, and the source is never changed.
 - Prices are re-worked, not copied, and numbers, barcodes and payments are never copied. A style's own MRP, member price and cost are master data and do fill its copy (E5.4).
 - The PO "Duplicate" keeps its current behaviour of saving a draft.
+
+## ADR-218 One shared CSV reader; files are UTF-8 CSV, no library — E5.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- `@enzi/domain/csv` `readCsv` reads what `toCsv` writes, including taking off the `'` before formula-like text; `parseSettlementCsv` stays as it is.
+- A file that cannot be read gets one sentence. A row with extra non-blank cells carries its own `problem`, so the dry run lists it with the other bad lines.
+- Semicolon-separated and non-UTF-8 files are refused, not guessed; so are prices with thousands separators.
+- A value written as an apostrophe followed by = + - or @ reads back without the apostrophe, because toCsv's output cannot tell the two apart; toCsv stays unchanged.
+
+## ADR-220 Imports are all or nothing through one `saveAll` write — E5.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- `saveAll({ create, update })` on the local repository validates every row, then writes the store once; a bad row, an unknown id or a full disk changes neither the store nor the audit trail.
+- Each created or updated record gets its own audit line. The import checks the data again at apply.
