@@ -117,7 +117,13 @@ export function createLocalRepository<T extends Entity>({
   seed,
   version,
   idPrefix,
-}: LocalRepositoryOptions<T>): Repository<T> & { createWithId(id: string, input: EntityInput<T>): Promise<T> } {
+}: LocalRepositoryOptions<T>): Repository<T> & {
+  createWithId(id: string, input: EntityInput<T>): Promise<T>;
+  saveAll(changes: {
+    create: EntityInput<T>[];
+    update: { id: string; patch: Partial<EntityInput<T>> }[];
+  }): Promise<{ created: T[]; updated: T[] }>;
+} {
   const key = `${PREFIX}v${version}:${name}`;
   let memory: T[] | undefined; // used when there is no window (SSR)
 
@@ -155,6 +161,12 @@ export function createLocalRepository<T extends Entity>({
     }
     throw new ValidationError(fieldErrors);
   };
+
+  const newId = () => `${idPrefix ? `${idPrefix}-` : ""}${globalThis.crypto.randomUUID()}`;
+
+  /** The record with the patch applied and checked; nothing is saved. */
+  const patched = (before: T, patch: Partial<EntityInput<T>>): T =>
+    validate({ ...before, ...patch, id: before.id, createdAt: before.createdAt, updatedAt: new Date().toISOString() });
 
   const insert = async (id: string, input: EntityInput<T>) => {
     if (id.trim() === "") throw new ValidationError({ id: ["An id is required"] });
@@ -194,14 +206,33 @@ export function createLocalRepository<T extends Entity>({
       return load().find((r) => r.id === id);
     },
 
-    create: (input: EntityInput<T>) => insert(`${idPrefix ? `${idPrefix}-` : ""}${globalThis.crypto.randomUUID()}`, input),
+    create: (input: EntityInput<T>) => insert(newId(), input),
+
+    /** All or nothing: every row is checked first, then the store is written once. */
+    async saveAll({ create, update }) {
+      const rows = [...load()];
+      const changed = update.map(({ id, patch }) => {
+        const i = rows.findIndex((r) => r.id === id);
+        if (i < 0) throw new Error(`${name}: ${id} not found`);
+        const before = rows[i];
+        const row = patched(before, patch);
+        rows[i] = row;
+        return { before, row };
+      });
+      const now = new Date().toISOString();
+      const created = create.map((input) => validate({ ...input, id: newId(), createdAt: now, updatedAt: now }));
+      save([...rows, ...created]);
+      for (const { before, row } of changed) audit(name, row.id, "update", before, row);
+      for (const row of created) audit(name, row.id, "create", undefined, row);
+      return { created, updated: changed.map((c) => c.row) };
+    },
 
     async update(id, patch) {
       const rows = load();
       const i = rows.findIndex((r) => r.id === id);
       if (i < 0) throw new Error(`${name}: ${id} not found`);
-      const row = validate({ ...rows[i], ...patch, id, createdAt: rows[i].createdAt, updatedAt: new Date().toISOString() });
       const before = rows[i];
+      const row = patched(before, patch);
       rows[i] = row;
       save(rows);
       audit(name, id, "update", before, row);
