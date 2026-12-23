@@ -1,0 +1,22 @@
+[
+  {
+    "id": "bank-sg-main",
+    "name": "Singapore main account",
+    "companyId": "co-sg",
+    "kind": "bank",
+    "ledgerCode": "1100",
+    "bankName": "Demo bank",
+    "last4": "",
+    "startOn": "2026-11-01"
+  },
+  {
+    "id": "bank-in-main",
+    "name": "India main account",
+    "companyId": "co-in",
+    "kind": "bank",
+    "ledgerCode": "1100",
+    "bankName": "Demo bank",
+    "last4": "",
+    "startOn": "2026-11-01"
+  }
+]
