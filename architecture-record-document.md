@@ -1066,3 +1066,17 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - The module of a journal comes from its source type (`finance/locks.ts` `MODULE_BY_SOURCE`); manual journals, reversals and unlisted types are money.
 - Documents still save. A late one shows as a posting exception, as it does today for a closed month.
 - Moving a lock forward needs `period.close`, the end of an ended period, and nothing it would newly shut out: unposted events, open exceptions and draft journals already on or before the current date, or in a closed month, do not count, and a two-company event is judged leg by leg (build ruling L1). Moving it back or removing it needs `period.reopen` and a reason.
+
+## ADR-230 Unrealised FX covers open supplier payables in the Singapore book, worked per document — E24.6, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- Only `co-sg` is revalued, on account 2000, at the period end D: supplier invoices, jobber bills, debit notes and credited credit note requests (negative), not in SGD, booked on or before D and still open at D (`finance/fx-revaluation.ts`).
+- Settled by D means a paid run, or a settlement or refund event, dated on or before D. A document marked paid or settled with no dated run or event counts as settled.
+- Value = foreign amount net of TDS at the rate on or before D; booked = `apBooked` on journals dated on or before D. The `fx` tags on 2000 are not added up.
+- Supplier advances (prepayments, not money owed), goods returns, GRNI, freight and intercompany balances are left out. Demo rule until the adviser confirms (E24 FQ4).
+
+## ADR-231 A revaluation is posted at month end and reversed the next day; a second run posts only the difference — E24.6, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- One journal dated D per run: source `fx-revaluation`, id = period id, key `fx-revaluation:<period id>:<n>`. We owe more: Dr 6900 / Cr 2000; less: Dr 2000 / Cr 4900; each line `fx: { currency, amount: 0 }`. Its mirror is dated D + 1.
+- A later run posts, per currency, the difference less what the month's earlier runs posted. Nothing is posted for 0.
+- The two journals are two writes; the next run first posts a missing reversal.
+- Realised FX on payment is unchanged: it reads the invoice's own booked value, so nothing counts twice.
+- V1: a revaluation whose reversal is dated on or before D has no effect at D, so it does not count as already posted; the next run posts it again with its own D + 1 reversal. A reversal dated after D changes nothing.
+- V2: unposted events and exceptions dated in the month block only when they are `co-sg`, or their source is a supplier invoice, jobber bill or debit note of either company. An India till or stock exception does not block.
