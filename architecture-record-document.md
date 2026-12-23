@@ -1060,3 +1060,8 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - E24.9 (column matching) and separate saved views are not built.
 - Still for the adviser, shown as demo rules until confirmed: revaluation rules (E24 FQ4) and whether Singapore to India transfers settle the intercompany balance (E23 FQ5).
 - Merge order: E5.1 before E23.2; E24.7 before E23.11.
+
+## ADR-222 Copy opens a filled form; nothing is saved until submit — E5.4, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- A copy action opens the new-record form filled from the source (`?copy=<id>`, handed to the form as a prop). Nothing is saved until submit, and the source is never changed.
+- Prices are re-worked, not copied, and numbers, barcodes and payments are never copied. A style's own MRP, member price and cost are master data and do fill its copy (E5.4).
+- The PO "Duplicate" keeps its current behaviour of saving a draft.

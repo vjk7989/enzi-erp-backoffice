@@ -154,9 +154,14 @@ function Body({ style, manage }: { style: Style; manage: boolean }) {
         back={{ label: "Styles and sizes", href: "/stock/styles" }}
         actions={
           manage && (
-            <Button asChild variant="outline">
-              <Link href={editHref("styles", style.id)}>Edit style</Link>
-            </Button>
+            <>
+              <Button asChild variant="outline">
+                <Link href={`/stock/styles/new?copy=${encodeURIComponent(style.id)}`}>Copy style</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={editHref("styles", style.id)}>Edit style</Link>
+              </Button>
+            </>
           )
         }
       />
