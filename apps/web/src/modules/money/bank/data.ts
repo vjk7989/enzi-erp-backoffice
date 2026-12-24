@@ -11,6 +11,7 @@ import type { Ctx } from "@enzi/domain/procurement/requisition";
 
 import { serial } from "../../making/tech-packs/data";
 import { accountRepo } from "../chart/data";
+import { journalRepo } from "../data";
 import { linesOf } from "./lines";
 
 export const bankRepo = createLocalRepository<BankAccount>({
@@ -31,6 +32,11 @@ export function balanceOf(a: Pick<BankAccount, "companyId" | "ledgerCode">, jour
   const rows = trialBalance(journals, { companyId: a.companyId, from: "0001-01-01", to: "9999-12-31" }, chart);
   return rows.find((r) => r.code === a.ledgerCode)?.closing ?? 0;
 }
+
+/** Whether any journal of the account's company, reversed ones included, has a line on its ledger code. */
+export const hasEntries = (a: Pick<BankAccount, "companyId" | "ledgerCode">, journals: readonly Journal[]): boolean =>
+  journals.some((j) => j.companyId === a.companyId && j.lines.some((l) => l.account === a.ledgerCode));
+export const HAS_ENTRIES = "This account has entries in the books, so its company cannot change.";
 
 export type BankValues = Pick<BankAccount, "name" | "companyId" | "kind" | "bankName" | "last4" | "startOn">;
 export type BankResult = { ok: true; account: BankAccount } | { ok: false; error: string };
@@ -63,6 +69,7 @@ export function saveBankAccount(values: BankValues, ctx: Ctx, id?: string): Prom
     if ((values.companyId !== before.companyId || values.startOn !== before.startOn) && (await linesOf(id)).length > 0) {
       return { ok: false, error: "A statement has been imported, so the company and start date cannot change." };
     }
+    if (values.companyId !== before.companyId && hasEntries(before, (await journalRepo.list(ALL)).items)) return { ok: false, error: HAS_ENTRIES };
     const ledger = before.ledgerCode === MAIN_CODE ? undefined : records.find((r) => r.code === before.ledgerCode);
     if (ledger) await accountRepo.update(ledger.id, { name });
     try {

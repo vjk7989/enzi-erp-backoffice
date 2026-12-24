@@ -13,7 +13,8 @@ import { RecordGate } from "@/src/shell/record-gate";
 import { useZodForm } from "@/src/shell/use-zod-form";
 
 import { useMasters } from "../../buying/masters";
-import { bankHooks, MAIN_CODE, saveBankAccount } from "./data";
+import { journalHooks } from "../data";
+import { bankHooks, HAS_ENTRIES, hasEntries, MAIN_CODE, saveBankAccount } from "./data";
 import { lineHooks } from "./lines";
 
 const back = { label: "Money · Bank and cash", href: "/money/bank" };
@@ -62,6 +63,9 @@ function Fields({ record }: { record?: BankAccount }) {
   // A new account has no id to filter by, so it must not count other accounts' lines.
   const imported = record !== undefined && (lines.data?.total ?? 0) > 0;
   const locked = "A statement has been imported, so this cannot change.";
+  const journals = journalHooks.useList({ pageSize: 10_000 });
+  const booked = record !== undefined && hasEntries(record, journals.data?.items ?? []);
+  const companyHint = main ? "The main bank account stays with its company." : imported ? locked : booked ? HAS_ENTRIES : undefined;
 
   const save = async () => {
     const data = parse((v) => ({ ...v, bankName: v.bankName.trim() || undefined, last4: v.last4.trim() }));
@@ -92,8 +96,8 @@ function Fields({ record }: { record?: BankAccount }) {
       <Field label="Name" htmlFor="ba-name" error={errors.name}>
         <Input id="ba-name" {...field("name")} />
       </Field>
-      <Field label="Company" htmlFor="ba-company" error={errors.companyId} hint={main ? "The main bank account stays with its company." : imported ? locked : undefined}>
-        <Select value={values.companyId} onValueChange={(v) => set("companyId", v)} disabled={main || imported}>
+      <Field label="Company" htmlFor="ba-company" error={errors.companyId} hint={companyHint}>
+        <Select value={values.companyId} onValueChange={(v) => set("companyId", v)} disabled={companyHint !== undefined}>
           <SelectTrigger id="ba-company">
             <SelectValue />
           </SelectTrigger>
