@@ -46,7 +46,7 @@ E12, E14 and E28 are on main.
 - E23.6 Web: transfers; expenses pay from own company's account (Dev B) d2684123 [x]
 - E23.7 Web: account page and import (Dev A) 725d933b [x]
 - E23.8 Web: match and "Needs you" (Dev A) 776251c9 [x]
-- E23.9 Web: rules (Dev A) [.]
+- E23.9 Web: rules (Dev A) c2e94508 [x]
 - E23.10 Web: reconcile (Dev A) fb98b271 [x]
 - E23.11 Month-close row (Dev B) [.]
 - E23.12 E2E and epic gate (Dev B) [ ]
