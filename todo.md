@@ -9,28 +9,27 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | E24; merges track PRs | main | [.] |
-| Developer (Sonnet) | developer | E24.8 e2e spec | e24-8-e2e | [.] |
-| Test runner (Haiku) | whole suites | E24.3 + E24.4, running | e24-3-rights | [.] |
-| Session track-i | builds E5 | E5.2, E5.6 part 1; E5.1 PR re-check | track/i-e5 | [.] |
-| Session track-b | builds E23 | E23.2, E23.3 | track/b-e23 | [.] |
+| Developer (Sonnet) | developer | E24.8 browser run | e24-8-e2e | [.] |
+| Session track-i | builds E5 | E5.2, E5.6 part 1 | track/i-e5 | [.] |
+| Session track-b | builds E23 | E23.4, E23.7 | track/b-e23 | [.] |
 
 ### Kanban — main: E24 Controls (docs/bmad/epics/e24-controls.md)
 | Story | Status |
 |---|---|
 | E24.1 Module locks: rules and enforcement | [x] ea68c6a2 |
 | E24.2 Locks section on the Periods page | [x] 57e87d44 |
-| E24.3 Rights: defaults plus stored differences | [.] whole suites running |
-| E24.4 Edit what a role can do | [.] merges with E24.3 |
+| E24.3 Rights: defaults plus stored differences | [x] 6b77ed1f (whole suites: domain 10,942, web 14,243) |
+| E24.4 Edit what a role can do | [x] 90f6cb1e |
 | E24.5 Exchange rates | [x] e23d2bf3 |
 | E24.6 Unrealised FX: calculation and posting | [x] 343b79a9 |
 | E24.7 Revaluation screen and checklist row | [x] 36ffaed7 |
-| E24.8 Epic e2e and gate | [.] spec being written |
+| E24.8 Epic e2e and gate | [.] spec written, browser run |
 
 ### Tracks (story boards: docs/tracks/i-board.md and b-board.md on each track branch)
 | Epic | Status |
 |---|---|
-| E5 CSV, saved lists, copy (track-i) | [.] E5.1, E5.4 and E5.5 merged on the track; E5.2 and E5.6 building |
-| E23 Bank reconciliation (track-b) | [.] E23.1, E23.5 and E23.6 merged on the track; E23.2 waits for E5.1 on main; E23.3 in edge tests |
+| E5 CSV, saved lists, copy (track-i) | [.] E5.1 on main (e5e54737); E5.4 and E5.5 merged on the track; E5.2 and E5.6 part 1 in edge tests |
+| E23 Bank reconciliation (track-b) | [.] E23.1, E23.5 and E23.6 merged on the track; E23.2 and E23.3 ready to merge there; E23.4 and E23.7 building |
 
 ## Phase 0 — Setup (orchestrator)
 - Project rules frozen in CLAUDE.md [x]
