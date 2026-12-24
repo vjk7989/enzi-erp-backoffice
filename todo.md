@@ -57,7 +57,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - Demo seed: PO-IN-000224 shows "materials issued" though prd-000001 has stage reports (the app moves the PO on the first report entered in the app; changing the seed breaks 11 tests and the all-statuses seed check — needs another materials-issued PO first) [ ]
 - DataTable remounts its rows when a screen passes inline columns with cell functions, so an input above the table can detach row controls (found in S6.20 day close, fixed there with useMemo); check other screens or fix once in @enzi/ui [ ]
 - Demo seed: GRN-000012 (PO-SG-000001) has no stock movements, so posting draft LC-000002 raises SG GL inventory but not stock value (found in S6.24 e2e) [ ]
-- No UI makes a customs (owner-change) transfer; only the seeded 8 Dec one exists (found in S6.24 e2e) [ ]
+- No UI makes a customs (owner-change) transfer; only the seeded 8 Dec one exists (found in S6.24 e2e) done: stock/inspection/customs-change.tsx [x]
 - Web unit tests time out at the 5 s default under full-run load (they pass alone, every gate); raise vitest testTimeout for apps/web or split the run 25fcf31 81fef1d [x]
 - "Orders not shipped" tile (Today, Selling overview) counts all time but its report link defaults to the last 30 days; make the link open the same range [ ]
 - Promotion dates and style launchOn accept impossible dates (format-only check, promotion.ts:10, style.ts); validate real calendar dates 6bb4504 [x]
@@ -398,6 +398,8 @@ Thread E — storefront (last)
 - E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) [ ]
 Thread D — B2B (founder: in scope)
 - E26 B2B receivables [ ]
+- E31 Stock and money fixes from ENZI-ERP-V1 review 4 (supplier return moves stock, replenishment counts open transfers, control accounts, reject invoice, store returns inspected, landed cost on sold goods): proposed 2026-12-24, awaiting founder pick [ ]
+- E32 Quality control, E33 Incoming shipments, E34 Buying and making top-up, E35 Store and sales top-up (docs/benchmark/census/enzi-erp-v1-review-4.md): proposed 2026-12-24, awaiting founder pick [ ]
 - E30 Page kit: catalogue, RecordGate, ListScreen, useZodForm/FormScreen, SimpleTable + lint rule, pilot (docs/bmad/epics/e30-page-kit.md, 6 stories, 11 pts): plan approved with defaults FQ1-FQ2 2026-12-21; all 6 stories merged (pilot a509b18b); epic gate green 2026-12-21 (ui 490; web 13,808; lint; typecheck; build; e2e 17/17); approved 2026-12-22 [x]
 - E27 Franchise and marketplace sales — N/R (founder: own website and stores only) [x]
 
