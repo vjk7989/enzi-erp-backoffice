@@ -11,8 +11,8 @@ E6 is done (main c5c4a8c4, approved 2026-12-21).
 
 ## E5 CSV import/export, saved lists, copy (plan docs/bmad/epics/e5-csv-saved-lists.md, approved 2026-12-24)
 - E5.1 Shared CSV reader and all-or-nothing save [x] 3913f19d (PR to main: track/i-e5-1-csv)
-- E5.2 Style file: columns, dry run and apply [.] building (dev A)
+- E5.2 Style file: columns, dry run and apply [.] testing: post-rebase run
 - E5.3 Import screen [ ]
 - E5.4 Copy a style [x] 83095efb
 - E5.5 Copy a transfer or a web order [x] 95f8105f
-- E5.6 Styles list: export, saved lists, epic e2e [.] building saved lists (dev B); export after E5.2
+- E5.6 Styles list: export, saved lists, epic e2e [.] saved lists merged 07e40585; export + e2e next
