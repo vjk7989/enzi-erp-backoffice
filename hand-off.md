@@ -1,18 +1,18 @@
 # Hand-off
 
-**Updated:** 2026-12-24. E24 is built, merged and green (72f82990) and was approved 2026-12-24; the demo is republished with it. E5 (track I) is in its epic e2e; E23 (track B) has 7 of 12 stories merged on its track.
+**Updated:** 2026-12-24. E24 is built, merged and green (72f82990) and was approved 2026-12-24; the demo is republished with it. E5 is merged, approved and on the demo. E23 is built; PR 8 waits for one fix.
 
 ## State
 - Approved: E1-E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E24, E28, E30 (see todo.md). E27 dropped.
 - Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 505f7803 = main 98b18caa, 2026-12-24): everything approved, incl. E5 CSV import (`/stock/styles/import`) and E24 controls (`/money/fx`, `/settings/roles/edit`), E7 bundles/conversions, E20 TDS (`/money/tds`), E22 reports. Pages build needs NODE_OPTIONS=--max-old-space-size=4096.
 - E7 (track I) merged at 952779fa; E20 (track B, PR #5) at 12f06928; E22 (main) last story 5d8234bd + gate fix 94a976ff. Approval ADR section appended 2026-12-23.
 - Page kit (E30, ADR-210/211/212): `packages/ui/CATALOG.md`; `RAW_HTML_TODAY` now 42 exempt files (E20.6 migrated one).
-- Tracks: track-i `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`, track-b `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`. Both idle; branches track/i-e7 and track/b-e20 kept.
+- Tracks: track-i `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`, track-b `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`. Track I idle; track B fixes PR 8.
 - Disk 2026-12-23: C: about 16 GB, G: about 26 GB free after cleanup. Founder holds `C:\Users\vijay\AppData\Local\Temp\claude\s\629899816019\scratchpad\cleanup-leftovers.ps1` for top-level G: leftovers (track-i-e4, track-i-e6, track-b-e20, gate-e7, gate-e20 folders and old logs); the safety check blocks top-level G: deletes from agents.
 
 ## In flight
 - Track I (`track/i-e5`): merged to main as fec46d75 (PR 7); approved by the founder 2026-12-24. By hand still: one real Excel round trip.
-- Track B (`track/b-e23`): E23.1 to E23.10 merged; E23.11 in its check; then E23.12 and the epic PR.
+- Track B (`track/b-e23`): all 12 stories built, gate green at f43ae564, PR 8 open. Review found one defect (saveBankAccount lets an account with journals but no import change company); track B fixes it, then CI, spot check, merge, founder approval.
 
 ## Next step
 1. Review and merge the E23 epic PR; approval; demo; then plan E29, E25, E26 (B2B gated by Q1).
