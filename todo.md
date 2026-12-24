@@ -9,7 +9,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | E24; merges track PRs | main | [.] |
-| Developer (Sonnet) | developer | E24.8 browser run | e24-8-e2e | [.] |
+| Test runner (Haiku) | epic gate | E24 on main 72f82990 | e24-3-rights (detached) | [.] |
 | Session track-i | builds E5 | E5.2, E5.6 part 1 | track/i-e5 | [.] |
 | Session track-b | builds E23 | E23.4, E23.7 | track/b-e23 | [.] |
 
@@ -23,7 +23,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E24.5 Exchange rates | [x] e23d2bf3 |
 | E24.6 Unrealised FX: calculation and posting | [x] 343b79a9 |
 | E24.7 Revaluation screen and checklist row | [x] 36ffaed7 |
-| E24.8 Epic e2e and gate | [.] spec written, browser run |
+| E24.8 Epic e2e and gate | [.] spec 72f82990 (e2e 37/37); epic gate running |
 
 ### Tracks (story boards: docs/tracks/i-board.md and b-board.md on each track branch)
 | Epic | Status |
