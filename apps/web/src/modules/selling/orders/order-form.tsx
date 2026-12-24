@@ -38,7 +38,7 @@ import { useMovements } from "@/src/modules/stock/ledger/data";
 import { ALL as ALL_STYLES, stylesHooks } from "@/src/modules/stock/styles/data";
 import { ALL, creditHooks, customerHooks, pointsHooks } from "../customers/data";
 import { ALL as ALL_PROMOS, describePromotion, promotionHooks } from "../promotions/data";
-import { codeProblem, launchProblem, priceWebLines, useCreateOrder } from "./data";
+import { codeProblem, launchProblem, orderHooks, priceWebLines, useCreateOrder } from "./data";
 
 const back = { label: "Selling · Orders", href: "/selling/orders" };
 const METHOD: Record<(typeof PAYMENT_METHODS)[number], string> = { upi: "UPI", card: "Card", netbanking: "Net banking", wallet: "Wallet" };
@@ -64,8 +64,42 @@ function Pick({ id, label, value, onChange, options, placeholder }: { id: string
   );
 }
 
+/** What a copied order starts the form with; `note` says what could not be copied. */
+type Start = { phone?: string; ship?: { name: string; line: string; city: string; stateCode: string; pin: string }; rows?: Row[]; note?: string };
+
 /** A demo stand-in for the website and the payment gateway: records a paid web order on a customer's behalf. */
-export function OrderForm() {
+export function OrderForm({ copyId }: { copyId?: string }) {
+  return copyId ? <CopiedOrderForm id={copyId} /> : <Form />;
+}
+
+/** Waits for the order being copied, then fills the form from it. Offer code, points, credit and payment stay blank; prices are today's. */
+function CopiedOrderForm({ id }: { id: string }) {
+  const { data: order, isPending } = orderHooks.useOne(id);
+  const { data: customers } = customerHooks.useList(ALL);
+  const { data: styles } = stylesHooks.useList(ALL_STYLES);
+  if (isPending || !customers || !styles) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (!order) return <Form start={{ note: "We could not find this order." }} />;
+
+  const skus = styles.items.filter((s) => s.status === "active").flatMap(skusOf);
+  const rows = order.lines.flatMap((l) => {
+    const sku = skus.find((k) => k.id === l.skuId);
+    return sku ? [{ styleId: sku.styleId, colour: sku.colour.code, size: sku.size, qty: String(l.qty) }] : [];
+  });
+  const leftOut = order.lines.length - rows.length;
+  const { name, line, city, stateCode, pin } = order.shipTo;
+  return (
+    <Form
+      start={{
+        phone: customers.items.find((c) => c.id === order.customerId)?.phone,
+        ship: { name, line, city, stateCode, pin },
+        rows: rows.length > 0 ? rows : [blank],
+        note: leftOut === 0 ? undefined : leftOut === 1 ? "1 item is no longer sold and was left out." : `${leftOut} items are no longer sold and were left out.`,
+      }}
+    />
+  );
+}
+
+function Form({ start }: { start?: Start }) {
   const router = useRouter();
   const { user } = useSession();
   const create = useCreateOrder();
@@ -78,9 +112,9 @@ export function OrderForm() {
   const working = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [phone, setPhone] = useState("");
-  const [ship, setShip] = useState({ name: "", line: "", city: "", stateCode: "", pin: "" });
-  const [rows, setRows] = useState<Row[]>([blank]);
+  const [phone, setPhone] = useState(start?.phone ?? "");
+  const [ship, setShip] = useState(start?.ship ?? { name: "", line: "", city: "", stateCode: "", pin: "" });
+  const [rows, setRows] = useState<Row[]>(start?.rows ?? [blank]);
   const [method, setMethod] = useState<(typeof PAYMENT_METHODS)[number]>("upi");
   const [points, setPoints] = useState("");
   const [credit, setCredit] = useState("");
@@ -166,6 +200,7 @@ export function OrderForm() {
       }}
     >
       <PageHeader eyebrow="Selling" title="Record a paid web order (demo)" subtitle="Stands in for the website and the payment gateway; nothing is really charged." back={back} />
+      {start?.note && <p role="status" className="text-sm text-muted-foreground">{start.note}</p>}
       <Card>
         <CardContent className="flex flex-col gap-4 pt-4">
           <Field label="Customer mobile number" htmlFor="ord-phone" className="max-w-xs">

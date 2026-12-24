@@ -127,6 +127,11 @@ export function TransferDetail({ id }: { id: string }) {
         back={back}
         actions={
           <>
+            {can(user, "transfer.request") && (
+              <Button asChild variant="outline">
+                <Link href={`/stock/transfers/new?copy=${encodeURIComponent(t.id)}`}>Copy transfer</Link>
+              </Button>
+            )}
             {docNeeded && canSee(user, "warehouse") && (
               <Button asChild variant="outline">
                 <Link href={transferDocHref(t.id)}>Tax invoice</Link>

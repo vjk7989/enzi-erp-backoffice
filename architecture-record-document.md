@@ -1061,6 +1061,10 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - Still for the adviser, shown as demo rules until confirmed: revaluation rules (E24 FQ4) and whether Singapore to India transfers settle the intercompany balance (E23 FQ5).
 - Merge order: E5.1 before E23.2; E24.7 before E23.11.
 
+## ADR-222 Copy opens a filled form; nothing is saved until submit — E5.4, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- A copy action opens the new-record form filled from the source (`?copy=<id>`, handed to the form as a prop). Nothing is saved until submit, and the source is never changed.
+- Prices are re-worked, not copied, and numbers, barcodes and payments are never copied. A style's own MRP, member price and cost are master data and do fill its copy (E5.4).
+- The PO "Duplicate" keeps its current behaviour of saving a draft.
 ## ADR-228 Locks by module act on posting, not on document entry — E24.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
 - One record per company and module (buying, selling, stock, money): a `through` date and its history, in `enzi:v1:money-locks`. A journal dated on or before it is refused, on top of the month close; a closed month stays closed whatever the locks say, and reopening does not change a lock.
 - The module of a journal comes from its source type (`finance/locks.ts` `MODULE_BY_SOURCE`); manual journals, reversals and unlisted types are money.
@@ -1102,6 +1106,13 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - The founder, the auditor, `users.manage`, the three sample approval actions and the areas Today, Needs attention and Settings are fixed, also against hand-edited data, so nobody can be locked out. Unreadable data gives the defaults. This is demo access control, not security.
 - Approval rules now check their levels' rights only while active: a switched-off rule naming a role that lost the right would otherwise fail to load, and the whole saved list would fall back to the seed.
 - Known limit (2026-12-24): stored rows are trusted once they are readable, except rows for fixed rights, which are always ignored. A row edited by hand in the browser can still contradict an active approval rule (the rule list then fails to load), allow an action without its area, or leave an action with no role. The edit screen refuses all three, and "Reset demo data" repairs them. The founder can always reach Settings.
+## ADR-221 Saved lists are one store, per user and per screen — E5.6, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- One store, `saved-lists` (`{ userId, screen, name, filters }`, no seed), used by one shared control. A name is unique per user and screen, in any case.
+- They hold filter values only (not search, sort or page) and are not shared. A saved value that is gone or retired reads as "All".
+## ADR-219 The style file has one row per style, keyed by code — E5.2, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- A missing column leaves a field unchanged and a blank cell clears an optional one. A file adds colours and sizes but never removes them, because SKU ids carry stock.
+- Barcodes, pictures, stage lists and per-SKU values are never in the file; an update patches only what changed.
+- Colour names and codes are not escaped: a cell for a style with `;` or `:` in a colour can be left as exported but not changed by file.
 
 ## Founder approval of the built E24 — 2026-12-24
 - E24 (ADR-228 to ADR-232) is approved as built, including ruling L1 (a forward lock counts only what it would newly shut out). ADR-230 and ADR-231 stay demo rules until the adviser confirms them (E24 FQ4).

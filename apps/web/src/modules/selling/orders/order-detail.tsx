@@ -148,11 +148,18 @@ export function OrderDetail({ id }: { id: string }) {
         subtitle={`${o.shipTo.name}, ${o.shipTo.city}`}
         back={back}
         actions={
-          mayReserve && (
-            <Button loading={busy} onClick={() => run({ kind: "reserve" }, "Stock is set aside for the waiting lines.")}>
-              Reserve waiting lines
-            </Button>
-          )
+          <>
+            {can(user, "order.create") && (
+              <Button asChild variant="outline">
+                <Link href={`/selling/orders/new?copy=${encodeURIComponent(o.id)}`}>Copy order</Link>
+              </Button>
+            )}
+            {mayReserve && (
+              <Button loading={busy} onClick={() => run({ kind: "reserve" }, "Stock is set aside for the waiting lines.")}>
+                Reserve waiting lines
+              </Button>
+            )}
+          </>
         }
       />
       <div className="flex items-center gap-3">
