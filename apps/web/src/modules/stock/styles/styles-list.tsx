@@ -1,8 +1,10 @@
 "use client";
 
+import { localToday } from "@enzi/domain/dates";
 import { STANDARD_ATTRIBUTES, type AttributeDefinition, type AttributeField } from "@enzi/domain/product/attributes";
 import { isPickable, levelPath, type Level } from "@enzi/domain/product/hierarchy";
 import { skusOf, STYLE_CATEGORIES, type Style } from "@enzi/domain/product/style";
+import { styleColumns, styleRows } from "@enzi/domain/product/style-import";
 import {
   Button,
   DataTable,
@@ -30,6 +32,7 @@ import { useSession } from "@/src/data/session";
 import { recordHref } from "@/src/shell/links";
 import { ListScreen } from "@/src/shell/list-screen";
 import { SavedLists } from "@/src/shell/saved-lists";
+import { downloadCsv, toCsv } from "../../buying/reports/csv";
 import { canManageStyles } from "./access";
 import { useProductTree } from "../product-setup/data";
 import { imagesHooks, stylePicture } from "../images/data";
@@ -139,6 +142,12 @@ export function StylesList() {
     setExtra(Array.isArray(columns) ? columns.filter((key) => fields.some((f) => f.key === key)) : []);
   };
 
+  /** The filtered styles as the style file (E5 §3.1); the byte-order mark keeps Excel reading it as UTF-8. */
+  const exportShown = () => {
+    const cols = styleColumns(tree);
+    downloadCsv(`styles-${localToday()}.csv`, "\uFEFF" + toCsv(cols.map((c) => c.heading), styleRows(shown, cols, tree)));
+  };
+
   const addable = fields.filter((f) => !extra.includes(f.key));
   const fieldColumns: ComponentProps<typeof DataTable<Style>>["columns"] = extra.flatMap((key) => {
     const f = fields.find((x) => x.key === key);
@@ -194,7 +203,7 @@ export function StylesList() {
       title="Styles and sizes"
       subtitle="Every style we sell, with its colours and sizes. Each colour in each size is one SKU."
       actions={
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button asChild variant="outline">
             <Link href="/stock/styles/tax">Tax master</Link>
           </Button>
@@ -202,6 +211,12 @@ export function StylesList() {
             <>
               <Button asChild variant="outline">
                 <Link href="/stock/styles/setup">Product setup</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/stock/styles/import">Import styles</Link>
+              </Button>
+              <Button variant="outline" disabled={isPending || tree.isPending || shown.length === 0} onClick={exportShown}>
+                {`Export ${shown.length} ${shown.length === 1 ? "style" : "styles"}`}
               </Button>
               <Button asChild>
                 <Link href="/stock/styles/new">New style</Link>
