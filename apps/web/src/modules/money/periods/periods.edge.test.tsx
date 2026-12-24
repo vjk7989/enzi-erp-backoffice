@@ -11,6 +11,7 @@ import type { Ctx } from "@enzi/domain/procurement/requisition";
 import { receiptRepo } from "../../buying/receipts/data";
 import { sessionRepo } from "../../selling/till/data";
 import { bookRepo, draftRepo, journalRepo, periodRepo, postJournals } from "../data";
+import { postRevaluation } from "../fx/revaluation";
 import { confirmMarkup } from "../intercompany/data";
 import { postOpening } from "../opening/data";
 import { goLiveOf, loadPostingData, pendingPostings, postNewEvents } from "../posting";
@@ -205,7 +206,9 @@ describe("AC2 close blockers in plain words with links; Close disabled while any
     await postAll();
     vi.setSystemTime(new Date("2027-01-05T04:30:00.000Z"));
     const r = await closePeriod(DEC, finance);
-    expect(r).toEqual({ ok: false, error: `Close ${NOV} first; it is still open.` });
+    expect(r).toEqual({ ok: false, error: `Close ${NOV} first; it is still open. The foreign payables are not revalued yet.` });
+    await mustOk(postRevaluation(DEC, finance)); // E24 R8: a Singapore month with foreign payables is revalued before it closes
+    expect(await closePeriod(DEC, finance)).toEqual({ ok: false, error: `Close ${NOV} first; it is still open.` });
     expect((await period(DEC)).status).toBe("open");
     await mustOk(closePeriod(NOV, finance));
     await mustOk(closePeriod(DEC, finance));
@@ -251,6 +254,7 @@ describe("AC3 reopen: founder only, needs a reason, refused when a later period 
   it("reopening November while December is closed is refused naming December (data and screen)", async () => {
     vi.setSystemTime(new Date("2027-01-05T04:30:00.000Z"));
     await mustOk(confirmMarkup(10, "Sathguru", "2026-12-14", finance)); // S6.19: clears the customs placeholder blocker on December
+    await mustOk(postRevaluation(DEC, finance)); // E24 R8: a Singapore month with foreign payables is revalued before it closes
     await mustOk(closePeriod(DEC, finance));
     expect(await reopenPeriod(NOV, "Late bill", founder)).toEqual({ ok: false, error: `${DEC} is closed after it; reopen that one first.` });
     as("usr-sujith", <Periods />);

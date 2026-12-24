@@ -1067,6 +1067,42 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - Documents still save. A late one shows as a posting exception, as it does today for a closed month.
 - Moving a lock forward needs `period.close`, the end of an ended period, and nothing it would newly shut out: unposted events, open exceptions and draft journals already on or before the current date, or in a closed month, do not count, and a two-company event is judged leg by leg (build ruling L1). Moving it back or removing it needs `period.reopen` and a reason.
 
+## ADR-230 Unrealised FX covers open supplier payables in the Singapore book, worked per document — E24.6, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- Only `co-sg` is revalued, on account 2000, at the period end D: supplier invoices, jobber bills, debit notes and credited credit note requests (negative), not in SGD, booked on or before D and still open at D (`finance/fx-revaluation.ts`).
+- Settled by D means a paid run, or a settlement or refund event, dated on or before D. A document marked paid or settled with no dated run or event counts as settled.
+- Value = foreign amount net of TDS at the rate on or before D; booked = `apBooked` on journals dated on or before D. The `fx` tags on 2000 are not added up.
+- Supplier advances (prepayments, not money owed), goods returns, GRNI, freight and intercompany balances are left out. Demo rule until the adviser confirms (E24 FQ4).
+
+## ADR-231 A revaluation is posted at month end and reversed the next day; a second run posts only the difference — E24.6, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- One journal dated D per run: source `fx-revaluation`, id = period id, key `fx-revaluation:<period id>:<n>`. We owe more: Dr 6900 / Cr 2000; less: Dr 2000 / Cr 4900; each line `fx: { currency, amount: 0 }`. Its mirror is dated D + 1.
+- A later run posts, per currency, the difference less what the month's earlier runs posted. Nothing is posted for 0.
+- The two journals are two writes; the next run first posts a missing reversal.
+- Realised FX on payment is unchanged: it reads the invoice's own booked value, so nothing counts twice.
+- V1: a revaluation whose reversal is dated on or before D has no effect at D, so it does not count as already posted; the next run posts it again with its own D + 1 reversal. A reversal dated after D changes nothing.
+- V2: unposted events and exceptions dated in the month block only when they are `co-sg`, or their source is a supplier invoice, jobber bill or debit note of either company. An India till or stock exception does not block.
+
+## ADR-232 Exchange rates are kept by hand and frozen once their month is closed in either book — E24.5, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- A rate is `{ date, from, to, rate }` in the `fx` store, kept on Money › Exchange rates (`/money/fx`, linked from Periods; no menu item). Add, edit and delete need `money.post`.
+- Refused: the same currency twice, a rate of zero or less, a date after today, a second row for the same pair (in that direction) and date, and any change dated in a month that is closed in either book, including moving a rate out of or into one.
+- Posted journals never change. A new rate affects later postings and the default rate on new purchase orders.
+- Saved views stay with E5; column matching is optional.
+
+## ADR-218 One shared CSV reader; files are UTF-8 CSV, no library — E5.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- `@enzi/domain/csv` `readCsv` reads what `toCsv` writes, including taking off the `'` before formula-like text; `parseSettlementCsv` stays as it is.
+- A file that cannot be read gets one sentence. A row with extra non-blank cells carries its own `problem`, so the dry run lists it with the other bad lines.
+- Semicolon-separated and non-UTF-8 files are refused, not guessed; so are prices with thousands separators.
+- A value written as an apostrophe followed by = + - or @ reads back without the apostrophe, because toCsv's output cannot tell the two apart; toCsv stays unchanged.
+
+## ADR-220 Imports are all or nothing through one `saveAll` write — E5.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- `saveAll({ create, update })` on the local repository validates every row, then writes the store once; a bad row, an unknown id or a full disk changes neither the store nor the audit trail.
+- Each created or updated record gets its own audit line. The import checks the data again at apply.
+
+## ADR-229 Rights are code defaults plus stored differences, read through one source inside `can` — E24.3, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- `enzi:v1:role-permissions` holds only differences `{ role, kind, key, allowed }`. `can` and `canSee` read them through `setOverrideSource`, so the call sites do not change; passing rights to about 300 of them was rejected.
+- The founder, the auditor, `users.manage`, the three sample approval actions and the areas Today, Needs attention and Settings are fixed, also against hand-edited data, so nobody can be locked out. Unreadable data gives the defaults. This is demo access control, not security.
+- Approval rules now check their levels' rights only while active: a switched-off rule naming a role that lost the right would otherwise fail to load, and the whole saved list would fall back to the seed.
+- Known limit (2026-12-24): stored rows are trusted once they are readable, except rows for fixed rights, which are always ignored. A row edited by hand in the browser can still contradict an active approval rule (the rule list then fails to load), allow an action without its area, or leave an action with no role. The edit screen refuses all three, and "Reset demo data" repairs them. The founder can always reach Settings.
+
 ## ADR-223 A bank account owns one ledger code — E23.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
 - 1100 Bank is each company's main account (seeds `bank-sg-main`, `bank-in-main`). A new bank or cash account gets the first free code in 1150-1199 (retired codes count as used), created as an ordinary asset/cash chart account in the same save; the user never types a code.
 - Accounts are in the book currency only. Only the last 4 digits of an account number are kept (`last4` empty or exactly 4 digits); the full number is never stored.
