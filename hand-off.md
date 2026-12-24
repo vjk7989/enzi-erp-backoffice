@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-23. Founder approved E7, E20 and E22 today; the demo is republished with all three. Both tracks are idle on standby. Next: plan the next batch (E5, E23, E24).
+**Updated:** 2026-12-24. E24 is built, merged and green (72f82990) and waits for founder approval. E5 (track I) is in its epic e2e; E23 (track B) has 7 of 12 stories merged on its track.
 
 ## State
 - Approved: E1-E4, E6, E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E28, E30 (see todo.md). E27 dropped.
@@ -11,10 +11,12 @@
 - Disk 2026-12-23: C: about 16 GB, G: about 26 GB free after cleanup. Founder holds `C:\Users\vijay\AppData\Local\Temp\claude\s\629899816019\scratchpad\cleanup-leftovers.ps1` for top-level G: leftovers (track-i-e4, track-i-e6, track-b-e20, gate-e7, gate-e20 folders and old logs); the safety check blocks top-level G: deletes from agents.
 
 ## In flight
-- Nothing. All three epics of the batch are approved and published.
+- E24: founder approval asked 2026-12-24. Then record it (todo line, ADR approval section) and republish the demo.
+- Track I (`track/i-e5`): all six stories merged there; epic e2e, track gate, then the epic PR. E5.1 is already on main (PR 6).
+- Track B (`track/b-e23`): E23.1 to E23.7 merged; then E23.8, 10, 9, 11, 12.
 
 ## Next step
-1. Plan the next epics (each needs founder approval): E5, E23, E24; then E29, E25, E26 (B2B gated by Q1). Use the page kit; briefs link `packages/ui/CATALOG.md`.
+1. E24 approval and Pages publish; review and merge the E5 and E23 epic PRs; approval for each; then plan E29, E25, E26 (B2B gated by Q1).
 2. Follow-ups:
    - `standardOf` uses INR standard cost in the SG book.
    - Jobber bill double-click Approve shows an "already approved" toast.
@@ -25,6 +27,9 @@
    - E20: payment-run dialog labels a jobber bill "Invoice"; overdue jobber bills raise no attention item; sweep DataTable screens for page reset when arrays are rebuilt each render (fixed for opening balances in E20.9).
 
 ## Lessons this phase
+- Whole suites run in two halves at once (web shard 1/2 beside domain + web shard 2/2, `--maxWorkers=1` each): about 38 minutes, no load timeouts. A third half does not fit in memory.
+- Builds and e2e fetch Google fonts: a `fonts.googleapis.com` error means the internet is down.
+- E24 rulings: a forward lock counts only items it would newly shut out (L1); a Singapore month with open foreign payables closes only after `postRevaluation`; every new journal source type goes in `MODULE_BY_SOURCE` (`finance/locks.ts`).
 - Check scope: a story's pre-merge run covers every web folder whose tests import the changed files (E22.2 broke chart-reports tests otherwise).
 - Full web suite with --maxWorkers=1 takes about an hour under load; expect 3-4 timeouts (settings, buying returns, suggested buys, manual journals) that pass alone.
 - `buying/integration.edge.test.ts` bans `toISOString().slice` for calendar dates; only domain `tsc` shows edge-test type errors.
