@@ -11,11 +11,11 @@
 - Disk 2026-12-23: C: about 16 GB, G: about 26 GB free after cleanup. Founder holds `C:\Users\vijay\AppData\Local\Temp\claude\s\629899816019\scratchpad\cleanup-leftovers.ps1` for top-level G: leftovers (track-i-e4, track-i-e6, track-b-e20, gate-e7, gate-e20 folders and old logs); the safety check blocks top-level G: deletes from agents.
 
 ## In flight
-- Track I (`track/i-e5`): built, gate green, PR 7 reviewed and spot-checked; merges when CI passes, then founder approval. By hand still: one real Excel round trip.
-- Track B (`track/b-e23`): E23.1 to E23.8 and E23.10 merged; E23.9 and E23.11 finishing; then E23.12.
+- Track I (`track/i-e5`): merged to main as fec46d75 (PR 7); founder approval asked 2026-12-24, then republish the demo. By hand still: one real Excel round trip.
+- Track B (`track/b-e23`): E23.1 to E23.10 merged; E23.11 in its check; then E23.12 and the epic PR.
 
 ## Next step
-1. Review and merge the E5 and E23 epic PRs; approval for each; then plan E29, E25, E26 (B2B gated by Q1).
+1. E5 approval; review and merge the E23 epic PR; approval; demo; then plan E29, E25, E26 (B2B gated by Q1).
 2. Follow-ups:
    - `standardOf` uses INR standard cost in the SG book.
    - Jobber bill double-click Approve shows an "already approved" toast.
