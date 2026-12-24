@@ -3,12 +3,12 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-24 · **Epics building:** E5 (track-i), E23 (track-b); E24 approved 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-24 · **Epics building:** E23 (track-b); E24 and E5 approved 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
-| Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; E5 awaits approval | main | [.] |
+| Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23.11, then E23.12 | track/b-e23 | [.] |
 
@@ -27,7 +27,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Tracks (story boards: docs/tracks/i-board.md and b-board.md on each track branch)
 | Epic | Status |
 |---|---|
-| E5 CSV, saved lists, copy (track-i) | [x] merged fec46d75 (PR 7; gate: domain 11,003, web 14,495); awaiting founder approval |
+| E5 CSV, saved lists, copy (track-i) | [x] merged fec46d75 (PR 7; gate: domain 11,003, web 14,495); approved 2026-12-24 |
 | E23 Bank reconciliation (track-b) | [.] E23.1 to E23.10 merged on the track; E23.11 in its check; then E23.12 |
 
 ## Phase 0 — Setup (orchestrator)
@@ -379,7 +379,7 @@ Thread B — masters and buying controls
 - E2 Tax master: HSN, ITC, bulk update with effective date (S6C.7) [x] approved 2026-12-19
 - E3 Company, site and GSTIN settings, GST accounts mapped automatically [x] approved 2026-12-19
 - E4 Batch, serial, expiry, fabric roll/lot/shade (S6C.5) built and merged 2026-12-19 (rolls only; serial and expiry cut) [x] approved 2026-12-19
-- E5 CSV import/export, saved lists, copy (S6C.3, S6C.4): planned 2026-12-23 (docs/bmad/epics/e5-csv-saved-lists.md, 6 stories, 13 pts, ADR-218 to ADR-222, FQ1-FQ7); plan approved with defaults 2026-12-24; built and merged 2026-12-24 (PR 7, fec46d75; track gate green), awaiting founder approval [.]
+- E5 CSV import/export, saved lists, copy (S6C.3, S6C.4): planned 2026-12-23 (docs/bmad/epics/e5-csv-saved-lists.md, 6 stories, 13 pts, ADR-218 to ADR-222, FQ1-FQ7); plan approved with defaults 2026-12-24; built and merged 2026-12-24 (PR 7, fec46d75; track gate green) [x] approved 2026-12-24
 - E6 GS1 barcodes, labels, item images (S6C.6, S6C.10): plan approved with defaults FQ1-FQ10 2026-12-19; built on track-i, merged 2026-12-21 (epic gate green: domain 10,291; web 5,127; lint; typecheck; e2e 9/9); approved 2026-12-21 [x]
 - E7 Bundles, conversion and split (S6C.8, S6D.9): planned 2026-12-22 on track-i (docs/bmad/epics/e7-bundles-conversion.md, 5 stories, 12 pts, ADR-140 to ADR-143, FQ1-FQ11); plan approved with defaults 2026-12-22; built 2026-12-22 on track-i, merged to main at 952779fa (track gate: domain 10,661, web 13,944, lint, typecheck, build, e2e 13/13; main gate after rebase on E22: money/stock/warehouse web 3,872, domain finance/stock 2,345, lint, typecheck, build, e2e 10/10); approved 2026-12-23 [x]
 - E9 Opening balances + stock adjustments to shrinkage; month close checklist page built and merged 2026-12-19 (epic gate green) [x] approved 2026-12-19

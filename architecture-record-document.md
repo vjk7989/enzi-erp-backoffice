@@ -1116,3 +1116,6 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 
 ## Founder approval of the built E24 — 2026-12-24
 - E24 (ADR-228 to ADR-232) is approved as built, including ruling L1 (a forward lock counts only what it would newly shut out). ADR-230 and ADR-231 stay demo rules until the adviser confirms them (E24 FQ4).
+
+## Founder approval of the built E5 — 2026-12-24
+- E5 (ADR-218 to ADR-222) is approved as built. The round trip through real Excel is still to be tried by hand.
