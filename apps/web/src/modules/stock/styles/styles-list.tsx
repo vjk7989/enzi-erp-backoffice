@@ -1,7 +1,7 @@
 "use client";
 
 import { STANDARD_ATTRIBUTES, type AttributeDefinition, type AttributeField } from "@enzi/domain/product/attributes";
-import { levelPath } from "@enzi/domain/product/hierarchy";
+import { isPickable, levelPath, type Level } from "@enzi/domain/product/hierarchy";
 import { skusOf, STYLE_CATEGORIES, type Style } from "@enzi/domain/product/style";
 import {
   Button,
@@ -24,10 +24,12 @@ import {
   statusTone,
 } from "@enzi/ui";
 import Link from "next/link";
-import { useState, type ComponentProps } from "react";
+import { useMemo, useState, type ComponentProps } from "react";
+import type { SavedFilters } from "@/src/data/saved-lists";
 import { useSession } from "@/src/data/session";
-import { PageHeader } from "@/src/shell/page-header";
 import { recordHref } from "@/src/shell/links";
+import { ListScreen } from "@/src/shell/list-screen";
+import { SavedLists } from "@/src/shell/saved-lists";
 import { canManageStyles } from "./access";
 import { useProductTree } from "../product-setup/data";
 import { imagesHooks, stylePicture } from "../images/data";
@@ -92,7 +94,7 @@ export function StylesList() {
   const [fieldValue, setFieldValue] = useState("");
   const [extra, setExtra] = useState<string[]>([]);
 
-  const fields = styleFields(tree.fields);
+  const fields = useMemo(() => styleFields(tree.fields), [tree.fields]);
   const filterField = fields.find((f) => f.key === fieldKey);
   const pathOf = (s: Style) => (s.departmentId ? levelPath(s.departmentId, tree) : null);
 
@@ -106,15 +108,36 @@ export function StylesList() {
     return [{ value: d.id, label: `${p.division.name} · ${p.section.name} · ${d.name}${retiredMark(d.status)}` }];
   });
 
-  const all = data?.items ?? [];
-  const shown = all.filter((s) => {
-    if (category !== "all" && s.category !== category) return false;
-    const p = pathOf(s);
-    if (division !== NONE && p?.division.id !== division) return false;
-    if (section !== NONE && p?.section.id !== section) return false;
-    if (department !== NONE && s.departmentId !== department) return false;
-    return !filterField || matchesValue(filterField, s.attributes?.[filterField.key], fieldValue);
-  });
+  const all = useMemo(() => data?.items ?? [], [data]);
+  const { divisions, sections, departments } = tree;
+  const shown = useMemo(
+    () =>
+      all.filter((s) => {
+        if (category !== "all" && s.category !== category) return false;
+        const p = s.departmentId ? levelPath(s.departmentId, { divisions, sections, departments }) : null;
+        if (division !== NONE && p?.division.id !== division) return false;
+        if (section !== NONE && p?.section.id !== section) return false;
+        if (department !== NONE && s.departmentId !== department) return false;
+        return !filterField || matchesValue(filterField, s.attributes?.[filterField.key], fieldValue);
+      }),
+    [all, divisions, sections, departments, category, division, section, department, filterField, fieldValue],
+  );
+
+  /** A saved value that is gone or retired reads as "All". */
+  const applySaved = (saved: SavedFilters) => {
+    const text = (key: string) => (typeof saved[key] === "string" ? saved[key] : "");
+    const level = (kind: Level["kind"], key: string) => (isPickable({ kind, id: text(key) }, tree) ? text(key) : NONE);
+    const field = fields.find((f) => f.key === text("field"));
+    const value = text("value");
+    const columns = saved.columns;
+    setCategory(CHIPS.some((c) => c.value === text("category")) ? text("category") : "all");
+    setDivision(level("division", "division"));
+    setSection(level("section", "section"));
+    setDepartment(level("department", "department"));
+    setFieldKey(field?.key ?? NONE);
+    setFieldValue(field && (field.type !== "pick" || field.options?.includes(value)) ? value : "");
+    setExtra(Array.isArray(columns) ? columns.filter((key) => fields.some((f) => f.key === key)) : []);
+  };
 
   const addable = fields.filter((f) => !extra.includes(f.key));
   const fieldColumns: ComponentProps<typeof DataTable<Style>>["columns"] = extra.flatMap((key) => {
@@ -166,113 +189,115 @@ export function StylesList() {
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="Stock"
-        title="Styles and sizes"
-        subtitle="Every style we sell, with its colours and sizes. Each colour in each size is one SKU."
-        actions={
-          <div className="flex gap-2">
-            <Button asChild variant="outline">
-              <Link href="/stock/styles/tax">Tax master</Link>
-            </Button>
-            {manage && (
-              <>
-                <Button asChild variant="outline">
-                  <Link href="/stock/styles/setup">Product setup</Link>
-                </Button>
-                <Button asChild>
-                  <Link href="/stock/styles/new">New style</Link>
-                </Button>
-              </>
-            )}
+    <ListScreen
+      eyebrow="Stock"
+      title="Styles and sizes"
+      subtitle="Every style we sell, with its colours and sizes. Each colour in each size is one SKU."
+      actions={
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <Link href="/stock/styles/tax">Tax master</Link>
+          </Button>
+          {manage && (
+            <>
+              <Button asChild variant="outline">
+                <Link href="/stock/styles/setup">Product setup</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/stock/styles/new">New style</Link>
+              </Button>
+            </>
+          )}
+        </div>
+      }
+      filters={
+        <div className="flex w-full flex-col gap-4">
+          <FilterChips aria-label="Category" options={CHIPS} value={category} onValueChange={setCategory} />
+          <div className="flex flex-wrap items-end gap-4">
+            <AllSelect
+              id="styles-division"
+              label="Division"
+              value={division}
+              onChange={(v) => {
+                setDivision(v);
+                setSection(NONE);
+                setDepartment(NONE);
+              }}
+              options={tree.divisions.map((d) => ({ value: d.id, label: d.name + retiredMark(d.status) }))}
+            />
+            <AllSelect
+              id="styles-section"
+              label="Section"
+              value={section}
+              onChange={(v) => {
+                setSection(v);
+                setDepartment(NONE);
+              }}
+              options={sectionOptions}
+            />
+            <AllSelect id="styles-department" label="Department" value={department} onChange={setDepartment} options={departmentOptions} />
           </div>
-        }
-      />
-      <FilterChips aria-label="Category" options={CHIPS} value={category} onValueChange={setCategory} />
-      <div className="flex flex-wrap items-end gap-4">
-        <AllSelect
-          id="styles-division"
-          label="Division"
-          value={division}
-          onChange={(v) => {
-            setDivision(v);
-            setSection(NONE);
-            setDepartment(NONE);
-          }}
-          options={tree.divisions.map((d) => ({ value: d.id, label: d.name + retiredMark(d.status) }))}
-        />
-        <AllSelect
-          id="styles-section"
-          label="Section"
-          value={section}
-          onChange={(v) => {
-            setSection(v);
-            setDepartment(NONE);
-          }}
-          options={sectionOptions}
-        />
-        <AllSelect id="styles-department" label="Department" value={department} onChange={setDepartment} options={departmentOptions} />
-      </div>
-      <div className="flex flex-wrap items-end gap-4">
-        <AllSelect
-          id="styles-field"
-          label="Field"
-          value={fieldKey}
-          onChange={(v) => {
-            setFieldKey(v);
-            setFieldValue("");
-          }}
-          options={fields.map((f) => ({ value: f.key, label: f.label }))}
-        />
-        {filterField && (
-          <Field label="Value" htmlFor="styles-field-value">
-            {filterField.type === "pick" ? (
-              <Select value={fieldValue || NONE} onValueChange={(v) => setFieldValue(v === NONE ? "" : v)}>
-                <SelectTrigger id="styles-field-value" className="w-52">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>Any</SelectItem>
-                  {(filterField.options ?? []).map((o) => (
-                    <SelectItem key={o} value={o}>
-                      {o}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <Input
-                id="styles-field-value"
-                type={filterField.type === "number" ? "number" : filterField.type === "date" ? "date" : "text"}
-                value={fieldValue}
-                onChange={(e) => setFieldValue(e.target.value)}
-                className="w-52"
-              />
+          <div className="flex flex-wrap items-end gap-4">
+            <AllSelect
+              id="styles-field"
+              label="Field"
+              value={fieldKey}
+              onChange={(v) => {
+                setFieldKey(v);
+                setFieldValue("");
+              }}
+              options={fields.map((f) => ({ value: f.key, label: f.label }))}
+            />
+            {filterField && (
+              <Field label="Value" htmlFor="styles-field-value">
+                {filterField.type === "pick" ? (
+                  <Select value={fieldValue || NONE} onValueChange={(v) => setFieldValue(v === NONE ? "" : v)}>
+                    <SelectTrigger id="styles-field-value" className="w-52">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE}>Any</SelectItem>
+                      {(filterField.options ?? []).map((o) => (
+                        <SelectItem key={o} value={o}>
+                          {o}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    id="styles-field-value"
+                    type={filterField.type === "number" ? "number" : filterField.type === "date" ? "date" : "text"}
+                    value={fieldValue}
+                    onChange={(e) => setFieldValue(e.target.value)}
+                    className="w-52"
+                  />
+                )}
+              </Field>
             )}
-          </Field>
-        )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline">Add column</Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            {addable.map((f) => (
-              <DropdownMenuItem key={f.key} onSelect={() => setExtra([...extra, f.key])}>
-                {f.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      <DataTable
-        data={shown}
-        columns={columns}
-        caption={`${shown.length} of ${all.length} styles`}
-        searchable
-        loading={isPending || tree.isPending}
-        emptyText="No style matches this filter."
-      />
-    </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">Add column</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {addable.map((f) => (
+                  <DropdownMenuItem key={f.key} onSelect={() => setExtra([...extra, f.key])}>
+                    {f.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          {!tree.isPending && <SavedLists screen="styles" filters={{ category, division, section, department, field: fieldKey, value: fieldValue, columns: extra }} onApply={applySaved} />}
+        </div>
+      }
+      rows={shown}
+      total={all.length}
+      noun="styles"
+      columns={columns}
+      searchable
+      loading={isPending || tree.isPending}
+      emptyText="No style matches this filter."
+    />
   );
 }
