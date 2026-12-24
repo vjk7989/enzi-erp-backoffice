@@ -12,7 +12,7 @@ Rows of their release gate G2 (`docs/plan/gates.md` section 4; recount m, 2026-1
 | 1 | A goods return to a supplier credits inventory in the books but moves no stock (**checked**) | `finance/post-buying.ts:270-295`; `buying/returns/data.ts` writes no movement | M |
 | 2 | Replenishment ignores requested and picked transfers, so a rerun suggests the same need again (**checked**) | `stock/levels.ts:111-112` counts only "on-the-way" | S |
 | 3 | A manual journal may post to control accounts (stock, payables, intercompany) (**checked**) | `finance/journal.ts:38-72`; bank lines already refuse them (`bankPostAccounts`, E23) | S |
-| 4 | A wrong supplier invoice cannot be rejected; "on hold" is a dead end (**checked**) | `procurement/supplier-invoice.ts:10,226-233` | S |
+| 4 | A wrong supplier invoice cannot be rejected; it can only be held and released (**checked**) | `procurement/supplier-invoice.ts:10,226-233` | S |
 | 5 | A store-to-warehouse transfer lands as ready to sell, with no inspection (**checked**) | `stock/transfer.ts:206-219`; their RULE-C3-27 | S |
 | 6 | Landed cost posted after goods are sold stays in inventory; no cost-of-sales correction | `finance/post-buying.ts:349-373`; their RULE-E1-19, 23 | M |
 
