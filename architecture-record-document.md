@@ -1118,3 +1118,16 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - A transfer is posted in its own serial queue with ONE `postJournals` call for all legs (all or nothing); its number is TRF-000001 upward. Transfers have no store: the list is read from journals with source `bank-transfer`.
 - Reverse posts the mirror of every remaining leg together on the transfer's own date, so a closed or locked month refuses it until reopened. A leg reversed alone from Journals makes the transfer "Partly reversed".
 - An expense may be paid only from an account of its own company (a cash account linked to another company's bank record is refused); unlinked cash accounts still work.
+
+## ADR-225 A match equals its statement line exactly; any remainder posts as part of the match — E23.3, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- A matched line names 1..n journals of its account and Σ entries = line amount to the paisa; a journal is matched at most once per account (a transfer can match once on each side).
+- Auto-match (R5: reference token, then a unique same-amount pair, then a settlement or payment-run group, all within 3 days and only when there is one choice on both sides) and rules (oldest "description contains" for the account and direction) never post; a person accepts.
+- A remainder or a categorised line posts one journal dated the line date to a `bankPostAccounts` account, source `bank-line`, key `bank-line:<lineId>:<n>` (n counts earlier postings of the line, so a line undone and categorised again is not skipped). `bank-line` is in the money lock module.
+- Statement lines are stored one record per line (the audit trail copies whole records).
+(Recorded at E23.4 merge; built in E23.3, 3d95ecd6.)
+
+## ADR-226 Finish needs a zero difference and locks the range; only the latest can be undone, while its month is open — E23.4, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- Starting = ledger balance before `startOn` + opening-balance journals (net of reversals); cleared = starting + Σ matched lines up to the end date; difference = closing − cleared. Book = closing + entries not at the bank yet − later-dated entries the bank already shows (judged as the books stood on the end date).
+- Finish needs difference 0, no unmatched line up to the end date, an end date after the last finished one and not after today; every failing reason is listed.
+- Undo: only the latest finished reconciliation of the account, and only while the month holding its end date is open; the record stays, marked "undone" with who and when.
+- A bank account blocks the month close once its first statement is imported (addendum to ADR-057; built in E23.11).
