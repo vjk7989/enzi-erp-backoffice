@@ -1109,3 +1109,7 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 ## ADR-221 Saved lists are one store, per user and per screen — E5.6, 2026-12-24 — Accepted (plan approved 2026-12-24)
 - One store, `saved-lists` (`{ userId, screen, name, filters }`, no seed), used by one shared control. A name is unique per user and screen, in any case.
 - They hold filter values only (not search, sort or page) and are not shared. A saved value that is gone or retired reads as "All".
+## ADR-219 The style file has one row per style, keyed by code — E5.2, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- A missing column leaves a field unchanged and a blank cell clears an optional one. A file adds colours and sizes but never removes them, because SKU ids carry stock.
+- Barcodes, pictures, stage lists and per-SKU values are never in the file; an update patches only what changed.
+- Colour names and codes are not escaped: a cell for a style with `;` or `:` in a colour can be left as exported but not changed by file.
