@@ -1065,6 +1065,31 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - A copy action opens the new-record form filled from the source (`?copy=<id>`, handed to the form as a prop). Nothing is saved until submit, and the source is never changed.
 - Prices are re-worked, not copied, and numbers, barcodes and payments are never copied. A style's own MRP, member price and cost are master data and do fill its copy (E5.4).
 - The PO "Duplicate" keeps its current behaviour of saving a draft.
+## ADR-228 Locks by module act on posting, not on document entry — E24.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- One record per company and module (buying, selling, stock, money): a `through` date and its history, in `enzi:v1:money-locks`. A journal dated on or before it is refused, on top of the month close; a closed month stays closed whatever the locks say, and reopening does not change a lock.
+- The module of a journal comes from its source type (`finance/locks.ts` `MODULE_BY_SOURCE`); manual journals, reversals and unlisted types are money.
+- Documents still save. A late one shows as a posting exception, as it does today for a closed month.
+- Moving a lock forward needs `period.close`, the end of an ended period, and nothing it would newly shut out: unposted events, open exceptions and draft journals already on or before the current date, or in a closed month, do not count, and a two-company event is judged leg by leg (build ruling L1). Moving it back or removing it needs `period.reopen` and a reason.
+
+## ADR-230 Unrealised FX covers open supplier payables in the Singapore book, worked per document — E24.6, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- Only `co-sg` is revalued, on account 2000, at the period end D: supplier invoices, jobber bills, debit notes and credited credit note requests (negative), not in SGD, booked on or before D and still open at D (`finance/fx-revaluation.ts`).
+- Settled by D means a paid run, or a settlement or refund event, dated on or before D. A document marked paid or settled with no dated run or event counts as settled.
+- Value = foreign amount net of TDS at the rate on or before D; booked = `apBooked` on journals dated on or before D. The `fx` tags on 2000 are not added up.
+- Supplier advances (prepayments, not money owed), goods returns, GRNI, freight and intercompany balances are left out. Demo rule until the adviser confirms (E24 FQ4).
+
+## ADR-231 A revaluation is posted at month end and reversed the next day; a second run posts only the difference — E24.6, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- One journal dated D per run: source `fx-revaluation`, id = period id, key `fx-revaluation:<period id>:<n>`. We owe more: Dr 6900 / Cr 2000; less: Dr 2000 / Cr 4900; each line `fx: { currency, amount: 0 }`. Its mirror is dated D + 1.
+- A later run posts, per currency, the difference less what the month's earlier runs posted. Nothing is posted for 0.
+- The two journals are two writes; the next run first posts a missing reversal.
+- Realised FX on payment is unchanged: it reads the invoice's own booked value, so nothing counts twice.
+- V1: a revaluation whose reversal is dated on or before D has no effect at D, so it does not count as already posted; the next run posts it again with its own D + 1 reversal. A reversal dated after D changes nothing.
+- V2: unposted events and exceptions dated in the month block only when they are `co-sg`, or their source is a supplier invoice, jobber bill or debit note of either company. An India till or stock exception does not block.
+
+## ADR-232 Exchange rates are kept by hand and frozen once their month is closed in either book — E24.5, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- A rate is `{ date, from, to, rate }` in the `fx` store, kept on Money › Exchange rates (`/money/fx`, linked from Periods; no menu item). Add, edit and delete need `money.post`.
+- Refused: the same currency twice, a rate of zero or less, a date after today, a second row for the same pair (in that direction) and date, and any change dated in a month that is closed in either book, including moving a rate out of or into one.
+- Posted journals never change. A new rate affects later postings and the default rate on new purchase orders.
+- Saved views stay with E5; column matching is optional.
 
 ## ADR-218 One shared CSV reader; files are UTF-8 CSV, no library — E5.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
 - `@enzi/domain/csv` `readCsv` reads what `toCsv` writes, including taking off the `'` before formula-like text; `parseSettlementCsv` stays as it is.
@@ -1075,3 +1100,9 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 ## ADR-220 Imports are all or nothing through one `saveAll` write — E5.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
 - `saveAll({ create, update })` on the local repository validates every row, then writes the store once; a bad row, an unknown id or a full disk changes neither the store nor the audit trail.
 - Each created or updated record gets its own audit line. The import checks the data again at apply.
+
+## ADR-229 Rights are code defaults plus stored differences, read through one source inside `can` — E24.3, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- `enzi:v1:role-permissions` holds only differences `{ role, kind, key, allowed }`. `can` and `canSee` read them through `setOverrideSource`, so the call sites do not change; passing rights to about 300 of them was rejected.
+- The founder, the auditor, `users.manage`, the three sample approval actions and the areas Today, Needs attention and Settings are fixed, also against hand-edited data, so nobody can be locked out. Unreadable data gives the defaults. This is demo access control, not security.
+- Approval rules now check their levels' rights only while active: a switched-off rule naming a role that lost the right would otherwise fail to load, and the whole saved list would fall back to the seed.
+- Known limit (2026-12-24): stored rows are trusted once they are readable, except rows for fixed rights, which are always ignored. A row edited by hand in the browser can still contradict an active approval rule (the rule list then fails to load), allow an action without its area, or leave an action with no role. The edit screen refuses all three, and "Reset demo data" repairs them. The founder can always reach Settings.

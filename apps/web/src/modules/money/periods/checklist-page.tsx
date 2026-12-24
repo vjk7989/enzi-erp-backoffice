@@ -1,5 +1,6 @@
 "use client";
 
+import type { Period } from "@enzi/domain/finance/calendar";
 import { Button, ErrorState, Skeleton, StatusPill, formatDate, toast } from "@enzi/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -18,10 +19,11 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const back = { label: "Back to periods", href: "/money/periods" };
 
 /** Where to go to clear a row, by the row's key. */
-const linkFor = (key: CloseCheck["items"][number]["key"], companyId: string): { href: string; label: string } | undefined => {
+const linkFor = (key: CloseCheck["items"][number]["key"], { id, companyId }: Period): { href: string; label: string } | undefined => {
   if (key === "posted") return { href: "/money", label: "Money overview" };
   if (key === "drafts") return { href: "/money/journals", label: "Journals" };
   if (key === "settings") return { href: "/money/books", label: "Books" };
+  if (key === "revaluation") return { href: `/money/fx/revaluation?period=${id}`, label: "Revaluation" };
   if (key === "opening") return { href: `/money/books/opening?id=${companyId}`, label: "Opening balances" };
   if (key === "order") return { href: "/money/periods", label: "Periods" };
   return undefined;
@@ -94,7 +96,7 @@ export function CloseChecklistPage({ periodId }: { periodId: string }) {
           <>
             <ol aria-label="Close checklist" className="flex flex-col gap-3">
               {items.map((i) => {
-                const link = linkFor(i.key, period.companyId);
+                const link = linkFor(i.key, period);
                 return (
                   <li key={i.key} className="flex flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">

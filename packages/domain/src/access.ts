@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { UserSchema, type UserRole } from "./masters";
+import { USER_ROLES, UserSchema, type UserRole } from "./masters";
 
 /**
  * One access model for the whole console (ADR-030): roles, areas for navigation, and an action catalogue with one
@@ -130,18 +130,101 @@ type Who = { role: UserRole; status?: "active" | "inactive" } | null | undefined
 
 const isActive = (u: Who): u is NonNullable<Who> => !!u && u.status !== "inactive";
 
+/* ---------- editable rights (ADR-229): the matrix above is the default, only differences are stored ---------- */
+
+export const RightSchema = z.object({ role: z.enum(USER_ROLES), kind: z.enum(["area", "action"]), key: z.string(), allowed: z.boolean() });
+/** One role's right to see an area or do an action. */
+export type Right = z.infer<typeof RightSchema>;
+
+let readOverrides: () => readonly Right[] = () => [];
+/** Where `can` and `canSee` read the stored differences from. With no source, the defaults apply. */
+export function setOverrideSource(read: () => readonly Right[]): void {
+  readOverrides = read;
+}
+
+/** The action a person must hold to decide a document of this kind. */
+export const APPROVE_ACTION = { po: "po.approve", "work-order": "po.approve", template: "template.approve" } as const;
+
+const FIXED_ACTIONS: Record<string, string> = {
+  "users.manage": "Only the founder can manage who uses the console.",
+  "sample.approve": "Sample approval always takes the designer and then the founder.",
+  "sample.approveDesigner": "Sample approval always takes the designer and then the founder.",
+  "sample.approveFounder": "Sample approval always takes the designer and then the founder.",
+};
+const FIXED_AREAS: readonly string[] = ["today", "attention", "settings"];
+
+const catalogue = (kind: Right["kind"], key: string): { label: string; roles: readonly string[] } | undefined =>
+  kind === "area" ? AREAS.find((a) => a.id === key) : ACTIONS.find((a) => a.key === key);
+
+/** Why this right is the same whatever is stored, or undefined when it can be edited. */
+function fixedProblem(role: string, kind: Right["kind"], key: string): string | undefined {
+  if (!ROLES.some((r) => r.id === role)) return "Choose one of the roles.";
+  const found = catalogue(kind, key);
+  if (!found) return "That right does not exist.";
+  if (role === "founder") return "The founder's rights cannot be changed.";
+  if (role === "auditor") return "The auditor only reads, so that role's rights cannot be changed.";
+  if (kind === "area") return FIXED_AREAS.includes(key) ? `Every role keeps ${found.label}.` : undefined;
+  return FIXED_ACTIONS[key];
+}
+
+const sameRight = (a: Right, role: string, kind: Right["kind"], key: string) => a.role === role && a.kind === kind && a.key === key;
+
+function holds(rights: readonly Right[], role: string, kind: Right["kind"], key: string): boolean {
+  const byDefault = !!catalogue(kind, key)?.roles.includes(role);
+  if (fixedProblem(role, kind, key)) return byDefault;
+  return rights.find((r) => sameRight(r, role, kind, key))?.allowed ?? byDefault;
+}
+
+/** The actions that go off with this change: the action itself, or every action the role holds in the area. */
+function actionsTurnedOff(rights: readonly Right[], change: Right) {
+  if (change.allowed) return [];
+  return ACTIONS.filter((a) => (change.kind === "area" ? a.area === change.key : a.key === change.key) && holds(rights, change.role, "action", a.key));
+}
+
+/** Why `change` cannot be made on top of the stored `rights`, or undefined when it can. */
+export function rightProblem(
+  rights: readonly Right[],
+  change: Right,
+  rules: readonly { name: string; document: keyof typeof APPROVE_ACTION; levels: readonly UserRole[]; active: boolean }[],
+): string | undefined {
+  const { role, kind, key, allowed } = change;
+  const fixed = fixedProblem(role, kind, key);
+  if (fixed) return fixed;
+  const label = ROLES.find((r) => r.id === role)!.label;
+  const action = kind === "action" ? ACTIONS.find((a) => a.key === key) : undefined;
+  if (allowed && action && !holds(rights, role, "area", action.area)) {
+    return `${label} does not see ${AREAS.find((a) => a.id === action.area)!.label}; turn that on first.`;
+  }
+  for (const off of actionsTurnedOff(rights, change)) {
+    const rule = rules.find((r) => r.active && APPROVE_ACTION[r.document] === off.key && r.levels.includes(role));
+    if (rule) return `${label} approves in rule ${rule.name}; change the rule first.`;
+    if (!USER_ROLES.some((r) => r !== role && holds(rights, r, "action", off.key))) {
+      return `${label} is the only role with "${off.label}", so it cannot be taken away.`;
+    }
+  }
+  return undefined;
+}
+
+/** The stored differences after `change`, which `rightProblem` has allowed. A right back at its default has no row. */
+export function applyRight(rights: readonly Right[], change: Right): Right[] {
+  const changes: Right[] = [change, ...(change.kind === "area" ? actionsTurnedOff(rights, change).map((a) => ({ ...change, kind: "action" as const, key: a.key })) : [])];
+  return changes.reduce<Right[]>(
+    (rows, c) => {
+      const rest = rows.filter((r) => !sameRight(r, c.role, c.kind, c.key));
+      return c.allowed === !!catalogue(c.kind, c.key)?.roles.includes(c.role) ? rest : [...rest, c];
+    },
+    [...rights],
+  );
+}
+
 /** Whether this person may do this. Unknown actions, unknown roles, switched-off accounts and no user all say no. */
 export function can(user: Who, action: string): boolean {
-  if (!isActive(user)) return false;
-  const found = ACTIONS.find((a) => a.key === action);
-  return !!found && (found.roles as readonly string[]).includes(user.role);
+  return isActive(user) && holds(readOverrides(), user.role, "action", action);
 }
 
 /** Whether this person sees this part of the console in the menu. */
 export function canSee(user: Who, area: string): boolean {
-  if (!isActive(user)) return false;
-  const found = AREAS.find((a) => a.id === area);
-  return !!found && (found.roles as readonly string[]).includes(user.role);
+  return isActive(user) && holds(readOverrides(), user.role, "area", area);
 }
 
 /* ---------- managing accounts ---------- */

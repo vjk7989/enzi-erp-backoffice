@@ -1,13 +1,18 @@
 "use client";
 
-import { ACTIONS, AREAS, ROLES } from "@enzi/domain/access";
+import { ACTIONS, AREAS, ROLES, can } from "@enzi/domain/access";
+import { Button } from "@enzi/ui";
 import { Check } from "lucide-react";
+import Link from "next/link";
 import { Fragment } from "react";
 
+import { useRolePermissions } from "@/src/data/role-permissions";
 import { PageHeader } from "@/src/shell/page-header";
 
-/** Read-only: what each role can do, straight from the access model. */
+/** Read-only: what each role can do now, straight from the access model. */
 export function RolesPage() {
+  // No stored change on the server and while hydrating, so the first render is the defaults on both sides.
+  const changed = useRolePermissions().length > 0;
   const grouped = AREAS.map((area) => ({ area, actions: ACTIONS.filter((a) => a.area === area.id) })).filter((g) => g.actions.length > 0);
 
   return (
@@ -17,6 +22,11 @@ export function RolesPage() {
         title="Roles and permissions"
         subtitle="What each role can do in the console. This list is read-only; it is the same rule set every screen uses."
         back={{ label: "Settings", href: "/settings" }}
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/settings/roles/edit">Change what a role can do</Link>
+          </Button>
+        }
       />
       <section aria-labelledby="roles-title">
         <h2 id="roles-title" className="mb-2 font-display text-base font-semibold">
@@ -62,7 +72,7 @@ export function RolesPage() {
                     </th>
                     {ROLES.map((r) => (
                       <td key={r.id} className="px-3 text-center">
-                        {(a.roles as readonly string[]).includes(r.id) ? (
+                        {(changed ? can({ role: r.id }, a.key) : (a.roles as readonly string[]).includes(r.id)) ? (
                           <Check className="mx-auto size-4 text-success" strokeWidth={2} aria-label={`${r.label} can`} />
                         ) : (
                           <span className="sr-only">{r.label} cannot</span>

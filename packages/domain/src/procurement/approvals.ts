@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { can } from "../access";
+import { APPROVE_ACTION, can } from "../access";
 import { isRealDate } from "../dates";
 import { MATERIAL_KINDS, USER_ROLES, type UserRole } from "../masters";
 
@@ -27,6 +27,8 @@ export const ApprovalRuleSchema = z
     active: z.boolean(),
   })
   .superRefine((r, ctx) => {
+    // A switched-off rule may name a role that has since lost the right; refusing it would discard the whole saved list.
+    if (!r.active) return;
     for (const role of r.levels) {
       if (!can({ role }, PERMISSION[r.document])) ctx.addIssue({ code: "custom", path: ["levels"], message: `${role} does not hold ${PERMISSION[r.document]}, so it cannot approve a ${r.document}` });
     }
@@ -86,7 +88,7 @@ export type ApprovalState = z.infer<typeof ApprovalStateSchema>;
 export type ApprovalActor = { id: string; name: string; role: UserRole; status?: "active" | "inactive"; actsFor?: { role: UserRole; name: string }[] };
 export type ApprovalResult = { ok: true; state: ApprovalState } | { ok: false; error: string };
 
-const PERMISSION: Record<ApprovalDocument, string> = { po: "po.approve", "work-order": "po.approve", template: "template.approve" };
+const PERMISSION: Record<ApprovalDocument, string> = APPROVE_ACTION;
 /** The action a person must hold to decide a document of this kind. */
 export const approvePermission = (document: ApprovalDocument): string => PERMISSION[document];
 
