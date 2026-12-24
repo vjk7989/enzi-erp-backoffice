@@ -1,13 +1,15 @@
 "use client";
 
 import { autoMatch, bankEntries, type BankLine } from "@enzi/domain/finance/bank-match";
+import type { BankReconciliation } from "@enzi/domain/finance/bank-reconcile";
 import { amountText } from "@enzi/domain/finance/chart";
-import { Button, ConfirmDialog, DataTable, FactCell, FactRow, SegmentedControl, Skeleton, toast } from "@enzi/ui";
+import { Button, ConfirmDialog, DataTable, FactCell, FactRow, formatDateTime, SegmentedControl, Skeleton, toast } from "@enzi/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { useSession } from "@/src/data/session";
+import { useUsers } from "@/src/data/users";
 import { PageHeader } from "@/src/shell/page-header";
 import { gateFor } from "@/src/shell/record-gate";
 
@@ -20,11 +22,13 @@ import { matchLine, runAutoMatch, undoMatch } from "./match";
 import { MatchDialog } from "./match-dialog";
 import { Matched } from "./matched";
 import { NeedsYou, type OpenRow } from "./needs-you";
+import { lastReconciled, reconHooks, undoReconciliation } from "./reconcile";
 
 const back = { label: "Money · Bank and cash", href: "/money/bank" };
 const ALL = { pageSize: 10_000 } as const;
 
 type Import = { id: string; count: number; from: string; to: string };
+type Past = BankReconciliation & { who: string };
 
 const TABS = [
   { value: "lines", label: "Statement lines" },
@@ -41,6 +45,9 @@ export function BankDetail({ id }: { id: string }) {
   const lines = lineHooks.useList({ filters: { accountId: id }, pageSize: 100_000 });
   const journals = journalHooks.useList(ALL);
   const books = bookHooks.useList(ALL);
+  const recs = reconHooks.useList({ filters: { accountId: id }, ...ALL });
+  const users = useUsers();
+  const [undoing, setUndoing] = useState<Past | null>(null);
   const { chart, isPending: chartPending } = useChart();
   const { companies } = useMasters();
   const [removing, setRemoving] = useState<Import | null>(null);
@@ -85,10 +92,21 @@ export function BankDetail({ id }: { id: string }) {
     return { waiting, open, matched: rows.filter((l) => l.match) };
   }, [q.data, journals.data, rows]);
 
+  const past = useMemo(() => {
+    const name = (userId: string | undefined) => users.find((u) => u.id === userId)?.name ?? userId;
+    return [...(recs.data?.items ?? [])]
+      .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt) || b.endDate.localeCompare(a.endDate))
+      .map((r): Past => {
+        const finished = `Finished by ${name(r.finishedBy)}, ${formatDateTime(r.finishedAt)}`;
+        return { ...r, who: r.status === "undone" ? `${finished}. Undone by ${name(r.undoneBy)}, ${formatDateTime(r.undoneAt!)}` : finished };
+      });
+  }, [recs.data, users]);
+
   const gate = gateFor({ id, isPending: q.isPending, record: q.data, noun: "bank account", back });
   if (gate || !q.data) return gate;
-  if (lines.isPending || journals.isPending || books.isPending || chartPending) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (lines.isPending || journals.isPending || books.isPending || recs.isPending || chartPending) return <Skeleton className="h-64 w-full" aria-busy />;
   const account = q.data;
+  const reconciled = lastReconciled(past);
   const currency = books.data?.items.find((b) => b.companyId === account.companyId)?.currency;
 
   const remove = async () => {
@@ -120,6 +138,15 @@ export function BankDetail({ id }: { id: string }) {
   };
   const undo = async (line: BankLine) => done(await undoMatch(account.id, line.id, ctx()), "The match is undone.");
 
+  const undoFinish = async () => {
+    if (!undoing) return;
+    const res = await undoReconciliation(undoing.id, ctx());
+    setUndoing(null);
+    setRefusal(res.ok ? null : res.error);
+    await qc.invalidateQueries({ queryKey: ["bank-reconciliations"] });
+    if (res.ok) toast("The reconciliation is undone.");
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -132,6 +159,9 @@ export function BankDetail({ id }: { id: string }) {
               <Button variant="outline" onClick={() => void matchAgain()}>
                 Match again
               </Button>
+              <Button asChild variant="outline">
+                <Link href={`/money/bank/reconcile?id=${account.id}`}>Reconcile</Link>
+              </Button>
               <Button asChild>
                 <Link href={`/money/bank/import?id=${account.id}`}>Import statement</Link>
               </Button>
@@ -142,7 +172,7 @@ export function BankDetail({ id }: { id: string }) {
       <FactRow>
         <FactCell label="Company" value={companies.find((c) => c.id === account.companyId)?.name ?? account.companyId} />
         <FactCell label="Book balance" value={amountText(balanceOf(account, journals.data?.items ?? [], chart), currency)} />
-        <FactCell label="Reconciled to" value="Never" />
+        <FactCell label="Reconciled to" value={reconciled ?? "Never"} />
       </FactRow>
       {refusal && (
         <p role="alert" className="text-sm text-destructive">
@@ -228,6 +258,42 @@ export function BankDetail({ id }: { id: string }) {
           ]}
         />
       )}
+      {past.length > 0 && (
+        <DataTable
+          caption="Past reconciliations"
+          data={past}
+          columns={[
+            { id: "end", header: "End date", accessorFn: (r) => r.endDate },
+            { id: "closing", header: "Closing balance", accessorFn: (r) => amountText(r.closingMinor, currency) },
+            { id: "status", header: "Status", accessorFn: (r) => (r.status === "undone" ? "Undone" : "Finished") },
+            { id: "who", header: "Who and when", accessorFn: (r) => r.who },
+            ...(manage
+              ? [
+                  {
+                    id: "actions",
+                    header: "Actions",
+                    // Only the latest finished one can be undone.
+                    cell: ({ row: { original: r } }: { row: { original: Past } }) =>
+                      r.status === "finished" && r.endDate === reconciled ? (
+                        <Button size="sm" variant="outline" aria-label={`Undo reconciliation to ${r.endDate}`} onClick={() => setUndoing(r)}>
+                          Undo
+                        </Button>
+                      ) : null,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
+      <ConfirmDialog
+        open={undoing !== null}
+        onOpenChange={(open) => !open && setUndoing(null)}
+        title="Undo this reconciliation?"
+        description={`Its lines up to ${undoing?.endDate ?? ""} can then be changed again. The record stays, marked Undone.`}
+        confirmLabel="Undo reconciliation"
+        destructive
+        onConfirm={undoFinish}
+      />
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}

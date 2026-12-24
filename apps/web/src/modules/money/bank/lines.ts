@@ -10,6 +10,7 @@ import type { Ctx } from "@enzi/domain/procurement/requisition";
 import { serial } from "../../making/tech-packs/data";
 import { bankRepo } from "./data";
 import { runAutoMatch } from "./match";
+import { reconciledTo } from "./reconcile";
 
 export const lineRepo = createLocalRepository<BankLine>({ name: "bank-lines", schema: BankLineSchema, seed: [], version: 1, idPrefix: "bline" });
 export const lineHooks = createEntityHooks("bank-lines", lineRepo);
@@ -27,8 +28,7 @@ export async function importStatement(accountId: string, text: string, mapping: 
     const parsed = parseStatement(text, mapping);
     if ("error" in parsed) return { ok: false, error: parsed.error };
     const { add, alreadyImported } = newLines(parsed.lines, await linesOf(accountId));
-    // Reconciliations arrive with E23.10; until then there is no reconciled date.
-    const [problem] = importProblems(add, { startOn: account.startOn, today: localToday() });
+    const [problem] = importProblems(add, { startOn: account.startOn, today: localToday(), reconciledTo: await reconciledTo(accountId) });
     if (problem) return { ok: false, error: problem };
     await bankRepo.update(accountId, { mapping });
     const importId = `import-${globalThis.crypto.randomUUID()}`;
@@ -39,11 +39,13 @@ export async function importStatement(accountId: string, text: string, mapping: 
   return result;
 }
 
-/** Takes out every line of one import, unless a match of one of them posted a journal. */
+/** Takes out every line of one import, unless one is reconciled or its match posted a journal. */
 export function removeImport(accountId: string, importId: string, ctx: Ctx): Promise<{ ok: true } | { ok: false; error: string }> {
   return serial(async () => {
     if (!can(ctx.user, "money.post")) return { ok: false, error: "Only finance or the founder can remove an import." };
     const lines = (await linesOf(accountId)).filter((l) => l.importId === importId);
+    const to = await reconciledTo(accountId);
+    if (to && lines.some((l) => l.date <= to)) return { ok: false, error: `This import has lines on or before ${to}, the last reconciled date. Undo that reconciliation first.` };
     if (lines.some((l) => l.match?.posted)) return { ok: false, error: "A line of this import has a posted journal. Undo that match first." };
     for (const line of lines) await lineRepo.remove(line.id);
     return { ok: true };

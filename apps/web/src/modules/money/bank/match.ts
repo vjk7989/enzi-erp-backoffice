@@ -8,6 +8,7 @@ import { accountRepo } from "../chart/data";
 import { journalRepo, postJournals } from "../data";
 import { bankRepo } from "./data";
 import { lineRepo, linesOf } from "./lines";
+import { reconciledTo } from "./reconcile";
 
 const ALL = { pageSize: 10_000 } as const;
 
@@ -92,7 +93,8 @@ export function undoMatch(accountId: string, lineId: string, ctx: Ctx): Promise<
     const found = await read(accountId);
     const line = found?.lines.find((l) => l.id === lineId);
     if (!found || !line?.match) return refuse("This line is not matched.");
-    // E23.10: refuse here when the line is inside a reconciled range.
+    const to = await reconciledTo(accountId);
+    if (to && line.date <= to) return refuse(`This line is reconciled (to ${to}). Undo that reconciliation first.`);
     const { posted } = line.match;
     const original = found.journals.find((j) => j.companyId === found.account.companyId && j.number === posted);
     if (original && !isReversed(original, found.journals)) {
