@@ -8,9 +8,9 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
-| Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Session track-i | builds E5 | epic e2e, then the track gate | track/i-e5 | [.] |
-| Session track-b | builds E23 | E23.8 | track/b-e23 | [.] |
+| Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs (PR 7 waits for CI) | main | [.] |
+| Session track-i | builds E5 | built; PR 7 open | track/i-e5 | [.] |
+| Session track-b | builds E23 | E23.9, E23.11 | track/b-e23 | [.] |
 
 ### Kanban — main: E24 Controls (docs/bmad/epics/e24-controls.md)
 | Story | Status |
@@ -27,8 +27,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Tracks (story boards: docs/tracks/i-board.md and b-board.md on each track branch)
 | Epic | Status |
 |---|---|
-| E5 CSV, saved lists, copy (track-i) | [.] all six stories merged on the track (E5.1 also on main, e5e54737); epic e2e next |
-| E23 Bank reconciliation (track-b) | [.] E23.1 to E23.7 merged on the track; E23.8 building |
+| E5 CSV, saved lists, copy (track-i) | [.] built, track gate green (domain 11,003, web 14,495); PR 7 waits for CI |
+| E23 Bank reconciliation (track-b) | [.] E23.1 to E23.8 and E23.10 merged on the track; E23.9 and E23.11 finishing |
 
 ## Phase 0 — Setup (orchestrator)
 - Project rules frozen in CLAUDE.md [x]
