@@ -54,6 +54,9 @@ export function BankList() {
           <Button asChild variant="outline">
             <Link href="/money/bank/transfers">Transfers</Link>
           </Button>
+          <Button asChild variant="outline">
+            <Link href="/money/bank/rules">Rules</Link>
+          </Button>
           {manage && (
             <Button asChild>
               <Link href="/money/bank/new">New account</Link>

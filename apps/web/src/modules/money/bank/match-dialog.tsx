@@ -11,13 +11,17 @@ import {
   DialogDescription,
   DialogTitle,
   Field,
+  Input,
   Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from "@enzi/ui";
+import { BankRuleSchema } from "@enzi/domain/finance/bank-rule";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useSession } from "@/src/data/session";
@@ -25,6 +29,7 @@ import { useSession } from "@/src/data/session";
 import { useMasters } from "../../buying/masters";
 import { storeIdsOf, useChart } from "../chart/data";
 import { matchLine } from "./match";
+import { saveRule } from "./rules";
 
 const NO_STORE = "__none";
 
@@ -43,6 +48,7 @@ type Props = {
 /** Picks the entries of one statement line; what they leave over goes to an account. */
 export function MatchDialog({ account, line, entries, preselected, currency, onClose, onDone }: Props) {
   const { user } = useSession();
+  const qc = useQueryClient();
   const { chart } = useChart();
   const m = useMasters();
   const [chosen, setChosen] = useState<string[]>(() => [...preselected]);
@@ -50,23 +56,37 @@ export function MatchDialog({ account, line, entries, preselected, currency, onC
   const [storeId, setStoreId] = useState(NO_STORE);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const [ruleText, setRuleText] = useState(line.description);
 
   const left = line.amountMinor - entries.reduce((s, e) => (chosen.includes(e.journal) ? s + e.amountMinor : s), 0);
   const accounts = bankPostAccounts(chart);
   const type = accounts.find((a) => a.code === code)?.type;
   const storeAllowed = left !== 0 && account.companyId === "co-in" && (type === "income" || type === "expense");
 
+  // A rule suggests an account for a whole line: offered once one is chosen and no entry is ticked.
+  const canRemember = chosen.length === 0 && left !== 0 && code !== "";
+
   const submit = async () => {
+    const saving = canRemember && remember;
+    // Checked before anything is posted.
+    const text = BankRuleSchema.shape.text.safeParse(ruleText);
+    if (saving && !text.success) return setError(text.error.issues[0]!.message);
     setBusy(true);
     setError("");
     try {
-      const res = await matchLine(
-        account.id,
-        line.id,
-        { journals: chosen, ...(left !== 0 && code && { account: code }), ...(storeAllowed && storeId !== NO_STORE && { storeId }) },
-        { user, at: new Date().toISOString() },
-      );
+      const store = storeAllowed && storeId !== NO_STORE ? { storeId } : {};
+      const ctx = { user, at: new Date().toISOString() };
+      const res = await matchLine(account.id, line.id, { journals: chosen, ...(left !== 0 && code && { account: code }), ...store }, ctx);
       if (!res.ok) return setError(res.error);
+      if (saving) {
+        const saved = await saveRule(
+          { accountId: account.id, text: ruleText, direction: line.amountMinor > 0 ? "in" : "out", ledgerCode: code, ...store },
+          ctx,
+        );
+        if (!saved.ok) toast.error(saved.error);
+        await qc.invalidateQueries({ queryKey: ["bank-rules"] });
+      }
       await onDone();
     } finally {
       setBusy(false);
@@ -127,6 +147,19 @@ export function MatchDialog({ account, line, entries, preselected, currency, onC
               </SelectContent>
             </Select>
           </Field>
+        )}
+        {canRemember && (
+          <>
+            <Label className="flex items-center gap-2">
+              <Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              Do this every time
+            </Label>
+            {remember && (
+              <Field label="Description contains" htmlFor="mt-rule" hint="Keep only the words that come back every time.">
+                <Input id="mt-rule" value={ruleText} onChange={(e) => setRuleText(e.target.value)} />
+              </Field>
+            )}
+          </>
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive">

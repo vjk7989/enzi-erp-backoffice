@@ -1,13 +1,14 @@
 "use client";
 
 import type { BankLine } from "@enzi/domain/finance/bank-match";
+import type { BankRule } from "@enzi/domain/finance/bank-rule";
 import { amountText } from "@enzi/domain/finance/chart";
 import { Button, DataTable } from "@enzi/ui";
 
 export type OpenRow = {
   line: BankLine;
-  /** The best entries for the line: a sure proposal, or else the nearest one. */
-  suggestion?: { journals: string[]; amountMinor: number; text: string };
+  /** The best entries for the line (a sure proposal, or else the nearest one), or what a rule says to post. */
+  suggestion?: { journals: string[]; amountMinor: number; text: string; rule?: BankRule };
 };
 
 type Props = {
@@ -33,7 +34,10 @@ export function NeedsYou({ rows, currency, manage, onAccept, onMatch }: Props) {
         {
           id: "suggestion",
           header: "Suggestion",
-          accessorFn: (r) => (r.suggestion ? `${r.suggestion.text} (${amountText(r.suggestion.amountMinor, currency)})` : "None"),
+          accessorFn: (r) => {
+            if (!r.suggestion) return "None";
+            return r.suggestion.rule ? r.suggestion.text : `${r.suggestion.text} (${amountText(r.suggestion.amountMinor, currency)})`;
+          },
         },
         ...(manage
           ? [

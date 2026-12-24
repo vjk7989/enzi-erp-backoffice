@@ -1,6 +1,7 @@
 "use client";
 
 import { autoMatch, bankEntries, type BankLine } from "@enzi/domain/finance/bank-match";
+import { ruleFor } from "@enzi/domain/finance/bank-rule";
 import type { BankReconciliation } from "@enzi/domain/finance/bank-reconcile";
 import { amountText } from "@enzi/domain/finance/chart";
 import { Button, ConfirmDialog, DataTable, FactCell, FactRow, formatDateTime, SegmentedControl, Skeleton, toast } from "@enzi/ui";
@@ -23,6 +24,7 @@ import { MatchDialog } from "./match-dialog";
 import { Matched } from "./matched";
 import { NeedsYou, type OpenRow } from "./needs-you";
 import { lastReconciled, reconHooks, undoReconciliation } from "./reconcile";
+import { ruleSentence, usableRules, useRules } from "./rules";
 
 const back = { label: "Money · Bank and cash", href: "/money/bank" };
 const ALL = { pageSize: 10_000 } as const;
@@ -47,6 +49,7 @@ export function BankDetail({ id }: { id: string }) {
   const books = bookHooks.useList(ALL);
   const recs = reconHooks.useList({ filters: { accountId: id }, ...ALL });
   const users = useUsers();
+  const { rules, isPending: rulesPending } = useRules();
   const [undoing, setUndoing] = useState<Past | null>(null);
   const { chart, isPending: chartPending } = useChart();
   const { companies } = useMasters();
@@ -73,24 +76,29 @@ export function BankDetail({ id }: { id: string }) {
     const entries = q.data ? bankEntries(q.data, journals.data?.items ?? [], used) : [];
     const waiting = entries.filter((e) => !used.has(e.journal));
     const proposed = autoMatch(rows, entries);
+    const usable = usableRules(rules, chart);
     const open: OpenRow[] = rows
       .filter((l) => !l.match)
       .map((line) => {
         const sure = proposed.matches.find((p) => p.lineId === line.id)?.journals;
         const nearest = proposed.open.find((p) => p.lineId === line.id)?.suggestions[0];
         const picked = sure ? waiting.filter((e) => sure.includes(e.journal)) : nearest ? [nearest] : [];
+        const amountMinor = picked.reduce((s, e) => s + e.amountMinor, 0);
+        // Entries that add up to the line come first: posting it by a rule as well would book the money twice.
+        const rule = picked.length > 0 && amountMinor === line.amountMinor ? undefined : ruleFor(line, usable);
+        if (rule) return { line, suggestion: { journals: [], amountMinor: line.amountMinor, text: ruleSentence(rule, chart), rule } };
         if (picked.length === 0) return { line };
         return {
           line,
           suggestion: {
             journals: picked.map((e) => e.journal),
-            amountMinor: picked.reduce((s, e) => s + e.amountMinor, 0),
+            amountMinor,
             text: picked.map((e) => `${e.date} ${e.memo}`).join(", "),
           },
         };
       });
     return { waiting, open, matched: rows.filter((l) => l.match) };
-  }, [q.data, journals.data, rows]);
+  }, [q.data, journals.data, rows, rules, chart]);
 
   const past = useMemo(() => {
     const name = (userId: string | undefined) => users.find((u) => u.id === userId)?.name ?? userId;
@@ -104,7 +112,7 @@ export function BankDetail({ id }: { id: string }) {
 
   const gate = gateFor({ id, isPending: q.isPending, record: q.data, noun: "bank account", back });
   if (gate || !q.data) return gate;
-  if (lines.isPending || journals.isPending || books.isPending || recs.isPending || chartPending) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (lines.isPending || journals.isPending || books.isPending || recs.isPending || rulesPending || chartPending) return <Skeleton className="h-64 w-full" aria-busy />;
   const account = q.data;
   const reconciled = lastReconciled(past);
   const currency = books.data?.items.find((b) => b.companyId === account.companyId)?.currency;
@@ -134,7 +142,9 @@ export function BankDetail({ id }: { id: string }) {
     if (!suggestion) return;
     // Anything left over needs an account, so the dialog asks for it.
     if (suggestion.amountMinor !== line.amountMinor) return setMatching({ line, preselected: suggestion.journals });
-    await done(await matchLine(account.id, line.id, { journals: suggestion.journals }, ctx()), "The line is matched.");
+    const { journals: picked, rule } = suggestion;
+    const input = { journals: picked, ...(rule && { account: rule.ledgerCode, storeId: rule.storeId }) };
+    await done(await matchLine(account.id, line.id, input, ctx()), "The line is matched.");
   };
   const undo = async (line: BankLine) => done(await undoMatch(account.id, line.id, ctx()), "The match is undone.");
 
