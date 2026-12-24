@@ -1,6 +1,6 @@
 # Epic E24: Controls (lock by module, editable roles, exchange rates and unrealised FX, import column matching)
 
-Status: **plan proposed 2026-12-23; needs founder approval.** Planner: lean-planner (Opus). Initiative row `docs/bmad/initiative-back-office.md:79` (M, depends on E8, done). ADRs **ADR-228 to ADR-232**. **8 stories, 13 points, 3 developers**, plus 1 optional story (1 point).
+Status: **plan approved with defaults 2026-12-24; built, gate green and approved by the founder 2026-12-24.** Planner: lean-planner (Opus). Initiative row `docs/bmad/initiative-back-office.md:79` (M, depends on E8, done). ADRs **ADR-228 to ADR-232**. **8 stories, 13 points, 3 developers**, plus 1 optional story (1 point).
 **Update 2026-12-24: plan approved by the founder with all defaults; building on main.**
 
 **Goal.** Finance can lock one part of the books before the month closes. The founder can change what each role may do. Month end values open foreign payables at the closing rate.

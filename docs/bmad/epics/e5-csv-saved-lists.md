@@ -1,6 +1,6 @@
 # Epic E5: CSV import/export, saved lists, copy
 
-Status: inception done (2026-12-23). **Awaiting founder approval.** Planner: lean-planner (Opus). ADR range: **218-222**.
+Status: inception done (2026-12-23). **Plan approved with defaults 2026-12-24; built, gate green and approved by the founder 2026-12-24.** Planner: lean-planner (Opus). ADR range: **218-222**.
 **Update 2026-12-24: plan approved by the founder with all defaults; building on track-i.**
 Source: `docs/plan.md:991-992` (S6C.3, S6C.4), `docs/bmad/initiative-back-office.md` E5 row (size **M**, needs E1), UX flow (f) (`docs/bmad/ux-flows.md:128-140`).
 Size: **6 stories, 13 points**. This stays inside M (4-6 stories).

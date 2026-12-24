@@ -201,6 +201,11 @@ test("5b. an import IGST landed cost keeps December from closing until finance c
   await markup.getByLabel("Note (who confirmed)").fill("Sathguru");
   await markup.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(markup).toBeHidden();
+  // E24 R8: the Singapore close also needs December's foreign payables revalued.
+  await page.goto("/money/fx/revaluation?period=co-sg-2026-09");
+  await main.getByRole("button", { name: "Post revaluation" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Post", exact: true }).click();
+  await expect(main.getByRole("status").filter({ hasText: /^Posted:/ })).toBeVisible();
   dialog = await closeDialog("co-sg-2026-09");
   const list = dialog.getByRole("list", { name: "Close checklist" });
   const toDo = checklistRows(dialog).filter({ hasText: /^To do/ });

@@ -49,19 +49,22 @@ const typeLookup = (key: string, founder: { key: string; type: string }[]) =>
 const num = (v: string) => (v.trim() === "" ? undefined : Number(v));
 const sentence = (v: string) => v[0].toUpperCase() + v.slice(1);
 
-export function StyleForm({ id }: { id?: string }) {
+export function StyleForm({ id, copyId }: { id?: string; copyId?: string }) {
   const { data: existing, isPending } = stylesHooks.useOne(id);
+  const copied = stylesHooks.useOne(copyId);
   const tree = useProductTree();
   const { user } = useSession();
   if (!canManageStyles(user)) return <ReadOnlyNotice back={BACK} description="Sourcing and the founder keep the styles list." />;
   if ((id && isPending) || tree.isPending) return <PageHeader eyebrow="Stock" title="Edit style" />;
-  if (id && !existing) {
+  if (copyId && copied.isPending) return <PageHeader eyebrow="Stock" title="New style" />;
+  if ((id && !existing) || (copyId && !copied.data)) {
     return <EmptyState title="We could not find this style." action={<Link href={BACK.href} className="text-sm font-medium text-primary-text underline">{BACK.label}</Link>} />;
   }
-  return <FormBody existing={existing ?? undefined} tree={tree} />;
+  return <FormBody existing={existing ?? undefined} source={copied.data ?? undefined} tree={tree} />;
 }
 
-function FormBody({ existing, tree }: { existing?: Style; tree: ReturnType<typeof useProductTree> }) {
+/** `source` is the style being copied: it only fills the fields, and saving creates a new style. */
+function FormBody({ existing, source, tree }: { existing?: Style; source?: Style; tree: ReturnType<typeof useProductTree> }) {
   const router = useRouter();
   const { user } = useSession();
   const create = stylesHooks.useCreate();
@@ -69,20 +72,25 @@ function FormBody({ existing, tree }: { existing?: Style; tree: ReturnType<typeo
   const log = useLogActivity();
   const { codes } = useHsnCodes();
 
+  const from = existing ?? source;
+
   const [code, setCode] = useState(existing?.code ?? "");
-  const [name, setName] = useState(existing?.name ?? "");
-  const [departmentId, setDepartmentId] = useState(existing?.departmentId ?? "");
-  const [attrs, setAttrs] = useState<Record<string, string | number>>(existing?.attributes ?? {});
+  const [name, setName] = useState(source ? `Copy of ${source.name}` : (existing?.name ?? ""));
+  // A copy does not carry over a retired department; it has to be picked again.
+  const [departmentId, setDepartmentId] = useState(
+    existing?.departmentId ?? (source?.departmentId && isPickable({ kind: "department", id: source.departmentId }, tree) ? source.departmentId : ""),
+  );
+  const [attrs, setAttrs] = useState<Record<string, string | number>>(from?.attributes ?? {});
   const [moreOpen, setMoreOpen] = useState(false);
-  const [season, setSeason] = useState(existing?.season ?? "SS27");
-  const [mrp, setMrp] = useState(existing?.mrp.toString() ?? "");
-  const [memberPrice, setMemberPrice] = useState(existing?.memberPrice?.toString() ?? "");
+  const [season, setSeason] = useState(from?.season ?? "SS27");
+  const [mrp, setMrp] = useState(from?.mrp.toString() ?? "");
+  const [memberPrice, setMemberPrice] = useState(from?.memberPrice?.toString() ?? "");
   const [launchOn, setLaunchOn] = useState(existing?.launchOn ?? "");
-  const [cost, setCost] = useState(existing?.cost.toString() ?? "");
-  const [hsn, setHsn] = useState(existing?.hsn ?? "");
+  const [cost, setCost] = useState(from?.cost.toString() ?? "");
+  const [hsn, setHsn] = useState(from?.hsn ?? "");
   const [status, setStatus] = useState<Style["status"]>(existing?.status ?? "active");
-  const [colours, setColours] = useState<StyleColour[]>(existing?.colours ?? [{ code: "", name: "", swatch: SWATCHES[0] }]);
-  const [sizes, setSizes] = useState<StyleSize[]>(existing?.sizes ?? []);
+  const [colours, setColours] = useState<StyleColour[]>(from?.colours ?? [{ code: "", name: "", swatch: SWATCHES[0] }]);
+  const [sizes, setSizes] = useState<StyleSize[]>(from?.sizes ?? []);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const setColour = (i: number, patch: Partial<StyleColour>) => setColours(colours.map((c, j) => (j === i ? { ...c, ...patch } : c)));
@@ -111,7 +119,7 @@ function FormBody({ existing, tree }: { existing?: Style; tree: ReturnType<typeo
     if (!p) return;
     const d = departmentDefaults(p.department, p.section);
     setHsn(d.hsn);
-    if (!existing) setSizes(d.sizes);
+    if (!from) setSizes(d.sizes);
   };
   const toggleSize = (s: StyleSize) => setSizes(sizes.includes(s) ? sizes.filter((x) => x !== s) : [...sizes, s]);
 
@@ -138,6 +146,8 @@ function FormBody({ existing, tree }: { existing?: Style; tree: ReturnType<typeo
       status,
       memberPrice: num(memberPrice),
       launchOn: launchOn || undefined,
+      // The form has no fields for the stage lists, so a copy takes them from its source.
+      ...(source && { stages: source.stages, altStages: source.altStages }),
     });
     if (!parsed.success || !defaults || Object.keys(attrErrors).length > 0) {
       const next: Record<string, string> = { ...attrErrors };
@@ -172,7 +182,7 @@ function FormBody({ existing, tree }: { existing?: Style; tree: ReturnType<typeo
         toast(`${parsed.data.name} is saved.`);
       } else {
         const row = await create.mutateAsync(parsed.data);
-        await log({ recordType: "style", recordId: row.id, by: user.name, text: `Added ${row.name}` });
+        await log({ recordType: "style", recordId: row.id, by: user.name, text: source ? `Added ${row.name}, copied from ${source.name}` : `Added ${row.name}` });
         toast(`${row.name} is added to your styles.`);
       }
     } catch (err) {

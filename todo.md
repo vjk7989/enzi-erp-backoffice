@@ -3,15 +3,14 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-24 · **Epics building:** E24 (main), E5 (track-i), E23 (track-b) · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-24 · **Epics building:** E23 (track-b); E24 and E5 approved 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
-| Orchestrator (Opus) | plans, briefs, merges, keeps docs | E24; merges track PRs | main | [.] |
-| Developer (Sonnet) | developer | E24.8 browser run | e24-8-e2e | [.] |
-| Session track-i | builds E5 | E5.2, E5.6 part 1 | track/i-e5 | [.] |
-| Session track-b | builds E23 | E23.4, E23.7 | track/b-e23 | [.] |
+| Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
+| Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
+| Session track-b | builds E23 | E23.11, then E23.12 | track/b-e23 | [.] |
 
 ### Kanban — main: E24 Controls (docs/bmad/epics/e24-controls.md)
 | Story | Status |
@@ -23,13 +22,13 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E24.5 Exchange rates | [x] e23d2bf3 |
 | E24.6 Unrealised FX: calculation and posting | [x] 343b79a9 |
 | E24.7 Revaluation screen and checklist row | [x] 36ffaed7 |
-| E24.8 Epic e2e and gate | [.] spec written, browser run |
+| E24.8 Epic e2e and gate | [x] 72f82990 (e2e 37/37; gate: domain 10,971, web 14,336, lint, tsc, build) |
 
 ### Tracks (story boards: docs/tracks/i-board.md and b-board.md on each track branch)
 | Epic | Status |
 |---|---|
-| E5 CSV, saved lists, copy (track-i) | [.] E5.1 on main (e5e54737); E5.4 and E5.5 merged on the track; E5.2 and E5.6 part 1 in edge tests |
-| E23 Bank reconciliation (track-b) | [.] E23.1, E23.5 and E23.6 merged on the track; E23.2 and E23.3 ready to merge there; E23.4 and E23.7 building |
+| E5 CSV, saved lists, copy (track-i) | [x] merged fec46d75 (PR 7; gate: domain 11,003, web 14,495); approved 2026-12-24 |
+| E23 Bank reconciliation (track-b) | [.] E23.1 to E23.10 merged on the track; E23.11 in its check; then E23.12 |
 
 ## Phase 0 — Setup (orchestrator)
 - Project rules frozen in CLAUDE.md [x]
@@ -380,7 +379,7 @@ Thread B — masters and buying controls
 - E2 Tax master: HSN, ITC, bulk update with effective date (S6C.7) [x] approved 2026-12-19
 - E3 Company, site and GSTIN settings, GST accounts mapped automatically [x] approved 2026-12-19
 - E4 Batch, serial, expiry, fabric roll/lot/shade (S6C.5) built and merged 2026-12-19 (rolls only; serial and expiry cut) [x] approved 2026-12-19
-- E5 CSV import/export, saved lists, copy (S6C.3, S6C.4): planned 2026-12-23 (docs/bmad/epics/e5-csv-saved-lists.md, 6 stories, 13 pts, ADR-218 to ADR-222, FQ1-FQ7); plan approved with defaults 2026-12-24; building on track-i [.]
+- E5 CSV import/export, saved lists, copy (S6C.3, S6C.4): planned 2026-12-23 (docs/bmad/epics/e5-csv-saved-lists.md, 6 stories, 13 pts, ADR-218 to ADR-222, FQ1-FQ7); plan approved with defaults 2026-12-24; built and merged 2026-12-24 (PR 7, fec46d75; track gate green) [x] approved 2026-12-24
 - E6 GS1 barcodes, labels, item images (S6C.6, S6C.10): plan approved with defaults FQ1-FQ10 2026-12-19; built on track-i, merged 2026-12-21 (epic gate green: domain 10,291; web 5,127; lint; typecheck; e2e 9/9); approved 2026-12-21 [x]
 - E7 Bundles, conversion and split (S6C.8, S6D.9): planned 2026-12-22 on track-i (docs/bmad/epics/e7-bundles-conversion.md, 5 stories, 12 pts, ADR-140 to ADR-143, FQ1-FQ11); plan approved with defaults 2026-12-22; built 2026-12-22 on track-i, merged to main at 952779fa (track gate: domain 10,661, web 13,944, lint, typecheck, build, e2e 13/13; main gate after rebase on E22: money/stock/warehouse web 3,872, domain finance/stock 2,345, lint, typecheck, build, e2e 10/10); approved 2026-12-23 [x]
 - E9 Opening balances + stock adjustments to shrinkage; month close checklist page built and merged 2026-12-19 (epic gate green) [x] approved 2026-12-19
@@ -394,7 +393,7 @@ Thread C — statutory and finance depth
 - E21 Transfer documents between own GSTINs + e-way bill fields: plan approved with defaults FQ1-FQ8 2026-12-21 (track/b-e21, docs/bmad/epics/e21-gstin-transfer-ewaybill.md); built on track-b, merged 2026-12-21 (epic gate green: domain 10,347; web 5,885; lint; typecheck; e2e 20/20); approved 2026-12-21 [x]
 - E22 Reporting depth incl. inventory turns (S6C.9), cash flow, GST summary: planned 2026-12-22 (docs/bmad/epics/e22-reporting-depth.md, 7 stories, 13 pts, ADR-213 to ADR-217, FQ1-FQ8); plan approved with defaults 2026-12-22; built 2026-12-22 on main (E22.1-E22.7, last 5d8234bd, gate fix 94a976ff; gate: domain 10,706, web 13,865/13,869 with 3 load timeouts passing alone, lint, typecheck, build, e2e 16/16); approved 2026-12-23 [x]
 - E23 Bank and cash with reconciliation: planned 2026-12-23 (docs/bmad/epics/e23-bank-reconciliation.md, 12 stories, 24 pts, ADR-223 to ADR-227, FQ1-FQ8); plan approved with defaults 2026-12-24; building on track-b [.]
-- E24 Controls: lock by module, editable roles, import mapper, saved views, unrealised FX: planned 2026-12-23 (docs/bmad/epics/e24-controls.md, 8 stories, 13 pts, ADR-228 to ADR-232, FQ1-FQ8); plan approved with defaults 2026-12-24; building on main [.]
+- E24 Controls: lock by module, editable roles, import mapper, saved views, unrealised FX: planned 2026-12-23 (docs/bmad/epics/e24-controls.md, 8 stories, 13 pts, ADR-228 to ADR-232, FQ1-FQ8); plan approved with defaults 2026-12-24; built and merged 2026-12-24 (epic gate green) [x] approved 2026-12-24
 Thread E — storefront (last)
 - E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) [ ]
 Thread D — B2B (founder: in scope)

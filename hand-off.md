@@ -1,20 +1,21 @@
 # Hand-off
 
-**Updated:** 2026-12-23. Founder approved E7, E20 and E22 today; the demo is republished with all three. Both tracks are idle on standby. Next: plan the next batch (E5, E23, E24).
+**Updated:** 2026-12-24. E24 is built, merged and green (72f82990) and was approved 2026-12-24; the demo is republished with it. E5 (track I) is in its epic e2e; E23 (track B) has 7 of 12 stories merged on its track.
 
 ## State
-- Approved: E1-E4, E6, E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E28, E30 (see todo.md). E27 dropped.
-- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages c21ed221 = main 745cb391, 2026-12-23): everything approved, incl. E7 bundles/conversions, E20 TDS (`/money/tds`), E22 reports. Pages build needs NODE_OPTIONS=--max-old-space-size=4096.
+- Approved: E1-E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E24, E28, E30 (see todo.md). E27 dropped.
+- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 505f7803 = main 98b18caa, 2026-12-24): everything approved, incl. E5 CSV import (`/stock/styles/import`) and E24 controls (`/money/fx`, `/settings/roles/edit`), E7 bundles/conversions, E20 TDS (`/money/tds`), E22 reports. Pages build needs NODE_OPTIONS=--max-old-space-size=4096.
 - E7 (track I) merged at 952779fa; E20 (track B, PR #5) at 12f06928; E22 (main) last story 5d8234bd + gate fix 94a976ff. Approval ADR section appended 2026-12-23.
 - Page kit (E30, ADR-210/211/212): `packages/ui/CATALOG.md`; `RAW_HTML_TODAY` now 42 exempt files (E20.6 migrated one).
 - Tracks: track-i `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`, track-b `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`. Both idle; branches track/i-e7 and track/b-e20 kept.
 - Disk 2026-12-23: C: about 16 GB, G: about 26 GB free after cleanup. Founder holds `C:\Users\vijay\AppData\Local\Temp\claude\s\629899816019\scratchpad\cleanup-leftovers.ps1` for top-level G: leftovers (track-i-e4, track-i-e6, track-b-e20, gate-e7, gate-e20 folders and old logs); the safety check blocks top-level G: deletes from agents.
 
 ## In flight
-- Nothing. All three epics of the batch are approved and published.
+- Track I (`track/i-e5`): merged to main as fec46d75 (PR 7); approved by the founder 2026-12-24. By hand still: one real Excel round trip.
+- Track B (`track/b-e23`): E23.1 to E23.10 merged; E23.11 in its check; then E23.12 and the epic PR.
 
 ## Next step
-1. Plan the next epics (each needs founder approval): E5, E23, E24; then E29, E25, E26 (B2B gated by Q1). Use the page kit; briefs link `packages/ui/CATALOG.md`.
+1. Review and merge the E23 epic PR; approval; demo; then plan E29, E25, E26 (B2B gated by Q1).
 2. Follow-ups:
    - `standardOf` uses INR standard cost in the SG book.
    - Jobber bill double-click Approve shows an "already approved" toast.
@@ -25,6 +26,9 @@
    - E20: payment-run dialog labels a jobber bill "Invoice"; overdue jobber bills raise no attention item; sweep DataTable screens for page reset when arrays are rebuilt each render (fixed for opening balances in E20.9).
 
 ## Lessons this phase
+- Whole suites run in two halves at once (web shard 1/2 beside domain + web shard 2/2, `--maxWorkers=1` each): about 38 minutes, no load timeouts. A third half does not fit in memory.
+- Builds and e2e fetch Google fonts: a `fonts.googleapis.com` error means the internet is down.
+- E24 rulings: a forward lock counts only items it would newly shut out (L1); a Singapore month with open foreign payables closes only after `postRevaluation`; every new journal source type goes in `MODULE_BY_SOURCE` (`finance/locks.ts`).
 - Check scope: a story's pre-merge run covers every web folder whose tests import the changed files (E22.2 broke chart-reports tests otherwise).
 - Full web suite with --maxWorkers=1 takes about an hour under load; expect 3-4 timeouts (settings, buying returns, suggested buys, manual journals) that pass alone.
 - `buying/integration.edge.test.ts` bans `toISOString().slice` for calendar dates; only domain `tsc` shows edge-test type errors.

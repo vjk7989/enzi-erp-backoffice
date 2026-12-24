@@ -36,7 +36,7 @@ type Row = { skuId: string; qty: string };
 
 const skuName = (s: Sku, styleName: (id: string) => string) => `${styleName(s.styleId)} · ${s.colour.name} · ${s.size}`;
 
-/** `?sku=<id>` starts the list with that SKU. */
+/** `?sku=<id>` starts the list with that SKU. `?copy=<id>` fills the form from that transfer; nothing is saved until submit. */
 export function TransferForm() {
   const router = useRouter();
   const params = useSearchParams();
@@ -51,9 +51,12 @@ export function TransferForm() {
   const places = m.locations.filter((l) => (l.kind === "warehouse" || l.kind === "store") && l.status !== "inactive");
   const [pickedFrom, setFrom] = useState("");
   const [pickedTo, setTo] = useState("");
+  const copyId = params.get("copy") ?? "";
+  const source = existing?.items.find((t) => t.id === copyId);
+  const usable = (id: string | undefined) => places.find((l) => l.id === id)?.id;
   // Until chosen, a transfer comes from the warehouse and a store manager asks for stock to be sent to their own place.
-  const from = pickedFrom || (places.find((l) => l.kind === "warehouse")?.id ?? "");
-  const to = pickedTo || (user?.role === "store" ? (user.locationId ?? "") : "");
+  const from = pickedFrom || (usable(source?.fromLocationId) ?? places.find((l) => l.kind === "warehouse")?.id ?? "");
+  const to = pickedTo || (usable(source?.toLocationId) ?? (user?.role === "store" ? (user.locationId ?? "") : ""));
   const [typed, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -76,7 +79,10 @@ export function TransferForm() {
   const wanted = params.get("sku") ?? "";
   const unknownSku = wanted !== "" && !skus.data.some((s) => s.id === wanted);
   const styleName = (id: string) => styles?.items.find((s) => s.id === id)?.name ?? id;
-  const rows = typed ?? [{ skuId: unknownSku ? "" : wanted, qty: "" }];
+  const sold = (skuId: string) => styles?.items.find((s) => s.id === skus.data.find((k) => k.id === skuId)?.styleId)?.status === "active";
+  const copied = (source?.lines ?? []).filter((l) => sold(l.skuId)).map((l) => ({ skuId: l.skuId, qty: String(l.qty) }));
+  const leftOut = (source?.lines.length ?? 0) - copied.length;
+  const rows = typed ?? (copied.length > 0 ? copied : [{ skuId: unknownSku ? "" : wanted, qty: "" }]);
   const setRow = (i: number, patch: Partial<Row>) => setRows(rows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const placeName = (id: string) => m.location(id)?.name ?? id;
 
@@ -109,6 +115,12 @@ export function TransferForm() {
     >
       <PageHeader eyebrow="Stock" title="New transfer" subtitle="Ask for stock to be sent from one place to another." back={back} />
       {unknownSku && <p role="status" className="text-sm text-muted-foreground">We could not find the SKU {wanted}, so the list starts empty.</p>}
+      {copyId && !source && <p role="status" className="text-sm text-muted-foreground">We could not find this transfer.</p>}
+      {leftOut > 0 && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {leftOut === 1 ? "1 item is no longer sold and was left out." : `${leftOut} items are no longer sold and were left out.`}
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="From" htmlFor="tr-from">
           <Select value={from} onValueChange={setFrom}>
