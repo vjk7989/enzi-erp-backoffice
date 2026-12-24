@@ -1106,6 +1106,35 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - The founder, the auditor, `users.manage`, the three sample approval actions and the areas Today, Needs attention and Settings are fixed, also against hand-edited data, so nobody can be locked out. Unreadable data gives the defaults. This is demo access control, not security.
 - Approval rules now check their levels' rights only while active: a switched-off rule naming a role that lost the right would otherwise fail to load, and the whole saved list would fall back to the seed.
 - Known limit (2026-12-24): stored rows are trusted once they are readable, except rows for fixed rights, which are always ignored. A row edited by hand in the browser can still contradict an active approval rule (the rule list then fails to load), allow an action without its area, or leave an action with no role. The edit screen refuses all three, and "Reset demo data" repairs them. The founder can always reach Settings.
+
+## ADR-223 A bank account owns one ledger code — E23.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- 1100 Bank is each company's main account (seeds `bank-sg-main`, `bank-in-main`). A new bank or cash account gets the first free code in 1150-1199 (retired codes count as used), created as an ordinary asset/cash chart account in the same save; the user never types a code.
+- Accounts are in the book currency only. Only the last 4 digits of an account number are kept (`last4` empty or exactly 4 digits); the full number is never stored.
+- Bank lines may post only to `bankPostAccounts`: active, not a heading, not cash or inventory sub-types, and not the control accounts 1250, 2000, 2100, 2300, 2400, 2410, 2500.
+
+## ADR-227 Singapore ↔ India transfers settle 1250/2500 at the amounts sent and received — E23.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- Supersedes "settling them is out of scope for the demo" in ADR-058 addendum 1.
+- SG→IN posts SG Dr 1250 / Cr SG account (amount sent) and IN Dr IN account / Cr 2500 (amount received); IN→SG is the mirror. Source `bank-transfer`, id the TRF number, keys `:sg` / `:in`, sender first. Within one company: Dr to / Cr from, one journal.
+- Each leg is in its own book currency; the difference between sent and received is not booked as FX here. Whether some funding is a loan or share capital is for the adviser (FQ5).
+
+## ADR-224 Bank transfers and bank-line entries post when saved, not through the runner — E23.6, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- Like E14 direct expenses (the exception in ADR-183): a match must know its journal number at once, and a closed month or a module lock (E24.1, source `bank-transfer`/`bank-line` → money) must refuse on screen.
+- A transfer is posted in its own serial queue with ONE `postJournals` call for all legs (all or nothing); its number is TRF-000001 upward. Transfers have no store: the list is read from journals with source `bank-transfer`.
+- Reverse posts the mirror of every remaining leg together on the transfer's own date, so a closed or locked month refuses it until reopened. A leg reversed alone from Journals makes the transfer "Partly reversed".
+- An expense may be paid only from an account of its own company (a cash account linked to another company's bank record is refused); unlinked cash accounts still work.
+
+## ADR-225 A match equals its statement line exactly; any remainder posts as part of the match — E23.3, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- A matched line names 1..n journals of its account and Σ entries = line amount to the paisa; a journal is matched at most once per account (a transfer can match once on each side).
+- Auto-match (R5: reference token, then a unique same-amount pair, then a settlement or payment-run group, all within 3 days and only when there is one choice on both sides) and rules (oldest "description contains" for the account and direction) never post; a person accepts.
+- A remainder or a categorised line posts one journal dated the line date to a `bankPostAccounts` account, source `bank-line`, key `bank-line:<lineId>:<n>` (n counts earlier postings of the line, so a line undone and categorised again is not skipped). `bank-line` is in the money lock module.
+- Statement lines are stored one record per line (the audit trail copies whole records).
+(Recorded at E23.4 merge; built in E23.3, 3d95ecd6.)
+
+## ADR-226 Finish needs a zero difference and locks the range; only the latest can be undone, while its month is open — E23.4, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- Starting = ledger balance before `startOn` + opening-balance journals (net of reversals); cleared = starting + Σ matched lines up to the end date; difference = closing − cleared. Book = closing + entries not at the bank yet − later-dated entries the bank already shows (judged as the books stood on the end date).
+- Finish needs difference 0, no unmatched line up to the end date, an end date after the last finished one and not after today; every failing reason is listed.
+- Undo: only the latest finished reconciliation of the account, and only while the month holding its end date is open; the record stays, marked "undone" with who and when.
+- A bank account blocks the month close once its first statement is imported (addendum to ADR-057; built in E23.11).
 ## ADR-221 Saved lists are one store, per user and per screen — E5.6, 2026-12-24 — Accepted (plan approved 2026-12-24)
 - One store, `saved-lists` (`{ userId, screen, name, filters }`, no seed), used by one shared control. A name is unique per user and screen, in any case.
 - They hold filter values only (not search, sort or page) and are not shared. A saved value that is gone or retired reads as "All".

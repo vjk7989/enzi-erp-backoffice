@@ -251,3 +251,36 @@ Not touched: `money/posting.ts`, `books.ts`, `accounts.json`, `payment-runs/*`, 
 - E24.7 merges before E23.11. Both add an optional close-checklist row; the Singapore row counts then include the revaluation row.
 - `bank-transfer` and `bank-line` belong to the money module of the E24 locks. They post through `postJournals`, so the lock check applies to them.
 - Correction to FQ1 and section 2.2: E24 does not add foreign-currency bank accounts. No planned epic does; they stay out until the founder asks.
+
+## 13. Retrospective
+Built 2026-12-24 on `track/b-e23`, 2 Sonnet developers, Opus edge tests for every story, 12 stories. Main was merged in three times (E24.1, then E5.1 + E24, then E5).
+
+**What went well**
+- The domain-first split held: E23.1-E23.4 were pure functions, and the web stories (E23.5-E23.11) never had to edit them. `postJournals` stayed the only way to post, so closed months and E24 money locks applied to transfers and bank lines with no extra code.
+- The edge tests caught real gaps before merge:
+  - the seeded 1100 account could change company (E23.5);
+  - "0.00" in an unused amount column and one-digit dates were refused (E23.2);
+  - a headings-only paste said "Choose the columns." instead of the real reason (E23.7).
+  Dev B also found that an account opened after a month still blocked that month's close (E23.11).
+- The epic e2e covers both books. India closes after reconciliation. Singapore closes November only after both the revaluation and the bank reconciliation, and undoing a reconciliation is refused once its month is closed.
+
+**Rulings made during the build**
+- Company is read only on the 1100 accounts.
+- "0", "0.00" and "-" count as empty in a debit/credit layout, and dates accept 1-2 digit day and month.
+- A single entry beats a group with the same total.
+- The demo statement leaves out future entries.
+- Exact entry matches beat a rule.
+- The bank close row counts only accounts with imported lines and `startOn` on or before the period end.
+
+**What to change next time**
+- A network drop mid-story cost a rebase dance (temporary commit, `rebase --onto`, soft reset). Commit WIP to the story branch sooner when a drop is likely.
+- The ADR file conflicts on every main merge. Keeping both sides by script works; appending ADRs at the end in story order keeps it mechanical.
+- Under load the web money folder has one timing-sensitive test (`journals.edge.test.tsx`, one-paisa case). It passed alone. Re-run before assuming a regression.
+
+**Follow-ups (not built, YAGNI)**
+- `reverseTransfer` on an unknown TRF number says "already reversed".
+- `removeImport` deletes lines one at a time, so it is not atomic. It refuses posted and reconciled lines first.
+- If saving a line fails after its remainder journal has posted, the journal stays under "Not at the bank yet", where it can be matched by hand.
+- Finish, match and import each have their own queue, so two different actions at the same instant are not ordered against each other.
+- A journal inside a reconciled range can still be reversed from Journals. R9 does not block it.
+- Rules apply only on Accept, not at import or "Match again".

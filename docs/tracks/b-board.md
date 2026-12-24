@@ -36,3 +36,18 @@ E12, E14 and E28 are on main.
 - E13.6 Apply a credit to an invoice, refunds, Payables credit actions (Dev B) 8cba16b7 [x]
 - E13.7 Packing-list scan receipt on the arrival (Dev A) fc76810d [x]
 - E13.8 Epic e2e and gate (Dev A) 3d8c2640 [x] (e2e: E13 2/2, money-payments 1/1 after fix round 1; e14, money-roles, warehouse-inbound, warehouse-roles 8/8)
+
+## E23 Bank and cash with reconciliation (plan approved 2026-12-24; branch track/b-e23 from main 73de69cb)
+- E23.1 Domain: accounts and transfers (Dev B) b5ff958e [x]
+- E23.2 Domain: statement parsing (Dev A) 6cbc17ac [x]
+- E23.3 Domain: matching and rules (Dev A) 3d95ecd6 [x]
+- E23.4 Domain: reconciliation (Dev B) 5981bf1f [x]
+- E23.5 Web: accounts list and form (Dev B) ee55c31f [x]
+- E23.6 Web: transfers; expenses pay from own company's account (Dev B) d2684123 [x]
+- E23.7 Web: account page and import (Dev A) 725d933b [x]
+- E23.8 Web: match and "Needs you" (Dev A) 776251c9 [x]
+- E23.9 Web: rules (Dev A) c2e94508 [x]
+- E23.10 Web: reconcile (Dev A) fb98b271 [x]
+- E23.11 Month-close row (Dev B) 8964001b [x]
+- E23.12 E2E and epic gate (Dev B) 836a6b9c [x]
+- PR 8 review fix: account with book entries keeps its company (Dev B) 673388bf [x]

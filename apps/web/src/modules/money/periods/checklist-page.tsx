@@ -25,6 +25,7 @@ const linkFor = (key: CloseCheck["items"][number]["key"], { id, companyId }: Per
   if (key === "settings") return { href: "/money/books", label: "Books" };
   if (key === "revaluation") return { href: `/money/fx/revaluation?period=${id}`, label: "Revaluation" };
   if (key === "opening") return { href: `/money/books/opening?id=${companyId}`, label: "Opening balances" };
+  if (key === "bank") return { href: "/money/bank", label: "Bank and cash" };
   if (key === "order") return { href: "/money/periods", label: "Periods" };
   return undefined;
 };

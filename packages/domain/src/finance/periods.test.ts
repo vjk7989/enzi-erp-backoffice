@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { bookPeriods, type Period } from "./calendar";
-import { closeBlockers, postingRefusal, reopenProblem } from "./periods";
+import { closeBlockers, closeChecklist, postingRefusal, reopenProblem } from "./periods";
 
 const facts = { today: "2026-12-14", pending: 0, drafts: 0, exceptions: 0, placeholders: 0 };
 const mk = () => bookPeriods("co-in", 4, 2026);
@@ -59,5 +59,21 @@ describe("postingRefusal", () => {
     expect(postingRefusal(all, "co-in", "2025-01-01")).toContain("No period");
     expect(postingRefusal(all, "co-in", "2026-02-30")).toBeTruthy();
     expect(postingRefusal(all, "co-sg", "2026-05-01")).toContain("No period");
+  });
+});
+
+describe("closeChecklist bank row (E23 R10)", () => {
+  const all = mk();
+  const nov = all.find((p) => p.id === "co-in-2026-08")!;
+  const rows = (banks?: { name: string; reconciledTo?: string }[]) => closeChecklist(nov, all, { ...facts, openingPosted: true, banks });
+
+  it("is left out when absent, and comes last when given", () => {
+    expect(rows().some((r) => r.key === "bank")).toBe(false);
+    expect(rows([{ name: "Main", reconciledTo: "2026-11-30" }]).at(-1)).toMatchObject({ key: "bank", done: true, problems: [] });
+  });
+
+  it("names each account reconciled to less than the period end", () => {
+    const banks = [{ name: "Main", reconciledTo: "2026-11-29" }, { name: "Cash" }, { name: "Later", reconciledTo: "2026-12-31" }];
+    expect(rows(banks).at(-1)!.problems).toEqual(["Main is not reconciled to 2026-11-30.", "Cash is not reconciled to 2026-11-30."]);
   });
 });
