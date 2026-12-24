@@ -1086,3 +1086,13 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - Refused: the same currency twice, a rate of zero or less, a date after today, a second row for the same pair (in that direction) and date, and any change dated in a month that is closed in either book, including moving a rate out of or into one.
 - Posted journals never change. A new rate affects later postings and the default rate on new purchase orders.
 - Saved views stay with E5; column matching is optional.
+
+## ADR-218 One shared CSV reader; files are UTF-8 CSV, no library — E5.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- `@enzi/domain/csv` `readCsv` reads what `toCsv` writes, including taking off the `'` before formula-like text; `parseSettlementCsv` stays as it is.
+- A file that cannot be read gets one sentence. A row with extra non-blank cells carries its own `problem`, so the dry run lists it with the other bad lines.
+- Semicolon-separated and non-UTF-8 files are refused, not guessed; so are prices with thousands separators.
+- A value written as an apostrophe followed by = + - or @ reads back without the apostrophe, because toCsv's output cannot tell the two apart; toCsv stays unchanged.
+
+## ADR-220 Imports are all or nothing through one `saveAll` write — E5.1, 2026-12-24 — Accepted (plan approved 2026-12-24)
+- `saveAll({ create, update })` on the local repository validates every row, then writes the store once; a bad row, an unknown id or a full disk changes neither the store nor the audit trail.
+- Each created or updated record gets its own audit line. The import checks the data again at apply.

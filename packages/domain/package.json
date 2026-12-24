@@ -13,6 +13,7 @@
     "./production/*": "./src/production/*.ts",
     "./finance/*": "./src/finance/*.ts",
     "./activity": "./src/activity.ts",
+    "./csv": "./src/csv.ts",
     "./dates": "./src/dates.ts",
     "./access": "./src/access.ts"
   },
