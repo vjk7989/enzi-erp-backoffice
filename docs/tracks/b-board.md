@@ -41,7 +41,7 @@ E12, E14 and E28 are on main.
 - E23.1 Domain: accounts and transfers (Dev B) b5ff958e [x]
 - E23.2 Domain: statement parsing (Dev A) 6cbc17ac [x]
 - E23.3 Domain: matching and rules (Dev A) 3d95ecd6 [x]
-- E23.4 Domain: reconciliation (Dev B) [.]
+- E23.4 Domain: reconciliation (Dev B) 5981bf1f [x]
 - E23.5 Web: accounts list and form (Dev B) ee55c31f [x]
 - E23.6 Web: transfers; expenses pay from own company's account (Dev B) d2684123 [x]
 - E23.7 Web: account page and import (Dev A) [.]
