@@ -1,7 +1,6 @@
 "use client";
 
 import { amountText } from "@enzi/domain/finance/chart";
-import { trialBalance } from "@enzi/domain/finance/journal";
 import { Button, SelectFilter, StatusPill } from "@enzi/ui";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -12,7 +11,7 @@ import { ListScreen } from "@/src/shell/list-screen";
 import { useMasters } from "../../buying/masters";
 import { useChart } from "../chart/data";
 import { bookHooks, journalHooks } from "../data";
-import { bankHooks } from "./data";
+import { balanceOf, bankHooks } from "./data";
 
 const ALL = { pageSize: 10_000 } as const;
 const KINDS = { bank: "Bank", cash: "Cash" } as const;
@@ -32,12 +31,11 @@ export function BankList() {
   const all = useMemo(
     () =>
       (accounts.data?.items ?? []).map((a) => {
-        const rows = trialBalance(journals.data?.items ?? [], { companyId: a.companyId, from: "0001-01-01", to: "9999-12-31" }, chart);
         const currency = books.data?.items.find((b) => b.companyId === a.companyId)?.currency;
         return {
           ...a,
           company: companies.find((c) => c.id === a.companyId)?.name ?? a.companyId,
-          balance: amountText(rows.find((r) => r.code === a.ledgerCode)?.closing ?? 0, currency),
+          balance: amountText(balanceOf(a, journals.data?.items ?? [], chart), currency),
           state: chart.find((c) => c.code === a.ledgerCode)?.status === "retired" ? "Closed" : "Active",
         };
       }),

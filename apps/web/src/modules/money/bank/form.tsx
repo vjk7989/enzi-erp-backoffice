@@ -14,6 +14,7 @@ import { useZodForm } from "@/src/shell/use-zod-form";
 
 import { useMasters } from "../../buying/masters";
 import { bankHooks, MAIN_CODE, saveBankAccount } from "./data";
+import { lineHooks } from "./lines";
 
 const back = { label: "Money · Bank and cash", href: "/money/bank" };
 
@@ -57,6 +58,10 @@ function Fields({ record }: { record?: BankAccount }) {
   });
 
   const main = record?.ledgerCode === MAIN_CODE;
+  const lines = lineHooks.useList({ filters: { accountId: record?.id }, pageSize: 1 });
+  // A new account has no id to filter by, so it must not count other accounts' lines.
+  const imported = record !== undefined && (lines.data?.total ?? 0) > 0;
+  const locked = "A statement has been imported, so this cannot change.";
 
   const save = async () => {
     const data = parse((v) => ({ ...v, bankName: v.bankName.trim() || undefined, last4: v.last4.trim() }));
@@ -87,8 +92,8 @@ function Fields({ record }: { record?: BankAccount }) {
       <Field label="Name" htmlFor="ba-name" error={errors.name}>
         <Input id="ba-name" {...field("name")} />
       </Field>
-      <Field label="Company" htmlFor="ba-company" error={errors.companyId} hint={main ? "The main bank account stays with its company." : undefined}>
-        <Select value={values.companyId} onValueChange={(v) => set("companyId", v)} disabled={main}>
+      <Field label="Company" htmlFor="ba-company" error={errors.companyId} hint={main ? "The main bank account stays with its company." : imported ? locked : undefined}>
+        <Select value={values.companyId} onValueChange={(v) => set("companyId", v)} disabled={main || imported}>
           <SelectTrigger id="ba-company">
             <SelectValue />
           </SelectTrigger>
@@ -118,8 +123,8 @@ function Fields({ record }: { record?: BankAccount }) {
       <Field label="Last 4 digits" htmlFor="ba-last4" hint="Optional. Never enter the full number." error={errors.last4}>
         <Input id="ba-last4" inputMode="numeric" {...field("last4")} />
       </Field>
-      <Field label="Start date" htmlFor="ba-start" error={errors.startOn}>
-        <Input id="ba-start" type="date" {...field("startOn")} />
+      <Field label="Start date" htmlFor="ba-start" hint={imported ? locked : undefined} error={errors.startOn}>
+        <Input id="ba-start" type="date" disabled={imported} {...field("startOn")} />
       </Field>
       {refusal && (
         <p role="alert" className="text-sm text-destructive">

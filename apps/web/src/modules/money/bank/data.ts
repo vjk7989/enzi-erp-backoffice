@@ -5,10 +5,13 @@ import seed from "@/src/data/seed/money/bank-accounts.json";
 import { can } from "@enzi/domain/access";
 import { BankAccountSchema, nextLedgerCode, type BankAccount } from "@enzi/domain/finance/bank-account";
 import { chartFrom } from "@enzi/domain/finance/chart";
+import type { ChartAccount } from "@enzi/domain/finance/books";
+import { trialBalance, type Journal } from "@enzi/domain/finance/journal";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 
 import { serial } from "../../making/tech-packs/data";
 import { accountRepo } from "../chart/data";
+import { linesOf } from "./lines";
 
 export const bankRepo = createLocalRepository<BankAccount>({
   name: "bank-accounts",
@@ -22,6 +25,12 @@ export const bankHooks = createEntityHooks("bank-accounts", bankRepo);
 /** 1100 is each company's main account: a system chart account that keeps its own name. */
 export const MAIN_CODE = "1100";
 const ALL = { pageSize: 10_000 } as const;
+
+/** The account's balance in the books, in minor units. */
+export function balanceOf(a: Pick<BankAccount, "companyId" | "ledgerCode">, journals: readonly Journal[], chart: readonly ChartAccount[]): number {
+  const rows = trialBalance(journals, { companyId: a.companyId, from: "0001-01-01", to: "9999-12-31" }, chart);
+  return rows.find((r) => r.code === a.ledgerCode)?.closing ?? 0;
+}
 
 export type BankValues = Pick<BankAccount, "name" | "companyId" | "kind" | "bankName" | "last4" | "startOn">;
 export type BankResult = { ok: true; account: BankAccount } | { ok: false; error: string };
@@ -51,6 +60,9 @@ export function saveBankAccount(values: BankValues, ctx: Ctx, id?: string): Prom
     const before = await bankRepo.get(id);
     if (!before) return { ok: false, error: "We could not find this bank account." };
     if (before.ledgerCode === MAIN_CODE && values.companyId !== before.companyId) return { ok: false, error: "The main bank account stays with its company." };
+    if ((values.companyId !== before.companyId || values.startOn !== before.startOn) && (await linesOf(id)).length > 0) {
+      return { ok: false, error: "A statement has been imported, so the company and start date cannot change." };
+    }
     const ledger = before.ledgerCode === MAIN_CODE ? undefined : records.find((r) => r.code === before.ledgerCode);
     if (ledger) await accountRepo.update(ledger.id, { name });
     try {
