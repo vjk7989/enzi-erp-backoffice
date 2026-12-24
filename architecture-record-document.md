@@ -1102,3 +1102,6 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - The founder, the auditor, `users.manage`, the three sample approval actions and the areas Today, Needs attention and Settings are fixed, also against hand-edited data, so nobody can be locked out. Unreadable data gives the defaults. This is demo access control, not security.
 - Approval rules now check their levels' rights only while active: a switched-off rule naming a role that lost the right would otherwise fail to load, and the whole saved list would fall back to the seed.
 - Known limit (2026-12-24): stored rows are trusted once they are readable, except rows for fixed rights, which are always ignored. A row edited by hand in the browser can still contradict an active approval rule (the rule list then fails to load), allow an action without its area, or leave an action with no role. The edit screen refuses all three, and "Reset demo data" repairs them. The founder can always reach Settings.
+
+## Founder approval of the built E24 — 2026-12-24
+- E24 (ADR-228 to ADR-232) is approved as built, including ruling L1 (a forward lock counts only what it would newly shut out). ADR-230 and ADR-231 stay demo rules until the adviser confirms them (E24 FQ4).

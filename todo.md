@@ -3,12 +3,12 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-24 · **Epics building:** E5 (track-i), E23 (track-b); E24 built, awaiting approval · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-24 · **Epics building:** E5 (track-i), E23 (track-b); E24 approved 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
-| Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; E24 awaits approval | main | [.] |
+| Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
 | Session track-i | builds E5 | epic e2e, then the track gate | track/i-e5 | [.] |
 | Session track-b | builds E23 | E23.8 | track/b-e23 | [.] |
 
@@ -393,7 +393,7 @@ Thread C — statutory and finance depth
 - E21 Transfer documents between own GSTINs + e-way bill fields: plan approved with defaults FQ1-FQ8 2026-12-21 (track/b-e21, docs/bmad/epics/e21-gstin-transfer-ewaybill.md); built on track-b, merged 2026-12-21 (epic gate green: domain 10,347; web 5,885; lint; typecheck; e2e 20/20); approved 2026-12-21 [x]
 - E22 Reporting depth incl. inventory turns (S6C.9), cash flow, GST summary: planned 2026-12-22 (docs/bmad/epics/e22-reporting-depth.md, 7 stories, 13 pts, ADR-213 to ADR-217, FQ1-FQ8); plan approved with defaults 2026-12-22; built 2026-12-22 on main (E22.1-E22.7, last 5d8234bd, gate fix 94a976ff; gate: domain 10,706, web 13,865/13,869 with 3 load timeouts passing alone, lint, typecheck, build, e2e 16/16); approved 2026-12-23 [x]
 - E23 Bank and cash with reconciliation: planned 2026-12-23 (docs/bmad/epics/e23-bank-reconciliation.md, 12 stories, 24 pts, ADR-223 to ADR-227, FQ1-FQ8); plan approved with defaults 2026-12-24; building on track-b [.]
-- E24 Controls: lock by module, editable roles, import mapper, saved views, unrealised FX: planned 2026-12-23 (docs/bmad/epics/e24-controls.md, 8 stories, 13 pts, ADR-228 to ADR-232, FQ1-FQ8); plan approved with defaults 2026-12-24; built and merged 2026-12-24 (epic gate green), awaiting founder approval [.]
+- E24 Controls: lock by module, editable roles, import mapper, saved views, unrealised FX: planned 2026-12-23 (docs/bmad/epics/e24-controls.md, 8 stories, 13 pts, ADR-228 to ADR-232, FQ1-FQ8); plan approved with defaults 2026-12-24; built and merged 2026-12-24 (epic gate green) [x] approved 2026-12-24
 Thread E — storefront (last)
 - E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) [ ]
 Thread D — B2B (founder: in scope)
