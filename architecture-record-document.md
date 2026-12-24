@@ -1113,3 +1113,6 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 - A missing column leaves a field unchanged and a blank cell clears an optional one. A file adds colours and sizes but never removes them, because SKU ids carry stock.
 - Barcodes, pictures, stage lists and per-SKU values are never in the file; an update patches only what changed.
 - Colour names and codes are not escaped: a cell for a style with `;` or `:` in a colour can be left as exported but not changed by file.
+
+## Founder approval of the built E24 — 2026-12-24
+- E24 (ADR-228 to ADR-232) is approved as built, including ruling L1 (a forward lock counts only what it would newly shut out). ADR-230 and ADR-231 stay demo rules until the adviser confirms them (E24 FQ4).
