@@ -1,7 +1,8 @@
 "use client";
 
+import { autoMatch, bankEntries, type BankLine } from "@enzi/domain/finance/bank-match";
 import { amountText } from "@enzi/domain/finance/chart";
-import { Button, ConfirmDialog, DataTable, FactCell, FactRow, Skeleton, toast } from "@enzi/ui";
+import { Button, ConfirmDialog, DataTable, FactCell, FactRow, SegmentedControl, Skeleton, toast } from "@enzi/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -15,11 +16,22 @@ import { useChart } from "../chart/data";
 import { bookHooks, journalHooks } from "../data";
 import { balanceOf, bankHooks } from "./data";
 import { lineHooks, removeImport } from "./lines";
+import { matchLine, runAutoMatch, undoMatch } from "./match";
+import { MatchDialog } from "./match-dialog";
+import { Matched } from "./matched";
+import { NeedsYou, type OpenRow } from "./needs-you";
 
 const back = { label: "Money · Bank and cash", href: "/money/bank" };
 const ALL = { pageSize: 10_000 } as const;
 
 type Import = { id: string; count: number; from: string; to: string };
+
+const TABS = [
+  { value: "lines", label: "Statement lines" },
+  { value: "needs", label: "Needs you" },
+  { value: "matched", label: "Matched" },
+  { value: "waiting", label: "Not at the bank yet" },
+];
 
 /** One bank or cash account: its balance in the books and its imported statement lines. */
 export function BankDetail({ id }: { id: string }) {
@@ -33,6 +45,8 @@ export function BankDetail({ id }: { id: string }) {
   const { companies } = useMasters();
   const [removing, setRemoving] = useState<Import | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [tab, setTab] = useState("lines");
+  const [matching, setMatching] = useState<{ line: BankLine; preselected: string[] } | null>(null);
   const manage = can("money.post");
 
   // Stable until the data changes: a table resets to its first page when its rows change identity.
@@ -46,6 +60,30 @@ export function BankDetail({ id }: { id: string }) {
     }
     return [...found.values()];
   }, [rows]);
+
+  const { waiting, open, matched } = useMemo(() => {
+    const used = new Set(rows.flatMap((l) => l.match?.journals ?? []));
+    const entries = q.data ? bankEntries(q.data, journals.data?.items ?? [], used) : [];
+    const waiting = entries.filter((e) => !used.has(e.journal));
+    const proposed = autoMatch(rows, entries);
+    const open: OpenRow[] = rows
+      .filter((l) => !l.match)
+      .map((line) => {
+        const sure = proposed.matches.find((p) => p.lineId === line.id)?.journals;
+        const nearest = proposed.open.find((p) => p.lineId === line.id)?.suggestions[0];
+        const picked = sure ? waiting.filter((e) => sure.includes(e.journal)) : nearest ? [nearest] : [];
+        if (picked.length === 0) return { line };
+        return {
+          line,
+          suggestion: {
+            journals: picked.map((e) => e.journal),
+            amountMinor: picked.reduce((s, e) => s + e.amountMinor, 0),
+            text: picked.map((e) => `${e.date} ${e.memo}`).join(", "),
+          },
+        };
+      });
+    return { waiting, open, matched: rows.filter((l) => l.match) };
+  }, [q.data, journals.data, rows]);
 
   const gate = gateFor({ id, isPending: q.isPending, record: q.data, noun: "bank account", back });
   if (gate || !q.data) return gate;
@@ -62,6 +100,26 @@ export function BankDetail({ id }: { id: string }) {
     if (res.ok) toast("The import is removed.");
   };
 
+  const refresh = () => Promise.all(["bank-lines", "money-journals"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  const ctx = () => ({ user, at: new Date().toISOString() });
+  const done = async (res: { ok: true } | { ok: false; error: string }, said: string) => {
+    setRefusal(res.ok ? null : res.error);
+    await refresh();
+    if (res.ok) toast(said);
+  };
+  const matchAgain = async () => {
+    const res = await runAutoMatch(account.id, ctx());
+    await done(res, res.ok ? `${res.matched} ${res.matched === 1 ? "line was" : "lines were"} matched.` : "");
+  };
+  const accept = async (row: OpenRow) => {
+    const { line, suggestion } = row;
+    if (!suggestion) return;
+    // Anything left over needs an account, so the dialog asks for it.
+    if (suggestion.amountMinor !== line.amountMinor) return setMatching({ line, preselected: suggestion.journals });
+    await done(await matchLine(account.id, line.id, { journals: suggestion.journals }, ctx()), "The line is matched.");
+  };
+  const undo = async (line: BankLine) => done(await undoMatch(account.id, line.id, ctx()), "The match is undone.");
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -70,9 +128,14 @@ export function BankDetail({ id }: { id: string }) {
         back={back}
         actions={
           manage ? (
-            <Button asChild>
-              <Link href={`/money/bank/import?id=${account.id}`}>Import statement</Link>
-            </Button>
+            <>
+              <Button variant="outline" onClick={() => void matchAgain()}>
+                Match again
+              </Button>
+              <Button asChild>
+                <Link href={`/money/bank/import?id=${account.id}`}>Import statement</Link>
+              </Button>
+            </>
           ) : undefined
         }
       />
@@ -86,17 +149,62 @@ export function BankDetail({ id }: { id: string }) {
           {refusal}
         </p>
       )}
-      <DataTable
-        caption="Statement lines"
-        data={rows}
-        emptyText="No statement lines yet."
-        columns={[
-          { id: "date", header: "Date", accessorFn: (l) => l.date },
-          { id: "description", header: "Description", accessorFn: (l) => l.description },
-          { id: "reference", header: "Reference", accessorFn: (l) => l.reference ?? "" },
-          { id: "amount", header: "Amount", accessorFn: (l) => amountText(l.amountMinor, currency) },
-        ]}
-      />
+      <SegmentedControl aria-label="Account views" options={TABS} value={tab} onValueChange={setTab} />
+      {tab === "needs" && (
+        <NeedsYou
+          rows={open}
+          currency={currency}
+          manage={manage}
+          onAccept={(row) => void accept(row)}
+          onMatch={(row) => setMatching({ line: row.line, preselected: [] })}
+        />
+      )}
+      {tab === "matched" && <Matched rows={matched} currency={currency} manage={manage} onUndo={(line) => void undo(line)} />}
+      {tab === "waiting" && (
+        <>
+          <FactRow className="max-w-xs">
+            <FactCell label="Total not at the bank yet" value={amountText(waiting.reduce((s, e) => s + e.amountMinor, 0), currency)} />
+          </FactRow>
+          <DataTable
+            caption="Not at the bank yet"
+            data={waiting}
+            emptyText="Every entry is on a statement."
+            columns={[
+              { id: "date", header: "Date", accessorFn: (e) => e.date },
+              { id: "journal", header: "Journal", accessorFn: (e) => e.journal },
+              { id: "memo", header: "What", accessorFn: (e) => e.memo },
+              { id: "amount", header: "Amount", accessorFn: (e) => amountText(e.amountMinor, currency) },
+            ]}
+          />
+        </>
+      )}
+      {tab === "lines" && (
+        <DataTable
+          caption="Statement lines"
+          data={rows}
+          emptyText="No statement lines yet."
+          columns={[
+            { id: "date", header: "Date", accessorFn: (l) => l.date },
+            { id: "description", header: "Description", accessorFn: (l) => l.description },
+            { id: "reference", header: "Reference", accessorFn: (l) => l.reference ?? "" },
+            { id: "amount", header: "Amount", accessorFn: (l) => amountText(l.amountMinor, currency) },
+          ]}
+        />
+      )}
+      {matching && (
+        <MatchDialog
+          account={account}
+          line={matching.line}
+          entries={waiting}
+          preselected={matching.preselected}
+          currency={currency}
+          onClose={() => setMatching(null)}
+          onDone={async () => {
+            setMatching(null);
+            await done({ ok: true }, "The line is matched.");
+          }}
+        />
+      )}
       {imports.length > 0 && (
         <DataTable
           caption="Imports"
