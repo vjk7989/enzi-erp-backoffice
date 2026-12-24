@@ -15,4 +15,4 @@ E6 is done (main c5c4a8c4, approved 2026-12-21).
 - E5.3 Import screen [x] 0fc95ff3
 - E5.4 Copy a style [x] 83095efb
 - E5.5 Copy a transfer or a web order [x] 95f8105f
-- E5.6 Styles list: export, saved lists, epic e2e [.] saved lists 07e40585, export 765db29a merged; e2e building (dev B)
+- E5.6 Styles list: export, saved lists, epic e2e [x] 07e40585 + 765db29a + 9c031fb7
