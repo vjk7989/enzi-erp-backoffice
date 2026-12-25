@@ -18,7 +18,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E31.1 Send a goods return: rules and stock | B | [.] built and reviewed, edge tests being written |
 | E31.2 Send dialog | B | [ ] |
 | E31.3 Post a sent return | A | [ ] |
-| E31.4 Replenishment counts open transfers | C | [.] built, edge tests being written |
+| E31.4 Replenishment counts open transfers | C | [x] 2fe42125 |
 | E31.5 Control accounts in manual journals | C | [.] built, edge tests being written |
 | E31.6 Reject a supplier invoice | C | [.] |
 | E31.7 Inspection queue takes transfers | B | [.] |
