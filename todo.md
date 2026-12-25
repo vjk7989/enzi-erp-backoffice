@@ -15,13 +15,13 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E31 Stock and money fixes (docs/bmad/epics/e31-stock-money-fixes.md; logic: docs/bmad/specs/e31-build-spec.md)
 | Story | Dev | Status |
 |---|---|---|
-| E31.1 Send a goods return: rules and stock | B | [.] |
+| E31.1 Send a goods return: rules and stock | B | [.] built and reviewed, edge tests being written |
 | E31.2 Send dialog | B | [ ] |
 | E31.3 Post a sent return | A | [ ] |
 | E31.4 Replenishment counts open transfers | C | [.] built, edge tests being written |
 | E31.5 Control accounts in manual journals | C | [.] |
 | E31.6 Reject a supplier invoice | C | [ ] |
-| E31.7 Inspection queue takes transfers | B | [ ] |
+| E31.7 Inspection queue takes transfers | B | [.] |
 | E31.8 Store returns wait for inspection | B | [ ] |
 | E31.9 One set of cost events | A | [.] |
 | E31.10 Split late landed cost | A | [ ] |
