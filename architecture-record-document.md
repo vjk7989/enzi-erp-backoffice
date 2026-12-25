@@ -1175,3 +1175,8 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 ## ADR-239 How ENZI-ERP-V1 and Bigcapital are reused — 2026-12-25 — Accepted (founder request)
 - V1's rules are the first source for new epics; our approved rules win where they differ, and the difference is written down. Only small calculations are ported (about 7% of its business code runs without a database). No V1 data, settings or security code enters this public repo.
 - Each epic from E31 on gets a build spec in `docs/bmad/specs/` with algorithms and function stubs before developers start.
+
+## ADR-240 Business limits become policies in one register — 2026-12-25 — Accepted (E36, founder request)
+- The founder asked by voice to take ENZI-ERP-V1 as the reference for logic, admin and policies, and to build it here with YAGNI: less code, same or better result.
+- Twelve limits fixed in the code move to `packages/domain/src/policy.ts`: one value each for the whole company, changed only by the founder (`policy.manage`), with changes stored as differences from the default (same pattern as ADR-229) and recorded in the audit trail.
+- Not taken from V1: values per country, store or SKU, future-dated versions, feature flags. Not made editable: tax values, gateway fees and the value of a loyalty point, because old entries would change.

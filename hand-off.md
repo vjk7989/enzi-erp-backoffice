@@ -15,7 +15,7 @@
 - Track B (`track/b-e23`): all 12 stories built, gate green at f43ae564, review fix 673388bf (an account with journals keeps its company), merged to main as 3fc5f5ee (PR 8). Approved by the founder 2026-12-25.
 
 ## Next step
-1. E31 is building (plan docs/bmad/epics/e31-stock-money-fixes.md, logic docs/bmad/specs/e31-build-spec.md; Dev A E31.9 > .3 > .10, Dev B E31.1 > .2 > .7 > .8, Dev C E31.4 > .5 > .6 > .11). E32 to E35 wait for a pick; then plan E29, E25, E26 (B2B gated by Q1). Reuse map: docs/benchmark/census/enzi-erp-v1-reuse-map.md.
+1. E36 Policies is building too (docs/bmad/epics/e36-policies.md, Dev D; E36.3 waits for E31.1 and E31.6). E31 is building (plan docs/bmad/epics/e31-stock-money-fixes.md, logic docs/bmad/specs/e31-build-spec.md; Dev A E31.9 > .3 > .10, Dev B E31.1 > .2 > .7 > .8, Dev C E31.4 > .5 > .6 > .11). E32 to E35 wait for a pick; then plan E29, E25, E26 (B2B gated by Q1). Reuse map: docs/benchmark/census/enzi-erp-v1-reuse-map.md.
 2. Follow-ups:
    - `standardOf` uses INR standard cost in the SG book.
    - Jobber bill double-click Approve shows an "already approved" toast.
