@@ -2,6 +2,7 @@
 
 import {
   acknowledgeReturn,
+  canRaiseReturn,
   canSettleReturn,
   returnLineSubtotal,
   returnLineTax,
@@ -35,6 +36,7 @@ import { poHooks } from "../purchase-orders/data";
 import { useMasters } from "../masters";
 import type { Columns } from "../purchase-orders/ui";
 import { returnHooks, returnRepo } from "./data";
+import { SendDialog } from "./send-dialog";
 import { ReturnStatusPill, typeLabel } from "./ui";
 import { recordHref } from "@/src/shell/links";
 
@@ -46,6 +48,7 @@ export function ReturnDetail({ id }: { id: string }) {
   const update = returnHooks.useUpdate();
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
 
   if (isLoading) return <Skeleton className="h-64 w-full" aria-busy />;
   if (!note) {
@@ -105,7 +108,9 @@ export function ReturnDetail({ id }: { id: string }) {
         subtitle={`${sentence(note)} ${note.reason}`}
         back={{ label: "Buying · Returns and notes", href: "/buying/returns" }}
         actions={
-          allowed && note.status === "raised" ? (
+          note.type === "goods-return" && note.status === "raised" ? (
+            canRaiseReturn(user) ? <Button onClick={() => setSendOpen(true)}>Mark as sent</Button> : null
+          ) : allowed && note.status === (note.type === "goods-return" ? "sent" : "raised") ? (
             <Button loading={busy} onClick={() => act(acknowledgeReturn, `${note.number} is acknowledged by the supplier.`)}>Supplier acknowledged it</Button>
           ) : allowed && note.status === "acknowledged" && (note.type === "debit-note" || note.supplierCredit) ? (
             <p className="max-w-xs text-sm text-muted-foreground">Settled by a payment run, by applying it to an invoice, or by a refund (Money › Payables › Open credits).</p>
@@ -120,6 +125,7 @@ export function ReturnDetail({ id }: { id: string }) {
           ) : null
         }
       />
+      {sendOpen && <SendDialog note={note} onClose={() => setSendOpen(false)} />}
       <p className="flex items-center gap-2 text-sm">
         <ReturnStatusPill status={note.status} />
         <span className="font-mono text-[13px] font-semibold">{note.number}</span>
@@ -167,6 +173,12 @@ export function ReturnDetail({ id }: { id: string }) {
               ...(note.invoiceId ? [{ label: "Invoice", value: <span className="font-mono">{note.invoiceId}</span> }] : []),
               { label: "Value", value: <span data-numeric className="font-mono">{formatINR(totals.totalInr)}</span> },
               { label: "Raised", value: formatDate(note.raisedOn) },
+              ...(note.sent
+                ? [
+                    { label: "Sent", value: formatDate(note.sent.on) },
+                    { label: "Sent from", value: m.location(note.sent.locationId)?.name ?? note.sent.locationId },
+                  ]
+                : []),
               ...(note.supplierCredit
                 ? [{ label: "Supplier credit note", value: `${note.supplierCredit.ref} · ${formatDate(note.supplierCredit.date)} · ${money(note.supplierCredit.amount)}` }]
                 : []),

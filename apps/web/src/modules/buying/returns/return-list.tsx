@@ -24,6 +24,7 @@ const TYPES = [
 const STATUSES = [
   { value: "all", label: "Any status" },
   { value: "raised", label: "Raised" },
+  { value: "sent", label: "Sent" },
   { value: "acknowledged", label: "Acknowledged" },
   { value: "settled", label: "Settled" },
 ];

@@ -5,7 +5,8 @@ import seed from "@/src/data/seed/buying/returns.json";
 import { ReturnNoteSchema, recordSupplierCredit, sendReturn, type ReturnNote, type SendRow } from "@enzi/domain/procurement/return-note";
 import type { Ctx, Result } from "@enzi/domain/procurement/requisition";
 import { STYLE_SIZES } from "@enzi/domain/product/style";
-import { balances } from "@enzi/domain/stock/ledger";
+import { balances, type Movement } from "@enzi/domain/stock/ledger";
+import type { Material } from "@enzi/domain";
 import { CUSTOMS_FROM, CUSTOMS_TO, skuIdFor } from "@enzi/domain/stock/receipt-stock";
 import { ledgerRepo } from "@/src/modules/stock/ledger/data";
 import { materialRepo } from "../materials/data";
@@ -46,6 +47,24 @@ export function recordSupplierCreditNow(
   });
 }
 
+/** The SKUs each note line's goods are stocked under, in line order: a garment's sizes, else the material itself. */
+export const skuIdsOfLines = (lines: ReturnNote["lines"], materials: readonly Pick<Material, "id" | "kind" | "styleCode" | "colourCode">[]): string[][] =>
+  lines.map(({ materialId }) => {
+    const m = materials.find((x) => x.id === materialId);
+    if (m?.kind !== "garment") return materialId ? [materialId] : [];
+    return m.styleCode && m.colourCode ? STYLE_SIZES.map((size) => skuIdFor(m.styleCode!, m.colourCode!, size)) : [];
+  });
+
+/** Goods of a Singapore order that have all cleared to ENZI India cannot go back on it: the sentence, else null. */
+export function clearedRefusal(ownerId: string, skuIds: readonly string[], ledger: readonly Movement[]): string | null {
+  const ours = ledger.filter((m) => skuIds.includes(m.skuId));
+  const cleared =
+    ownerId === CUSTOMS_FROM &&
+    !balances(ours, { ownerId }).some((b) => b.qty > 0) &&
+    ours.some((m) => m.kind === "owner-change" && m.ownerId === CUSTOMS_TO && m.qty > 0);
+  return cleared ? "These goods were cleared to ENZI India, so they cannot go back on this order." : null;
+}
+
 /**
  * Sends a goods return: the stock leaves the ledger in one batch, then the note is updated. When an earlier try wrote the
  * stock but not the note, only the note is completed, from what left.
@@ -56,12 +75,7 @@ export function sendReturnNow(noteId: string, rows: readonly SendRow[], location
     if (!note) return { ok: false, error: "We could not find this note." };
     const po = await poRepo.get(note.poId);
     if (!po) return { ok: false, error: "We could not find the purchase order." };
-    const materials = (await materialRepo.list({ pageSize: 10_000 })).items;
-    const skuIdsByLine = note.lines.map(({ materialId }) => {
-      const m = materials.find((x) => x.id === materialId);
-      if (m?.kind !== "garment") return materialId ? [materialId] : [];
-      return m.styleCode && m.colourCode ? STYLE_SIZES.map((size) => skuIdFor(m.styleCode!, m.colourCode!, size)) : [];
-    });
+    const skuIdsByLine = skuIdsOfLines(note.lines, (await materialRepo.list({ pageSize: 10_000 })).items);
     const ledger = (await ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER })).items;
     const gone = ledger.filter((m) => m.kind === "supplier-return" && m.refId === noteId);
 
@@ -75,14 +89,8 @@ export function sendReturnNow(noteId: string, rows: readonly SendRow[], location
     const ownerId = po.companyId;
     const skuIds = new Set(skuIdsByLine.flat());
     const ours = ledger.filter((m) => skuIds.has(m.skuId));
-    if (
-      note.status === "raised" &&
-      ownerId === CUSTOMS_FROM &&
-      !balances(ours, { ownerId }).some((b) => b.qty > 0) &&
-      ours.some((m) => m.kind === "owner-change" && m.ownerId === CUSTOMS_TO && m.qty > 0)
-    ) {
-      return { ok: false, error: "These goods were cleared to ENZI India, so they cannot go back on this order." };
-    }
+    const cleared = note.status === "raised" ? clearedRefusal(ownerId, [...skuIds], ours) : null;
+    if (cleared) return { ok: false, error: cleared };
     // What each row has is read again here; what was on screen may be stale.
     const stock = balances(ours, { locationId, ownerId });
     const fresh = rows.map((r) => ({
