@@ -3,6 +3,7 @@ import { can } from "../access";
 import { isRealDate, localToday } from "../dates";
 import { advanceMoney } from "../finance/supplier-advance";
 import { nextNumber, UOMS } from "../masters";
+import { balances, isMaterialSku, round3, supplierReturnOut, type NewMovement } from "../stock/ledger";
 import type { PoLine, PurchaseOrder } from "./purchase-order";
 import type { Receipt } from "./receipt";
 import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Actor, type Ctx, type Result } from "./requisition";
@@ -19,7 +20,7 @@ export const RETURN_TYPE_LABELS: Record<ReturnType, string> = {
 
 const PREFIX: Record<ReturnType, string> = { "debit-note": "DN", "credit-note-request": "CNR", "goods-return": "GRT" };
 
-export const RETURN_STATUSES = ["raised", "acknowledged", "settled"] as const;
+export const RETURN_STATUSES = ["raised", "sent", "acknowledged", "settled"] as const;
 export type ReturnStatus = (typeof RETURN_STATUSES)[number];
 
 export const ReturnLineSchema = z.object({
@@ -50,6 +51,8 @@ export const ReturnNoteSchema = z.object({
   fxRate: z.number().positive(),
   status: z.enum(RETURN_STATUSES),
   raisedOn: isoDate,
+  /** When and from where a goods return left us. */
+  sent: z.object({ on: isoDate, locationId: z.string().min(1) }).optional(),
   /** The supplier's own credit note against this note, once it has come. */
   supplierCredit: z.object({ ref: z.string().trim().min(1), date: isoDate, amount: z.number().positive() }).optional(),
   /** The invoice this credit is applied to (E13.6). */
@@ -167,9 +170,131 @@ export const raisedHistory = (ctx: Ctx, n: Pick<ReturnNote, "type" | "number">) 
 
 type Patch = Pick<ReturnNote, "status" | "history">;
 
-export function acknowledgeReturn(n: Pick<ReturnNote, "status" | "history">, ctx: Ctx): Result<Patch> {
+/* ---------- sending goods back ---------- */
+
+/** The states goods may be sent back from, in the order they are offered. */
+const SEND_STATES = ["rejected", "held", "ready"] as const;
+
+/** One stock row that may leave: one SKU, state, bin and roll at one place. */
+export type SendRow = { skuId: string; state: (typeof SEND_STATES)[number]; binId?: string; lotId?: string | null; have: number; qty: number };
+
+/**
+ * Rows the user can pick from, prefilled up to the quantity raised.
+ * Order: rejected, held, ready; then no bin before a bin; then SKU, bin, roll by name.
+ * Each note line is filled in turn: min(still needed, have) from each row. `skuIdsByLine` follows the note's lines.
+ */
+export function sendRows(
+  note: Pick<ReturnNote, "lines">,
+  skuIdsByLine: readonly (readonly string[])[],
+  ledger: Parameters<typeof balances>[0],
+  locationId: string,
+  ownerId: string,
+): SendRow[] {
+  const skuIds = new Set(skuIdsByLine.flat());
+  const rows: SendRow[] = balances(ledger, { locationId, ownerId })
+    .flatMap((r) => {
+      const state = SEND_STATES.find((s) => s === r.state);
+      if (!state || r.qty <= 0 || !skuIds.has(r.skuId)) return [];
+      return [{ skuId: r.skuId, state, ...(r.binId !== undefined ? { binId: r.binId } : {}), ...(r.lotId ? { lotId: r.lotId } : {}), have: r.qty, qty: 0 }];
+    })
+    .sort(
+      (a, b) =>
+        SEND_STATES.indexOf(a.state) - SEND_STATES.indexOf(b.state) ||
+        Number(!!a.binId) - Number(!!b.binId) ||
+        a.skuId.localeCompare(b.skuId) ||
+        (a.binId ?? "").localeCompare(b.binId ?? "") ||
+        (a.lotId ?? "").localeCompare(b.lotId ?? ""),
+    );
+  note.lines.forEach((line, i) => {
+    let need = line.qty;
+    for (const row of rows) {
+      if (!skuIdsByLine[i]?.includes(row.skuId)) continue;
+      const take = Math.max(0, Math.min(need, round3(row.have - row.qty)));
+      row.qty = round3(row.qty + take);
+      need = round3(need - take);
+    }
+  });
+  return rows;
+}
+
+/**
+ * Checks and builds the send; writes nothing. Each line's quantity becomes what is sent, filling the first line first when
+ * two lines share a SKU, and lines with nothing sent drop off. Rates and tax do not change.
+ */
+export function sendReturn(
+  note: Pick<ReturnNote, "id" | "number" | "type" | "status" | "lines" | "history">,
+  rows: readonly SendRow[],
+  i: { ownerId: string; locationId: string; skuIdsByLine: readonly (readonly string[])[] },
+  ctx: Ctx,
+): Result<{ patch: Pick<ReturnNote, "status" | "lines" | "sent" | "history">; movements: NewMovement[] }> {
+  const fail = (error: string) => ({ ok: false as const, error });
+  if (!canRaiseReturn(ctx.user)) return fail("You cannot send goods back to a supplier.");
+  if (note.type !== "goods-return") return fail("Only a goods return is sent back.");
+  if (note.status !== "raised") return fail(`${note.number} has already been sent.`);
+  const unnamed = note.lines.find((l) => !l.materialId);
+  if (unnamed) return fail(`${unnamed.description} has no item, so it cannot leave stock.`);
+  if (rows.some((r) => !SEND_STATES.includes(r.state))) return fail("Only rejected, held or ready stock can be sent back.");
+  const bad = rows.find((r) => !Number.isFinite(r.qty) || r.qty < 0 || r.qty > r.have);
+  if (bad) return fail(`${bad.skuId}: send between 0 and ${bad.have}.`);
+  const part = rows.find((r) => !isMaterialSku(r.skuId) && !Number.isInteger(r.qty));
+  if (part) return fail(`${part.skuId}: send whole pieces.`);
+  const picked = rows.map((r) => ({ ...r, qty: round3(r.qty) })).filter((r) => r.qty > 0);
+
+  const left = new Map<string, number>();
+  for (const r of picked) left.set(r.skuId, round3((left.get(r.skuId) ?? 0) + r.qty));
+  const sentLines = note.lines.map((line, index) => {
+    let need = line.qty;
+    for (const skuId of i.skuIdsByLine[index] ?? []) {
+      const take = Math.min(need, left.get(skuId) ?? 0);
+      left.set(skuId, round3((left.get(skuId) ?? 0) - take));
+      need = round3(need - take);
+    }
+    return { ...line, qty: round3(line.qty - need) };
+  });
+  const over = [...left].find(([, qty]) => qty > 0);
+  if (over) return fail(`${over[0]}: that is ${over[1]} more than ${note.number} returns.`);
+  const lines = sentLines.filter((l) => l.qty > 0);
+  if (lines.length === 0) return fail("Enter at least one quantity to send.");
+
+  const raised = round3(note.lines.reduce((s, l) => s + l.qty, 0));
+  const sent = round3(lines.reduce((s, l) => s + l.qty, 0));
+  const text = `${ctx.user.name} sent ${note.number} back to the supplier.${sent < raised ? ` ${raised} raised, ${sent} sent.` : ""}`;
+  return {
+    ok: true,
+    patch: {
+      patch: {
+        status: "sent",
+        lines,
+        sent: { on: localToday(new Date(ctx.at)), locationId: i.locationId },
+        history: [...note.history, historyEntry(ctx, text)],
+      },
+      movements: picked.map((r) =>
+        supplierReturnOut({
+          skuId: r.skuId,
+          state: r.state,
+          ...(r.binId !== undefined ? { binId: r.binId } : {}),
+          ...(r.lotId ? { lotId: r.lotId } : {}),
+          qty: r.qty,
+          locationId: i.locationId,
+          ownerId: i.ownerId,
+          at: ctx.at,
+          by: ctx.user.name,
+          refType: "return-note",
+          refId: note.id,
+        }),
+      ),
+    },
+  };
+}
+
+/** A goods return is acknowledged only once it has been sent; the other notes from raised. */
+export function acknowledgeReturn(n: Pick<ReturnNote, "status" | "history"> & { type?: ReturnType }, ctx: Ctx): Result<Patch> {
   if (!canSettleReturn(ctx.user)) return { ok: false, error: "Only sourcing, finance or the founder can do that." };
-  if (n.status !== "raised") return { ok: false, error: "Only a raised note can be acknowledged." };
+  if (n.type === "goods-return") {
+    if (n.status !== "sent") {
+      return { ok: false, error: n.status === "raised" ? "Send the goods back before the supplier can acknowledge them." : "Only a sent goods return can be acknowledged." };
+    }
+  } else if (n.status !== "raised") return { ok: false, error: "Only a raised note can be acknowledged." };
   return { ok: true, patch: { status: "acknowledged", history: [...n.history, historyEntry(ctx, `${ctx.user.name} recorded that the supplier acknowledged it.`)] } };
 }
 

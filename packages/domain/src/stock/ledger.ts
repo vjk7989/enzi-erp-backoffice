@@ -30,6 +30,7 @@ export const MOVEMENT_KINDS = [
   "sale-return",
   "consumption",
   "conversion",
+  "supplier-return",
 ] as const;
 export type MovementKind = (typeof MOVEMENT_KINDS)[number];
 
@@ -246,6 +247,11 @@ export function consumptionOut(i: Common & { qty: number }): NewMovement {
 /** Pieces come back from a customer and wait for inspection. */
 export function saleReturnIn(i: Common & { qty: number }): NewMovement {
   return { ...base(i, "sale-return"), state: "awaiting-inspection", qty: wholePieces(i.qty) };
+}
+
+/** Stock leaving for the supplier. `qty` is positive; the row is written negative, from the exact state, bin and roll given. */
+export function supplierReturnOut(i: Common & { qty: number; state: "ready" | "held" | "rejected" }): NewMovement {
+  return { ...base(i, "supplier-return"), state: i.state, qty: -pieces(round3(i.qty)) };
 }
 
 /** The opposite movement, so a mistake is corrected without editing history. */

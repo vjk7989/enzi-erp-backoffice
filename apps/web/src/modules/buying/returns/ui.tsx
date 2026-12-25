@@ -3,6 +3,7 @@ import { StatusPill, statusTone } from "@enzi/ui";
 
 const STATUS: Record<ReturnStatus, { label: string; state: string }> = {
   raised: { label: "Raised", state: "to resolve" },
+  sent: { label: "Sent", state: "on the way" },
   acknowledged: { label: "Acknowledged", state: "agreed" },
   settled: { label: "Settled", state: "delivered" },
 };

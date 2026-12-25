@@ -11,6 +11,8 @@ import {
   returnProblems,
   penaltyLine,
   returnTotals,
+  sendReturn,
+  sendRows,
   settleReturn,
   type ReturnLine,
 } from "./return-note";
@@ -129,5 +131,34 @@ describe("penaltyLine", () => {
   it("is one piece at the penalty, with no tax", () => {
     expect(penaltyLine(1, 1).description).toBe("Late delivery penalty: 1 day");
     expect(penaltyLine(125.5, 16)).toEqual({ description: "Late delivery penalty: 16 days", qty: 1, uom: "pcs", rate: 125.5, taxPct: 0 });
+  });
+});
+
+describe("sending a goods return", () => {
+  const stock = (state: "ready" | "held" | "rejected", qty: number, binId?: string) =>
+    ({ skuId: "m1", locationId: "wh", ownerId: "co-in", state, qty, ...(binId ? { binId } : {}) });
+  const grt = { id: "n1", number: "GRT-000003", type: "goods-return" as const, status: "raised" as const, lines: [line({ materialId: "m1", qty: 40 })], history: [] };
+  const at = { ownerId: "co-in", locationId: "wh", skuIdsByLine: [["m1"]] };
+
+  it("prefills rejected, then held, then ready, unbinned first", () => {
+    const rows = sendRows(grt, at.skuIdsByLine, [stock("ready", 100), stock("rejected", 5, "b1"), stock("rejected", 10), stock("held", 15)], "wh", "co-in");
+    expect(rows.map((r) => [r.state, r.binId, r.qty])).toEqual([["rejected", undefined, 10], ["rejected", "b1", 5], ["held", undefined, 15], ["ready", undefined, 10]]);
+  });
+
+  it("sends short: the line drops, the history says so, the row goes out negative", () => {
+    const r = sendReturn(grt, [{ skuId: "m1", state: "held", binId: "b1", have: 35, qty: 35 }], at, ctx());
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.patch.patch.lines[0]!.qty).toBe(35);
+    expect(r.patch.patch.history[0]!.text).toContain("sent GRT-000003 back to the supplier. 40 raised, 35 sent.");
+    expect(r.patch.movements).toMatchObject([{ kind: "supplier-return", state: "held", binId: "b1", qty: -35, refId: "n1" }]);
+  });
+
+  it("refuses nothing, too much, and acknowledging before the send", () => {
+    const row = { skuId: "m1", state: "ready" as const, have: 100, qty: 0 };
+    expect(sendReturn(grt, [row], at, ctx()).ok).toBe(false);
+    expect(sendReturn(grt, [{ ...row, qty: 41 }], at, ctx()).ok).toBe(false);
+    expect(acknowledgeReturn(grt, ctx()).ok).toBe(false);
+    expect(acknowledgeReturn({ ...grt, status: "sent" }, ctx()).ok).toBe(true);
   });
 });
