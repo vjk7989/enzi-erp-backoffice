@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-24. E24 is built, merged and green (72f82990) and was approved 2026-12-24; the demo is republished with it. E5 is merged, approved and on the demo. E23 is built and merged (3fc5f5ee); approved 2026-12-25.
+**Updated:** 2026-12-25. All 19 stories of E31 (stock and money fixes), E36 (policies) and E37 (speed) are built and merged (12e61fa3). The epic gate is running; then the founder approves the three epics and the demo is republished.
 
 ## State
 - Approved: E1-E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E23, E24, E28, E30 (see todo.md). E27 dropped.
@@ -8,14 +8,16 @@
 - E7 (track I) merged at 952779fa; E20 (track B, PR #5) at 12f06928; E22 (main) last story 5d8234bd + gate fix 94a976ff. Approval ADR section appended 2026-12-23.
 - Page kit (E30, ADR-210/211/212): `packages/ui/CATALOG.md`; `RAW_HTML_TODAY` now 42 exempt files (E20.6 migrated one).
 - Tracks: track-i `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`, track-b `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`. Track I idle; track B idle.
-- Disk 2026-12-23: C: about 16 GB, G: about 26 GB free after cleanup. Founder holds `C:\Users\vijay\AppData\Local\Temp\claude\s\629899816019\scratchpad\cleanup-leftovers.ps1` for top-level G: leftovers (track-i-e4, track-i-e6, track-b-e20, gate-e7, gate-e20 folders and old logs); the safety check blocks top-level G: deletes from agents.
+- Disk 2026-12-25: G: about 18 GB free after the founder ran `cleanup-old-worktrees.ps1` (repo root, git-excluded; lists by default, `-Delete` deletes leftover worktree folders git no longer knows).
 
 ## In flight
-- Track I (`track/i-e5`): merged to main as fec46d75 (PR 7); approved by the founder 2026-12-24. By hand still: one real Excel round trip.
-- Track B (`track/b-e23`): all 12 stories built, gate green at f43ae564, review fix 673388bf (an account with journals keeps its company), merged to main as 3fc5f5ee (PR 8). Approved by the founder 2026-12-25.
+- **Epic gate for E31, E36 and E37 together**, in the build worktree `G:\enzi-erp-backoffice.e24-3-rights` (detached at main). Results in the scratchpad: `gate-status.log`, `gate-*.log`.
+- By hand still (founder): one real Excel round trip for E5.
 
 ## Next step
-1. E37 speed and storage (docs/bmad/epics/e37-speed-reliability.md, Dev E) and E36 Policies are building too (docs/bmad/epics/e36-policies.md, Dev D; E36.3 waits for E31.1 and E31.6). E31 is building (plan docs/bmad/epics/e31-stock-money-fixes.md, logic docs/bmad/specs/e31-build-spec.md; Dev A E31.9 > .3 > .10, Dev B E31.1 > .2 > .7 > .8, Dev C E31.4 > .5 > .6 > .11). E32 to E35 wait for a pick; then plan E29, E25, E26 (B2B gated by Q1). Reuse map: docs/benchmark/census/enzi-erp-v1-reuse-map.md.
+1. Gate green, then the founder approves E31, E36 and E37, then republish the demo and time the live pages (the last row of E37.4).
+   Waiting for the founder: fix the average cost now (as E31.12)? Does a goods return always lower what we owe (ADR-217)? A real server and database? E32 to E35 next?
+   For the accountant: E31 FQ2 and FQ8, late freight on used fabric, import IGST that cannot be recovered.
 2. Follow-ups:
    - `standardOf` uses INR standard cost in the SG book.
    - Jobber bill double-click Approve shows an "already approved" toast.
@@ -26,6 +28,10 @@
    - E20: payment-run dialog labels a jobber bill "Invoice"; overdue jobber bills raise no attention item; sweep DataTable screens for page reset when arrays are rebuilt each render (fixed for opening balances in E20.9).
 
 ## Lessons this phase
+- **Check scope again (E31.10):** money tests alone were green, but `modules/attention` reads pending postings, so nine tests there broke on main. A change to `money/posting.ts` or `landed-costs/data.ts` also runs `src/modules/attention`.
+- **The Today count and the search load after the page (E37.3).** Tests that read the badge need `beforeAll(() => import("@/src/shell/today-count"))` and a `waitFor`; tests that search wait for the loaded box (`show()` in `global-search.test.tsx`).
+- **Stored rows are shared (E37.1):** never change a row from a repository in place. `saveAll` writes the audit trail first, then the rows, each once (E37.2).
+- **Limits are policies (E36):** read `policy("key")` at the moment of use, never in a module constant; memoised values need `usePolicies()`.
 - Whole suites run in two halves at once (web shard 1/2 beside domain + web shard 2/2, `--maxWorkers=1` each): about 38 minutes, no load timeouts. A third half does not fit in memory.
 - Builds and e2e fetch Google fonts: a `fonts.googleapis.com` error means the internet is down.
 - E24 rulings: a forward lock counts only items it would newly shut out (L1); a Singapore month with open foreign payables closes only after `postRevaluation`; every new journal source type goes in `MODULE_BY_SOURCE` (`finance/locks.ts`).
