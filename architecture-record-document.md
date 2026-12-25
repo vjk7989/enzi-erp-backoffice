@@ -1185,3 +1185,6 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 - A store re-parses and re-checks its rows only when the stored text changed. A batch of stock movements is one write, so it is saved whole or not at all.
 - Search and the sidebar count load after the page. No new library.
 - Real security, shared data and larger volumes need a server and database; that is a separate founder decision.
+
+## ADR-242 Spec-first development — 2026-12-25 — Accepted (founder request by voice)
+- Every epic gets a feature list, rules with their source, and commented function stubs before coding; developers fill in the stubs. Recorded in CLAUDE.md R2 and `docs/bmad/specs/README.md`. E31, E36 and E37 already have specs. Plain screens need no stubs (R3 YAGNI).

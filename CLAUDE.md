@@ -18,6 +18,7 @@ Agent count (ADR-073 addendum 5): up to 10 agents at once across this session an
 
 ## R2 Flow per sub-task (no step skipped)
 1. Sub-task exists in `todo.md` as `[ ]` with AC + verify command (from `docs/plan.md`).
+   Spec first (ADR-242): its spec with rules, decisions and commented function stubs exists before any code; the developer creates the stubs, then fills them in. How: `docs/bmad/specs/README.md`.
 2. Orchestrator sets `[.]`, creates a worktree, sends the brief (template below).
 3. Developer implements, runs verify, reports with tool log.
 4. `lean-test-writer` (Opus) writes edge-case tests from the diff + AC only.
