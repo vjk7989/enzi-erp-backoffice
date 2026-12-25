@@ -3,7 +3,7 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-24 · **Epics building:** E23 (track-b); E24 and E5 approved 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-24 · **Epics building:** none; E31 being planned; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
@@ -28,7 +28,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Epic | Status |
 |---|---|
 | E5 CSV, saved lists, copy (track-i) | [x] merged fec46d75 (PR 7; gate: domain 11,003, web 14,495); approved 2026-12-24 |
-| E23 Bank reconciliation (track-b) | [.] all 12 stories and the track gate green (domain 11,143, web 14,665, e2e 221); PR 8 reviewed, one fix made, merged 3fc5f5ee; awaiting founder approval |
+| E23 Bank reconciliation (track-b) | [.] all 12 stories and the track gate green (domain 11,143, web 14,665, e2e 221); PR 8 reviewed, one fix made, merged 3fc5f5ee; approved 2026-12-25 |
 
 ## Phase 0 — Setup (orchestrator)
 - Project rules frozen in CLAUDE.md [x]
@@ -392,13 +392,13 @@ Thread C — statutory and finance depth
 - E20 TDS on purchases and job work: planned 2026-12-22 on track-b (docs/bmad/epics/e20-tds.md, 9 stories, 17 pts, ADR-187 to ADR-189, FQ1-FQ10); plan approved with defaults 2026-12-22; built 2026-12-23 on track-b, merged to main via PR #5 at 12f06928 (track gate: domain 10,896, web 14,136, lint, typecheck, e2e 19/19; CI pass; main spot check money payables/payment-runs/opening/tds 257/257); follow-ups: run dialog labels jobber bill "Invoice", overdue jobber bills raise no attention item, sweep DataTable page reset; approved 2026-12-23 [x]
 - E21 Transfer documents between own GSTINs + e-way bill fields: plan approved with defaults FQ1-FQ8 2026-12-21 (track/b-e21, docs/bmad/epics/e21-gstin-transfer-ewaybill.md); built on track-b, merged 2026-12-21 (epic gate green: domain 10,347; web 5,885; lint; typecheck; e2e 20/20); approved 2026-12-21 [x]
 - E22 Reporting depth incl. inventory turns (S6C.9), cash flow, GST summary: planned 2026-12-22 (docs/bmad/epics/e22-reporting-depth.md, 7 stories, 13 pts, ADR-213 to ADR-217, FQ1-FQ8); plan approved with defaults 2026-12-22; built 2026-12-22 on main (E22.1-E22.7, last 5d8234bd, gate fix 94a976ff; gate: domain 10,706, web 13,865/13,869 with 3 load timeouts passing alone, lint, typecheck, build, e2e 16/16); approved 2026-12-23 [x]
-- E23 Bank and cash with reconciliation: planned 2026-12-23 (docs/bmad/epics/e23-bank-reconciliation.md, 12 stories, 24 pts, ADR-223 to ADR-227, FQ1-FQ8); plan approved with defaults 2026-12-24; built on track-b, merged 2026-12-24 (PR 8, 3fc5f5ee), awaiting founder approval [.]
+- E23 Bank and cash with reconciliation: planned 2026-12-23 (docs/bmad/epics/e23-bank-reconciliation.md, 12 stories, 24 pts, ADR-223 to ADR-227, FQ1-FQ8); plan approved with defaults 2026-12-24; built on track-b, merged 2026-12-24 (PR 8, 3fc5f5ee); approved 2026-12-25 [x]
 - E24 Controls: lock by module, editable roles, import mapper, saved views, unrealised FX: planned 2026-12-23 (docs/bmad/epics/e24-controls.md, 8 stories, 13 pts, ADR-228 to ADR-232, FQ1-FQ8); plan approved with defaults 2026-12-24; built and merged 2026-12-24 (epic gate green) [x] approved 2026-12-24
 Thread E — storefront (last)
 - E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) [ ]
 Thread D — B2B (founder: in scope)
 - E26 B2B receivables [ ]
-- E31 Stock and money fixes from ENZI-ERP-V1 review 4 (supplier return moves stock, replenishment counts open transfers, control accounts, reject invoice, store returns inspected, landed cost on sold goods): proposed 2026-12-24, awaiting founder pick [ ]
+- E31 Stock and money fixes from ENZI-ERP-V1 review 4 (supplier return moves stock, replenishment counts open transfers, control accounts, reject invoice, store returns inspected, landed cost on sold goods): founder asked for the plan 2026-12-25; planning [.]
 - E32 Quality control, E33 Incoming shipments, E34 Buying and making top-up, E35 Store and sales top-up (docs/benchmark/census/enzi-erp-v1-review-4.md): proposed 2026-12-24, awaiting founder pick [ ]
 - E30 Page kit: catalogue, RecordGate, ListScreen, useZodForm/FormScreen, SimpleTable + lint rule, pilot (docs/bmad/epics/e30-page-kit.md, 6 stories, 11 pts): plan approved with defaults FQ1-FQ2 2026-12-21; all 6 stories merged (pilot a509b18b); epic gate green 2026-12-21 (ui 490; web 13,808; lint; typecheck; build; e2e 17/17); approved 2026-12-22 [x]
 - E27 Franchise and marketplace sales — N/R (founder: own website and stores only) [x]

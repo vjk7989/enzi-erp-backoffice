@@ -1148,3 +1148,6 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 
 ## Founder approval of the built E5 — 2026-12-24
 - E5 (ADR-218 to ADR-222) is approved as built. The round trip through real Excel is still to be tried by hand.
+
+## Founder approval of the built E23 — 2026-12-25
+- E23 (ADR-223 to ADR-227) is approved as built, with the review fix that a bank account with entries in the books keeps its company.
