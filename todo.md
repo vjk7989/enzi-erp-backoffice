@@ -39,7 +39,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E37.1 Read cache | E | [x] a773dc95 |
-| E37.2 Stock updates are all or none | D | [.] edge tests green, last folders running before the merge |
+| E37.2 Stock updates are all or none | D | [x] 05e206fa |
 | E37.3 Less code on first load | E | [.] fix round 1: a failed Today count must not take the menu down |
 | E37.4 Measure again and gate | E | [ ] |
 
