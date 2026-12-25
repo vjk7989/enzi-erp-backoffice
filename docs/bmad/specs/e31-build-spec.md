@@ -158,6 +158,7 @@ export const landingState = (from: PlaceKind, to: PlaceKind): "awaiting-inspecti
 customs = one row per pair { tid, label, date, result } for posting.ts to add as sources
 ```
 - `posting.ts` calls it, deletes `costEventsOf`, and loads `landedCosts` in `loadPostingData`.
+- Several pairs can share a reference and SKU (one clearance from two bins; clearances without a receipt). `customsPairs(movements)` in `finance/intercompany.ts` does the pairing for posting, stock value and the intercompany screen, and names each pair: the SKU, then `SKU#2`, `SKU#3`, oldest first (ADR-243).
 - Why the posted value: a posted entry is never restated (ADR-059), so the later cost must follow what was really posted.
 - **Before editing any existing test number,** list each one in your report with old value, new value and the sum that gives it.
 

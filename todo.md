@@ -23,7 +23,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E31.6 Reject a supplier invoice | C | [.] built and reviewed, edge tests being written |
 | E31.7 Inspection queue takes transfers | B | [.] built and reviewed, edge tests being written |
 | E31.8 Store returns wait for inspection | B | [ ] |
-| E31.9 One set of cost events | A | [.] built and reviewed, edge tests being written |
+| E31.9 One set of cost events | A | [.] fix round 1: customs lots sharing a key |
 | E31.10 Split late landed cost | A | [ ] |
 | E31.11 Epic e2e and gate | C | [ ] |
 
