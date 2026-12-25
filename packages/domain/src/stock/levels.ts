@@ -3,7 +3,7 @@ import { localToday } from "../dates";
 import { recordFields } from "../procurement/requisition";
 import { STYLE_SIZES, parseSkuId } from "../product/style";
 import { onHand, type Movement } from "./ledger";
-import { availableToSend, requestTransfer, type Transfer, type TransferCtx } from "./transfer";
+import { freeToSend, requestTransfer, takenFrom, type Transfer, type TransferCtx } from "./transfer";
 
 type Placed = Pick<Movement, "skuId" | "locationId" | "binId" | "lotId" | "state" | "ownerId" | "qty">;
 
@@ -69,7 +69,9 @@ export interface Suggestion {
   onTheWay: number;
   min: number;
   max: number;
-  /** Pieces to reach the maximum, counting what is already on the way. */
+  /** Pieces on requested or picked transfers from the warehouse to this store. */
+  asked: number;
+  /** Pieces to reach the maximum, counting what is already on the way or asked for. */
   need: number;
   /** Pieces the warehouse can send; 0 when it has none to give. */
   qty: number;
@@ -78,11 +80,11 @@ export interface Suggestion {
   similar?: { skuId: string; ready: number };
 }
 
-/** A neighbouring size, then the same style in another colour; the first with sendable stock left after `taken`. */
-function similarTo(skuId: string, ledger: readonly Placed[], warehouseId: string, ownerId: string, taken: ReadonlyMap<string, number>): Suggestion["similar"] {
+/** A neighbouring size, then the same style in another colour; the first with free stock left after `taken`. */
+function similarTo(skuId: string, ledger: readonly Placed[], warehouseId: string, ownerId: string, free: (skuId: string) => number, taken: ReadonlyMap<string, number>): Suggestion["similar"] {
   const p = parseSkuId(skuId);
   if (!p) return undefined;
-  const ready = (id: string) => Math.max(0, availableToSend(ledger, id, warehouseId, ownerId) - (taken.get(id) ?? 0));
+  const ready = (id: string) => Math.max(0, free(id) - (taken.get(id) ?? 0));
   const at = STYLE_SIZES.indexOf(p.size);
   const near = [STYLE_SIZES[at - 1], STYLE_SIZES[at + 1]].filter(Boolean).map((s) => `sku-${p.styleCode}-${p.colourCode}-${s.toLowerCase()}`);
   for (const id of near) if (ready(id) > 0) return { skuId: id, ready: ready(id) };
@@ -97,10 +99,15 @@ function similarTo(skuId: string, ledger: readonly Placed[], warehouseId: string
 
 /**
  * What to send from the warehouse to each store that is below its minimum.
- * Need = max - (ready + on the way to that store). The warehouse gives from the ready stock of `ownerId`, the owner of what it sends; when it cannot cover every
+ * Need = max - (ready + on the way to that store + already asked for). Asked for = requested quantity, or picked quantity once picked, on transfers from the warehouse.
+ * The warehouse gives from the ready stock of `ownerId`, the owner of what it sends, less what requested transfers already take; when it cannot cover every
  * store, the store with the most sales in 4 weeks is served first. A tie goes to the store that comes first in `levels`.
  */
-export function suggestions(levels: readonly StockLevel[], ledger: readonly Placed[], sales4w: readonly Sales4w[], warehouseId: string, ownerId: string): Suggestion[] {
+export function suggestions(levels: readonly StockLevel[], ledger: readonly Placed[], sales4w: readonly Sales4w[], warehouseId: string, ownerId: string, transfers: readonly Transfer[] = []): Suggestion[] {
+  const open = transfers
+    .filter((t) => t.ownerId === ownerId)
+    .map((t) => (t.status === "picked" ? { ...t, lines: t.lines.map((l) => ({ ...l, qty: l.pickedQty ?? 0 })) } : t));
+  const free = (skuId: string) => freeToSend(ledger, transfers, skuId, warehouseId, ownerId);
   const units = (skuId: string, locationId: string) => sales4w.filter((s) => s.skuId === skuId && s.locationId === locationId).reduce((n, s) => n + s.units, 0);
   const stores = [...new Set(levels.map((l) => l.locationId))].filter((id) => id !== warehouseId);
   const rows = levels
@@ -109,13 +116,14 @@ export function suggestions(levels: readonly StockLevel[], ledger: readonly Plac
       const ready = onHand(ledger, { skuId: l.skuId, locationId: l.locationId, state: "ready" });
       if (!belowMin(l, ready)) return [];
       const onTheWay = onHand(ledger, { skuId: l.skuId, locationId: l.locationId, state: "on-the-way" });
-      const need = l.max - ready - Math.max(0, onTheWay);
-      return need > 0 ? [{ l, ready, onTheWay, need }] : [];
+      const asked = takenFrom(open, l.skuId, warehouseId, ["requested", "picked"], l.locationId);
+      const need = Math.round((l.max - ready - Math.max(0, onTheWay) - asked) * 1000) / 1000;
+      return need > 0 ? [{ l, ready, onTheWay, asked, need }] : [];
     });
 
   const out = new Map<string, Suggestion>();
   for (const skuId of new Set(rows.map((r) => r.l.skuId))) {
-    const wh = availableToSend(ledger, skuId, warehouseId, ownerId);
+    const wh = free(skuId);
     let left = wh;
     const ranked = rows
       .filter((r) => r.l.skuId === skuId)
@@ -123,7 +131,9 @@ export function suggestions(levels: readonly StockLevel[], ledger: readonly Plac
     for (const r of ranked) {
       const qty = Math.min(r.need, left);
       left -= qty;
-      const base = `${r.ready} ready${r.onTheWay > 0 ? ` and ${r.onTheWay} on the way` : ""}, minimum ${r.l.min}, maximum ${r.l.max}.`;
+      const have = [`${r.ready} ready`, ...(r.onTheWay > 0 ? [`${r.onTheWay} on the way`] : []), ...(r.asked > 0 ? [`${r.asked} already asked for`] : [])];
+      const last = have.pop()!;
+      const base = `${have.length > 0 ? `${have.join(", ")} and ` : ""}${last}, minimum ${r.l.min}, maximum ${r.l.max}.`;
       const reason =
         wh === 0 ? `Below minimum: ${base} The warehouse has none.` : qty === 0 ? `Below minimum: ${base} The warehouse stock went to stores that sell more.` : qty < r.need ? `Below minimum: ${base} The warehouse can send only ${qty} of the ${r.need} needed.` : `Below minimum: ${base}`;
       out.set(`${r.l.locationId}|${skuId}`, {
@@ -132,6 +142,7 @@ export function suggestions(levels: readonly StockLevel[], ledger: readonly Plac
         skuId,
         ready: r.ready,
         onTheWay: r.onTheWay,
+        asked: r.asked,
         min: r.l.min,
         max: r.l.max,
         need: r.need,
@@ -144,7 +155,7 @@ export function suggestions(levels: readonly StockLevel[], ledger: readonly Plac
   const taken = new Map<string, number>();
   for (const o of out.values()) taken.set(o.skuId, (taken.get(o.skuId) ?? 0) + o.qty);
   for (const o of out.values()) {
-    const similar = availableToSend(ledger, o.skuId, warehouseId, ownerId) === 0 ? similarTo(o.skuId, ledger, warehouseId, ownerId, taken) : undefined;
+    const similar = free(o.skuId) === 0 ? similarTo(o.skuId, ledger, warehouseId, ownerId, free, taken) : undefined;
     if (similar) o.similar = similar;
   }
   return rows.map((r) => out.get(`${r.l.locationId}|${r.l.skuId}`)!);

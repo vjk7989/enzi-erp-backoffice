@@ -1,7 +1,8 @@
 "use client";
 
 import { suggestions, transfersFromSuggestions, type Suggestion } from "@enzi/domain/stock/levels";
-import { availableToSend } from "@enzi/domain/stock/transfer";
+import { balances } from "@enzi/domain/stock/ledger";
+import { freeToSend } from "@enzi/domain/stock/transfer";
 import { Button, Card, CardContent, DataTable, EmptyState, FieldError, Input, Skeleton, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useMemo, useRef, useState, type ComponentProps } from "react";
@@ -10,9 +11,9 @@ import { useSession } from "@/src/data/session";
 import { useMasters } from "@/src/modules/buying/masters";
 import { recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
-import { useBalances } from "../ledger/data";
+import { MOVEMENTS_KEY, ledgerRepo, useBalances } from "../ledger/data";
 import { ALL as STYLES, skuLabel, stylesHooks } from "../styles/data";
-import { transferRepo } from "../transfers/data";
+import { ALL as TRANSFERS, transferHooks, transferRepo } from "../transfers/data";
 import { ALL as LEVELS, OWNER_ID, WAREHOUSE_ID, levelHooks, useSales4w } from "../levels/data";
 
 export function Replenishment() {
@@ -23,6 +24,7 @@ export function Replenishment() {
   const styles = stylesHooks.useList(STYLES).data?.items ?? [];
   const bal = useBalances();
   const sales4w = useSales4w();
+  const transfers = transferHooks.useList(TRANSFERS);
   const [picked, setPicked] = useState<string[]>([]);
   const [qtys, setQtys] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
@@ -31,8 +33,8 @@ export function Replenishment() {
   const inFlight = useRef(false);
   const canRequest = can("transfer.request");
 
-  const rows = useMemo(() => suggestions(levels.data?.items ?? [], bal.data ?? [], sales4w, WAREHOUSE_ID, OWNER_ID), [levels.data, bal.data, sales4w]);
-  const sendable = (skuId: string) => availableToSend(bal.data ?? [], skuId, WAREHOUSE_ID, OWNER_ID);
+  const rows = useMemo(() => suggestions(levels.data?.items ?? [], bal.data ?? [], sales4w, WAREHOUSE_ID, OWNER_ID, transfers.data?.items), [levels.data, bal.data, sales4w, transfers.data]);
+  const sendable = (skuId: string) => freeToSend(bal.data ?? [], transfers.data?.items ?? [], skuId, WAREHOUSE_ID, OWNER_ID);
   const qtyOf = (s: Suggestion) => (qtys[s.id] !== undefined ? Number(qtys[s.id]) : s.qty);
   const placeName = (id: string) => m.location(id)?.name ?? id;
   const chosen = rows.filter((s) => picked.includes(s.id)).map((s) => ({ ...s, qty: qtyOf(s) }));
@@ -53,7 +55,20 @@ export function Replenishment() {
     if (bad) return setError(`${skuLabel(bad.skuId, styles)} for ${placeName(bad.locationId)}: send between 1 and ${sendable(bad.skuId)} pieces.`);
     const over = chosen.find((s) => chosen.filter((o) => o.skuId === s.skuId).reduce((n, o) => n + o.qty, 0) > sendable(s.skuId));
     if (over) return setError(`The warehouse has only ${sendable(over.skuId)} of ${skuLabel(over.skuId, styles)} to send across the stores.`);
-    const existing = (await transferRepo.list({ pageSize: Number.MAX_SAFE_INTEGER })).items.map((t) => t.number);
+    // Someone else may have asked for or picked stock since the list was drawn: read again and compute again.
+    const latest = (await transferRepo.list({ pageSize: Number.MAX_SAFE_INTEGER })).items;
+    const stock = balances((await ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER })).items);
+    const fresh = suggestions(levels.data?.items ?? [], stock, sales4w, WAREHOUSE_ID, OWNER_ID, latest);
+    const changed = chosen.some((s) => {
+      const now = fresh.find((f) => f.id === s.id);
+      const was = rows.find((r) => r.id === s.id)!;
+      return !now || now.need !== was.need || now.qty !== was.qty || freeToSend(stock, latest, s.skuId, WAREHOUSE_ID, OWNER_ID) !== sendable(s.skuId);
+    });
+    if (changed) {
+      await Promise.all([qc.invalidateQueries({ queryKey: ["transfers"] }), qc.invalidateQueries({ queryKey: [MOVEMENTS_KEY] })]);
+      return setError("Stock or transfers changed. Check the list again.");
+    }
+    const existing = latest.map((t) => t.number);
     const built = transfersFromSuggestions(chosen, WAREHOUSE_ID, OWNER_ID, { user: user!, at: new Date().toISOString() }, existing);
     if (!built.ok) return setError(built.error);
     setError("");
@@ -103,7 +118,7 @@ export function Replenishment() {
     },
   ];
 
-  if (levels.isPending || bal.isPending || m.loading) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (levels.isPending || bal.isPending || transfers.isPending || m.loading) return <Skeleton className="h-64 w-full" aria-busy />;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader

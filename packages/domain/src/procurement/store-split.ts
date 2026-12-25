@@ -3,7 +3,7 @@ import { STYLE_SIZES, parseSkuId } from "../product/style";
 import { onHand, type Movement } from "../stock/ledger";
 import type { StockLevel } from "../stock/levels";
 import { skuIdFor } from "../stock/receipt-stock";
-import { availableToSend, type Transfer } from "../stock/transfer";
+import { availableToSend, takenFrom, type Transfer } from "../stock/transfer";
 import type { Receipt } from "./receipt";
 
 type GarmentMaterial = Pick<Material, "id" | "kind" | "styleCode" | "colourCode">;
@@ -79,22 +79,17 @@ export function storeSplit(i: {
       if (ids[k] !== undefined) received.set(ids[k], (received.get(ids[k]) ?? 0) + s.qty);
     });
   }
-  const takenFrom = (skuId: string, statuses: readonly string[], to?: string) =>
-    i.transfers
-      .filter((t) => statuses.includes(t.status) && t.fromLocationId === wh && (to === undefined || t.toLocationId === to))
-      .reduce((n, t) => n + t.lines.filter((l) => l.skuId === skuId).reduce((m, l) => m + l.qty, 0), 0);
-
   const sizes: SplitSize[] = [];
   const lines: SplitLine[] = [];
   for (const [skuId, got] of [...received].sort((a, b) => sizeNo(a[0]) - sizeNo(b[0]))) {
-    const free = Math.max(0, availableToSend(i.ledger, skuId, wh, i.ownerId) - takenFrom(skuId, ["requested"]));
+    const free = Math.max(0, availableToSend(i.ledger, skuId, wh, i.ownerId) - takenFrom(i.transfers, skuId, wh, ["requested"]));
     const toSplit = Math.min(got, free);
     const rows = i.levels
       .filter((l) => l.skuId === skuId && l.locationId !== wh)
       .map((l) => {
         const ready = onHand(i.ledger, { skuId, locationId: l.locationId, state: "ready" });
         const onTheWay = onHand(i.ledger, { skuId, locationId: l.locationId, state: "on-the-way" });
-        const asked = takenFrom(skuId, ["requested", "picked"], l.locationId);
+        const asked = takenFrom(i.transfers, skuId, wh, ["requested", "picked"], l.locationId);
         const sold = i.sold.find((s) => s.skuId === skuId && s.locationId === l.locationId);
         return { l, ready, onTheWay, asked, need: l.max - ready - Math.max(0, onTheWay) - asked, sold };
       })

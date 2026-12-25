@@ -75,6 +75,16 @@ export const totalMissing = (t: Pick<Transfer, "lines">) => r3(t.lines.reduce((s
 export const availableToSend = (movements: readonly Pick<Movement, "skuId" | "locationId" | "binId" | "lotId" | "state" | "ownerId" | "qty">[], skuId: string, locationId: string, ownerId: string) =>
   Math.max(0, onHand(movements, { skuId, locationId, state: "ready", ownerId }));
 
+/** Pieces of one SKU on the transfers leaving `from` (and going to `to`, when given) that are in one of `statuses`, by line quantity. */
+export const takenFrom = (transfers: readonly Pick<Transfer, "status" | "fromLocationId" | "toLocationId" | "lines">[], skuId: string, from: string, statuses: readonly TransferStatus[], to?: string) =>
+  transfers
+    .filter((t) => statuses.includes(t.status) && t.fromLocationId === from && (to === undefined || t.toLocationId === to))
+    .reduce((n, t) => n + t.lines.filter((l) => l.skuId === skuId).reduce((m, l) => m + l.qty, 0), 0);
+
+/** Sendable pieces not already promised: ready stock less what requested transfers of the same owner will take from it. */
+export const freeToSend = (movements: Parameters<typeof availableToSend>[0], transfers: readonly Pick<Transfer, "status" | "fromLocationId" | "toLocationId" | "ownerId" | "lines">[], skuId: string, from: string, ownerId: string) =>
+  Math.max(0, r3(availableToSend(movements, skuId, from, ownerId) - takenFrom(transfers.filter((t) => t.ownerId === ownerId), skuId, from, ["requested"])));
+
 /* ---------- request ---------- */
 
 export interface TransferInput {

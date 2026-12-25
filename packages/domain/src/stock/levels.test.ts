@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { belowMin, levelProblems, StockLevelSchema, storeSales4w, suggestions, transfersFromSuggestions, type StockLevel } from "./levels";
 import type { Movement } from "./ledger";
+import type { Transfer } from "./transfer";
 
 const W = "loc-w";
 const A = "loc-a";
@@ -169,5 +170,33 @@ describe("storeSales4w", () => {
     expect([first.find((s) => s.locationId === SB)!.qty, first.find((s) => s.locationId === SA)!.qty]).toEqual([4, 0]);
     const after = suggestions(levels, ledger, storeSales4w([...sold, ev("sale", SA, -10, TODAY)], TODAY), W, "co-in");
     expect([after.find((s) => s.locationId === SA)!.qty, after.find((s) => s.locationId === SB)!.qty]).toEqual([4, 0]);
+  });
+});
+
+describe("suggestions with open transfers", () => {
+  const tr = (status: Transfer["status"], qty: number, pickedQty?: number, ownerId = "co-in", toLocationId = A) =>
+    ({ status, ownerId, fromLocationId: W, toLocationId, lines: [{ skuId: SKU, qty, ...(pickedQty === undefined ? {} : { pickedQty }) }] }) as Transfer;
+  const run = (ledger: Movement[], ...transfers: Transfer[]) => suggestions([lv(A)], ledger, [], W, "co-in", transfers);
+
+  it("takes what was asked for off the need and off the warehouse", () => {
+    const [s] = run([mv(SKU, W, 8), mv(SKU, A, 3), mv(SKU, A, 2, "on-the-way")], tr("requested", 4));
+    expect(s).toMatchObject({ asked: 4, need: 1, qty: 1 });
+    expect(s.reason).toBe("Below minimum: 3 ready, 2 on the way and 4 already asked for, minimum 4, maximum 10.");
+  });
+  it("counts the picked quantity, which has already left ready", () => {
+    const [s] = run([mv(SKU, W, 8)], tr("picked", 5, 3));
+    expect(s).toMatchObject({ asked: 3, need: 7, qty: 7 });
+    expect(s.reason).toContain("0 ready and 3 already asked for");
+  });
+  it("ignores sent, closed, cancelled and other-owner transfers", () => {
+    const [s] = run([mv(SKU, W, 50)], tr("dispatched", 5, 5), tr("received-short", 5, 5), tr("cancelled", 5), tr("requested", 5, undefined, "co-sg"));
+    expect(s).toMatchObject({ asked: 0, need: 10, qty: 10 });
+  });
+  it("does not promise a piece another store has already asked for", () => {
+    const [s] = run([mv(SKU, W, 6)], tr("requested", 6, undefined, "co-in", B));
+    expect(s).toMatchObject({ need: 10, qty: 0 });
+  });
+  it("suggests nothing once the transfers are created", () => {
+    expect(run([mv(SKU, W, 50)], tr("requested", 10))).toEqual([]);
   });
 });

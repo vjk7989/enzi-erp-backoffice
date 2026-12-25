@@ -123,6 +123,30 @@ describe("Replenishment", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create transfers" }));
     expect(await screen.findByText(/send between 1 and/)).toBeInTheDocument();
   });
+  it("stops when transfers changed after the list was drawn", async () => {
+    renderAs(<Replenishment />, "usr-rajesh");
+    fireEvent.click((await screen.findAllByRole("checkbox")).find((b) => !(b as HTMLInputElement).disabled)!);
+    fireEvent.click(screen.getByRole("button", { name: "Create transfers" }));
+    await screen.findByRole("status");
+    const made = (await transferRepo.list({ pageSize: 1000 })).items.at(-1)!;
+    fireEvent.click(screen.getAllByRole("checkbox").find((b) => !(b as HTMLInputElement).disabled)!);
+    // Someone else asks for the same pieces while this list is open.
+    const before = (await transferRepo.list({ pageSize: 1000 })).items;
+    const rows = suggestions(
+      (await levelRepo.list({ pageSize: 10_000 })).items,
+      (await ledgerRepo.list({ pageSize: 100_000 })).items,
+      storeSales4w((await ledgerRepo.list({ pageSize: 100_000 })).items, "2026-12-11"),
+      made.fromLocationId,
+      made.ownerId,
+      before,
+    );
+    const { id, createdAt, updatedAt, ...copy } = made;
+    for (const r of rows.filter((x) => x.qty > 0)) await transferRepo.create({ ...copy, toLocationId: r.locationId, lines: [{ skuId: r.skuId, qty: r.qty }] });
+    const count = (await transferRepo.list({ pageSize: 1000 })).items.length;
+    fireEvent.click(screen.getByRole("button", { name: "Create transfers" }));
+    expect(await screen.findByText("Stock or transfers changed. Check the list again.")).toBeInTheDocument();
+    expect((await transferRepo.list({ pageSize: 1000 })).items).toHaveLength(count);
+  });
   it("is read-only for an auditor", async () => {
     renderAs(<Replenishment />, "usr-anil");
     expect(await screen.findByText(/can view this but not ask for stock/)).toBeInTheDocument();
