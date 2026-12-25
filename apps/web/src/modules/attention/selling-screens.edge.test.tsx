@@ -23,7 +23,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const SELLING_STORES = ["sales-orders", "shipments", "reviews", "till-sessions"];
-const BUYING_STORES = ["supplier-invoices", "returns", "receipts", "purchase-orders"];
+const BUYING_STORES = ["supplier-invoices", "returns", "receipts", "money-landed-costs", "purchase-orders"];
 const empty = (names: string[]) => {
   for (const n of names) localStorage.setItem(`enzi:v${n === "purchase-orders" ? 2 : 1}:${n}`, "[]");
 };

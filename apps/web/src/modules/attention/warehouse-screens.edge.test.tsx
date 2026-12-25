@@ -27,7 +27,7 @@ const put = (name: string, rows: unknown[]) => localStorage.setItem(storeKey(nam
 
 /** Every attention source empty (Making and Money too: no suppliers means no unverified bank change), then one pick short, one waiting putaway and one arrival with documents missing. */
 const warehouseOnly = () => {
-  for (const name of ["purchase-orders", "quote-requests", "samples", "requisitions", "contracts", "receipts", "supplier-invoices", "returns", "stock-counts", "transfers", "stock-movements", "stock-levels", "sales-orders", "shipments", "reviews", "till-sessions", "arrivals", "pick-shorts", "tech-packs", "production-orders", "inspections", "suppliers", "money-payment-runs", "money-settlements"]) put(name, []);
+  for (const name of ["purchase-orders", "quote-requests", "samples", "requisitions", "contracts", "receipts", "money-landed-costs", "supplier-invoices", "returns", "stock-counts", "transfers", "stock-movements", "stock-levels", "sales-orders", "shipments", "reviews", "till-sessions", "arrivals", "pick-shorts", "tech-packs", "production-orders", "inspections", "suppliers", "money-payment-runs", "money-settlements"]) put(name, []);
   const t = "2026-12-01T00:00:00.000Z";
   put("pick-shorts", [{ id: "psh-1", at: new Date(2026, 11, 9, 11, 0).toISOString(), by: "Rajesh", locationId: "loc-bhiwandi", binId: "A-01-01", skuId: "sku-x", qty: 2, reason: "Not in bin", refType: "shipment", refId: "shp-1", createdAt: t, updatedAt: t }]);
   put("stock-movements", [{ id: "mv-1", at: new Date(2026, 11, 7, 10, 0).toISOString(), skuId: "sku-x", locationId: "loc-bhiwandi", state: "ready", ownerId: "co-in", qty: 4, kind: "receipt", by: "Seed", createdAt: t, updatedAt: t }]);

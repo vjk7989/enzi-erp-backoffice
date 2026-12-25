@@ -37,7 +37,7 @@ const storeKey = (name: string) => `enzi:v${name === "purchase-orders" || name =
 
 /** Empty every store that feeds attention (buying, stock counts and transfers, the ledger and stock levels behind stock-outs, and the selling orders, shipments, reviews and till sessions, and the warehouse arrivals and pick shorts, and the Making tech packs, production orders and inspections; the putaway seed lives in stock-movements), so the screens see no records at all. */
 const emptyBook = () => {
-  for (const name of ["purchase-orders", "quote-requests", "samples", "requisitions", "contracts", "receipts", "supplier-invoices", "returns", "stock-counts", "transfers", "stock-movements", "stock-levels", "sales-orders", "shipments", "reviews", "till-sessions", "arrivals", "pick-shorts", "tech-packs", "production-orders", "inspections", "money-settlements"]) localStorage.setItem(storeKey(name), "[]");
+  for (const name of ["purchase-orders", "quote-requests", "samples", "requisitions", "contracts", "receipts", "money-landed-costs", "supplier-invoices", "returns", "stock-counts", "transfers", "stock-movements", "stock-levels", "sales-orders", "shipments", "reviews", "till-sessions", "arrivals", "pick-shorts", "tech-packs", "production-orders", "inspections", "money-settlements"]) localStorage.setItem(storeKey(name), "[]");
 };
 
 /** 0 overdue, 1 today, 2 weekday this week, 3 a later date. */

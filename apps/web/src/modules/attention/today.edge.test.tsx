@@ -42,7 +42,7 @@ const as = (userId: string, extra = false) => {
  * S6.23: the stock ledger goes too, or the seeded customs transfer loses its cost source and becomes a posting exception (finance's).
  */
 const noInvoiceOrNoteItems = () => {
-  for (const name of ["supplier-invoices", "returns", "purchase-orders", "receipts", "till-sessions", "stock-movements", "money-settlements"]) localStorage.setItem(`enzi:v${name === "purchase-orders" ? 2 : 1}:${name}`, "[]");
+  for (const name of ["supplier-invoices", "returns", "purchase-orders", "receipts", "money-landed-costs", "till-sessions", "stock-movements", "money-settlements"]) localStorage.setItem(`enzi:v${name === "purchase-orders" ? 2 : 1}:${name}`, "[]");
 };
 
 /** S5.5 seeds smp-009 (a fit sample waiting on the designer); without it Kabir has exactly one item, the smp-002 approval. */
