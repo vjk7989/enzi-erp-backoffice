@@ -1180,3 +1180,8 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 - The founder asked by voice to take ENZI-ERP-V1 as the reference for logic, admin and policies, and to build it here with YAGNI: less code, same or better result.
 - Twelve limits fixed in the code move to `packages/domain/src/policy.ts`: one value each for the whole company, changed only by the founder (`policy.manage`), with changes stored as differences from the default (same pattern as ADR-229) and recorded in the audit trail.
 - Not taken from V1: values per country, store or SKU, future-dated versions, feature flags. Not made editable: tax values, gateway fees and the value of a loyalty point, because old entries would change.
+
+## ADR-241 Local stores cache parsed rows; stock batches save once — 2026-12-25 — Accepted (E37, founder request)
+- A store re-parses and re-checks its rows only when the stored text changed. A batch of stock movements is one write, so it is saved whole or not at all.
+- Search and the sidebar count load after the page. No new library.
+- Real security, shared data and larger volumes need a server and database; that is a separate founder decision.

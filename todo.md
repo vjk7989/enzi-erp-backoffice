@@ -3,7 +3,7 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-25 · **Epics building:** E31 (approved 2026-12-25), E36 (founder request 2026-12-25); E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-25 · **Epics building:** E31 (approved 2026-12-25), E36 and E37 (founder requests 2026-12-25); E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
@@ -18,8 +18,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E31.1 Send a goods return: rules and stock | B | [.] |
 | E31.2 Send dialog | B | [ ] |
 | E31.3 Post a sent return | A | [ ] |
-| E31.4 Replenishment counts open transfers | C | [.] |
-| E31.5 Control accounts in manual journals | C | [ ] |
+| E31.4 Replenishment counts open transfers | C | [.] built, edge tests being written |
+| E31.5 Control accounts in manual journals | C | [.] |
 | E31.6 Reject a supplier invoice | C | [ ] |
 | E31.7 Inspection queue takes transfers | B | [ ] |
 | E31.8 Store returns wait for inspection | B | [ ] |
@@ -34,6 +34,14 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E36.2 Policies page | D | [ ] |
 | E36.3 Use the policies (after E31.1 and E31.6) | D | [ ] |
 | E36.4 E2e and gate | D | [ ] |
+
+### Kanban — main: E37 Faster and safer storage (docs/bmad/epics/e37-speed-reliability.md)
+| Story | Dev | Status |
+|---|---|---|
+| E37.1 Read cache | E | [.] |
+| E37.2 Stock updates are all or none | E | [ ] |
+| E37.3 Less code on first load | E | [ ] |
+| E37.4 Measure again and gate | E | [ ] |
 
 ### Kanban — main: E24 Controls (docs/bmad/epics/e24-controls.md)
 | Story | Status |
