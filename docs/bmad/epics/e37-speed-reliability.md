@@ -30,7 +30,7 @@ const load = (): T[] => …
 ```
 - Compare the stored text on every read, so another tab, a reset or a direct write is still seen.
 - `load` returns a new array each time; callers may sort or push. The row objects are shared, so nothing may change a row in place: search for code that does, and report it.
-- After `save`, set the cache from the rows just written. If `setItem` throws, the cache must stay as it was.
+- `save` does not touch the cache: the stored text has changed, so the next read parses once. If `setItem` throws, text and cache both stay as they were. (Changed while building E37.1.)
 - `seeded()` is cached the same way (raw `null`).
 
 **AC:** 1. A second read of unchanged data does not parse or run the schema. 2. A change from another tab or a direct write shows on the next read. 3. Unreadable data still falls back to the seed. 4. Changing the returned array does not change the store. 5. A failed save leaves the old data and the old cache.

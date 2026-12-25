@@ -38,9 +38,9 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E37 Faster and safer storage (docs/bmad/epics/e37-speed-reliability.md)
 | Story | Dev | Status |
 |---|---|---|
-| E37.1 Read cache | E | [.] |
+| E37.1 Read cache | E | [.] built and reviewed, edge tests and a locked-rows run in progress |
 | E37.2 Stock updates are all or none | E | [ ] |
-| E37.3 Less code on first load | E | [ ] |
+| E37.3 Less code on first load | E | [.] |
 | E37.4 Measure again and gate | E | [ ] |
 
 ### Kanban — main: E24 Controls (docs/bmad/epics/e24-controls.md)
