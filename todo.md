@@ -78,6 +78,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
   - S0.3.1 Affected-only workflow 235b2fe (GitHub green: code push 7/7 tasks, docs push 0 tasks) [x]
 
 ## Phase 0 — Follow-ups
+- Store split counts any owner's transfers, and the requested quantity of a transfer picked short, so it can differ from replenishment (found in E31.4) [ ]
 - ENZI-ERP-V1 review 3 (docs/benchmark/census/enzi-erp-v1-review-3.md): lead time days + MOQ on the price-list row, so the E11 due date (D2, 21 days) and an MOQ round-up come from data [ ]
 - Supplier scorecard rules from ENZI-ERP-V1 RULE-B1-34 (OTIF, QC pass rate, claim rate, lead-time variance) for the buying report and E11 supplier choice [ ]
 - Late PO milestone attention item (ENZI-ERP-V1 RULE-B1-21) [ ]
