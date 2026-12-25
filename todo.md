@@ -39,7 +39,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E37.1 Read cache | E | [x] a773dc95 |
-| E37.2 Stock updates are all or none | D | [.] |
+| E37.2 Stock updates are all or none | D | [.] built and reviewed, edge tests being written |
 | E37.3 Less code on first load | E | [.] |
 | E37.4 Measure again and gate | E | [ ] |
 
@@ -78,6 +78,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
   - S0.3.1 Affected-only workflow 235b2fe (GitHub green: code push 7/7 tasks, docs push 0 tasks) [x]
 
 ## Phase 0 — Follow-ups
+- A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2) [ ]
 - Founder question: a goods return lowers what we owe in the books (2000/2500) but is not on the supplier statement, aging or open credits (ADR-217, "not money off"). Either the supplier credits every return and all of them show it, or only a credit or debit note lowers the balance; also check a return plus a debit note for the same goods does not count twice (found in E31.3) [ ]
 - Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Waits for the founder: add to E31 as E31.12 or later (found in E31.3) [ ]
 - Inspection: one batch deciding two items of the same SKU from bins is refused whole (backToReceiving works each item out from the same start); fix before adding a "decide all" button (found in E31.7) [ ]
