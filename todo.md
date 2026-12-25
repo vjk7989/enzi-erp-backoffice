@@ -31,7 +31,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E36.1 Policy register | D | [x] 331a5603 |
-| E36.2 Policies page | D | [.] |
+| E36.2 Policies page | D | [.] built and reviewed, edge tests being written |
 | E36.3 Use the policies (after E31.1 and E31.6) | D | [ ] |
 | E36.4 E2e and gate | D | [ ] |
 
