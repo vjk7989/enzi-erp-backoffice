@@ -30,7 +30,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E36 Policies the founder can change (docs/bmad/epics/e36-policies.md)
 | Story | Dev | Status |
 |---|---|---|
-| E36.1 Policy register | D | [.] |
+| E36.1 Policy register | D | [.] built and reviewed, edge tests being written |
 | E36.2 Policies page | D | [ ] |
 | E36.3 Use the policies (after E31.1 and E31.6) | D | [ ] |
 | E36.4 E2e and gate | D | [ ] |
