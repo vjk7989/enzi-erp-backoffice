@@ -1,6 +1,7 @@
 "use client";
 
 import { localToday } from "@enzi/domain/dates";
+import { isControlAccount } from "@enzi/domain/finance/bank-account";
 import type { JournalLine } from "@enzi/domain/finance/journal";
 import { formatMinor, toMinor } from "@enzi/domain/finance/money";
 import { Button, Card, CardContent, EmptyState, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, toast } from "@enzi/ui";
@@ -33,7 +34,7 @@ const toRows = (lines: readonly JournalLine[], ccy: string): Row[] =>
 function Body({ draft }: { draft?: JournalDraft }) {
   const { company, locations } = useMasters();
   const live = useChart();
-  const { user } = useSession();
+  const { user, can } = useSession();
   const router = useRouter();
   const qc = useQueryClient();
   const books = bookHooks.useList({ pageSize: 10_000 });
@@ -48,7 +49,8 @@ function Body({ draft }: { draft?: JournalDraft }) {
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const headings = new Set(live.chart.flatMap((a) => (a.parentCode ? [a.parentCode] : [])));
-  const pickable = live.chart.filter((a) => a.status === "active" && !headings.has(a.code));
+  const control = can("journal.control");
+  const pickable = live.chart.filter((a) => a.status === "active" && !headings.has(a.code) && (control || !isControlAccount(a)));
   const stores = storeIdsOf(locations).map((id) => ({ id, name: locations.find((l) => l.id === id)?.name ?? id }));
 
   const lines: JournalLine[] = rows.map((r) => {
@@ -187,6 +189,9 @@ function Body({ draft }: { draft?: JournalDraft }) {
           <p className="text-sm font-semibold" data-testid="mj-totals">
             Debit {formatMinor(dr, ccy)} · Credit {formatMinor(cr, ccy)} · {dr === cr && dr > 0 ? "Balanced" : `Difference ${formatMinor(Math.abs(dr - cr), ccy)}`}
           </p>
+          {control && pickable.some((a) => isControlAccount(a) && rows.some((r) => r.account === a.code)) && (
+            <p className="text-sm text-muted-foreground">This account is kept by the system. Say why you are changing it.</p>
+          )}
           {errors.length > 0 && (
             <ul role="alert" className="text-sm text-destructive">
               {errors.map((e, i) => (

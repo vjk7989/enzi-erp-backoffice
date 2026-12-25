@@ -28,8 +28,8 @@ describe("the seven Money actions are in the catalogue (AC 1)", () => {
     expect(found[0].description.trim()).not.toBe("");
   });
 
-  it("the money area holds exactly these seven actions", () => {
-    expect(ACTIONS.filter((a) => (a.area as string) === "money").map((a) => a.key).sort()).toEqual([...KEYS].sort());
+  it("the money area holds exactly these seven actions and journal.control", () => {
+    expect(ACTIONS.filter((a) => (a.area as string) === "money").map((a) => a.key).sort()).toEqual([...KEYS, "journal.control"].sort());
   });
 
   it("no action key or label is duplicated anywhere in the catalogue (the roles page keys rows by label)", () => {

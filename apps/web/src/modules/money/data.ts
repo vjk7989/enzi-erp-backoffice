@@ -4,6 +4,7 @@ import booksSeed from "@/src/data/seed/money/books.json";
 import periodsSeed from "@/src/data/seed/money/periods.json";
 
 import { can } from "@enzi/domain/access";
+import { isControlAccount } from "@enzi/domain/finance/bank-account";
 import { bookProblem, BookSchema } from "@enzi/domain/finance/books";
 import { periodOf, PeriodSchema } from "@enzi/domain/finance/calendar";
 import { findBySource, isReversed, JournalLineSchema, JournalSchema, nextJournalNumber, validateJournal, type Journal, type NewJournal } from "@enzi/domain/finance/journal";
@@ -110,10 +111,16 @@ export function postJournals(drafts: readonly NewJournal[], ctx: Ctx): Promise<P
       if (!book) return refuse(`No book exists for ${d.companyId}.`);
       const problem = bookProblem(book) ?? validateJournal(d, book, chart, storeIds) ?? postingRefusal(periods.items, d.companyId, d.date) ?? lockRefusal(locks.items, d, book.name);
       if (problem) return refuse(problem);
+      if (d.source === "manual" && !d.reversalOf) {
+        const kept = d.lines.map((l) => chart.find((c) => c.code === l.account)!).find(isControlAccount);
+        if (kept && !can(ctx.user, "journal.control")) return refuse(`Only the founder can post to ${kept.code} ${kept.name}.`);
+        if (kept && !d.memo.trim()) return refuse(`Say why in the memo: ${kept.code} ${kept.name} is kept by the system.`);
+      }
       if (d.reversalOf) {
         const original = all.find((j) => j.companyId === d.companyId && j.number === d.reversalOf);
-        if (original?.reversalOf) return refuse(`${original.number} is itself a reversal; it cannot be reversed.`);
-        if (original && isReversed(original, all)) return refuse(`${original.number} is already reversed.`);
+        if (!original) return refuse(`${d.reversalOf} is not in this book, so it cannot be reversed.`);
+        if (original.reversalOf) return refuse(`${original.number} is itself a reversal; it cannot be reversed.`);
+        if (isReversed(original, all)) return refuse(`${original.number} is already reversed.`);
       }
       if (d.source !== "manual" && findBySource(all, d.source.key)) return void skipped.push(d);
       const period = periodOf(periods.items.filter((p) => p.companyId === d.companyId), d.date)!;

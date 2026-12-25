@@ -27,12 +27,14 @@ export function nextLedgerCode(chart: readonly ChartAccount[]): { ok: true; code
   return { ok: false, error: "All bank account codes 1150-1199 are used." };
 }
 
-const CONTROL = ["1250", "2000", "2100", "2300", "2400", "2410", "2500"];
+export const CONTROL_ACCOUNTS: readonly string[] = ["1250", "2000", "2100", "2300", "2400", "2410", "2500"];
+/** Inventory accounts and the control list: only the system, or the founder with a reason, posts here. */
+export const isControlAccount = (a: Pick<ChartAccount, "code" | "subType">): boolean => a.subType === "inventory" || CONTROL_ACCOUNTS.includes(a.code);
 
 /** The accounts a bank line can be posted to: active, not a heading, not cash, inventory or a control account. */
 export function bankPostAccounts(chart: readonly ChartAccount[]): ChartAccount[] {
   const headings = new Set(chart.flatMap((c) => (c.parentCode ? [c.parentCode] : [])));
   return chart.filter(
-    (c) => c.status !== "retired" && !headings.has(c.code) && c.subType !== "cash" && c.subType !== "inventory" && !CONTROL.includes(c.code),
+    (c) => c.status !== "retired" && !headings.has(c.code) && c.subType !== "cash" && !isControlAccount(c),
   );
 }

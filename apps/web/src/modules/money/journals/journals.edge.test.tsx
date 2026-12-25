@@ -27,6 +27,7 @@ beforeAll(() => {
 
 const AT = "2026-12-14T04:30:00.000Z"; // 10:00 in Kolkata
 const finance: Ctx = { user: { id: "usr-farah", name: "Farah Khan", role: "finance" }, at: AT };
+const founder: Ctx = { user: { id: "usr-sujith", name: "Sujith", role: "founder" }, at: AT };
 const auditor: Ctx = { user: { id: "usr-anil", name: "Anil", role: "auditor" }, at: AT };
 
 const manual = (over: Partial<NewJournal> = {}): NewJournal => ({
@@ -43,8 +44,8 @@ const manual = (over: Partial<NewJournal> = {}): NewJournal => ({
   ...over,
 });
 
-const post = async (j: NewJournal): Promise<Journal> => {
-  const r = await postJournals([j], finance);
+const post = async (j: NewJournal, ctx: Ctx = finance): Promise<Journal> => {
+  const r = await postJournals([j], ctx);
   if (!r.ok) throw new Error(r.refusals.map((x) => x.error).join(" "));
   return r.posted[0]!;
 };
@@ -307,6 +308,7 @@ describe("reverse dialog", () => {
           { account: "2000", debit: 0, credit: 7550 },
         ],
       }),
+      founder,
     );
     const before = (await journals())[0]!;
     as("usr-farah", <JournalDetail id={j.number} />);

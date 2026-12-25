@@ -85,3 +85,32 @@ describe("journals", () => {
     expect(await screen.findByTestId("tb-totals")).toHaveTextContent("Total debit 50.00 · Total credit 50.00 · Balanced");
   });
 });
+
+describe("control accounts", () => {
+  const founder: Ctx = { ...finance, user: { id: "usr-rajesh", name: "Rajesh", role: "founder" } };
+  const stock = manual({
+    memo: "Count correction",
+    lines: [
+      { account: "1310", debit: 100, credit: 0 },
+      { account: "3000", debit: 0, credit: 100 },
+    ],
+  });
+
+  it("refuses finance by account code and name", async () => {
+    const r = await postJournals([stock], finance);
+    expect(r).toEqual({ ok: false, refusals: [{ index: 0, error: expect.stringMatching(/^Only the founder can post to 1310 .+\.$/) }] });
+  });
+
+  it("asks the founder for a memo, and lets finance reverse what the founder posted", async () => {
+    expect(await postJournals([{ ...stock, memo: "  " }], founder)).toMatchObject({ ok: false, refusals: [{ error: expect.stringContaining("Say why in the memo: 1310") }] });
+    const r = await postJournals([stock], founder);
+    expect(r.ok).toBe(true);
+    const back = manual({ memo: "Reversal", reversalOf: "JE-SG-2627-000001", lines: stock.lines.map((l) => ({ ...l, debit: l.credit, credit: l.debit })) });
+    expect((await postJournals([back], finance)).ok).toBe(true);
+  });
+
+  it("refuses to reverse a journal that does not exist", async () => {
+    const r = await postJournals([{ ...stock, memo: "", reversalOf: "JE-NOPE" }], finance);
+    expect(r).toEqual({ ok: false, refusals: [{ index: 0, error: "JE-NOPE is not in this book, so it cannot be reversed." }] });
+  });
+});

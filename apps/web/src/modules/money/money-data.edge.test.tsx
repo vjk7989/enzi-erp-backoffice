@@ -200,7 +200,8 @@ describe("postJournals skip vs refuse (AC 2)", () => {
   });
 
   it("manual journals are never skipped, even identical ones", async () => {
-    const r = await postJournals([draft({ source: "manual" }), draft({ source: "manual" })], finance);
+    const manual = { source: "manual" as const, lines: [jl("1100", 100, 0), jl("3000", 0, 100)] };
+    const r = await postJournals([draft(manual), draft(manual)], finance);
     expect(r).toMatchObject({ ok: true, skipped: [] });
     if (r.ok) expect(r.posted.map((j) => j.number)).toEqual(["JE-SG-2627-000001", "JE-SG-2627-000002"]);
   });

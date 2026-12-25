@@ -102,6 +102,7 @@ export const ACTIONS = [
   { key: "inspection.record", area: "making", label: "Record inspection results", description: "Enter what was checked, the defects found and the pass or fail result.", roles: ["qc", "founder"] },
   { key: "inspection.reinspect", area: "making", label: "Re-inspect a failed lot", description: "Start a second inspection after a failed one.", roles: ["qc"] },
   { key: "money.post", area: "money", label: "Post journals", description: "Post and reverse journal entries in the books.", roles: ["finance", "founder"] },
+  { key: "journal.control", area: "money", label: "Post to control accounts", description: "Write a manual journal, with a reason, on accounts the system keeps: stock, supplier bills, customer advances, store credit, points and between our companies.", roles: ["founder"] },
   { key: "period.close", area: "money", label: "Close periods", description: "Close an accounting period once its checks pass.", roles: ["finance", "founder"] },
   { key: "period.reopen", area: "money", label: "Reopen periods", description: "Reopen a closed accounting period.", roles: ["founder"] },
   { key: "payment.prepare", area: "money", label: "Prepare payment runs", description: "Group approved payables into a payment run.", roles: ["finance", "founder"] },

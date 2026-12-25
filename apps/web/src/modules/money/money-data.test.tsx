@@ -60,7 +60,9 @@ describe("journal repository", () => {
 
 describe("postJournals", () => {
   it("numbers per company and year, and sets the period", async () => {
-    const r = await postJournals([draft(), draft({ companyId: "co-in", source: "manual" }), draft({ source: "manual" })], finance);
+    // Manual journals use open accounts: finance cannot post to control accounts.
+    const open = { source: "manual" as const, lines: [jl("1100", 100, 0), jl("3000", 0, 100)] };
+    const r = await postJournals([draft(), draft({ companyId: "co-in", ...open }), draft(open)], finance);
     expect(r).toMatchObject({ ok: true });
     if (!r.ok) return;
     expect(r.posted.map((j) => [j.number, j.periodId])).toEqual([
