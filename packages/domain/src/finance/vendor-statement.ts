@@ -51,7 +51,7 @@ export function vendorStatement({ invoices, notes, runs, events, supplierId, cur
   const debits = notes.filter(isDebit).filter(mine);
   const all: Omit<StatementRow, "balance">[] = [
     ...invoices
-      .filter((i) => mine(i) && i.status !== "draft")
+      .filter((i) => mine(i) && i.status !== "draft" && i.status !== "rejected")
       .map((i) => ({ date: i.invoiceDate, kind: "invoice" as const, reference: i.number, debit: 0, credit: i.totalMinor })),
     ...debits.map((n) => ({ date: n.raisedOn, kind: n.type, reference: n.number, debit: n.totalMinor, credit: 0 })),
     ...runs

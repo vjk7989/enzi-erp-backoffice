@@ -21,6 +21,7 @@ const GROUPS = [
   { value: "on-hold", label: "On hold" },
   { value: "approved", label: "Approved" },
   { value: "paid", label: "Paid" },
+  { value: "rejected", label: "Rejected" },
 ] as const;
 
 export function InvoiceList() {
@@ -76,7 +77,7 @@ export function InvoiceList() {
       id: "difference",
       header: "Difference",
       accessorFn: (i) => diffOf(i),
-      cell: ({ row }) => (["matched", "draft"].includes(row.original.status) || Math.round(diffOf(row.original)) === 0 ? "—" : formatINR(diffOf(row.original))),
+      cell: ({ row }) => (["matched", "draft", "rejected"].includes(row.original.status) || Math.round(diffOf(row.original)) === 0 ? "—" : formatINR(diffOf(row.original))),
       meta: { numeric: true, highlight: (i) => i.status === "difference" },
     },
     { id: "due", header: "Due", accessorFn: (i) => i.dueDate, cell: ({ getValue }) => formatDate(getValue<string>()) },

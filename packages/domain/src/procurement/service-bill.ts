@@ -20,7 +20,7 @@ export type BillInput = {
 export type BillDeps = {
   rules: readonly ApprovalRule[];
   materialOf: (id: string) => Pick<Material, "kind" | "name" | "expenseAccount" | "uom"> | undefined;
-  existingInvoices: readonly Pick<SupplierInvoice, "supplierId" | "supplierRef">[];
+  existingInvoices: readonly (Pick<SupplierInvoice, "supplierId" | "supplierRef"> & Partial<Pick<SupplierInvoice, "status">>)[];
   poNumbers: readonly string[];
   invoiceNumbers: readonly string[];
   rates: readonly FxRate[];
@@ -90,6 +90,7 @@ export function billWithoutPo(input: BillInput, ctx: Ctx, deps: BillDeps): BillR
     number,
     status: "received",
     kind: "service",
+    fromBill: true,
     companyId: input.companyId,
     supplierId: supplier.id,
     deliverToId: input.deliverToId,

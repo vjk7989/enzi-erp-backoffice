@@ -7,7 +7,7 @@ import { UOMS, type UserRole } from "../masters";
 import { round2, type PurchaseOrder } from "./purchase-order";
 import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Ctx, type Result } from "./requisition";
 
-export const INVOICE_STATUSES = ["draft", "matched", "difference", "approved", "paid", "on-hold"] as const;
+export const INVOICE_STATUSES = ["draft", "matched", "difference", "approved", "paid", "on-hold", "rejected"] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 
 export const InvoiceLineSchema = z.object({
@@ -34,6 +34,7 @@ export const SupplierInvoiceSchema = z.object({
   /** Where an on-hold invoice goes back to when released. */
   heldFrom: z.enum(INVOICE_STATUSES).optional(),
   holdReason: z.string().optional(),
+  rejectReason: z.string().optional(),
   /** Why a difference was accepted when the invoice was approved. */
   resolution: z.string().optional(),
   lines: z.array(InvoiceLineSchema).min(1, "Add at least one line"),
@@ -43,9 +44,12 @@ export const SupplierInvoiceSchema = z.object({
   tds: TdsSchema.optional(),
 });
 export type SupplierInvoice = z.infer<typeof SupplierInvoiceSchema>;
-export type InvoicePatch = Partial<Pick<SupplierInvoice, "status" | "heldFrom" | "holdReason" | "resolution" | "history" | "tds">>;
+export type InvoicePatch = Partial<Pick<SupplierInvoice, "status" | "heldFrom" | "holdReason" | "rejectReason" | "resolution" | "history" | "tds">>;
 
 const r2 = round2;
+
+/** Every invoice that still counts: not rejected. */
+export const countedInvoices = <T extends { status?: InvoiceStatus }>(all: readonly T[]): T[] => all.filter((i) => i.status !== "rejected");
 
 export interface LineMatch {
   poLineId: string;
@@ -71,7 +75,7 @@ export interface InvoiceMatch {
 
 /**
  * Three-way match: what the order priced, what arrived, what the supplier billed.
- * Only invoices that come before this one (and are not drafts) count as already billed, so each over-billed unit is flagged once.
+ * Only invoices that come before this one (and are not drafts or rejected) count as already billed, so each over-billed unit is flagged once.
  * Quantity above what is received and not yet billed is charged at the billed rate; quantity within it is
  * compared at the order's rate. Billing less than received is not a difference (the rest is billed later).
  */
@@ -85,7 +89,7 @@ const position = (i: Billing) => [i.invoiceDate ?? "", i.number ?? "", i.created
  * all tie, the order of the list decides, and an invoice that is not in the list comes last.
  */
 function comesBefore(other: Billing, invoice: Billing, list: readonly Billing[]): boolean {
-  if (other.id === invoice.id || other.status === "draft") return false;
+  if (other.id === invoice.id || other.status === "draft" || other.status === "rejected") return false;
   if (invoice.invoiceDate === undefined) return true;
   const a = position(other);
   const b = position(invoice);
@@ -134,9 +138,9 @@ export function matchInvoice(po: Pick<PurchaseOrder, "lines">, invoice: Billing,
 export const invoiceSubtotal = (inv: Pick<SupplierInvoice, "lines">) => r2(inv.lines.reduce((s, l) => s + l.qty * l.rate, 0));
 
 /** Quantity billed per order line across invoices; this is what an order line's "invoiced" shows. */
-export function invoicedByLine(invoices: readonly Pick<SupplierInvoice, "lines">[]): Record<string, number> {
+export function invoicedByLine(invoices: readonly (Pick<SupplierInvoice, "lines"> & { status?: InvoiceStatus })[]): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const inv of invoices) for (const l of inv.lines) out[l.poLineId] = r2((out[l.poLineId] ?? 0) + l.qty);
+  for (const inv of countedInvoices(invoices)) for (const l of inv.lines) out[l.poLineId] = r2((out[l.poLineId] ?? 0) + l.qty);
   return out;
 }
 
@@ -184,10 +188,10 @@ export function lineCause(l: Pick<LineMatch, "invoicedQty" | "payableQty" | "inv
 /** Supplier document numbers compare by this: lower case, without spaces, "-", "/", "." and "_". */
 export const refKey = (s: string) => s.toLowerCase().replace(/[\s\-/._]/g, "");
 
-/** Refuses a supplier number that any record of the same supplier already has, whatever its status. */
-export function duplicateRefProblem(supplierId: string, ref: string, existing: readonly { supplierId: string; supplierRef: string }[]): string | undefined {
+/** Refuses a supplier number that another record of the same supplier already has; a rejected one frees its number. */
+export function duplicateRefProblem(supplierId: string, ref: string, existing: readonly { supplierId: string; supplierRef: string; status?: InvoiceStatus }[]): string | undefined {
   const key = refKey(ref);
-  return existing.some((i) => i.supplierId === supplierId && refKey(i.supplierRef) === key) ? "This supplier invoice number is already recorded." : undefined;
+  return countedInvoices(existing).some((i) => i.supplierId === supplierId && refKey(i.supplierRef) === key) ? "This supplier invoice number is already recorded." : undefined;
 }
 
 const money = (n: number, currency: string) =>
@@ -228,6 +232,7 @@ const NEXT: Record<InvoiceStatus, readonly InvoiceStatus[]> = {
   approved: ["paid", "on-hold"],
   paid: [],
   "on-hold": [],
+  rejected: [],
 };
 
 /** Approve, hold or pay. A difference can be approved only with a note saying why it is accepted. */
@@ -280,6 +285,28 @@ export function releaseInvoice(invoice: SupplierInvoice, ctx: Ctx): Result<Invoi
       heldFrom: undefined,
       holdReason: undefined,
       history: [...invoice.history, historyEntry(ctx, `${ctx.user.name} released the payment hold.`)],
+    },
+  };
+}
+
+/** Final. Allowed from draft, matched, difference, or on hold from one of those. */
+export function rejectInvoice(invoice: SupplierInvoice, reason: string, ctx: Ctx): Result<InvoicePatch> {
+  if (!canDecideInvoice(ctx.user)) return { ok: false, error: "Only finance or the founder can do that." };
+  if (invoice.status === "paid") return { ok: false, error: "A paid invoice cannot be rejected." };
+  if (invoice.status === "approved" || (invoice.status === "on-hold" && invoice.heldFrom === "approved")) {
+    return { ok: false, error: "This invoice is approved and in the books; ask the supplier for a credit note." };
+  }
+  if (invoice.status === "rejected") return { ok: false, error: "This invoice is already rejected." };
+  const why = reason.trim();
+  if (!why) return { ok: false, error: "Say why the invoice is rejected." };
+  return {
+    ok: true,
+    patch: {
+      status: "rejected",
+      rejectReason: why,
+      heldFrom: undefined,
+      holdReason: undefined,
+      history: [...invoice.history, historyEntry(ctx, `${ctx.user.name} rejected the invoice: ${why}`)],
     },
   };
 }

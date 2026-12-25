@@ -213,7 +213,7 @@ describe("S1.12 edge: currency other than INR", () => {
 
 describe("S1.12 edge: statuses", () => {
   it("has exactly the statuses in the AC", () => {
-    expect([...INVOICE_STATUSES].sort()).toEqual(["approved", "difference", "draft", "matched", "on-hold", "paid"]);
+    expect([...INVOICE_STATUSES].sort()).toEqual(["approved", "difference", "draft", "matched", "on-hold", "paid", "rejected"]);
   });
 
   it("paid cannot go back: not to approved, on-hold or paid again, not released, not re-matched", () => {

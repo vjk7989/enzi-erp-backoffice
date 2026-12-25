@@ -9,6 +9,7 @@ const TONES: Record<InvoiceStatus, StatusTone> = {
   approved: "blue",
   paid: "neutral",
   "on-hold": "red",
+  rejected: "red",
 };
 
 export function InvoiceStatusPill({ status }: { status: InvoiceStatus }) {

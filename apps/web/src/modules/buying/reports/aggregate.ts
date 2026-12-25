@@ -118,7 +118,7 @@ export function invoiceRegister(invoices: readonly SupplierInvoice[], pos: reado
     .map((invoice) => {
       const po = pos.find((p) => p.id === invoice.poId);
       const fx = po?.fxRate ?? 1;
-      const difference = po ? matchInvoice(po, invoice, invoices.filter((o) => o.poId === invoice.poId)).difference : 0;
+      const difference = po && invoice.status !== "rejected" ? matchInvoice(po, invoice, invoices.filter((o) => o.poId === invoice.poId)).difference : 0;
       return { invoice, po, billedInr: Math.round(invoiceSubtotal(invoice) * fx), differenceInr: Math.round(difference * fx) };
     })
     .filter((r) => !f.companyId || r.po?.companyId === f.companyId)

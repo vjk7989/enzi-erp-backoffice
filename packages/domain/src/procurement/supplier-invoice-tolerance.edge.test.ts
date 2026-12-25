@@ -208,7 +208,8 @@ describe("R2 refKey and duplicateRefProblem (ADR-177)", () => {
     expect(duplicateRefProblem("sup-pack", "PC-0932", [])).toBeUndefined();
   });
 
-  it.each(INVOICE_STATUSES)("refuses a look-alike of a %s invoice of the same supplier", (status) => {
+  // A rejected invoice frees its number (E31.6).
+  it.each(INVOICE_STATUSES.filter((s) => s !== "rejected"))("refuses a look-alike of a %s invoice of the same supplier", (status) => {
     const existing = [inv([il("l1", 1, 1)], { supplierId: "sup-pack", supplierRef: "PC-0932", status })];
     expect(duplicateRefProblem("sup-pack", "pc 0932", existing)).toBe(DUP);
     expect(duplicateRefProblem("sup-other", "pc 0932", existing)).toBeUndefined();

@@ -3,7 +3,7 @@ import { toast } from "@enzi/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { poRepo } from "../purchase-orders/data";
 import { renderAs } from "../purchase-orders/test-utils";
-import { invoiceRepo } from "./data";
+import { invoiceRepo, rejectInvoiceNow } from "./data";
 import { InvoiceDetail } from "./invoice-detail";
 import { InvoiceForm } from "./invoice-form";
 import { InvoiceList } from "./invoice-list";
@@ -52,6 +52,40 @@ describe("InvoiceList", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^On hold/ }));
     expect(replace).toHaveBeenCalledWith("/buying/invoices?status=on-hold");
     expect(screen.getByRole("link", { name: /Record an invoice/ })).toHaveAttribute("href", "/buying/invoices/new");
+  });
+});
+
+describe("Rejecting an invoice", () => {
+  it("rejects with a reason, takes it off the order and matches the later invoice again", async () => {
+    const { id: _id, createdAt: _c, updatedAt: _u, ...first } = (await invoiceRepo.get("inv-000001"))!;
+    const later = await invoiceRepo.create({ ...first, number: "INV-000099", supplierRef: "ST-2300", invoiceDate: "2026-12-09", lines: first.lines.map((l) => ({ ...l, qty: 1080, rate: 312 })) });
+    renderAs(<InvoiceDetail id="inv-000001" />, FARAH);
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    fireEvent.change(await screen.findByLabelText("Why is it rejected?"), { target: { value: "Billed goods never sent" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reject it" }));
+    await waitFor(async () => expect(await status(later.id)).toBe("matched"));
+    expect(await status("inv-000001")).toBe("rejected");
+    expect((await poRepo.get("po-in-000212"))!.lines[0]!.invoicedQty).toBe(1080);
+    expect(await screen.findByText("Rejected: Billed goods never sent")).toBeInTheDocument();
+  });
+
+  it("cancels the order a bill made with its last bill, and leaves a raised service order alone", async () => {
+    const ctx = { user: { id: FARAH, name: "Farah Khan", role: "finance" as const }, at: "2026-12-14T10:00:00.000Z" };
+    await poRepo.update("po-in-000212", { kind: "service", status: "received" });
+    await rejectInvoiceNow("inv-000001", "wrong", ctx);
+    expect((await poRepo.get("po-in-000212"))!.status).toBe("received");
+
+    await poRepo.update("po-in-000205", { kind: "service", status: "received", fromBill: true });
+    await rejectInvoiceNow("inv-000006", "wrong", ctx);
+    const po = (await poRepo.get("po-in-000205"))!;
+    expect(po.status).toBe("cancelled");
+    expect(po.history[0]!.text).toBe("Cancelled with the rejected bill MT-4466.");
+  });
+
+  it("is not offered on an approved invoice", async () => {
+    renderAs(<InvoiceDetail id="inv-000004" />, FARAH);
+    await screen.findByRole("button", { name: "Hold the payment" });
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
   });
 });
 

@@ -162,6 +162,8 @@ export const PurchaseOrderSchema = z.object({
   attachments: z.array(AttachmentSchema).optional(),
   /** The open-to-buy budget this order counts against. */
   budgetId: z.string().min(1).optional(),
+  /** Made by a bill recorded without an order: rejecting its last bill cancels it. */
+  fromBill: z.literal(true).optional(),
 });
 export type PurchaseOrder = z.infer<typeof PurchaseOrderSchema>;
 

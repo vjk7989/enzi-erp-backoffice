@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { PoLine, PurchaseOrder } from "./purchase-order";
 import {
   invoicedByLine,
+  countedInvoices,
+  duplicateRefProblem,
   invoiceSubtotal,
+  rejectInvoice,
   matchInvoice,
   releaseInvoice,
   runMatch,
@@ -153,5 +156,30 @@ describe("transitionInvoice", () => {
     expect(rel.ok && rel.patch.status).toBe("difference");
     expect(releaseInvoice(inv([il()], "matched"), ctx(finance)).ok).toBe(false);
     expect(releaseInvoice(held, ctx(sourcing)).ok).toBe(false);
+  });
+});
+
+describe("rejectInvoice", () => {
+  const line = [il()];
+  it("is allowed before approval, with a reason, by finance", () => {
+    for (const from of [inv(line), inv(line, "matched"), inv(line, "difference"), inv(line, "on-hold", { heldFrom: "matched" }), inv(line, "on-hold")]) {
+      expect(rejectInvoice(from, " wrong ", ctx(finance))).toMatchObject({ ok: true, patch: { status: "rejected", rejectReason: "wrong" } });
+    }
+    expect(rejectInvoice(inv(line), "  ", ctx(finance)).ok).toBe(false);
+    expect(rejectInvoice(inv(line), "wrong", ctx(sourcing)).ok).toBe(false);
+  });
+  it("refuses an approved (also held), paid or rejected invoice", () => {
+    const approved = { ok: false, error: "This invoice is approved and in the books; ask the supplier for a credit note." };
+    expect(rejectInvoice(inv(line, "approved"), "x", ctx(finance))).toEqual(approved);
+    expect(rejectInvoice(inv(line, "on-hold", { heldFrom: "approved" }), "x", ctx(finance))).toEqual(approved);
+    expect(rejectInvoice(inv(line, "paid"), "x", ctx(finance)).ok).toBe(false);
+    expect(rejectInvoice(inv(line, "rejected"), "x", ctx(finance)).ok).toBe(false);
+  });
+  it("stops counting as billed and frees the supplier's number", () => {
+    const gone = inv(line, "rejected", { invoiceDate: "2026-12-01" });
+    expect(countedInvoices([gone])).toEqual([]);
+    expect(invoicedByLine([gone])).toEqual({});
+    expect(duplicateRefProblem("sup-shree", "ST-2291", [gone])).toBeUndefined();
+    expect(matchInvoice(po(), inv(line, "draft", { id: "i2", invoiceDate: "2026-12-05" }), [gone]).status).toBe("matched");
   });
 });

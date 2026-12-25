@@ -40,6 +40,7 @@ import {
 } from "@enzi/ui";
 import Link from "next/link";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/src/data/session";
 import { Attachments } from "../attachments";
 import { PageHeader } from "@/src/shell/page-header";
@@ -49,11 +50,17 @@ import { poHooks } from "../purchase-orders/data";
 import { formatRate } from "../purchase-orders/format";
 import { Money, swatchOf, type Columns } from "../purchase-orders/ui";
 import { runHooks } from "../../money/payment-runs/data";
-import { invoiceHooks } from "./data";
+import { invoiceHooks, rejectInvoiceNow } from "./data";
 import { InvoiceStatusPill } from "./ui";
 import { recordHref } from "@/src/shell/links";
 
-type Ask = "hold" | "accept";
+type Ask = "hold" | "accept" | "reject";
+
+const ASK: Record<Ask, { title: string; description: string; field: string; go: string }> = {
+  hold: { title: "Hold the payment?", description: "Nothing is paid until you release it. Say why, so the next person knows.", field: "Why is it held?", go: "Hold the payment" },
+  accept: { title: "Accept the difference?", description: "The invoice is approved as billed. Say why the difference is fine.", field: "Why is the difference accepted?", go: "Approve it" },
+  reject: { title: "Reject the invoice?", description: "This is final. It stops counting as billed, and the supplier's number can be entered again.", field: "Why is it rejected?", go: "Reject it" },
+};
 
 const STEPS = ["Draft", "Matched", "Approved", "Paid"];
 const stepOf = (s: SupplierInvoice["status"], heldFrom?: SupplierInvoice["status"]) => {
@@ -68,6 +75,7 @@ export function InvoiceDetail({ id }: { id: string }) {
   const { data: po } = poHooks.useOne(invoice?.poId);
   const { data: siblings } = invoiceHooks.useList({ pageSize: 10_000, filters: { poId: invoice?.poId ?? "" } });
   const update = invoiceHooks.useUpdate();
+  const qc = useQueryClient();
   const [ask, setAsk] = useState<Ask | null>(null);
   const [text, setText] = useState("");
   const runs = runHooks.useList({ pageSize: 10_000 });
@@ -110,6 +118,11 @@ export function InvoiceDetail({ id }: { id: string }) {
     const tds = r.ok && !invoice.tds ? await tdsAtApproval("invoice", invoice.id) : undefined;
     await save(r.ok && tds ? { ok: true, patch: { ...r.patch, tds } } : r, message);
   };
+  const reject = async (reason: string) => {
+    const error = await rejectInvoiceNow(invoice.id, reason, ctx());
+    await Promise.all([qc.invalidateQueries({ queryKey: ["supplier-invoices"] }), qc.invalidateQueries({ queryKey: ["purchase-orders"] })]);
+    toast(error ?? `${invoice.supplierRef} is rejected.`);
+  };
   const paidIn = runs.data?.items.find((r) => r.status === "paid" && r.items.some((i) => i.invoiceIds.includes(invoice.id)));
 
   const columns: Columns<LineMatch> = [
@@ -146,8 +159,10 @@ export function InvoiceDetail({ id }: { id: string }) {
     return po!.lines.find((x) => x.id === l.poLineId)?.uom ?? "";
   }
 
-  const title =
-    invoice.status === "paid"
+  const rejected = invoice.status === "rejected";
+  const title = rejected
+    ? `Invoice ${invoice.supplierRef} from ${supplier} is rejected`
+    : invoice.status === "paid"
       ? `Invoice ${invoice.supplierRef} from ${supplier} is paid`
       : invoice.status === "approved"
         ? `Invoice ${invoice.supplierRef} from ${supplier} is approved for payment`
@@ -162,6 +177,9 @@ export function InvoiceDetail({ id }: { id: string }) {
   const showCard = invoice.status === "difference";
   const decider = canDecideInvoice(user);
   const raiser = canRaiseReturn(user);
+  // Approved, also when held, is in the books: that takes a credit note instead.
+  const from = invoice.status === "on-hold" ? (invoice.heldFrom ?? "draft") : invoice.status;
+  const rejectable = decider && ["draft", "matched", "difference"].includes(from);
   const first = match.lines.find((l) => l.difference > 0);
   const overQty = first ? first.invoicedQty - Math.min(first.invoicedQty, first.payableQty) : 0;
 
@@ -196,15 +214,21 @@ export function InvoiceDetail({ id }: { id: string }) {
                 Hold the payment
               </Button>
             ) : null}
+            {rejectable ? (
+              <Button variant="destructive" onClick={() => setAsk("reject")}>
+                Reject
+              </Button>
+            ) : null}
           </>
         }
       />
       <div className="flex flex-col gap-3">
         <InvoiceStatusPill status={invoice.status} />
-        <Stepper steps={STEPS} current={stepOf(invoice.status, invoice.heldFrom)} attention={showCard || invoice.status === "on-hold"} />
+        {rejected ? null : <Stepper steps={STEPS} current={stepOf(invoice.status, invoice.heldFrom)} attention={showCard || invoice.status === "on-hold"} />}
       </div>
 
       {invoice.status === "on-hold" && invoice.holdReason ? <p className="text-sm">On hold: {invoice.holdReason}</p> : null}
+      {rejected ? <p className="text-sm">Rejected: {invoice.rejectReason}</p> : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="flex flex-col gap-6">
@@ -291,11 +315,9 @@ export function InvoiceDetail({ id }: { id: string }) {
 
       <Dialog open={ask !== null} onOpenChange={(o) => !o && setAsk(null)}>
         <DialogContent>
-          <DialogTitle className="font-display text-base font-semibold">{ask === "hold" ? "Hold the payment?" : "Accept the difference?"}</DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
-            {ask === "hold" ? "Nothing is paid until you release it. Say why, so the next person knows." : "The invoice is approved as billed. Say why the difference is fine."}
-          </DialogDescription>
-          <Field label={ask === "hold" ? "Why is it held?" : "Why is the difference accepted?"} htmlFor="inv-note">
+          <DialogTitle className="font-display text-base font-semibold">{ASK[ask ?? "accept"].title}</DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground">{ASK[ask ?? "accept"].description}</DialogDescription>
+          <Field label={ASK[ask ?? "accept"].field} htmlFor="inv-note">
             <Textarea id="inv-note" value={text} onChange={(e) => setText(e.target.value)} />
           </Field>
           <div className="flex justify-end gap-2">
@@ -306,12 +328,13 @@ export function InvoiceDetail({ id }: { id: string }) {
               disabled={text.trim() === ""}
               onClick={() => {
                 if (ask === "hold") void save(transitionInvoice(invoice, "on-hold", ctx(), { note: text }), `Payment of ${invoice.supplierRef} is held.`);
+                else if (ask === "reject") void reject(text);
                 else void decide(`${invoice.supplierRef} is approved with the difference accepted.`, text);
                 setAsk(null);
                 setText("");
               }}
             >
-              {ask === "hold" ? "Hold the payment" : "Approve it"}
+              {ASK[ask ?? "accept"].go}
             </Button>
           </div>
         </DialogContent>
