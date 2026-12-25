@@ -24,7 +24,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E31.7 Inspection queue takes transfers | B | [x] 2cf0dd4b |
 | E31.8 Store returns wait for inspection | C | [x] 01c1e054 |
 | E31.9 One set of cost events | A | [x] 7dc4ffbe |
-| E31.10 Split late landed cost | A | [.] |
+| E31.10 Split late landed cost | A | [.] built and reviewed, edge tests being written |
 | E31.11 Epic e2e and gate | C | [ ] |
 
 ### Kanban — main: E36 Policies the founder can change (docs/bmad/epics/e36-policies.md)
@@ -78,6 +78,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
   - S0.3.1 Affected-only workflow 235b2fe (GitHub green: code push 7/7 tasks, docs push 0 tasks) [x]
 
 ## Phase 0 — Follow-ups
+- For the accountant, with E31 FQ8: late freight on fabric stays wholly in inventory even when part was used (buy 100 m at Rs 100, use 40 m, then Rs 1,000 freight: Rs 400 has no stock behind it); import IGST that cannot be recovered is posted to inventory but left out of the average cost (found in E31.10) [ ]
 - A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2) [ ]
 - Founder question: a goods return lowers what we owe in the books (2000/2500) but is not on the supplier statement, aging or open credits (ADR-217, "not money off"). Either the supplier credits every return and all of them show it, or only a credit or debit note lowers the balance; also check a return plus a debit note for the same goods does not count twice (found in E31.3) [ ]
 - Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Waits for the founder: add to E31 as E31.12 or later (found in E31.3) [ ]
