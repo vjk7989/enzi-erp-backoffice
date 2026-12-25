@@ -5,7 +5,6 @@ import {
   CustomerReturnSchema,
   RETURN_REASONS,
   RETURN_REASON_LABELS,
-  RETURN_WINDOW_DAYS,
   approve,
   decline,
   inspect,
@@ -75,8 +74,8 @@ describe("request, window and returnable qty", () => {
 
   it("allows the last day of the window and refuses the day after", () => {
     const d = (n: number) => new Date(Date.parse("2026-12-11T00:00:00Z") - n * 86_400_000).toISOString().slice(0, 10);
-    expect(requestReturn(order(), { id: "r", lines: [L("s1", 1)], deliveredOn: d(RETURN_WINDOW_DAYS) }, ctx).ok).toBe(true);
-    expect(err(requestReturn(order(), { id: "r", lines: [L("s1", 1)], deliveredOn: d(RETURN_WINDOW_DAYS + 1) }, ctx))).toMatch(/15 days/);
+    expect(requestReturn(order(), { id: "r", lines: [L("s1", 1)], deliveredOn: d(15) }, ctx).ok).toBe(true);
+    expect(err(requestReturn(order(), { id: "r", lines: [L("s1", 1)], deliveredOn: d(16) }, ctx))).toMatch(/15 days/);
   });
 
   it("RTO and store returns have no window", () => {

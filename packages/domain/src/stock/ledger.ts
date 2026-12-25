@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { policy } from "../policy";
 
 /** Quantities are kept to 3 decimals so floating-point residue never shows up as stock. */
 export const round3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -128,11 +129,9 @@ export function onHand(movements: readonly Placed[], filter: BalanceFilter = {})
   return round3(movements.reduce((sum, m) => (matches(m, filter) ? sum + m.qty : sum), 0));
 }
 
-export const ONLINE_BUFFER = 2;
-
 /**
  * What can be sold now. A reservation is a state change ready -> reserved (kind sale-reservation),
- * so a piece is counted once and ready is already net of reserved. Online keeps the last ONLINE_BUFFER pieces back.
+ * so a piece is counted once and ready is already net of reserved. Online keeps the last pieces back (a policy).
  */
 export function sellable(
   movements: readonly Placed[],
@@ -141,7 +140,7 @@ export function sellable(
   { channel, ownerId }: { channel: "store" | "online"; ownerId?: string },
 ): number {
   const ready = Math.max(0, onHand(movements, { skuId, locationId, state: "ready", ownerId }));
-  return channel === "online" ? Math.max(0, ready - ONLINE_BUFFER) : ready;
+  return channel === "online" ? Math.max(0, ready - policy("selling.onlineBuffer")) : ready;
 }
 
 export function stockFlag(qty: number, min: number): "out" | "low" | "ok" {

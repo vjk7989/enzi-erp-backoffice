@@ -34,6 +34,8 @@ import {
   whereItIs,
   type WhereFilter,
 } from "./views";
+import { policy } from "@enzi/domain/policy";
+import { usePolicies } from "@/src/data/policies";
 
 const TABS = [
   { value: "lookbook", label: "Lookbook" },
@@ -149,6 +151,7 @@ function ByState({ data }: { data: StockData }) {
 }
 
 function Sellable({ data }: { data: StockData }) {
+  usePolicies(); // the online count and its header follow a changed buffer
   const places = data.locations.filter(isSellingPlace);
   const rows = sellableRows(data.rows, data.skus, places.map((l) => l.id));
   const place = (id: string) => places.find((l) => l.id === id)?.name ?? id;
@@ -162,7 +165,7 @@ function Sellable({ data }: { data: StockData }) {
         { id: "place", header: "Place", accessorFn: (r) => place(r.locationId) },
         { accessorKey: "ready", header: "Ready" },
         { accessorKey: "store", header: "In store" },
-        { accessorKey: "online", header: "Online (keeps 2 back)" },
+        { accessorKey: "online", header: `Online (keeps ${policy("selling.onlineBuffer")} back)` },
       ]}
     />
   );

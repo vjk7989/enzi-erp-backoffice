@@ -1,4 +1,5 @@
-import { ONLINE_BUFFER, type BalanceRow } from "@enzi/domain/stock/ledger";
+import { policy } from "@enzi/domain/policy";
+import { type BalanceRow } from "@enzi/domain/stock/ledger";
 import { skusOf, type Style } from "@enzi/domain/product/style";
 import { balances } from "@enzi/domain/stock/ledger";
 import { describe, expect, it } from "vitest";
@@ -54,7 +55,7 @@ describe("views", () => {
     const khanXS = list.find((r) => r.sku.size === "XS" && r.locationId === "loc-store-khan")!;
     expect(khanXS).toMatchObject({ ready: 2, store: 2, online: 0 });
     const bhiwandiXS = list.find((r) => r.sku.size === "XS" && r.locationId === "loc-bhiwandi")!;
-    expect(bhiwandiXS).toMatchObject({ ready: 6, store: 6, online: 6 - ONLINE_BUFFER });
+    expect(bhiwandiXS).toMatchObject({ ready: 6, store: 6, online: 6 - policy("selling.onlineBuffer") });
     expect(list.some((r) => r.sku.size === "XXL")).toBe(false);
   });
 

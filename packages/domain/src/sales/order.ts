@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { recordFields } from "../procurement/requisition";
-import { balances, onHand, ONLINE_BUFFER, stateChange, type Movement, type NewMovement } from "../stock/ledger";
+import { balances, onHand, stateChange, type Movement, type NewMovement } from "../stock/ledger";
+import { policy } from "../policy";
 
 export const WEB_LOCATION_ID = "loc-bhiwandi";
 export const WEB_OWNER_ID = "co-in";
@@ -107,7 +108,7 @@ const bySource = (x: { binId?: string }, y: { binId?: string }) => Number(!!x.bi
 function take(view: Stock, skuId: string, want: number, c: { orderId: string; ctx: OrderCtx }): { movements: NewMovement[]; got: number } {
   const place = { skuId, locationId: WEB_LOCATION_ID, ownerId: WEB_OWNER_ID };
   const ready = Math.max(0, onHand(view, { ...place, state: "ready" }));
-  let budget = Math.min(want, Math.max(0, ready - ONLINE_BUFFER));
+  let budget = Math.min(want, Math.max(0, ready - policy("selling.onlineBuffer")));
   const movements: NewMovement[] = [];
   let got = 0;
   for (const r of balances(view, { ...place, state: "ready" }).filter((b) => b.qty > 0).sort(bySource)) {

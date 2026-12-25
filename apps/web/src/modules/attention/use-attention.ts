@@ -32,10 +32,12 @@ import { useSession } from "@/src/data/session";
 import { useMemo } from "react";
 
 import { buildAttention, itemsFor, type Attention, type Person } from "./engine";
+import { usePolicies } from "@/src/data/policies";
 
 /** Every item that needs someone (`all`), and the ones that are the current user's (`mine`). */
 export function useAttention(): { loading: boolean; all: Attention[]; mine: Attention[]; user: Person; users: Person[] } {
   const { user, users } = useSession();
+  const policies = usePolicies(); // the items' deadlines follow a changed limit
   const pos = poHooks.useList(ALL_ROWS);
   const rfqs = quoteHooks.useList(ALL_ROWS);
   const samples = sampleHooks.useList(ALL_ROWS);
@@ -120,7 +122,7 @@ export function useAttention(): { loading: boolean; all: Attention[]; mine: Atte
       ),
     // m is rebuilt each render; its lists change identity only when data does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pos.data, rfqs.data, samples.data, requisitions.data, returns.data, invoices.data, counts.data, transfers.data, movements.data, styles.data, levels.data, receipts.data, orders.data, shipments.data, reviews.data, customers.data, sessions.data, arrivals.data, pickShorts.data, techPacks.data, productionOrders.data, inspections.data, runs.data, settlements.data, posting.data, contractItems, users, user, m.suppliers, m.materials, m.locations],
+    [pos.data, rfqs.data, samples.data, requisitions.data, returns.data, invoices.data, counts.data, transfers.data, movements.data, styles.data, levels.data, receipts.data, orders.data, shipments.data, reviews.data, customers.data, sessions.data, arrivals.data, pickShorts.data, techPacks.data, productionOrders.data, inspections.data, runs.data, settlements.data, posting.data, contractItems, users, user, m.suppliers, m.materials, m.locations, policies],
   );
   const mine = useMemo(() => itemsFor(all, user), [all, user]);
   return { loading, all, mine, user, users };

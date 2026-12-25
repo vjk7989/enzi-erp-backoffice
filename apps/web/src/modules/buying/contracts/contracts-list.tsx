@@ -11,6 +11,7 @@ import { contractHooks, today } from "./data";
 import { formatDay } from "./format";
 import { ContractStatusPill } from "./status-pill";
 import { recordHref } from "@/src/shell/links";
+import { policy } from "@enzi/domain/policy";
 
 const CHIPS = [
   { value: "all", label: "All" },
@@ -70,8 +71,8 @@ export function ContractsList() {
         title="Contracts"
         subtitle={
           expiring === 0
-            ? "No contract ends in the next 60 days."
-            : `${expiring} ${expiring === 1 ? "contract ends" : "contracts end"} within 60 days. Renew them before they lapse.`
+            ? `No contract ends in the next ${dayCount(policy("buying.contractExpiringDays"))}.`
+            : `${expiring} ${expiring === 1 ? "contract ends" : "contracts end"} within ${dayCount(policy("buying.contractExpiringDays"))}. Renew them before they lapse.`
         }
         actions={
           can("contract.manage") && (

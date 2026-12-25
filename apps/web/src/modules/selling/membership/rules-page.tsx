@@ -8,7 +8,6 @@ import { PageHeader } from "@/src/shell/page-header";
 import { RULES_ID, rulesHooks } from "../customers/data";
 
 const FIELDS = [
-  { key: "rupeesPerPoint", label: "Rupees paid for one point", whole: false },
   { key: "pointValue", label: "Rupee value of one point", whole: false },
   { key: "foundingEarnMultiplier", label: "Founding member points multiplier", whole: false },
   { key: "expiryMonths", label: "Points expire after (months)", whole: true },

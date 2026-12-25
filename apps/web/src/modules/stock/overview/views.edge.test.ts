@@ -1,6 +1,7 @@
 // S2.2.1 edges (plan Phase 2 Wave 2, benchmark P1-5, ADR-032): the pure stock-view helpers, from the diff + AC only.
 import type { Location } from "@enzi/domain";
-import { ONLINE_BUFFER, balances, type BalanceRow, type NewMovement, type StockState } from "@enzi/domain/stock/ledger";
+import { policy } from "@enzi/domain/policy";
+import { balances, type BalanceRow, type NewMovement, type StockState } from "@enzi/domain/stock/ledger";
 import { skusOf, type Style } from "@enzi/domain/product/style";
 import { describe, expect, it } from "vitest";
 import locations from "@/src/data/seed/locations.json";
@@ -236,11 +237,11 @@ describe("by state", () => {
   });
 });
 
-describe("what can be sold: the buffer edge (ONLINE_BUFFER = 2)", () => {
+describe("what can be sold: the buffer edge (2 by default)", () => {
   const sku = skusOf(style({ sizes: ["S"] }))[0];
   const at = (ready: number) => sellableRows(ready === 0 ? [] : rowsOf([mv({ skuId: sku.id, qty: ready })]), [sku], ["loc-w"]);
 
-  it("buffer is 2", () => expect(ONLINE_BUFFER).toBe(2));
+  it("buffer is 2", () => expect(policy("selling.onlineBuffer")).toBe(2));
   it("ready 0 → no line", () => expect(at(0)).toEqual([]));
   it.each([
     [1, 1, 0],

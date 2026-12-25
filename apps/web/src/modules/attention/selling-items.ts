@@ -6,9 +6,8 @@ import { formatINR } from "@enzi/ui";
 import { recordHref } from "@/src/shell/links";
 import type { SessionRow } from "../selling/till/data";
 import { addDays, firstWithRole, localDate, make, type Attention, type AttentionData, type Person } from "./engine";
-
-/** Days a paid order may wait for its reserved pieces to ship. Placeholder, ENZI to decide (client question 11.2). */
-export const SHIP_SLA_DAYS = 2;
+import { policy } from "@enzi/domain/policy";
+import { dayCount } from "@enzi/domain/procurement/contract";
 
 export interface SellingData {
   orders?: Order[];
@@ -23,11 +22,12 @@ const ownerFor = (users: Person[], role: Person["role"]) =>
   firstWithRole(users, role) || firstWithRole(users, "founder") || (users.find((u) => u.status !== "inactive")?.id ?? "");
 
 
-/** A paid order with a reserved piece still not shipped SLA days after payment; clears when it ships or the order is cancelled. */
+/** A paid order with a reserved piece still not shipped the policy's days after payment; clears when it ships or the order is cancelled. */
 function lateShipmentItems(d: AttentionData & SellingData, today: string): Attention[] {
   return (d.orders ?? []).flatMap((o) => {
     const reserved = o.lines.reduce((n, l) => n + l.reservedQty, 0);
-    const due = addDays(o.payment.paidAt, SHIP_SLA_DAYS);
+    const days = policy("selling.shipWithinDays");
+    const due = addDays(o.payment.paidAt, days);
     if (reserved <= 0 || due > today) return [];
     const href = recordHref("orders", o.id);
     return [
@@ -44,7 +44,7 @@ function lateShipmentItems(d: AttentionData & SellingData, today: string): Atten
           pill: "Shipment late",
           recordId: o.id,
           ref: o.number,
-          body: `Reserved pieces should leave within ${SHIP_SLA_DAYS} days of payment. Pick, pack and ship them.`,
+          body: `Reserved pieces should leave within ${dayCount(days)} of payment. Pick, pack and ship them.`,
           actions: [{ label: "Open the order", variant: "primary", href }],
         },
         today,

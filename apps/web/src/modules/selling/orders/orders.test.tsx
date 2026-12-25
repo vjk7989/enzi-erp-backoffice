@@ -1,5 +1,6 @@
 import { OrderSchema, orderStatus } from "@enzi/domain/sales/order";
-import { MovementSchema, balances, onHand, ONLINE_BUFFER, validateMovementBatch } from "@enzi/domain/stock/ledger";
+import { MovementSchema, balances, onHand, validateMovementBatch } from "@enzi/domain/stock/ledger";
+import { policy } from "@enzi/domain/policy";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import seed from "@/src/data/seed/selling/orders.json";
@@ -68,7 +69,7 @@ describe("orders seed", () => {
     for (const o of orders) {
       for (const l of o.lines) {
         const before = onHand(base, { skuId: l.skuId, locationId: "loc-bhiwandi", ownerId: "co-in", state: "ready" });
-        if (l.reservedQty > 0 || before > 0) expect(ready(l.skuId)).toBeGreaterThanOrEqual(Math.min(before, ONLINE_BUFFER));
+        if (l.reservedQty > 0 || before > 0) expect(ready(l.skuId)).toBeGreaterThanOrEqual(Math.min(before, policy("selling.onlineBuffer")));
       }
     }
     expect(validateMovementBatch(base, orderMovements as never)).toEqual([]);

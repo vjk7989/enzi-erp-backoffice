@@ -23,8 +23,6 @@ export type QcState = (typeof QC_STATES)[number];
 
 export const CLAIM_STATUSES = ["none", "claimed", "settled", "written-off"] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
-/** Days after the receipt by which finance should have claimed a short or damaged delivery from the carrier. */
-export const CLAIM_WITHIN_DAYS = 3;
 
 export const SizeQtySchema = z.object({ size: z.enum(STYLE_SIZES), qty: z.number().int().positive() });
 export type SizeQty = z.infer<typeof SizeQtySchema>;

@@ -1,4 +1,4 @@
-import { LOYALTY_RULES } from "@enzi/domain/sales/customer";
+import { policy } from "@enzi/domain/policy";
 import { earn } from "@enzi/domain/sales/loyalty";
 import { toast } from "@enzi/ui";
 import { act, fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
@@ -412,13 +412,13 @@ describe("rules page edges", () => {
     expect(stored?.[0]?.launchOfferMembers ?? 500).toBe(500);
   });
 
-  it("the founder saves a decimal for a non-whole field; behaviour still uses LOYALTY_RULES", async () => {
+  it("the founder saves a decimal for a non-whole field; points still follow the policy", async () => {
     renderAs(<RulesPage />, FOUNDER);
     fireEvent.change(await screen.findByLabelText("Rupee value of one point"), { target: { value: "0.5" } });
-    fireEvent.change(screen.getByLabelText("Rupees paid for one point"), { target: { value: "10" } });
+    expect(screen.queryByLabelText("Rupees paid for one point")).toBeNull(); // now only on Settings > Policies
     fireEvent.click(screen.getByRole("button", { name: "Save the rules" }));
-    await waitFor(() => expect(JSON.parse(localStorage.getItem("enzi:v1:loyalty-rules") ?? "[]")[0]).toMatchObject({ pointValue: 0.5, rupeesPerPoint: 10 }));
-    expect(LOYALTY_RULES.rupeesPerPoint).toBe(100);
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("enzi:v1:loyalty-rules") ?? "[]")[0]).toMatchObject({ pointValue: 0.5 }));
+    expect(policy("selling.rupeesPerPoint")).toBe(100);
     expect(earn("c1", 1000, "member", "o", "2026-12-11")?.points).toBe(10);
   });
 });

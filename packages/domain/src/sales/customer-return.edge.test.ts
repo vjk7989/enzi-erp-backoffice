@@ -17,7 +17,6 @@ import {
   RETURN_REASON_LABELS,
   RETURN_REASONS,
   RETURN_STATUSES,
-  RETURN_WINDOW_DAYS,
   ReturnLineSchema,
   startRto,
   startStoreReturn,
@@ -78,8 +77,8 @@ const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) 
 describe("edge: the 15-day window", () => {
   it("day 0, day 15 accepted; day 16 refused", () => {
     expect(req(order(), [L("s1", 1)], ctx.today).ok).toBe(true);
-    expect(req(order(), [L("s1", 1)], addDays(ctx.today, -RETURN_WINDOW_DAYS)).ok).toBe(true);
-    expect(err(req(order(), [L("s1", 1)], addDays(ctx.today, -RETURN_WINDOW_DAYS - 1)))).toMatch(/15 days/);
+    expect(req(order(), [L("s1", 1)], addDays(ctx.today, -15)).ok).toBe(true);
+    expect(err(req(order(), [L("s1", 1)], addDays(ctx.today, -15 - 1)))).toMatch(/15 days/);
   });
 
   it("across a year end: 17 Dec -> 1 Jan is 15 days (ok), 16 Dec -> 1 Jan is 16 (refused)", () => {

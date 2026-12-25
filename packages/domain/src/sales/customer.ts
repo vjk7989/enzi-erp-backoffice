@@ -7,8 +7,6 @@ export const DEMO_OTP = "246810";
 /** Placeholder values, ENZI to decide (13.3, 13.4, 13.5, 13.8). */
 export const LOYALTY_RULES = {
   label: "ENZI to decide",
-  /** One point per this many rupees paid by cash, card or UPI. */
-  rupeesPerPoint: 100,
   /** One point is worth this many rupees. */
   pointValue: 1,
   /** Points earned on an order are multiplied by this for the Founding tier. */

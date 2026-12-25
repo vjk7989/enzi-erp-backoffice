@@ -1,7 +1,7 @@
 // S3.2.3 edge: the 24 seeded web orders and their reservation movements, replayed against the real seed ledger in date order
 // (plan S3.2.3, ADR-032 + addenda, ADR-034 d1-2).
 import { cancelLines, OrderSchema, orderStatus, reserve, WEB_LOCATION_ID, WEB_OWNER_ID, type Order } from "@enzi/domain/sales/order";
-import { balances, MovementSchema, onHand, ONLINE_BUFFER, validateMovementBatch, type Movement, type NewMovement } from "@enzi/domain/stock/ledger";
+import { balances, MovementSchema, onHand, validateMovementBatch, type Movement, type NewMovement } from "@enzi/domain/stock/ledger";
 import { describe, expect, it } from "vitest";
 import seed from "./seed/selling/orders.json";
 import orderMoves from "./seed/selling/order-movements.json";
@@ -18,7 +18,7 @@ const base = [...opening, ...transferMoves, ...receiptMoves].map((m) => Movement
 const moves = orderMoves.map((m) => MovementSchema.parse(stamp(m)));
 const WEB = { locationId: WEB_LOCATION_ID, ownerId: WEB_OWNER_ID } as const;
 const ready = (ledger: readonly Movement[], skuId: string) => onHand(ledger, { ...WEB, skuId, state: "ready" });
-const sellable = (ledger: readonly Movement[], skuId: string) => Math.max(0, ready(ledger, skuId) - ONLINE_BUFFER);
+const sellable = (ledger: readonly Movement[], skuId: string) => Math.max(0, ready(ledger, skuId) - 2);
 
 const MEMBER_PRICE: Record<string, number> = { "pace-tee": 2299, "shift-hoodie": 3999, "flex-jogger": 2999 };
 const styleOf = (skuId: string) => styles.find((s) => skuId.startsWith(`sku-${s.code}-`));
@@ -257,7 +257,7 @@ describe("order movements: replayed with reserve() and cancelLines() against the
 
   it("online sellable never drops below the buffer of 2 when an order reserves", () => {
     for (const { ev, after, batch } of run.steps.filter((s) => s.ev.kind === "place")) {
-      for (const sku of new Set(batch.map((m) => m.skuId))) expect(ready(after, sku), `${ev.order.id} ${sku}`).toBeGreaterThanOrEqual(ONLINE_BUFFER);
+      for (const sku of new Set(batch.map((m) => m.skuId))) expect(ready(after, sku), `${ev.order.id} ${sku}`).toBeGreaterThanOrEqual(2);
     }
   });
 

@@ -7,7 +7,7 @@ describe("@enzi/domain subpath exports from apps/web", () => {
   it("@enzi/domain/procurement/contract resolves with its functions", () => {
     expect(typeof contract.contractStatus).toBe("function");
     expect(typeof contract.renewalDraft).toBe("function");
-    expect(contract.EXPIRING_DAYS).toBe(60);
+    expect(contract.dayCount(60)).toBe("60 days");
   });
 
   it("@enzi/domain/activity resolves with the schema and sorter", () => {

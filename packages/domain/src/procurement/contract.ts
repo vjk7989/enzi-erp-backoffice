@@ -2,8 +2,7 @@ import { z } from "zod";
 import type { AttentionItem } from "../activity";
 import { isoDayMs } from "../dates";
 import { daysPast, lineSubtotal, round2, type PurchaseOrder } from "./purchase-order";
-
-export const EXPIRING_DAYS = 60;
+import { policy } from "../policy";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 
@@ -47,12 +46,12 @@ export function daysLeft(c: Pick<Contract, "endDate">, today: string): number {
   return Math.round((utc(c.endDate) - utc(today)) / DAY);
 }
 
-/** renewed once a next period exists; otherwise expired after the end date, expiring at 60 days or less. */
+/** renewed once a next period exists; otherwise expired after the end date, expiring within the policy's days. */
 export function contractStatus(c: Pick<Contract, "endDate" | "renewedToId">, today: string): ContractStatus {
   if (c.renewedToId) return "renewed";
   const left = daysLeft(c, today);
   if (left < 0) return "expired";
-  return left <= EXPIRING_DAYS ? "expiring" : "active";
+  return left <= policy("buying.contractExpiringDays") ? "expiring" : "active";
 }
 
 const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();

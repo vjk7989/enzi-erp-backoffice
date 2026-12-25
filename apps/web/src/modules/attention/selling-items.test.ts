@@ -10,7 +10,6 @@ import sessionSeed from "@/src/data/seed/selling/till-sessions.json";
 import shipmentSeed from "@/src/data/seed/selling/shipments.json";
 import type { SessionRow } from "../selling/till/data";
 import { buildAttention, itemsFor, type Attention, type AttentionData, type Person } from "./engine";
-import { SHIP_SLA_DAYS } from "./selling-items";
 
 const founder: Person = { id: "u-f", name: "Sujith", role: "founder" };
 const auditor: Person = { id: "u-au", name: "Anil", role: "auditor" };
@@ -40,7 +39,6 @@ const session = (over: Partial<SessionRow> = {}): SessionRow => ({
 
 describe("shipment-late", () => {
   it("is raised once the SLA has passed, for the first warehouse user, due paidAt + 2 days, linked to the order", () => {
-    expect(SHIP_SLA_DAYS).toBe(2);
     const [i] = kind(build({ orders: [order("2026-12-08T10:00:00.000Z")] }, "2026-12-10"), "shipment-late");
     expect(i).toMatchObject({ ownerId: wh.id, dueAt: "2026-12-10", recordHref: "/selling/orders/view?id=o1" });
     expect(i.title).toContain("ENZ-100001");

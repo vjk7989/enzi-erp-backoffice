@@ -6,10 +6,10 @@ import { WEB_LOCATION_ID, WEB_OWNER_ID, PAYMENT_METHODS, type Order, type OrderL
 import { buildMessage, type Message } from "./message";
 import { forReturn, type PointEntry } from "./loyalty";
 import { creditBalance, issue, type CreditEntry } from "./store-credit";
+import { policy } from "../policy";
+import { dayCount } from "../procurement/contract";
 
 export const RETURN_REF = "customer-return";
-/** Days after delivery a web return may still be asked for. Placeholder, ENZI to decide. */
-export const RETURN_WINDOW_DAYS = 15;
 
 export const RETURN_TYPES = ["web", "rto", "store"] as const;
 export type ReturnType = (typeof RETURN_TYPES)[number];
@@ -109,7 +109,8 @@ export function requestReturn(
 ): Step<{ ret: CustomerReturn } & OrderPatch> {
   const since = days(i.deliveredOn, ctx.today);
   if (!realDay(i.deliveredOn) || !realDay(ctx.today) || !Number.isFinite(since)) return fail("Enter a real delivery date.");
-  if (since > RETURN_WINDOW_DAYS) return fail(`Returns are accepted for ${RETURN_WINDOW_DAYS} days after delivery.`);
+  const window = policy("selling.returnWindowDays");
+  if (since > window) return fail(`Returns are accepted for ${dayCount(window)} after delivery.`);
   const c = claim(order, i.lines);
   if (!c.ok) return c;
   return { ok: true, ret: record(order, { id: i.id, type: "web", status: "requested", lines: c.lines, locationId: WEB_LOCATION_ID }), orderPatch: c.orderPatch };

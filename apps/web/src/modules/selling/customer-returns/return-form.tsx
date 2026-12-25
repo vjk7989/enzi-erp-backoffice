@@ -1,7 +1,7 @@
 "use client";
 
 import { can } from "@enzi/domain/access";
-import { RETURN_REASONS, RETURN_REASON_LABELS, RETURN_WINDOW_DAYS, type ReturnLine, type ReturnReason } from "@enzi/domain/sales/customer-return";
+import { RETURN_REASONS, RETURN_REASON_LABELS, type ReturnLine, type ReturnReason } from "@enzi/domain/sales/customer-return";
 import { Button, Card, CardContent, EmptyState, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -12,6 +12,8 @@ import { PageHeader } from "@/src/shell/page-header";
 import { ALL as ALL_STYLES, skuLabel, stylesHooks } from "@/src/modules/stock/styles/data";
 import { orderHooks } from "../orders/data";
 import { useReturnAction } from "./actions";
+import { policy } from "@enzi/domain/policy";
+import { dayCount } from "@enzi/domain/procurement/contract";
 
 const back = { label: "Selling · Customer returns", href: "/selling/customer-returns" };
 type Draft = { qty: string; reason?: ReturnReason };
@@ -63,7 +65,7 @@ function Form({ orderId }: { orderId: string }) {
         void submit();
       }}
     >
-      <PageHeader eyebrow="Selling" title={`Return from order ${order.number}`} subtitle={`${order.shipTo.name}. Returns are accepted for ${RETURN_WINDOW_DAYS} days after delivery.`} back={back} />
+      <PageHeader eyebrow="Selling" title={`Return from order ${order.number}`} subtitle={`${order.shipTo.name}. Returns are accepted for ${dayCount(policy("selling.returnWindowDays"))} after delivery.`} back={back} />
       <Card>
         <CardContent className="flex flex-col gap-4 pt-4">
           {order.lines.map((l) => (

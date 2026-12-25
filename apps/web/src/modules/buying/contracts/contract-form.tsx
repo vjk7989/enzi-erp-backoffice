@@ -13,6 +13,8 @@ import { PageHeader } from "@/src/shell/page-header";
 import { ALL, supplierHooks } from "../suppliers/data";
 import { contractHooks } from "./data";
 import { recordHref } from "@/src/shell/links";
+import { policy } from "@enzi/domain/policy";
+import { dayCount } from "@enzi/domain/procurement/contract";
 
 export function ContractForm({ id }: { id?: string }) {
   const { data: existing, isPending } = contractHooks.useOne(id);
@@ -99,7 +101,7 @@ function FormBody({ existing }: { existing?: Contract }) {
       <PageHeader
         eyebrow="Buying"
         title={existing ? `Edit ${existing.title}` : "New contract"}
-        subtitle="We remind the owner 60 days before it ends."
+        subtitle={`We remind the owner ${dayCount(policy("buying.contractExpiringDays"))} before it ends.`}
         back={{ label: existing ? existing.title : "Buying · Contracts", href: back }}
       />
       <div className="grid gap-4 sm:grid-cols-2">

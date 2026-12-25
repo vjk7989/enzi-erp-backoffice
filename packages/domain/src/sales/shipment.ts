@@ -3,10 +3,10 @@ import { HistoryEntrySchema, isoDate, recordFields } from "../procurement/requis
 import { balances, onHand, saleOut, validateMovementBatch, type Movement, type NewMovement } from "../stock/ledger";
 import type { MessageCtx, MessageEvent } from "./message";
 import { ORDER_REF, WEB_LOCATION_ID, WEB_OWNER_ID, type Order, type OrderCtx } from "./order";
+import { policy } from "../policy";
 
 export const SHIPMENT_STATUSES = ["pick", "picked", "packed", "shipped", "out-for-delivery", "delivered", "undelivered", "rto-in-transit", "rto-received"] as const;
 export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
-export const MAX_ATTEMPTS = 3;
 
 export const ShipmentSchema = z.object({
   ...recordFields,
@@ -207,14 +207,14 @@ export function markDelivered(s: Shipment, order: OrderRef, ctx: OrderCtx): Ship
   return need(s, ["out-for-delivery"], "marked delivered") ?? step(s, ctx, "delivered", "Delivered", {}, [msg("delivered", s, order, ctx)]);
 }
 
-/** A failed attempt (1 to 3) with a reason; the third sends the parcel back. */
+/** A failed attempt with a reason; the last one allowed sends the parcel back. */
 export function markUndelivered(s: Shipment, reason: string, ctx: OrderCtx): ShipmentStep {
   const bad = need(s, ["out-for-delivery"], "marked undelivered");
   if (bad) return bad;
   const why = reason.trim();
   if (!why) return fail("Say why it was not delivered.");
   const attempts = [...s.attempts, { at: ctx.at, reason: why }];
-  const last = attempts.length >= MAX_ATTEMPTS;
+  const last = attempts.length >= policy("selling.deliveryAttempts");
   const r = step(s, ctx, last ? "rto-in-transit" : "undelivered", `Attempt ${attempts.length} failed: ${why}`, { attempts });
   return r;
 }

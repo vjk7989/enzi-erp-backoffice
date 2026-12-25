@@ -78,11 +78,10 @@ export const reviewRepo = createLocalRepository<Row<Review>>({
 });
 export const reviewHooks = createEntityHooks("reviews", reviewRepo);
 
-/** The membership rules as one editable record; the domain functions still read the constant (placeholder values, ENZI to decide). */
+/** The membership rules as one editable record; the domain functions still read the constant, not this record (placeholder values, ENZI to decide). */
 const RulesSchema = z.object({
   id: z.string(),
   ...stamp,
-  rupeesPerPoint: z.number().positive(),
   pointValue: z.number().positive(),
   foundingEarnMultiplier: z.number().positive(),
   expiryMonths: z.number().int().positive(),

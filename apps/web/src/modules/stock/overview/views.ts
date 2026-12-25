@@ -1,7 +1,8 @@
 import type { Location } from "@enzi/domain";
-import { ONLINE_BUFFER, isMaterialSku, onHand, sellable, stockFlag, type BalanceRow, type StockState } from "@enzi/domain/stock/ledger";
+import { isMaterialSku, onHand, sellable, stockFlag, type BalanceRow, type StockState } from "@enzi/domain/stock/ledger";
 import { skusOf, type Sku, type Style } from "@enzi/domain/product/style";
 import type { StockLevel } from "@enzi/domain/stock/levels";
+import { policy } from "@enzi/domain/policy";
 
 /** Pieces a style-colour-size may fall to before the grid turns amber, for SKUs that have no stock level. */
 export const RUNNING_LOW = 15;
@@ -173,7 +174,7 @@ export function availability(rows: readonly BalanceRow[], skuId: string, locatio
       ) as Record<StockState, number>;
       const selling = isSellingPlace(place);
       const online = selling ? sellable(rows, skuId, place.id, { channel: "online" }) : 0;
-      const buffer = selling ? Math.min(Math.max(0, counts.ready), ONLINE_BUFFER) : 0;
+      const buffer = selling ? Math.min(Math.max(0, counts.ready), policy("selling.onlineBuffer")) : 0;
       return { place, counts, selling, buffer, sellable: online };
     })
     .filter((p) => PLACE_STATES.some((s) => p.counts[s] !== 0));

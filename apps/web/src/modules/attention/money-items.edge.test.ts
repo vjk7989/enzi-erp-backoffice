@@ -3,7 +3,7 @@ import type { PaymentRun } from "@enzi/domain/finance/payment-run";
 
 import type { PostingException } from "../money/posting";
 import { itemsFor, type AttentionData, type Person } from "./engine";
-import { moneyItems, OVERDUE_CRITICAL_DAYS, type MoneyData } from "./money-items";
+import { moneyItems, type MoneyData } from "./money-items";
 
 const TODAY = "2026-12-15";
 
@@ -101,7 +101,7 @@ describe("payment-overdue (AC2)", () => {
     expect(sev("2026-12-14")).toEqual(["warning"]);
   });
 
-  it(`exactly ${OVERDUE_CRITICAL_DAYS} days past due is a warning, ${OVERDUE_CRITICAL_DAYS + 1} is critical`, () => {
+  it("exactly 30 days past due is a warning, 31 is critical", () => {
     expect(sev("2026-11-15")).toEqual(["warning"]); // 30 days
     expect(sev("2026-11-14")).toEqual(["critical"]); // 31 days
   });

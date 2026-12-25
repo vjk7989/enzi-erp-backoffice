@@ -22,6 +22,7 @@ import { canManageStyles } from "../styles/access";
 import { SkuValuesDialog } from "./sku-values-dialog";
 import { PageHeader } from "@/src/shell/page-header";
 import { recordHref, skuHref } from "@/src/shell/links";
+import { policy } from "@enzi/domain/policy";
 
 const kindLabel = (k: string) => k[0].toUpperCase() + k.slice(1).replace(/-/g, " ");
 
@@ -141,7 +142,7 @@ export function SkuDetail({ id }: { id: string }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           <p className="text-sm text-muted-foreground">
-            {avail.sellable} can be sold online out of {avail.onHand} pieces on hand. Ready pieces are already net of reserved ones; online keeps the last 2 ready pieces back.
+            {avail.sellable} can be sold online out of {avail.onHand} pieces on hand. Ready pieces are already net of reserved ones; online keeps the last {policy("selling.onlineBuffer")} ready pieces back.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

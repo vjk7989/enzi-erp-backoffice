@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { policy } from "../policy";
 import {
-  ONLINE_BUFFER,
   balances,
   onHand,
   ownerChange,
@@ -117,7 +117,7 @@ describe("sellable edges", () => {
   const ready = (qty: number, over: Partial<NewMovement> = {}) => mv({ qty, ...over });
   const sell = (data: NewMovement[], channel: "store" | "online") => sellable(data, "sku-a", "loc-w", { channel });
 
-  it("the online buffer is 2", () => expect(ONLINE_BUFFER).toBe(2));
+  it("the online buffer is 2", () => expect(policy("selling.onlineBuffer")).toBe(2));
 
   it("store sells every ready piece; online keeps 2 back", () => {
     expect(sell([ready(10)], "store")).toBe(10);

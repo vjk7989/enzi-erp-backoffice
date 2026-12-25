@@ -10,6 +10,7 @@ import { useRolls } from "../../stock/rolls/data";
 import { materialLabel } from "./format";
 import type { useMasters } from "../masters";
 import type { Columns } from "./ui";
+import { policy } from "@enzi/domain/policy";
 
 type Masters = ReturnType<typeof useMasters>;
 
@@ -73,7 +74,7 @@ export function IssueMaterialsDialog({ po, m, factoryLocationId, onConfirm, onCl
     if (lines.length === 0) return setError("Enter a quantity to issue");
     const total = (id: string) => lines.filter((l) => l.materialId === id).reduce((n, l) => n + l.qty, 0);
     const over = lines.find((l) => issuedQty(po, l.materialId) + total(l.materialId) > maxIssuable(po, components.find((c) => c.materialId === l.materialId)!) + 1e-9);
-    if (over) return setError(`${materialLabel(m.material(over.materialId))}: that is more than the 5% allowed over what the work order needs`);
+    if (over) return setError(`${materialLabel(m.material(over.materialId))}: that is more than the ${policy("buying.overIssuePct")}% allowed over what the work order needs`);
     busy.current = true;
     try {
       await onConfirm(lines, note, from);

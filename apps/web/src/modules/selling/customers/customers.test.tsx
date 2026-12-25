@@ -148,11 +148,11 @@ describe("RulesPage", () => {
     renderAs(<RulesPage />, FOUNDER);
     expect(screen.queryByText("Placeholder values — ENZI to decide")).toBeNull();
     expect(await screen.findByText("Placeholder values — ENZI to decide")).toBeInTheDocument();
-    const input = screen.getByLabelText("Rupees paid for one point");
-    expect(input).toHaveValue(100);
-    fireEvent.change(input, { target: { value: "50" } });
+    const input = screen.getByLabelText("Founding member points multiplier");
+    expect(input).toHaveValue(2);
+    fireEvent.change(input, { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: "Save the rules" }));
-    await waitFor(() => expect(JSON.parse(localStorage.getItem("enzi:v1:loyalty-rules") ?? "[]")[0]?.rupeesPerPoint).toBe(50));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("enzi:v1:loyalty-rules") ?? "[]")[0]?.foundingEarnMultiplier).toBe(3));
   });
   it("refuses a value that is not above zero", async () => {
     renderAs(<RulesPage />, FOUNDER);
@@ -165,7 +165,7 @@ describe("RulesPage", () => {
     expect(await screen.findByText("Placeholder values — ENZI to decide")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save the rules" })).not.toBeInTheDocument();
     expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
-    expect(screen.getByText("Rupees paid for one point")).toBeInTheDocument();
+    expect(screen.getByText("Rupee value of one point")).toBeInTheDocument();
   });
 });
 

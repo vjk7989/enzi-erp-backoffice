@@ -22,8 +22,6 @@ export const COUNT_STATUS_LABELS: Record<CountStatus, string> = {
 /** Only ready stock is counted. */
 export const COUNTED_STATE = "ready" as const;
 export const COUNT_REASON = "Stock taking results";
-/** Days after submit by which the approver should have decided. */
-export const DECIDE_WITHIN_DAYS = 2;
 
 export const CountLineSchema = z.object({
   skuId: z.string().min(1),

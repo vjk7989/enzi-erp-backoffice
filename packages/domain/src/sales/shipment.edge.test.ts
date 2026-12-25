@@ -2,13 +2,13 @@
 // From the diff + plan S3.3.3, ADR-032 + addenda, ADR-034 d1-2 and the accepted spec.
 import { describe, expect, it } from "vitest";
 import { binMove, onHand, stateChange, validateMovementBatch, type Movement, type NewMovement } from "../stock/ledger";
+import { policy } from "../policy";
 import { cancelLines, changeSize, ORDER_REF, orderStatus, reserve, WEB_LOCATION_ID, WEB_OWNER_ID, type Order } from "./order";
 import {
   confirmPicked,
   createShipment,
   markDelivered,
   markUndelivered,
-  MAX_ATTEMPTS,
   nextShipmentNumber,
   outForDelivery,
   packShipment,
@@ -82,9 +82,9 @@ const deepFreeze = <T>(x: T): T => {
 };
 
 describe("edge: constants and numbering", () => {
-  it("has the nine statuses in order and MAX_ATTEMPTS 3", () => {
+  it("has the nine statuses in order and 3 delivery attempts", () => {
     expect(SHIPMENT_STATUSES).toEqual(["pick", "picked", "packed", "shipped", "out-for-delivery", "delivered", "undelivered", "rto-in-transit", "rto-received"]);
-    expect(MAX_ATTEMPTS).toBe(3);
+    expect(policy("selling.deliveryAttempts")).toBe(3);
   });
 
   it.each([
@@ -533,7 +533,7 @@ describe("edge: delivery attempts and RTO", () => {
       s = { ...s, ...r.patch };
       expect(s.attempts.at(-1)).toEqual({ at: AT, reason: `reason ${i}` });
       expect(s.history.at(-1)!.text).toBe(`Attempt ${i} failed: reason ${i}`);
-      expect(s.status).toBe(i < MAX_ATTEMPTS ? "undelivered" : "rto-in-transit");
+      expect(s.status).toBe(i < 3 ? "undelivered" : "rto-in-transit");
     }
     expect(s.attempts).toHaveLength(3);
     expect(err(markUndelivered(s, "again", ctx))).toMatch(/rto-in-transit cannot be marked undelivered/);

@@ -5,6 +5,7 @@ import type { PaymentRun } from "@enzi/domain/finance/payment-run";
 import { recordHref } from "@/src/shell/links";
 import type { PostingException } from "@/src/modules/money/posting";
 import { addDays, firstWithRole, make, type Attention, type AttentionData, type Person } from "./engine";
+import { policy } from "@enzi/domain/policy";
 
 export interface MoneyData {
   paymentRuns?: PaymentRun[];
@@ -16,9 +17,6 @@ export interface MoneyData {
   /** Gateway settlement files; every unmatched row is for finance. */
   settlements?: { id: string; rows: { ref: string; status: "matched" | "unmatched"; reason?: string }[] }[];
 }
-
-/** Days past due after which an unpaid invoice is critical. */
-export const OVERDUE_CRITICAL_DAYS = 30;
 
 const active = (users: Person[], role: Person["role"]) => users.filter((u) => u.role === role && u.status !== "inactive");
 /** The first active finance user, else the first active founder. */
@@ -53,7 +51,7 @@ function paymentApprovalItems(d: AttentionData & MoneyData, today: string): Atte
     });
 }
 
-/** An approved invoice no run holds, past its due date: finance pays it; critical after 30 days. */
+/** An approved invoice no run holds, past its due date: finance pays it; critical after the policy's days. */
 function paymentOverdueItems(d: AttentionData & MoneyData, today: string): Attention[] {
   return paymentsDue(d.payables ?? [], d.paymentRuns ?? [], today)
     .filter((i) => i.dueDate < today)
@@ -70,7 +68,7 @@ function paymentOverdueItems(d: AttentionData & MoneyData, today: string): Atten
           recordHref: href,
           ownerId: financeOwner(d.users),
           dueAt: i.dueDate,
-          severity: days > OVERDUE_CRITICAL_DAYS ? "critical" : "warning",
+          severity: days > policy("money.overdueCriticalDays") ? "critical" : "warning",
           pill: "Payment overdue",
           recordId: i.id,
           ref: i.number,

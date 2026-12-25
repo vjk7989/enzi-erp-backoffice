@@ -20,19 +20,20 @@ import type { StockLevel } from "@enzi/domain/stock/levels";
 import type { Movement } from "@enzi/domain/stock/ledger";
 import { stockOuts } from "@/src/modules/stock/reports/aggregate";
 import { atOwnPlace, totalMissing, type Transfer } from "@enzi/domain/stock/transfer";
-import { CLAIM_WITHIN_DAYS, claimTotals, type Receipt } from "@enzi/domain/procurement/receipt";
+import { claimTotals, type Receipt } from "@enzi/domain/procurement/receipt";
 import { canDecide, currentLevel } from "@enzi/domain/procurement/approvals";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
 import type { Rfq } from "@enzi/domain/procurement/quote-request";
 import { awaitingSlot, canActOnSlot, type Sample } from "@enzi/domain/procurement/sample";
 import { supplierPerformance } from "@enzi/domain/procurement/supplier-performance";
-import { DECIDE_WITHIN_DAYS, differencePieces, type Count } from "@enzi/domain/stock/count";
+import { differencePieces, type Count } from "@enzi/domain/stock/count";
 import { formatDate, formatINR, formatMoney, formatQty } from "@enzi/ui";
 import { recordHref, compareHref } from "@/src/shell/links";
 import { sellingItems, type SellingData } from "./selling-items";
 import { warehouseItems, type WarehouseData } from "./warehouse-items";
 import { makingItems, type MakingData } from "./making-items";
 import { moneyItems, type MoneyData } from "./money-items";
+import { policy } from "@enzi/domain/policy";
 
 /** The mutations the Today card can run in place; anything else is a link to the record. */
 export type ActionId = "accept-short" | "approve-requisition" | "approve-sample";
@@ -508,7 +509,7 @@ function countItems(d: AttentionData, user: Person, today: string): Attention[] 
             detail: `${where(c)} · ${c.lines.length} lines counted`,
             recordHref: href,
             ownerId: firstWithRole(d.users, "founder"),
-            dueAt: addDays(c.submittedAt, DECIDE_WITHIN_DAYS),
+            dueAt: addDays(c.submittedAt, policy("stock.countDecideDays")),
             severity: "warning",
             pill: "Count difference",
             recordId: c.id,
@@ -607,7 +608,7 @@ function stockOutItems(d: AttentionData, today: string): Attention[] {
   });
 }
 
-/** A posted receipt that is short or damaged and has no carrier claim yet: finance claims within three days of the receipt. */
+/** A posted receipt that is short or damaged and has no carrier claim yet: finance claims within the policy's days. */
 function receiptClaimItems(d: AttentionData, today: string): Attention[] {
   return (d.receipts ?? [])
     .filter((r) => r.status === "posted" && (r.claim ?? "none") === "none")
@@ -624,7 +625,7 @@ function receiptClaimItems(d: AttentionData, today: string): Attention[] {
             detail: r.number,
             recordHref: href,
             ownerId: firstWithRole(d.users, "finance"),
-            dueAt: addDays(r.receivedOn, CLAIM_WITHIN_DAYS),
+            dueAt: addDays(r.receivedOn, policy("buying.claimWithinDays")),
             severity: "warning",
             pill: "Claim from carrier",
             recordId: r.id,

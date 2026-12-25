@@ -1,9 +1,7 @@
 import { can } from "../access";
 import { round3, transferIn, transferOut, type NewMovement } from "../stock/ledger";
 import { addHistory, isJobWork, orderedQty, round2, type Actor, type MaterialIssue, type PoStatus, type PurchaseOrder, type WorkOrderComponent } from "./purchase-order";
-
-/** Over-issue beyond required + this percent is refused. */
-export const OVER_ISSUE_PCT = 5;
+import { policy } from "../policy";
 
 /** Materials ENZI must supply: per-unit quantity × the total order quantity. */
 export const requiredQty = (po: Pick<PurchaseOrder, "lines">, c: Pick<WorkOrderComponent, "qtyPerUnit">) => round2(c.qtyPerUnit * orderedQty(po));
@@ -14,8 +12,8 @@ export const issuedQty = (po: Pick<PurchaseOrder, "issues">, materialId: string)
 /** Still to hand over, never below zero. */
 export const toIssueQty = (po: Pick<PurchaseOrder, "lines" | "issues">, c: WorkOrderComponent) => Math.max(0, round2(requiredQty(po, c) - issuedQty(po, c.materialId)));
 
-/** The most that may be issued in all: required + 5%, floored to 2 decimals. */
-export const maxIssuable = (po: Pick<PurchaseOrder, "lines">, c: WorkOrderComponent) => Math.floor(requiredQty(po, c) * (1 + OVER_ISSUE_PCT / 100) * 100 + 1e-6) / 100;
+/** The most that may be issued in all: required + the policy's percent, floored to 2 decimals. */
+export const maxIssuable = (po: Pick<PurchaseOrder, "lines">, c: WorkOrderComponent) => Math.floor(requiredQty(po, c) * (1 + policy("buying.overIssuePct") / 100) * 100 + 1e-6) / 100;
 
 /**
  * The ledger movements of one hand-over: per material a transfer-out of ready stock at `fromLocationId` and a transfer-in as ready
@@ -50,7 +48,7 @@ export const canIssueMaterials = (po: Pick<PurchaseOrder, "status" | "kind" | "c
   isJobWork(po) && (po.components?.length ?? 0) > 0 && ISSUABLE.includes(po.status) && can(user, "receipt.post");
 
 /**
- * Records a hand-over of materials. A partial issue is fine; the total issued per material may not pass required + 5%.
+ * Records a hand-over of materials. A partial issue is fine; the total issued per material may not pass what maxIssuable allows.
  * The first issue on a released order moves it to materials-issued. Throws, in plain words, when not allowed.
  */
 export function issueMaterials(po: PurchaseOrder, lines: readonly { materialId: string; qty: number; lotId?: string }[], user: Actor, at: string, note?: string): PurchaseOrder {
@@ -62,7 +60,7 @@ export function issueMaterials(po: PurchaseOrder, lines: readonly { materialId: 
   for (const [materialId, qty] of totals) {
     const c = po.components!.find((x) => x.materialId === materialId);
     if (!c) throw new Error("That material is not on this work order");
-    if (issuedQty(po, materialId) + qty > maxIssuable(po, c) + 1e-9) throw new Error(`That is more than the ${OVER_ISSUE_PCT}% allowed over what the work order needs`);
+    if (issuedQty(po, materialId) + qty > maxIssuable(po, c) + 1e-9) throw new Error(`That is more than the ${policy("buying.overIssuePct")}% allowed over what the work order needs`);
   }
   const trimmed = note?.trim();
   const issue: MaterialIssue = { id: crypto.randomUUID(), lines: given.map((l) => ({ materialId: l.materialId, qty: l.qty, ...(l.lotId ? { lotId: l.lotId } : {}) })), by: user.name, at, ...(trimmed ? { note: trimmed } : {}) };

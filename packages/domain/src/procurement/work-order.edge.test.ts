@@ -28,7 +28,8 @@ import {
   type PurchaseOrder,
 } from "./purchase-order";
 import { postReceipt, receiptLinesFromPo, type Receipt } from "./receipt";
-import { OVER_ISSUE_PCT, canIssueMaterials, issuedQty, issueMaterials, maxIssuable, requiredQty, toIssueQty } from "./work-order";
+import { policy } from "../policy";
+import { canIssueMaterials, issuedQty, issueMaterials, maxIssuable, requiredQty, toIssueQty } from "./work-order";
 
 /* Edge cases for SB2.1: work orders (job-work POs). */
 
@@ -113,7 +114,7 @@ describe("edge: required quantity with decimals and units", () => {
 
 describe("edge: the 5% over-issue limit", () => {
   // 0.25 kg × 1000 = 250 kg; +5% = 262.5 kg.
-  it("is 5%", () => expect(OVER_ISSUE_PCT).toBe(5));
+  it("is 5%", () => expect(policy("buying.overIssuePct")).toBe(5));
 
   it("exactly required + 5% in one issue is accepted", () => {
     const p = issueMaterials(wo(), [{ materialId: "fab", qty: 262.5 }], warehouse, AT);

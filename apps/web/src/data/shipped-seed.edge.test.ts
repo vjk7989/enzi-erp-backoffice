@@ -3,7 +3,7 @@
 import { STATE_CODES } from "@enzi/domain/sales/gst";
 import { TaxInvoiceSchema } from "@enzi/domain/sales/invoice";
 import { OrderSchema, orderStatus, type Order } from "@enzi/domain/sales/order";
-import { MAX_ATTEMPTS, nextShipmentNumber, ShipmentSchema, type Shipment } from "@enzi/domain/sales/shipment";
+import { nextShipmentNumber, ShipmentSchema, type Shipment } from "@enzi/domain/sales/shipment";
 import { MovementSchema, type Movement } from "@enzi/domain/stock/ledger";
 import { describe, expect, it } from "vitest";
 import customers from "./seed/selling/customers.json";
@@ -146,8 +146,8 @@ describe("edge: shipment records", () => {
   it("attempts match the status: undelivered has 1..2, rto-in-transit has exactly 3, the others none; reasons are not blank", () => {
     for (const s of shipments) {
       const n = s.attempts.length;
-      if (s.status === "undelivered") expect(n > 0 && n < MAX_ATTEMPTS, s.number).toBe(true);
-      else if (s.status === "rto-in-transit") expect(n, s.number).toBe(MAX_ATTEMPTS);
+      if (s.status === "undelivered") expect(n > 0 && n < 3, s.number).toBe(true);
+      else if (s.status === "rto-in-transit") expect(n, s.number).toBe(3);
       else expect(n, s.number).toBe(0);
       for (const a of s.attempts) expect(a.reason.trim(), s.number).not.toBe("");
       for (let i = 0; i < n; i++) expect(s.history.some((h) => h.text === `Attempt ${i + 1} failed: ${s.attempts[i].reason}`), s.number).toBe(true);

@@ -1,7 +1,7 @@
+import { policy } from "../policy";
 import {
   ContractInputSchema,
   ContractSchema,
-  EXPIRING_DAYS,
   contractAttention,
   contractStatus,
   daysLeft,
@@ -28,7 +28,7 @@ const make = (over: Partial<Contract> = {}): Contract => ({
 
 describe("contractStatus boundaries (expiring = end ≤ 60 days)", () => {
   it("uses 60 as the threshold", () => {
-    expect(EXPIRING_DAYS).toBe(60);
+    expect(policy("buying.contractExpiringDays")).toBe(60);
   });
 
   it.each([

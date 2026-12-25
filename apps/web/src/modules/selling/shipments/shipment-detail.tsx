@@ -1,7 +1,7 @@
 "use client";
 
 import { can } from "@enzi/domain/access";
-import { MAX_ATTEMPTS, type ShipmentLine } from "@enzi/domain/sales/shipment";
+import { type ShipmentLine } from "@enzi/domain/sales/shipment";
 import { Button, DataTable, DetailPanel, EmptyState, Field, formatDateTime, HistoryTimeline, Input, Skeleton, StatusPill, statusTone, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRef, useState, type ComponentProps } from "react";
@@ -14,6 +14,7 @@ import { orderHooks, type Outcome } from "../orders/data";
 import { useTaxInvoice } from "../tax-invoices/data";
 import { shipmentHooks, useShipmentAction, type ShipmentOp } from "./data";
 import { SHIPMENT_STATUS } from "./shipments-list";
+import { policy } from "@enzi/domain/policy";
 
 const back = { label: "Selling · Shipments", href: "/selling/shipments" };
 
@@ -81,7 +82,7 @@ export function ShipmentDetail({ id }: { id: string }) {
         <StatusPill tone={statusTone(meta.state)}>{meta.label}</StatusPill>
         {s.attempts.length > 0 && (
           <span className="text-sm text-muted-foreground">
-            {s.attempts.length} of {MAX_ATTEMPTS} delivery attempts failed
+            {s.attempts.length} of {policy("selling.deliveryAttempts")} delivery attempts failed
           </span>
         )}
       </div>
@@ -109,12 +110,12 @@ export function ShipmentDetail({ id }: { id: string }) {
                 <Input id="shp-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
               </Field>
               <Button variant="outline" disabled={busy} onClick={() => run({ kind: "undelivered", id: s.id, reason }, `Attempt ${attempt} noted.`)}>
-                Not delivered (attempt {attempt} of {MAX_ATTEMPTS})
+                Not delivered (attempt {attempt} of {policy("selling.deliveryAttempts")})
               </Button>
-              {attempt === MAX_ATTEMPTS && <p className="w-full text-sm text-muted-foreground">This is the last attempt: the parcel then goes back to us (RTO).</p>}
+              {attempt >= policy("selling.deliveryAttempts") && <p className="w-full text-sm text-muted-foreground">This is the last attempt: the parcel then goes back to us (RTO).</p>}
             </div>
           )}
-          {s.status === "rto-in-transit" && <p className="text-sm text-muted-foreground">Three attempts failed. The parcel is on its way back.</p>}
+          {s.status === "rto-in-transit" && <p className="text-sm text-muted-foreground">{["", "One attempt", "Two attempts", "Three attempts"][s.attempts.length] ?? `${s.attempts.length} attempts`} failed. The parcel is on its way back.</p>}
           {s.status !== "pick" && s.status !== "picked" && (
             <div>
               <Button asChild variant="outline">

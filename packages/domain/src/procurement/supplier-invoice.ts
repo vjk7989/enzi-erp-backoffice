@@ -6,6 +6,7 @@ import { AttachmentSchema } from "./attachment";
 import { UOMS, type UserRole } from "../masters";
 import { round2, type PurchaseOrder } from "./purchase-order";
 import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Ctx, type Result } from "./requisition";
+import { policy } from "../policy";
 
 export const INVOICE_STATUSES = ["draft", "matched", "difference", "approved", "paid", "on-hold", "rejected"] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
@@ -150,13 +151,7 @@ export const canMatchInvoice = (user: { role: string } | null | undefined) => ca
 export const canDecideInvoice = (user: { role: string } | null | undefined) => can(user as { role: UserRole } | null | undefined, "invoice.decide");
 
 /** Demo default (ENZI to confirm): a difference is tolerated within both the percent of the billed total with tax and the amount. */
-export const INVOICE_TOLERANCE: Record<string, { pct: number; abs: number }> = {
-  INR: { pct: 0.5, abs: 500 },
-  USD: { pct: 0.5, abs: 6 },
-  EUR: { pct: 0.5, abs: 5 },
-  SGD: { pct: 0.5, abs: 8 },
-  CNY: { pct: 0.5, abs: 40 },
-};
+const FOREIGN_TOLERANCE_ABS: Record<string, number> = { USD: 6, EUR: 5, SGD: 8, CNY: 40 };
 
 /** What the supplier billed, tax included. */
 export const billedInclTax = (match: Pick<InvoiceMatch, "lines">) =>
@@ -167,8 +162,8 @@ export const billedInclTax = (match: Pick<InvoiceMatch, "lines">) =>
 
 /** The most a difference may be and still be tolerated; a currency without a band must match exactly. */
 export function toleranceBand(billed: number, currency: string): number {
-  const t = INVOICE_TOLERANCE[currency];
-  return t ? r2(Math.min((billed * t.pct) / 100, t.abs)) : 0;
+  const abs = currency === "INR" ? policy("invoice.toleranceInr") : FOREIGN_TOLERANCE_ABS[currency];
+  return abs === undefined ? 0 : r2(Math.min((billed * policy("invoice.tolerancePct")) / 100, abs));
 }
 
 /** A difference within the band, with no line billing more than it may pay. */
