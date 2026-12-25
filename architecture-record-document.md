@@ -1189,7 +1189,7 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 ## ADR-242 Spec-first development — 2026-12-25 — Accepted (founder request by voice)
 - Every epic gets a feature list, rules with their source, and commented function stubs before coding; developers fill in the stubs. Recorded in CLAUDE.md R2 and `docs/bmad/specs/README.md`. E31, E36 and E37 already have specs. Plain screens need no stubs (R3 YAGNI).
 
-## ADR-243 — Each customs transfer has its own journal key (2026-12-25)
-**Context:** Several customs transfers of one item can share a reference: one clearance drawn from two bins, or clearances without a receipt. They shared one journal key, so only the first reached the books, and with E31.9 later ones would have taken its value.
-**Decision:** One function pairs the rows, oldest first, and names each pair. The first keeps today's key (the SKU); later ones get `SKU#2`, `SKU#3`. Posting, stock value and the intercompany screen all use it.
-**Consequences:** Journals already posted stay valid. Transfers missed before appear as new events to post.
+## ADR-243 Each customs transfer has its own journal key — 2026-12-25 — Accepted (E31.9)
+- Several customs transfers of one item can share a reference: one clearance drawn from two bins, or clearances without a receipt. They shared one journal key, so only the first reached the books, and with E31.9 later ones would have taken its value.
+- One function pairs the rows, oldest first, and names each pair. The first keeps today's key (the SKU); later ones get `SKU#2`, `SKU#3`. Posting, stock value and the intercompany screen all use it.
+- Journals already posted stay valid. Transfers missed before appear as new events to post.
