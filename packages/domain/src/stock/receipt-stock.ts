@@ -87,7 +87,8 @@ export const RELEASE_TARGETS: Record<"awaiting-inspection" | "held", readonly Re
 };
 
 export interface ReleaseInput {
-  receiptId: string;
+  /** The document the pieces came in on; the decision is written against it. */
+  source: { type: "receipt" | "transfer"; id: string };
   skuId: string;
   locationId: string;
   ownerId: string;
@@ -98,7 +99,7 @@ export interface ReleaseInput {
   by: Actor;
 }
 
-/** The one function behind every QC decision (Buying receipt and Stock inspection queue). Partial quantities are fine. */
+/** The one function behind every QC decision (Buying receipt and Stock inspection queue, receipts and transfers). Partial quantities are fine. */
 export function releaseStock(i: ReleaseInput): [NewMovement, NewMovement] {
   if (!canRelease(i.by)) throw new Error("Only quality control or the founder can release stock.");
   if (!Number.isInteger(i.qty)) throw new Error("Release whole pieces.");
@@ -112,8 +113,8 @@ export function releaseStock(i: ReleaseInput): [NewMovement, NewMovement] {
     qty: i.qty,
     at: i.at,
     by: i.by.name,
-    refType: "receipt",
-    refId: i.receiptId,
+    refType: i.source.type,
+    refId: i.source.id,
   });
 }
 

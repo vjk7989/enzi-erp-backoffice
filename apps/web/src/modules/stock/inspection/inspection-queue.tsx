@@ -1,9 +1,9 @@
 "use client";
 
 import { STATE_LABEL } from "../overview/views";
-import { canRelease, receiptStock, RELEASE_TARGETS, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
-import { isMaterialSku, type BalanceRow } from "@enzi/domain/stock/ledger";
-import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, Skeleton, toast } from "@enzi/ui";
+import { canRelease, receiptStock, RELEASE_TARGETS, type ReleaseInput, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import { balances, isMaterialSku, onHand, type BalanceRow, type Movement } from "@enzi/domain/stock/ledger";
+import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, formatDate, Input, Skeleton, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@/src/data/session";
@@ -13,6 +13,7 @@ import { PageHeader } from "@/src/shell/page-header";
 import { recordHref } from "@/src/shell/links";
 import { useMovements } from "../ledger/data";
 import { ALL as ALL_STYLES, skuLabel, stylesHooks } from "../styles/data";
+import { transferHooks } from "../transfers/data";
 import { useRelease } from "./data";
 
 const ACTIONS: { to: ReleaseTo; label: string }[] = [
@@ -21,7 +22,7 @@ const ACTIONS: { to: ReleaseTo; label: string }[] = [
   { to: "rejected", label: "Reject" },
 ];
 
-function Row({ receiptId, row, skuName, place, owner }: { receiptId: string; row: BalanceRow; skuName: string; place: string; owner: string }) {
+function Row({ source, row, skuName, place, owner }: { source: ReleaseInput["source"]; row: BalanceRow; skuName: string; place: string; owner: string }) {
   const { user } = useSession();
   const release = useRelease();
   const [qty, setQty] = useState(String(row.qty));
@@ -31,7 +32,7 @@ function Row({ receiptId, row, skuName, place, owner }: { receiptId: string; row
   const valid = Number.isInteger(n) && n > 0 && n <= row.qty;
   const run = async (to: ReleaseTo) => {
     setBusy(true);
-    const err = await release([{ receiptId, skuId: row.skuId, locationId: row.locationId, ownerId: row.ownerId, from, to, qty: n }]);
+    const err = await release([{ source, skuId: row.skuId, locationId: row.locationId, ownerId: row.ownerId, from, to, qty: n }]);
     setBusy(false);
     if (err) toast(err);
   };
@@ -60,18 +61,44 @@ function Row({ receiptId, row, skuName, place, owner }: { receiptId: string; row
   );
 }
 
-/** Garments waiting to be checked or on hold, from the ledger, grouped by the receipt they came in on. */
+const toDecide = (rows: readonly BalanceRow[]) => rows.filter((x) => !isMaterialSku(x.skuId) && (x.state === "awaiting-inspection" || x.state === "held"));
+
+/**
+ * What one transfer still has to be decided. Putaway moves carry another reference, so the transfer's own balance stays
+ * put; it is capped by what the place really holds in that state.
+ */
+const transferStock = (movements: readonly Movement[], transferId: string): BalanceRow[] =>
+  toDecide(balances(movements.filter((m) => m.refType === "transfer" && m.refId === transferId)))
+    .map((r) => ({ ...r, qty: Math.min(r.qty, onHand(movements, { skuId: r.skuId, locationId: r.locationId, state: r.state, ownerId: r.ownerId })) }))
+    .filter((r) => r.qty > 0);
+
+/** Garments waiting to be checked or on hold, from the ledger, grouped by the receipt or transfer they came in on. */
 export function InspectionQueue() {
   const m = useMasters();
   const { data: receipts, isPending } = receiptHooks.useList({ pageSize: 10_000 });
   const { data: movements, isPending: loadingMoves } = useMovements();
+  const { data: transfers, isPending: loadingTransfers } = transferHooks.useList({ pageSize: 10_000 });
   const { data: styles } = stylesHooks.useList(ALL_STYLES);
 
-  if (m.loading || isPending || loadingMoves) return <Skeleton className="h-64 w-full" aria-busy />;
-  const groups = (receipts?.items ?? [])
-    .filter((r) => r.status === "posted")
-    .map((r) => ({ receipt: r, rows: receiptStock(movements ?? [], r.id).filter((x) => !isMaterialSku(x.skuId) && (x.state === "awaiting-inspection" || x.state === "held")) }))
-    .filter((g) => g.rows.length > 0);
+  if (m.loading || isPending || loadingMoves || loadingTransfers) return <Skeleton className="h-64 w-full" aria-busy />;
+  const groups = [
+    ...(receipts?.items ?? [])
+      .filter((r) => r.status === "posted")
+      .map((r) => ({
+        source: { type: "receipt" as const, id: r.id },
+        number: r.number,
+        href: recordHref("receipts", r.id),
+        note: "",
+        rows: toDecide(receiptStock(movements ?? [], r.id)),
+      })),
+    ...(transfers?.items ?? []).map((t) => ({
+      source: { type: "transfer" as const, id: t.id },
+      number: t.number,
+      href: recordHref("transfers", t.id),
+      note: `From ${m.location(t.fromLocationId)?.name ?? t.fromLocationId}${t.receivedAt ? ` · received ${formatDate(t.receivedAt.slice(0, 10))}` : ""}`,
+      rows: transferStock(movements ?? [], t.id),
+    })),
+  ].filter((g) => g.rows.length > 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -79,20 +106,21 @@ export function InspectionQueue() {
       {groups.length === 0 ? (
         <EmptyState title="Nothing is waiting for inspection." />
       ) : (
-        groups.map(({ receipt, rows }) => (
-          <Card key={receipt.id}>
+        groups.map(({ source, number, href, note, rows }) => (
+          <Card key={source.id}>
             <CardHeader>
               <CardTitle>
                 <h2>
-                  <Link href={recordHref("receipts", receipt.id)} className="font-mono text-primary-text underline">
-                    {receipt.number}
+                  <Link href={href} className="font-mono text-primary-text underline">
+                    {number}
                   </Link>
                 </h2>
               </CardTitle>
+              {note && <p className="text-sm text-muted-foreground">{note}</p>}
             </CardHeader>
             <CardContent className="overflow-x-auto">
               <table className="w-full text-sm">
-                <caption className="sr-only">Stock waiting on {receipt.number}</caption>
+                <caption className="sr-only">Stock waiting on {number}</caption>
                 <thead>
                   <tr className="text-left">
                     <th scope="col">Item</th>
@@ -107,7 +135,7 @@ export function InspectionQueue() {
                   {rows.map((row) => (
                     <Row
                       key={`${row.skuId}|${row.locationId}|${row.state}|${row.ownerId}|${row.qty}`}
-                      receiptId={receipt.id}
+                      source={source}
                       row={row}
                       skuName={skuLabel(row.skuId, styles?.items ?? [])}
                       place={m.location(row.locationId)?.name ?? row.locationId}

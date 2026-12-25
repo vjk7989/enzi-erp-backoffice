@@ -79,7 +79,7 @@ describe("size split validation", () => {
 });
 
 describe("releaseStock", () => {
-  const base = { receiptId: "rcp-1", skuId: "sku-pace-tee-ember-s", locationId: "loc-bhiwandi", ownerId: "co-in", at: "2026-12-11T00:00:00.000Z" };
+  const base = { source: { type: "receipt" as const, id: "rcp-1" }, skuId: "sku-pace-tee-ember-s", locationId: "loc-bhiwandi", ownerId: "co-in", at: "2026-12-11T00:00:00.000Z" };
   const received = receiptMovements(receipt(), "co-in", [tee], "x", "2026-12-10T00:00:00.000Z");
 
   it("moves pieces from awaiting inspection to the chosen state, tagged with the receipt", () => {
@@ -188,7 +188,7 @@ describe("round 1 rules", () => {
   });
 
   it("releases and customs changes are whole pieces", () => {
-    const base = { receiptId: "rcp-1", skuId: "s", locationId: "l", ownerId: "co-in", from: "awaiting-inspection" as const, to: "ready" as const, at: AT, by: actor("qc") };
+    const base = { source: { type: "receipt" as const, id: "rcp-1" }, skuId: "s", locationId: "l", ownerId: "co-in", from: "awaiting-inspection" as const, to: "ready" as const, at: AT, by: actor("qc") };
     expect(() => releaseStock({ ...base, qty: 2.5 })).toThrow(/whole pieces/);
     expect(() => customsOwnerChange({ skuId: "s", locationId: "l", country: "India", state: "ready", qty: 2.5, at: AT, by: actor("founder") })).toThrow(/whole pieces/);
   });
@@ -202,5 +202,12 @@ describe("round 1 rules", () => {
     const stock = ledger([mv("B-02", 4), mv(undefined, 3), mv("A-01", 5)]);
     const out = customsOwnerChange({ skuId: "s", locationId: "l", country: "India", state: "ready", qty: 9, stock, at: AT, by: actor("founder") });
     expect(out.map((m) => [m.ownerId, m.binId ?? "", m.qty])).toEqual([["co-sg", "", -3], ["co-in", "", 3], ["co-sg", "A-01", -5], ["co-in", "A-01", 5], ["co-sg", "B-02", -1], ["co-in", "B-02", 1]]);
+  });
+});
+
+describe("releaseStock of a transfer", () => {
+  it("writes the decision against the transfer", () => {
+    const moves = releaseStock({ source: { type: "transfer", id: "tr-1" }, skuId: "s", locationId: "l", ownerId: "co-in", from: "awaiting-inspection", to: "rejected", qty: 2, at: "2026-12-11T00:00:00.000Z", by: actor("qc") });
+    expect(moves.map((m) => [m.refType, m.refId, m.state, m.qty])).toEqual([["transfer", "tr-1", "awaiting-inspection", -2], ["transfer", "tr-1", "rejected", 2]]);
   });
 });

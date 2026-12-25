@@ -8,6 +8,7 @@ import { useSession } from "@/src/data/session";
 import { materialRepo } from "../../buying/materials/data";
 import { receiptRepo } from "../../buying/receipts/data";
 import { ledgerRepo, MOVEMENTS_KEY } from "../ledger/data";
+import { transferRepo } from "../transfers/data";
 
 const ALL = { pageSize: Number.MAX_SAFE_INTEGER };
 
@@ -15,7 +16,7 @@ export type ReleaseItem = Omit<ReleaseInput, "at" | "by">;
 
 /**
  * Pieces that putaway has put in a bin come back to the receiving area (a paired bin move) before the decision is written
- * on the receipt, so the receipt's own movements stay balanced; they are put away again to their new state's bin.
+ * on the receipt or transfer, so its own movements stay balanced; they are put away again to their new state's bin.
  */
 function backToReceiving(i: ReleaseItem, ledger: readonly Movement[], at: string, by: string): NewMovement[] {
   const spots = balances(ledger, { skuId: i.skuId, locationId: i.locationId, ownerId: i.ownerId, state: i.from })
@@ -29,7 +30,7 @@ function backToReceiving(i: ReleaseItem, ledger: readonly Movement[], at: string
   for (const r of spots) {
     const take = Math.min(need, r.qty);
     if (take <= 0) continue;
-    const common = { at, by, skuId: i.skuId, locationId: i.locationId, ownerId: i.ownerId, state: i.from, kind: "bin-move" as const, refType: "bin-move", refId: `rel-${i.receiptId}` };
+    const common = { at, by, skuId: i.skuId, locationId: i.locationId, ownerId: i.ownerId, state: i.from, kind: "bin-move" as const, refType: "bin-move", refId: `rel-${i.source.id}` };
     moves.push({ ...common, binId: r.binId, qty: -take } as NewMovement, { ...common, qty: take } as NewMovement);
     need -= take;
   }
@@ -45,12 +46,12 @@ const problem = (e: unknown) => {
 export function releaseItemsFor(rows: readonly BalanceRow[], skuIds: readonly string[], receiptId: string, to: ReleaseTo): ReleaseItem[] {
   return rows
     .filter((r) => skuIds.includes(r.skuId) && (r.state === "awaiting-inspection" || (r.state === "held" && to !== "held")))
-    .map((r) => ({ receiptId, skuId: r.skuId, locationId: r.locationId, ownerId: r.ownerId, from: r.state as "awaiting-inspection" | "held", to, qty: r.qty }));
+    .map((r) => ({ source: { type: "receipt" as const, id: receiptId }, skuId: r.skuId, locationId: r.locationId, ownerId: r.ownerId, from: r.state as "awaiting-inspection" | "held", to, qty: r.qty }));
 }
 
 /**
  * Runs QC decisions through `releaseStock`, writes them to the ledger in one batch (all or none), then brings each receipt
- * line's check state in line with the ledger. Both the Buying receipt and the Stock inspection queue use it. Returns a sentence when it failed.
+ * line's check state in line with the ledger, or notes the decision on the transfer. Both the Buying receipt and the Stock inspection queue use it. Returns a sentence when it failed.
  */
 export function useRelease() {
   const qc = useQueryClient();
@@ -67,7 +68,18 @@ export function useRelease() {
     }
     const stock = (await ledgerRepo.list(ALL)).items;
     const materials = (await materialRepo.list({ pageSize: 10_000 })).items;
-    for (const id of new Set(items.map((i) => i.receiptId))) {
+    const decided = (type: ReleaseItem["source"]["type"], id: string) =>
+      `Inspection · ${(["ready", "held", "rejected"] as const)
+        .map((to) => [to, items.filter((i) => i.source.type === type && i.source.id === id && i.to === to).reduce((s, i) => s + i.qty, 0)] as const)
+        .filter(([, n]) => n > 0)
+        .map(([to, n]) => `${n} to ${to}`)
+        .join(" · ")}`;
+    const ids = (type: ReleaseItem["source"]["type"]) => new Set(items.filter((i) => i.source.type === type).map((i) => i.source.id));
+    for (const id of ids("transfer")) {
+      const transfer = await transferRepo.get(id);
+      if (transfer) await transferRepo.update(id, { history: [...transfer.history, { at, by: user.name, text: decided("transfer", id) }] });
+    }
+    for (const id of ids("receipt")) {
       const receipt = await receiptRepo.get(id);
       if (!receipt) continue;
       const rows = receiptStock(stock, id);
@@ -75,14 +87,9 @@ export function useRelease() {
         const next = lineQcFromStock(rows, lineSkuIds(l, materials.find((m) => m.id === l.materialId)));
         return next ? { ...l, qc: next } : l;
       });
-      const text = (["ready", "held", "rejected"] as const)
-        .map((to) => [to, items.filter((i) => i.receiptId === id && i.to === to).reduce((s, i) => s + i.qty, 0)] as const)
-        .filter(([, n]) => n > 0)
-        .map(([to, n]) => `${n} to ${to}`)
-        .join(" · ");
-      await receiptRepo.update(id, { lines, history: [{ at, by: user.name, text: `Inspection · ${text}` }, ...receipt.history] });
+      await receiptRepo.update(id, { lines, history: [{ at, by: user.name, text: decided("receipt", id) }, ...receipt.history] });
     }
-    await Promise.all([qc.invalidateQueries({ queryKey: ["receipts"] }), qc.invalidateQueries({ queryKey: [MOVEMENTS_KEY] })]);
+    await Promise.all([qc.invalidateQueries({ queryKey: ["receipts"] }), qc.invalidateQueries({ queryKey: ["transfers"] }), qc.invalidateQueries({ queryKey: [MOVEMENTS_KEY] })]);
     return undefined;
   };
 }

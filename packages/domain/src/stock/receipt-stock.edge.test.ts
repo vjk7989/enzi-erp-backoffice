@@ -154,7 +154,7 @@ describe("edge: what posting writes to the ledger", () => {
 /* ---------------- release ---------------- */
 
 describe("edge: releaseStock", () => {
-  const base = { receiptId: "rcp-1", skuId: "sku-flex-jogger-charcoal-m", locationId: "loc-bhiwandi", ownerId: "co-in", at: AT };
+  const base = { source: { type: "receipt" as const, id: "rcp-1" }, skuId: "sku-flex-jogger-charcoal-m", locationId: "loc-bhiwandi", ownerId: "co-in", at: AT };
 
   it("releasing more than is awaiting is refused by the ledger batch and nothing moves", () => {
     const l = received();
@@ -236,7 +236,7 @@ describe("edge: the line's QC state for every mix of states", () => {
 
   it("follows the ledger through a whole inspection", () => {
     const skus = lineSkuIds(gLine(), jogger);
-    const b = { receiptId: "rcp-1", locationId: "loc-bhiwandi", ownerId: "co-in", at: AT, by: actor("qc") };
+    const b = { source: { type: "receipt" as const, id: "rcp-1" }, locationId: "loc-bhiwandi", ownerId: "co-in", at: AT, by: actor("qc") };
     let l = received();
     expect(lineQcFromStock(receiptStock(l, "rcp-1"), skus)).toBe("awaiting-inspection");
     l = append(l, releaseStock({ ...b, skuId: skus[0], from: "awaiting-inspection", to: "held", qty: 10 }));
@@ -255,14 +255,14 @@ describe("edge: change owner at customs (ready stock only, whole pieces, unbinne
   /** ENZI Singapore's S pieces from a receipt, passed by QC: 10 ready, unbinned. */
   const sgReady = () => {
     const l = stamp(receiptMovements(receipt(), "co-sg", [jogger], "x", AT));
-    return append(l, releaseStock({ receiptId: "rcp-1", skuId: i.skuId, locationId: i.locationId, ownerId: "co-sg", from: "awaiting-inspection", to: "ready", qty: 10, at: AT, by: actor("qc") }));
+    return append(l, releaseStock({ source: { type: "receipt" as const, id: "rcp-1" }, skuId: i.skuId, locationId: i.locationId, ownerId: "co-sg", from: "awaiting-inspection", to: "ready", qty: 10, at: AT, by: actor("qc") }));
   };
   const change = (stock: Movement[], qty: number, over: Partial<typeof i> & { by?: Actor } = {}) => customsOwnerChange({ ...i, qty, stock, by: actor("finance"), ...over });
   const owners = (l: Movement[]) => balances(l, { skuId: i.skuId, state: "ready" }).filter((r) => r.qty !== 0).map((r) => `${r.ownerId}:${r.binId ?? "-"}:${r.qty}`).sort();
   const opening = (qty: number, binId?: string): NewMovement => ({ at: AT, skuId: i.skuId, locationId: i.locationId, ...(binId ? { binId } : {}), state: "ready", ownerId: "co-sg", qty, kind: "opening", refId: "o", by: "seed" });
 
   it("on stock already owned by ENZI India it is refused (no ENZI Singapore balance to take from)", () => {
-    const l = append(received(), releaseStock({ receiptId: "rcp-1", skuId: i.skuId, locationId: i.locationId, ownerId: "co-in", from: "awaiting-inspection", to: "ready", qty: 10, at: AT, by: actor("qc") }));
+    const l = append(received(), releaseStock({ source: { type: "receipt" as const, id: "rcp-1" }, skuId: i.skuId, locationId: i.locationId, ownerId: "co-in", from: "awaiting-inspection", to: "ready", qty: 10, at: AT, by: actor("qc") }));
     expect(() => append(l, change(l, 1))).toThrow(/owner co-sg; this would leave -1/);
   });
 

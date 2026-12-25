@@ -88,7 +88,7 @@ const postedReceipt = async (n = 1) => {
 };
 const sku = (size: string) => `sku-flex-jogger-charcoal-${size}`;
 const item = (receiptId: string, size: string, from: ReleaseItem["from"], to: ReleaseItem["to"], qty: number): ReleaseItem => ({
-  receiptId,
+  source: { type: "receipt", id: receiptId },
   skuId: sku(size),
   locationId: "loc-bhiwandi",
   ownerId: "co-in",
