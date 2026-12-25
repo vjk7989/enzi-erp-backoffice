@@ -16,7 +16,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E31.1 Send a goods return: rules and stock | B | [x] e40bd543 |
-| E31.2 Send dialog | B | [.] |
+| E31.2 Send dialog | B | [.] built and reviewed, edge tests being written |
 | E31.3 Post a sent return | A | [.] |
 | E31.4 Replenishment counts open transfers | C | [x] 2fe42125 |
 | E31.5 Control accounts in manual journals | C | [x] bf6633e3 |
