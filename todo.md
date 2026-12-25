@@ -41,7 +41,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E37.1 Read cache | E | [x] a773dc95 |
 | E37.2 Stock updates are all or none | D | [x] 05e206fa |
 | E37.3 Less code on first load | E | [x] 6819d4e3 |
-| E37.4 Measure again and gate | E | [.] |
+| E37.4 Measure again and gate | E | [.] measured; whole-suite gate and live-page times left |
 
 ### Kanban — main: E24 Controls (docs/bmad/epics/e24-controls.md)
 | Story | Status |

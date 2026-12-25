@@ -55,6 +55,22 @@ const load = (): T[] => …
 ### E37.4 Measure again and gate (S)
 Repeat every row of section 1 and put before and after side by side here. Then the epic gate.
 
+**Measured 2026-12-25** (page code: gzip of the static build's scripts, 1 kB = 1,000 bytes; reads and saves: test environment, median of 7, on a loaded machine; use them to compare only)
+
+| What | Before | After |
+|---|---|---|
+| Stock page, code needed before it works | 486 kB | **341 kB** |
+| Stock page, total once the Today count has loaded | 486 kB | 497 kB (main gained other work in between) |
+| Today page, needed before it works / total | not measured | 490 / 499 kB |
+| Buying, Selling and Money lists, needed before they work / total | not measured | 329-359 / 494-497 kB |
+| Reading 10,000 movements again | 29 ms | **0.1 ms** |
+| Reading 10,000 movements the first time or right after a save | 33 ms | 38-42 ms (no difference claimed; the ranges overlap) |
+| Saving 20 rows onto 5,000 movements | 546 ms | **8.5 ms** |
+| Saving 200 rows onto 5,000 movements | 6.3 s | **11 ms** |
+| Movements that fit in browser storage | 11,578 to 15,339 | the same |
+
+The 528 KB in section 1 used another method; compare only the rows here. **Not improved:** the total download, the first read, and how much fits. The first needs a lighter Today count (logged in `todo.md`), the other two a real database (section 4). Live-page times: to be measured after publishing.
+
 ## 3. Out of scope
 A new cache library (TanStack Query already keeps screens' data for 30 seconds), IndexedDB, service workers, visual redesign.
 
