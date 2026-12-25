@@ -18,6 +18,8 @@ const current = () =>
   screen.queryAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
 
 describe("Sidebar", () => {
+  // The badge loads after the menu (E37.3): have its code ready.
+  beforeAll(() => import("./today-count"));
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.mocked(usePathname).mockReset());
 

@@ -9,6 +9,8 @@ import { TodayScreen } from "./today";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/today", useRouter: () => ({ push: vi.fn() }) }));
 
+// The badge loads after the menu (E37.3): have its code ready, and wait for it in badgeFor.
+beforeAll(() => import("@/src/shell/today-count"));
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
   Element.prototype.hasPointerCapture = vi.fn(() => false);
@@ -40,7 +42,9 @@ async function badgeFor(userId: string, firstName: string): Promise<number> {
   );
   await screen.findByRole("heading", { level: 1, name: `Good afternoon, ${firstName}` });
   await waitFor(() => expect(screen.queryByText(/^\d+ done · \d+ for later · \d+ to go$/) ?? screen.queryByRole("heading", { level: 2, name: "Nothing needs you right now." })).not.toBeNull());
-  const text = screen.getByRole("link", { name: /^Today/ }).textContent!.replace(/^Today/, "");
+  const badge = () => screen.getByRole("link", { name: /^Today/ }).textContent!.replace(/^Today/, "");
+  if (screen.queryByText(/ · [1-9]\d* to go$/)) await waitFor(() => expect(badge()).not.toBe(""));
+  const text = badge();
   cleanup();
   return text === "" ? 0 : Number(text);
 }

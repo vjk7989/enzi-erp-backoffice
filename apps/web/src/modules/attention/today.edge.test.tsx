@@ -240,16 +240,19 @@ describe("Coming up this week", () => {
 });
 
 describe("the sidebar badge", () => {
+  // The badge loads after the menu (E37.3): have its code ready, and wait for it below.
+  beforeAll(() => import("@/src/shell/today-count"));
+
   it("equals the to-go count and updates after Later and after an action", async () => {
     as("usr-aditi", true);
     await screen.findByLabelText("Needs you now");
-    expect(Number(badge())).toBe(progress().toGo);
+    await waitFor(() => expect(Number(badge())).toBe(progress().toGo));
     await later();
     await waitFor(() => expect(Number(badge())).toBe(progress().toGo));
     const before = progress().toGo;
     fireEvent.click(await screen.findByRole("button", { name: "Approve this requisition" }));
     await waitFor(() => expect(progress().toGo).toBe(before - 1));
-    expect(Number(badge())).toBe(before - 1);
+    await waitFor(() => expect(Number(badge())).toBe(before - 1));
   });
 
   it("is hidden when nothing is to go", async () => {
@@ -265,6 +268,6 @@ describe("the sidebar badge", () => {
     await screen.findByLabelText("Needs you now");
     fireEvent.click(screen.getByRole("button", { name: "be Kabir" }));
     await screen.findByRole("heading", { level: 1, name: "Good afternoon, Kabir" });
-    expect(badge()).toBe("1");
+    await waitFor(() => expect(badge()).toBe("1"));
   });
 });
