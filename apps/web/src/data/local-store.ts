@@ -57,34 +57,56 @@ function diff(before: object | undefined, after: object | undefined): AuditChang
   return [...fields].filter((f) => !sameValue(b[f], a[f])).map((field) => ({ field, before: b[field], after: a[field] }));
 }
 
+type Change = [recordId: string, action: AuditRow["action"], before: object | undefined, after: object | undefined];
+
 /**
- * Appends one line to the trail, written straight to storage (not through a repository, so it cannot audit itself).
+ * The trail with one line added per change that changed something; undefined when there is nothing to add.
  * Lines are newline-separated JSON: an append is a string concatenation, never a parse and rewrite of the older rows.
- * Past the cap, the oldest line is cut off the front.
+ * Past the cap, the oldest lines are cut off the front.
  */
-function audit(store: string, recordId: string, action: AuditRow["action"], before: object | undefined, after: object | undefined): void {
-  const s = storage();
-  if (!s || NOT_AUDITED.has(store)) return;
-  const changes = diff(before, after);
-  if (changes.length === 0) return;
-  const row: AuditRow = {
-    id: globalThis.crypto.randomUUID(),
-    at: new Date().toISOString(),
-    by: s.getItem(SESSION_ID_KEY) ?? "system",
-    store,
-    recordId,
-    action,
-    changes,
-  };
-  let text = s.getItem(AUDIT_KEY);
-  text = text ? `${text}\n${JSON.stringify(row)}` : JSON.stringify(row);
+function trailWith(s: Storage, store: string, changes: Change[]): string | undefined {
+  if (NOT_AUDITED.has(store)) return;
+  const at = new Date().toISOString();
+  const by = s.getItem(SESSION_ID_KEY) ?? "system";
+  const added = changes.flatMap(([recordId, action, before, after]) => {
+    const fields = diff(before, after);
+    if (fields.length === 0) return [];
+    const row: AuditRow = { id: globalThis.crypto.randomUUID(), at, by, store, recordId, action, changes: fields };
+    return [JSON.stringify(row)];
+  });
+  if (added.length === 0) return;
+  const old = s.getItem(AUDIT_KEY);
+  const text = (old ? [old, ...added] : added).join("\n");
   let lines = 1;
   for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) lines += 1;
-  if (lines > AUDIT_CAP) text = text.slice(text.indexOf("\n") + 1);
+  let from = 0;
+  for (; lines > AUDIT_CAP; lines -= 1) from = text.indexOf("\n", from) + 1;
+  return text.slice(from);
+}
+
+/** Adds one line to the trail, written straight to storage (not through a repository, so it cannot audit itself). */
+function audit(store: string, ...change: Change): void {
+  const s = storage();
+  const text = s && trailWith(s, store, [change]);
+  if (!s || !text) return;
   try {
     s.setItem(AUDIT_KEY, text);
   } catch {
     // The trail is a convenience: a full disk must never stop a save.
+  }
+}
+
+const STORAGE_FULL = "This browser's storage is full. Export what you need, then reset the demo data.";
+
+/** setItem that says in plain words when the storage is full. */
+function write(s: Storage, key: string, value: string): void {
+  try {
+    s.setItem(key, value);
+  } catch (e) {
+    const name = (e as { name?: string } | null)?.name;
+    if (name !== "QuotaExceededError" && name !== "NS_ERROR_DOM_QUOTA_REACHED") throw e;
+    // Still a DOMException, so callers that tell a storage refusal from a fault go on doing so.
+    throw new DOMException(STORAGE_FULL, "QuotaExceededError");
   }
 }
 
@@ -155,7 +177,7 @@ export function createLocalRepository<T extends Entity>({
 
   const save = (rows: T[]): void => {
     const s = storage();
-    if (s) s.setItem(key, JSON.stringify(rows));
+    if (s) write(s, key, JSON.stringify(rows));
     else memory = rows;
   };
 
@@ -216,7 +238,7 @@ export function createLocalRepository<T extends Entity>({
 
     create: (input: EntityInput<T>) => insert(newId(), input),
 
-    /** All or nothing: every row is checked first, then the store is written once. */
+    /** All or nothing: every row is checked first, then the trail and the store are each written once. */
     async saveAll({ create, update }) {
       const rows = load();
       const changed = update.map(({ id, patch }) => {
@@ -229,9 +251,25 @@ export function createLocalRepository<T extends Entity>({
       });
       const now = new Date().toISOString();
       const created = create.map((input) => validate({ ...input, id: newId(), createdAt: now, updatedAt: now }));
-      save([...rows, ...created]);
-      for (const { before, row } of changed) audit(name, row.id, "update", before, row);
-      for (const row of created) audit(name, row.id, "create", undefined, row);
+      const s = storage();
+      const trail =
+        s &&
+        trailWith(s, name, [
+          ...changed.map(({ before, row }): Change => [row.id, "update", before, row]),
+          ...created.map((row): Change => [row.id, "create", undefined, row]),
+        ]);
+      const oldTrail = s?.getItem(AUDIT_KEY);
+      // The trail goes first: if it does not fit, nothing is saved, so no saved row is ever without its line.
+      if (s && trail) write(s, AUDIT_KEY, trail);
+      try {
+        save([...rows, ...created]);
+      } catch (e) {
+        if (s && trail) {
+          if (oldTrail) s.setItem(AUDIT_KEY, oldTrail);
+          else s.removeItem(AUDIT_KEY);
+        }
+        throw e;
+      }
       return { created, updated: changed.map((c) => c.row) };
     },
 

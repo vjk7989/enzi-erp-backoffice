@@ -58,9 +58,8 @@ export const ledgerRepo: LedgerRepository = {
       if (Object.keys(errors).length > 0) throw new ValidationError(errors);
       const problems = validateMovementBatch(await all(), batch);
       if (problems.length > 0) throw new ValidationError({ _: problems });
-      const written: Movement[] = [];
-      for (const m of batch) written.push(await store.create(m));
-      return written;
+      if (batch.length === 0) return [];
+      return (await store.saveAll({ create: batch, update: [] })).created;
     };
     const result = queue.then(run);
     queue = result.catch(() => undefined);
