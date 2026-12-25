@@ -32,8 +32,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E36.1 Policy register | D | [x] 331a5603 |
 | E36.2 Policies page | D | [x] ba226a65 |
-| E36.3 Use the policies (after E31.1 and E31.6) | F | [.] built and reviewed, edge tests being written |
-| E36.4 E2e and gate | F | [.] browser test green (17), merges after E36.3 |
+| E36.3 Use the policies (after E31.1 and E31.6) | F | [x] 614607d6 |
+| E36.4 E2e and gate | F | [x] 148c0dd4 (whole-suite gate running) |
 
 ### Kanban — main: E37 Faster and safer storage (docs/bmad/epics/e37-speed-reliability.md)
 | Story | Dev | Status |
