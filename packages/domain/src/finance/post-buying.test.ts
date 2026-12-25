@@ -143,6 +143,14 @@ describe("postDebitNote", () => {
     expect(sum(ds[1]!, "credit", "1250")).toBe(320);
     valid(ds);
   });
+  it("sent goods return: stock leaves at cost, a credit above cost goes to 5100, Singapore legs unchanged", () => {
+    const n = note({ type: "goods-return", status: "sent", currency: "INR", lines: [{ poLineId: "l1", materialId: "g1", description: "back", qty: 10, uom: "pcs", rate: 105, taxPct: 5 }] });
+    const ds = drafts(postDebitNote({ ...env, note: n, po: po({ companyId: "co-in", currency: "INR" }), date: "2026-11-20", garmentIds: garments, costMinor: { "1300": 100000 } }));
+    expect(ds[0]!.memo).toBe("DN-1 sent");
+    expect(ds[0]!.lines.map((l) => [l.account, l.debit, l.credit])).toEqual([["2500", 110250, 0], ["1400", 0, 5250], ["1300", 0, 100000], ["5100", 0, 5000]]);
+    expect(ds[1]!.lines.map((l) => [l.account, l.debit, l.credit])).toEqual([["2000", 1764, 0], ["1250", 0, 1764]]);
+    valid(ds);
+  });
   it("refuses a raised note and a credit note request", () => {
     expect("refusal" in postDebitNote({ ...env, note: note({ status: "raised" }), po: po(), date: "2026-11-20", garmentIds: garments })).toBe(true);
     expect("refusal" in postDebitNote({ ...env, note: note({ type: "credit-note-request" }), po: po(), date: "2026-11-20", garmentIds: garments })).toBe(true);

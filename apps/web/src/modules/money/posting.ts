@@ -31,6 +31,7 @@ import { postConversion } from "@enzi/domain/finance/post-conversion";
 import type { Conversion } from "@enzi/domain/stock/conversion";
 import type { ProductionOrder } from "@enzi/domain/production/order";
 import { postCapitalisation, postCogs, postShrinkage, dayOf, type StockPosting } from "@enzi/domain/finance/post-stock";
+import { cogs, type CostEvent } from "@enzi/domain/finance/valuation";
 import type { Style } from "@enzi/domain/product/style";
 import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { Receipt } from "@enzi/domain/procurement/receipt";
@@ -43,7 +44,7 @@ import { matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/sup
 import type { Order } from "@enzi/domain/sales/order";
 import type { PointEntry } from "@enzi/domain/sales/loyalty";
 import type { CreditEntry } from "@enzi/domain/sales/store-credit";
-import type { Movement } from "@enzi/domain/stock/ledger";
+import { isMaterialSku, type Movement } from "@enzi/domain/stock/ledger";
 
 import { invoiceRepo } from "../buying/invoices/data";
 import { jobberBillRepo } from "../buying/jobber-bills/data";
@@ -151,6 +152,20 @@ const acknowledgedOn = (n: ReturnNote): string => {
   return h ? dayOf(h.at) : n.raisedOn;
 };
 
+/** What the stock sent back on a goods return cost, by inventory account, at the average on the sent date. */
+function returnCost(movements: readonly Movement[], events: readonly CostEvent[], note: ReturnNote, companyId: string, date: string): { costMinor: Record<string, number> } | { refusal: string } {
+  const rows = movements.filter((m) => m.kind === "supplier-return" && m.refType === "return-note" && m.refId === note.id);
+  if (rows.length === 0) return { refusal: `${note.number}: no stock left for this return in the data.` };
+  const costMinor: Record<string, number> = {};
+  for (const m of rows) {
+    const c = cogs(events, m.skuId, -m.qty, companyId, date);
+    if (!c.ok) return { refusal: `${note.number}: ${c.error}` };
+    const account = isMaterialSku(m.skuId) ? "1310" : companyId === IN ? "1300" : "1320";
+    costMinor[account] = (costMinor[account] ?? 0) + c.patch.valueMinor;
+  }
+  return { costMinor };
+}
+
 type Source = { type: string; id: string; label: string; date: string; companyId: string; out: Outcome };
 const IN = "co-in";
 
@@ -224,10 +239,16 @@ export function pendingPostings(data: PostingData): Pending {
       add("wip-clearance", `${order.id}:${bill.id}`, `WIP cleared ${order.number} ${bill.number}`, wipClearanceDate(bill, order), bill.companyId, () => postWipClearance({ ...env, bill, order }));
     }
   }
-  for (const note of data.notes.filter((n) => (n.type !== "credit-note-request" || n.supplierCredit) && (n.status === "acknowledged" || n.status === "settled"))) {
-    add("debit-note", note.id, `Debit note ${note.number}`, note.supplierCredit?.date ?? acknowledgedOn(note), poOf(note.poId)?.companyId ?? IN, () => {
+  // A sent goods return posts on the day it left, at cost; every other note when the supplier acknowledged it.
+  const sentOn = (n: ReturnNote) => (n.type === "goods-return" ? n.sent?.on : undefined);
+  for (const note of data.notes.filter((n) => sentOn(n) !== undefined || ((n.type !== "credit-note-request" || n.supplierCredit) && (n.status === "acknowledged" || n.status === "settled")))) {
+    const date = sentOn(note) ?? note.supplierCredit?.date ?? acknowledgedOn(note);
+    add("debit-note", note.id, `Debit note ${note.number}`, date, poOf(note.poId)?.companyId ?? IN, () => {
       const po = poOf(note.poId);
-      return po ? postDebitNote({ ...env, note, po, date: note.supplierCredit?.date ?? acknowledgedOn(note), garmentIds }) : noPo(note.poId);
+      if (!po) return noPo(note.poId);
+      if (sentOn(note) === undefined) return postDebitNote({ ...env, note, po, date, garmentIds });
+      const cost = returnCost(data.movements, events, note, po.companyId, date);
+      return "refusal" in cost ? cost : postDebitNote({ ...env, note, po, date, garmentIds, costMinor: cost.costMinor });
     });
   }
   for (const lc of (data.landedCosts ?? []).filter((l) => l.status === "posted")) {

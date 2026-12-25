@@ -267,7 +267,11 @@ export function postJobberBill(a: Env & { bill: JobberBill }): PostResult {
 
 /* ---------- debit note ---------- */
 
-export function postDebitNote(a: Env & { note: ReturnNote; po: PurchaseOrder; date: string; garmentIds: ReadonlySet<string> }): PostResult {
+/**
+ * `costMinor` (inventory account to cost, book currency) is given for a goods return that was sent: stock leaves at that cost,
+ * not at the note's price, and the difference to the credit before tax goes to 5100.
+ */
+export function postDebitNote(a: Env & { note: ReturnNote; po: PurchaseOrder; date: string; garmentIds: ReadonlySet<string>; costMinor?: Record<string, number> }): PostResult {
   const { note, po, date } = a;
   if (note.type === "credit-note-request" && !note.supplierCredit) return fail("A credit note request does not post; the supplier's credit note does.");
   if (note.status === "raised") return fail("The note is not acknowledged yet.");
@@ -289,15 +293,22 @@ export function postDebitNote(a: Env & { note: ReturnNote; po: PurchaseOrder; da
     add("1400", toMinor(returnLineTax(l), note.currency));
   }
   const total = [...buckets.values()].reduce((s, n) => s + n, 0);
-  if (total <= 0) return { drafts: [] };
+  if (total <= 0 && !Object.values(a.costMinor ?? {}).some((n) => n > 0)) return { drafts: [] };
   const totalBook = convertUnits(total, r);
   const accounts = [...buckets.keys()];
-  const parts = allocateUnits([...buckets.values()], totalBook);
-  const credits = accounts.map((acc, i) => cr(acc, parts[i]!));
+  const parts = total > 0 ? allocateUnits([...buckets.values()], totalBook) : [];
+  let credits = accounts.map((acc, i) => cr(acc, parts[i]!));
+  if (a.costMinor) {
+    const tax = credits.find((l) => l.account === "1400");
+    const stock = Object.entries(a.costMinor).filter(([, n]) => n > 0);
+    const diff = totalBook - (tax?.credit ?? 0) - stock.reduce((s, [, n]) => s + n, 0);
+    credits = [...(tax ? [tax] : []), ...stock.map(([acc, n]) => cr(acc, n)), ...signed(-diff, "5100", "5100")];
+  }
   const fx = { currency: note.currency, amount: total };
-  const memo = `${note.number} acknowledged`;
+  const memo = `${note.number} ${a.costMinor ? "sent" : "acknowledged"}`;
+  const payable = (account: string) => (totalBook > 0 ? [dr(account, totalBook, { fx })] : []);
   if (po.companyId === SG) {
-    return { drafts: [draft(SG, date, "debit-note", note.id, undefined, memo, [dr("2000", totalBook, { fx }), ...credits])] };
+    return { drafts: [draft(SG, date, "debit-note", note.id, undefined, memo, [...payable("2000"), ...credits])] };
   }
   const sg = bookOf(a, SG);
   if (isFail(sg)) return sg;
@@ -305,11 +316,11 @@ export function postDebitNote(a: Env & { note: ReturnNote; po: PurchaseOrder; da
   if (isFail(rIc)) return rIc;
   const owed = convertUnits(totalBook, rIc);
   const icFx = { currency: book.currency, amount: totalBook };
+  const own = draft(po.companyId, date, "debit-note", note.id, "in", memo, [...payable("2500"), ...credits]);
+  // nothing to pay back (a free line): only the stock leaves
+  if (owed <= 0) return { drafts: [own] };
   return {
-    drafts: [
-      draft(po.companyId, date, "debit-note", note.id, "in", memo, [dr("2500", totalBook, { fx }), ...credits]),
-      draft(SG, date, "debit-note", note.id, "sg", `${memo} (Singapore, for ${po.companyId})`, [dr("2000", owed, { fx: icFx }), cr("1250", owed, { fx: icFx })]),
-    ],
+    drafts: [own, draft(SG, date, "debit-note", note.id, "sg", `${memo} (Singapore, for ${po.companyId})`, [dr("2000", owed, { fx: icFx }), cr("1250", owed, { fx: icFx })])],
   };
 }
 
