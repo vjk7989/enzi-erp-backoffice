@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-25. All 19 stories of E31 (stock and money fixes), E36 (policies) and E37 (speed) are built and merged (12e61fa3). The epic gate is running; then the founder approves the three epics and the demo is republished.
+**Updated:** 2026-12-25. All 19 stories of E31 (stock and money fixes), E36 (policies) and E37 (speed) are built and merged (12e61fa3). The epic gate is green (add9d44f). Next: the founder approves the three epics, then the demo is republished.
 
 ## State
 - Approved: E1-E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E23, E24, E28, E30 (see todo.md). E27 dropped.
@@ -11,11 +11,11 @@
 - Disk 2026-12-25: G: about 18 GB free after the founder ran `cleanup-old-worktrees.ps1` (repo root, git-excluded; lists by default, `-Delete` deletes leftover worktree folders git no longer knows).
 
 ## In flight
-- **Epic gate for E31, E36 and E37 together**, in the build worktree `G:\enzi-erp-backoffice.e24-3-rights` (detached at main). Results in the scratchpad: `gate-status.log`, `gate-*.log`.
+- **Epic gate for E31, E36 and E37: green** on add9d44f. The checked pages build is in `apps/web/out` of the build worktree `G:\enzi-erp-backoffice.e24-3-rights`, ready to publish.
 - By hand still (founder): one real Excel round trip for E5.
 
 ## Next step
-1. Gate green, then the founder approves E31, E36 and E37, then republish the demo and time the live pages (the last row of E37.4).
+1. The founder approves E31, E36 and E37, then republish the demo and time the live pages (the last row of E37.4).
    Waiting for the founder: fix the average cost now (as E31.12)? Does a goods return always lower what we owe (ADR-217)? A real server and database? E32 to E35 next?
    For the accountant: E31 FQ2 and FQ8, late freight on used fabric, import IGST that cannot be recovered.
 2. Follow-ups:
