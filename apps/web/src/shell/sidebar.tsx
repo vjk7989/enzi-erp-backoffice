@@ -11,13 +11,24 @@ import {
   toast,
 } from "@enzi/ui";
 import { ChevronsUpDown } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Component, type ReactNode } from "react";
 
 import { useSession } from "@/src/data/session";
-import { useTodayQueue } from "@/src/modules/attention/use-today-queue";
 
 import { groupLabels, nav, type NavGroup, type NavItem } from "./nav";
+
+// The count needs the data of almost every module, so it loads by itself; the menu never waits for it.
+const TodayCount = dynamic(() => import("./today-count").then((m) => m.TodayCount), { ssr: false });
+
+/** The count is an extra: if its code or its sum fails, the menu stays without it. */
+class Optional extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  render = () => (this.state.failed ? null : this.props.children);
+}
 
 const roleLine: Record<UserRole, string> = {
   founder: "Founder",
@@ -82,7 +93,7 @@ function itemClass(active: boolean) {
   );
 }
 
-function Item({ item, path, count }: { item: NavItem; path: string; count?: number }) {
+function Item({ item, path, badge }: { item: NavItem; path: string; badge?: ReactNode }) {
   const { user } = useSession();
   const Icon = item.icon;
   const inModule = path === item.href || path.startsWith(`${item.href}/`);
@@ -96,11 +107,7 @@ function Item({ item, path, count }: { item: NavItem; path: string; count?: numb
       >
         <Icon className="size-4" strokeWidth={1.75} aria-hidden />
         <span>{item.label}</span>
-        {count !== undefined && count > 0 && (
-          <span className="ml-auto rounded bg-sidebar-primary px-1.5 text-[11px] font-bold text-sidebar-primary-foreground">
-            {count}
-          </span>
-        )}
+        {badge}
       </Link>
       {item.children && inModule && (
         <ul className="mt-1 ml-4 space-y-0.5 border-l border-sidebar-border pl-2">
@@ -123,7 +130,6 @@ function Item({ item, path, count }: { item: NavItem; path: string; count?: numb
 
 export function Sidebar() {
   const path = usePathname();
-  const { toGo } = useTodayQueue();
   const { user } = useSession();
   const visible = nav.filter((i) => canSee(user, i.area));
   return (
@@ -147,7 +153,7 @@ export function Sidebar() {
               {visible
                 .filter((i) => i.group === g)
                 .map((i) => (
-                  <Item key={i.href} item={i} path={path} count={i.href === "/today" ? toGo : undefined} />
+                  <Item key={i.href} item={i} path={path} badge={i.href === "/today" && <Optional><TodayCount /></Optional>} />
                 ))}
             </ul>
           </div>

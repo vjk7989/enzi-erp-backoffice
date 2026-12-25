@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { AppProviders } from "@/src/data/providers";
 import { SESSION_KEY } from "@/src/data/session";
@@ -11,9 +11,15 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const KEYS = { packs: "enzi:v1:tech-packs", orders: "enzi:v1:production-orders", inspections: "enzi:v1:inspections" };
 const box = () => screen.getByRole("searchbox", { name: /^Search/ });
-const show = (userId = "usr-sujith") => {
+/** The search loads on first use: focus the box and wait for the loaded one to take its place. */
+const show = async (userId = "usr-sujith") => {
   localStorage.setItem(SESSION_KEY, userId);
-  return render(<Topbar onMenu={() => {}} />, { wrapper: AppProviders });
+  const view = render(<Topbar onMenu={() => {}} />, { wrapper: AppProviders });
+  const first = box();
+  act(() => first.focus());
+  await waitFor(() => expect(box()).not.toBe(first), { timeout: 10_000 });
+  act(() => box().blur());
+  return view;
 };
 const type = (value: string) => fireEvent.change(box(), { target: { value } });
 const list = () => screen.findByRole("listbox", { name: "Search results" });
@@ -25,7 +31,7 @@ beforeEach(() => {
 
 describe("the top-bar box loads Making records", () => {
   it("a style name shows Styles, Tech packs and Production orders headings", async () => {
-    show();
+    await show();
     type("pace tee");
     const l = await list();
     await waitFor(() => expect(within(l).getByText("Tech packs")).toBeInTheDocument());
@@ -35,7 +41,7 @@ describe("the top-bar box loads Making records", () => {
   });
 
   it("shows the pack subtitle with 'In review' wording and no stray characters", async () => {
-    show();
+    await show();
     type("tp-000004");
     const opt = await within(await list()).findByRole("option", { name: /TP-000004/ });
     expect(opt.textContent).toContain("Shift Hoodie v1 · In review");
@@ -43,21 +49,21 @@ describe("the top-bar box loads Making records", () => {
   });
 
   it("clicking a tech pack opens its making view", async () => {
-    show();
+    await show();
     type("TP-000001");
     fireEvent.click(await within(await list()).findByRole("option", { name: /TP-000001/ }));
     expect(push).toHaveBeenCalledWith("/making/tech-packs/view?id=tp-pace-tee-v1");
   });
 
   it("clicking a production order opens its making view", async () => {
-    show();
+    await show();
     type("prd-000002");
     fireEvent.click(await within(await list()).findByRole("option", { name: /PRD-000002/ }));
     expect(push).toHaveBeenCalledWith("/making/production-orders/view?id=prd-000002");
   });
 
   it("INS-000007 shows 'Mill · Shree Textiles Surat' and opens the inspection", async () => {
-    show();
+    await show();
     type("ins-000007");
     const opt = await within(await list()).findByRole("option", { name: /INS-000007/ });
     expect(opt.textContent).toContain("Mill · Shree Textiles Surat");
@@ -67,7 +73,7 @@ describe("the top-bar box loads Making records", () => {
   });
 
   it("'ins-0000' renders at most five inspections", async () => {
-    show();
+    await show();
     type("ins-0000");
     const l = await list();
     await waitFor(() => expect(within(l).getAllByRole("option", { name: /INS-0000/ }).length).toBe(5));
@@ -75,13 +81,13 @@ describe("the top-bar box loads Making records", () => {
   });
 
   it.each(["usr-aditi", "usr-kabir", "usr-meera", "usr-anil"])("%s sees production orders", async (id) => {
-    show(id);
+    await show(id);
     type("prd-000001");
     expect(await within(await list()).findByRole("option", { name: /PRD-000001/ })).toBeInTheDocument();
   });
 
   it.each(["usr-farah", "usr-rajesh", "usr-priya", "usr-neha"])("%s sees no making group", async (id) => {
-    show(id);
+    await show(id);
     type("prd-000001");
     // Let the debounce and stores settle, then check nothing from making is listed.
     await new Promise((r) => setTimeout(r, 400));
@@ -93,7 +99,7 @@ describe("the top-bar box loads Making records", () => {
     localStorage.setItem(KEYS.packs, "[]");
     localStorage.setItem(KEYS.orders, "[]");
     localStorage.setItem(KEYS.inspections, "[]");
-    show();
+    await show();
     type("pace tee");
     const l = await list();
     await waitFor(() => expect(within(l).getByText("Styles")).toBeInTheDocument());
@@ -102,7 +108,7 @@ describe("the top-bar box loads Making records", () => {
   });
 
   it("whitespace only: no results list", async () => {
-    show();
+    await show();
     type("   ");
     await new Promise((r) => setTimeout(r, 400));
     expect(screen.queryByRole("listbox", { name: "Search results" })).not.toBeInTheDocument();

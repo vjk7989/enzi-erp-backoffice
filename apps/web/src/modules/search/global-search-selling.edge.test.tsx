@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { AppProviders } from "@/src/data/providers";
 import { Topbar } from "@/src/shell/topbar";
@@ -7,7 +7,15 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const box = () => screen.getByRole("searchbox", { name: /^Search/ });
-const show = () => render(<Topbar onMenu={() => {}} />, { wrapper: AppProviders });
+/** The search loads on first use: focus the box and wait for the loaded one to take its place. */
+const show = async () => {
+  const view = render(<Topbar onMenu={() => {}} />, { wrapper: AppProviders });
+  const first = box();
+  act(() => first.focus());
+  await waitFor(() => expect(box()).not.toBe(first), { timeout: 10_000 });
+  act(() => box().blur());
+  return view;
+};
 const type = (value: string) => fireEvent.change(box(), { target: { value } });
 const list = () => screen.findByRole("listbox", { name: "Search results" });
 
@@ -18,7 +26,7 @@ beforeEach(() => {
 
 describe("the top-bar box loads Selling records", () => {
   it("finds a seeded web order by a partial number in lower case (first seed)", async () => {
-    show();
+    await show();
     type("enz-100230");
     const l = await list();
     expect(within(l).getByText("Sales orders")).toBeInTheDocument();
@@ -26,13 +34,13 @@ describe("the top-bar box loads Selling records", () => {
   });
 
   it("finds a shipped-seed order too (second seed)", async () => {
-    show();
+    await show();
     type("ENZ-100269");
     expect(within(await list()).getByRole("option", { name: /ENZ-100269/ })).toBeInTheDocument();
   });
 
   it("a spaced phone finds both orders and the customer, under separate headings", async () => {
-    show();
+    await show();
     type("98000 10003");
     const l = await list();
     expect(within(l).getByText("Sales orders")).toBeInTheDocument();
@@ -42,7 +50,7 @@ describe("the top-bar box loads Selling records", () => {
   });
 
   it("finds a seeded web tax invoice by its dashed number", async () => {
-    show();
+    await show();
     type("MH-W-2627");
     const l = await list();
     expect(within(l).getByText("Tax invoices")).toBeInTheDocument();
@@ -50,13 +58,13 @@ describe("the top-bar box loads Selling records", () => {
   });
 
   it("finds a store tax invoice from the second invoice seed", async () => {
-    show();
+    await show();
     type("KA-IN-2627-00007");
     expect(within(await list()).getByRole("option", { name: /KA-IN-2627-00007/ })).toBeInTheDocument();
   });
 
   it("Enter on till receipt BD-R-0007 opens the sale view", async () => {
-    show();
+    await show();
     type("BD-R-0007");
     const l = await list();
     expect(within(l).getByText("Till receipts")).toBeInTheDocument();
@@ -65,7 +73,7 @@ describe("the top-bar box loads Selling records", () => {
   });
 
   it("a Buying PO and a Selling match each keep their own heading", async () => {
-    show();
+    await show();
     type("000");
     const l = await list();
     expect(within(l).getAllByText("Orders")).toHaveLength(1);
@@ -73,7 +81,7 @@ describe("the top-bar box loads Selling records", () => {
   });
 
   it("no option text says 'undefined'", async () => {
-    show();
+    await show();
     for (const q of ["ENZ", "98000", "2627", "BD-R"]) {
       type(q);
       await waitFor(() => expect(screen.queryByText("Looking…")).toBeNull());

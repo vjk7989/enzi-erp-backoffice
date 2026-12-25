@@ -31,14 +31,21 @@ const seedSearchData = async (): Promise<SearchData> => {
 };
 
 const box = () => screen.getByRole("searchbox", { name: /^Search/ });
-const show = (extra?: React.ReactNode) =>
-  render(
+/** The search loads on first use: focus the box and wait for the loaded one to take its place. */
+const show = async (extra?: React.ReactNode) => {
+  const view = render(
     <>
       <Topbar onMenu={() => {}} />
       {extra}
     </>,
     { wrapper: AppProviders },
   );
+  const first = box();
+  act(() => first.focus());
+  await waitFor(() => expect(box()).not.toBe(first), { timeout: 10_000 });
+  act(() => box().blur());
+  return view;
+};
 const type = (value: string) => fireEvent.change(box(), { target: { value } });
 const options = () => screen.getAllByRole("option");
 const selected = () => options().findIndex((o) => o.getAttribute("aria-selected") === "true");
@@ -52,7 +59,7 @@ afterEach(() => vi.useRealTimers());
 
 describe("debounce", () => {
   it("shows nothing for results until 200 ms after the last keystroke", async () => {
-    show();
+    await show();
     await screen.findByRole("searchbox");
     vi.useFakeTimers();
     type("shr");
@@ -66,7 +73,7 @@ describe("debounce", () => {
   });
 
   it("a new query never shows the previous query's list while it waits", async () => {
-    show();
+    await show();
     type("shree");
     await screen.findByRole("listbox");
     type("metro");
@@ -75,7 +82,7 @@ describe("debounce", () => {
   });
 
   it("Enter while the new query is still waiting opens the first match of the new text, never the old one", async () => {
-    show();
+    await show();
     type("shree");
     await screen.findByRole("listbox");
     const d = await seedSearchData();
@@ -92,7 +99,7 @@ describe("debounce", () => {
   });
 
   it("Enter while a new query with no match is still waiting navigates nowhere and says nothing matches", async () => {
-    show();
+    await show();
     type("shree");
     await screen.findByRole("listbox");
     type("zzqx-no-such-thing");
@@ -106,20 +113,20 @@ describe("debounce", () => {
 
 describe("matching in the box", () => {
   it("is case-insensitive", async () => {
-    show();
+    await show();
     type("SHREE");
     expect(within(await screen.findByRole("listbox")).getByText("Suppliers")).toBeInTheDocument();
   });
 
   it.each([".*", "(", "[", "\\"])("the query %j does not crash: it lists literal matches or says nothing matches", async (q) => {
-    show();
+    await show();
     type(q);
     await waitFor(() => expect(screen.queryByText("Looking…")).toBeNull());
     expect(screen.queryByRole("listbox") ?? screen.getByText(/^Nothing matches/)).toBeInTheDocument();
   });
 
   it.each(["", " ", "     "])("the empty or whitespace query %j shows no popover", async (q) => {
-    show();
+    await show();
     type("x");
     type(q);
     box().focus();
@@ -129,7 +136,7 @@ describe("matching in the box", () => {
   });
 
   it("at most five rows per group", async () => {
-    show();
+    await show();
     type("PO-");
     const list = await screen.findByRole("listbox");
     // Only the purchase-order group (option ids end in "-po-<id>"); arrival sub-lines also carry PO numbers.
@@ -142,7 +149,7 @@ describe("matching in the box", () => {
 
 describe("keyboard", () => {
   it("ArrowDown at the last option stays on a valid option (stops or wraps)", async () => {
-    show();
+    await show();
     type("PO-IN-0002");
     await screen.findByRole("listbox");
     const n = options().length;
@@ -152,7 +159,7 @@ describe("keyboard", () => {
   });
 
   it("ArrowUp at the first option stays on a valid option (stops or wraps)", async () => {
-    show();
+    await show();
     type("PO-IN-0002");
     await screen.findByRole("listbox");
     const n = options().length;
@@ -161,7 +168,7 @@ describe("keyboard", () => {
   });
 
   it("Enter opens the selected one, not always the first", async () => {
-    show();
+    await show();
     type("PO-IN-0002");
     await screen.findByRole("listbox");
     key("ArrowDown");
@@ -173,7 +180,7 @@ describe("keyboard", () => {
   });
 
   it("Esc closes without navigating, and a following Enter does not navigate either", async () => {
-    show();
+    await show();
     type("shree");
     await screen.findByRole("listbox");
     key("Escape");
@@ -184,7 +191,7 @@ describe("keyboard", () => {
   });
 
   it("ArrowDown after Esc opens the list again", async () => {
-    show();
+    await show();
     type("shree");
     await screen.findByRole("listbox");
     key("Escape");
@@ -193,7 +200,7 @@ describe("keyboard", () => {
   });
 
   it("arrows with no results do nothing", async () => {
-    show();
+    await show();
     type("qqqqq");
     await screen.findByText(/Nothing matches/);
     key("ArrowDown");
@@ -203,7 +210,7 @@ describe("keyboard", () => {
   });
 
   it("a mouse-down outside closes the list without navigating", async () => {
-    show(<p>outside</p>);
+    await show(<p>outside</p>);
     type("shree");
     await screen.findByRole("listbox");
     fireEvent.mouseDown(screen.getByText("outside"));
@@ -213,8 +220,8 @@ describe("keyboard", () => {
 });
 
 describe("'/' focuses the search", () => {
-  it("from the page body, and the '/' is not typed", () => {
-    show();
+  it("from the page body, and the '/' is not typed", async () => {
+    await show();
     const notPrevented = fireEvent.keyDown(document.body, { key: "/" });
     expect(box()).toHaveFocus();
     expect(notPrevented).toBe(false);
@@ -223,8 +230,8 @@ describe("'/' focuses the search", () => {
   it.each([
     ["an input", <input key="i" aria-label="other" />],
     ["a textarea", <textarea key="t" aria-label="other" />],
-  ])("not while typing in %s", (_, el) => {
-    show(el);
+  ])("not while typing in %s", async (_, el) => {
+    await show(el);
     const other = screen.getByLabelText("other");
     other.focus();
     const notPrevented = fireEvent.keyDown(other, { key: "/" });
@@ -232,22 +239,22 @@ describe("'/' focuses the search", () => {
     expect(notPrevented).toBe(true);
   });
 
-  it("not while typing in a contenteditable", () => {
-    show(<div aria-label="other" contentEditable suppressContentEditableWarning tabIndex={0} />);
+  it("not while typing in a contenteditable", async () => {
+    await show(<div aria-label="other" contentEditable suppressContentEditableWarning tabIndex={0} />);
     const other = screen.getByLabelText("other");
     other.focus();
     expect(fireEvent.keyDown(other, { key: "/" })).toBe(true);
     expect(box()).not.toHaveFocus();
   });
 
-  it("typing '/' inside the search box itself is allowed", () => {
-    show();
+  it("typing '/' inside the search box itself is allowed", async () => {
+    await show();
     box().focus();
     expect(fireEvent.keyDown(box(), { key: "/" })).toBe(true);
   });
 
-  it("other keys on the body do not steal focus", () => {
-    show();
+  it("other keys on the body do not steal focus", async () => {
+    await show();
     fireEvent.keyDown(document.body, { key: "a" });
     expect(box()).not.toHaveFocus();
   });

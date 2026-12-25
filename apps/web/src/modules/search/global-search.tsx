@@ -37,11 +37,11 @@ import { searchAll } from "./search";
 const DEBOUNCE_MS = 200;
 
 /** The top-bar search: results appear under the box as you type; Enter or a click opens one, Esc closes. */
-export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInputElement | null> }) {
+export function GlobalSearch({ inputRef, initialText = "" }: { inputRef: React.RefObject<HTMLInputElement | null>; initialText?: string }) {
   const router = useRouter();
   const { user } = useSession();
   const listId = useId();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText); // typed in the top bar while this code was loading
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
