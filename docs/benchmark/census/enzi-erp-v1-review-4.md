@@ -30,3 +30,5 @@ Rows of their release gate G2 (`docs/plan/gates.md` section 4; recount m, 2026-1
 
 ## Our follow-ups that are already done
 Scorecard measures (`procurement/supplier-performance.ts:54-82`), price-list lead days (`procurement/price-list.ts:18`), late-order attention item, and a screen for the customs owner change (`stock/inspection/customs-change.tsx`). MOQ round-up is still open.
+
+**Correction (2026-12-25, E31 plan):** fault 6 is larger than written above. Landed cost never reaches cost of sales, even for sales made after it is posted, because posting and stock value build their cost events separately.

@@ -3,7 +3,7 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-24 · **Epics building:** none; E31 being planned; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-25 · **Epics building:** E31 (approved 2026-12-25); E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
@@ -11,6 +11,21 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [.] |
+
+### Kanban — main: E31 Stock and money fixes (docs/bmad/epics/e31-stock-money-fixes.md; logic: docs/bmad/specs/e31-build-spec.md)
+| Story | Dev | Status |
+|---|---|---|
+| E31.1 Send a goods return: rules and stock | B | [.] |
+| E31.2 Send dialog | B | [ ] |
+| E31.3 Post a sent return | A | [ ] |
+| E31.4 Replenishment counts open transfers | C | [.] |
+| E31.5 Control accounts in manual journals | C | [ ] |
+| E31.6 Reject a supplier invoice | C | [ ] |
+| E31.7 Inspection queue takes transfers | B | [ ] |
+| E31.8 Store returns wait for inspection | B | [ ] |
+| E31.9 One set of cost events | A | [.] |
+| E31.10 Split late landed cost | A | [ ] |
+| E31.11 Epic e2e and gate | C | [ ] |
 
 ### Kanban — main: E24 Controls (docs/bmad/epics/e24-controls.md)
 | Story | Status |
@@ -399,7 +414,7 @@ Thread E — storefront (last)
 - E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) [ ]
 Thread D — B2B (founder: in scope)
 - E26 B2B receivables [ ]
-- E31 Stock and money fixes from ENZI-ERP-V1 review 4 (supplier return moves stock, replenishment counts open transfers, control accounts, reject invoice, store returns inspected, landed cost on sold goods): founder asked for the plan 2026-12-25; planning [.]
+- E31 Stock and money fixes from ENZI-ERP-V1 review 4 (supplier return moves stock, replenishment counts open transfers, control accounts, reject invoice, store returns inspected, landed cost on sold goods): approved 2026-12-25; building [.]
 - E32 Quality control, E33 Incoming shipments, E34 Buying and making top-up, E35 Store and sales top-up (docs/benchmark/census/enzi-erp-v1-review-4.md): proposed 2026-12-24, awaiting founder pick [ ]
 - E30 Page kit: catalogue, RecordGate, ListScreen, useZodForm/FormScreen, SimpleTable + lint rule, pilot (docs/bmad/epics/e30-page-kit.md, 6 stories, 11 pts): plan approved with defaults FQ1-FQ2 2026-12-21; all 6 stories merged (pilot a509b18b); epic gate green 2026-12-21 (ui 490; web 13,808; lint; typecheck; build; e2e 17/17); approved 2026-12-22 [x]
 - E27 Franchise and marketplace sales — N/R (founder: own website and stores only) [x]

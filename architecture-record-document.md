@@ -1151,3 +1151,27 @@ A lint rule enforces it for new and touched files; existing files are listed as 
 
 ## Founder approval of the built E23 — 2026-12-25
 - E23 (ADR-223 to ADR-227) is approved as built, with the review fix that a bank account with entries in the books keeps its company.
+
+#### E31 approval (2026-12-25)
+The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "approve it" meant the E31 plan) with the default answers to FQ1 to FQ8. The accountant still confirms FQ2 and FQ8. The founder also asked for a written instruction set for the developers that names the logic to use, allowed the orchestrator to decide open points, and named ENZI-ERP-V1 as the source of truth. That is `docs/bmad/specs/e31-build-spec.md`; what can be reused is in `docs/benchmark/census/enzi-erp-v1-reuse-map.md`.
+
+## ADR-233 A goods return leaves stock and posts when it is sent — 2026-12-25 — Accepted (E31)
+- Goods returns get a "Sent" step. Stock leaves and the books post on the sent date, inventory at average cost; the difference from the credit goes to 5100. Returns acknowledged before this keep their old posting.
+
+## ADR-234 Replenishment counts requested and picked transfers — 2026-12-25 — Accepted (E31)
+- They reduce what a store needs; requested ones also reduce what the warehouse can send. The trigger stays "ready below minimum" (ENZI-ERP-V1 uses stock plus incoming at or below minimum).
+
+## ADR-235 Control accounts in manual journals are founder only, with a reason — 2026-12-25 — Accepted (E31)
+- Inventory accounts, 1250, 2000, 2100, 2300, 2400, 2410 and 2500. Opening balances, reversals and system postings are not affected.
+
+## ADR-236 An invoice can be rejected only before approval — 2026-12-25 — Accepted (E31)
+- Rejected is final, needs a reason, does not count as billed, and frees the supplier's number.
+
+## ADR-237 Store-to-warehouse stock waits for inspection — 2026-12-25 — Accepted (E31)
+
+## ADR-238 One cost-event builder; late landed cost is split by units still held — 2026-12-25 — Accepted (E31)
+- Extends ADR-059. Kept in inventory = share × min(held, costed) ÷ costed; the rest goes to 5010 (cleared to India) or 5000. Posted cost of sales is never restated.
+
+## ADR-239 How ENZI-ERP-V1 and Bigcapital are reused — 2026-12-25 — Accepted (founder request)
+- V1's rules are the first source for new epics; our approved rules win where they differ, and the difference is written down. Only small calculations are ported (about 7% of its business code runs without a database). No V1 data, settings or security code enters this public repo.
+- Each epic from E31 on gets a build spec in `docs/bmad/specs/` with algorithms and function stubs before developers start.
