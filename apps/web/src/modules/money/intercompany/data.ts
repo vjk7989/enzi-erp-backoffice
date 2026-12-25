@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { isRealDate, localToday } from "@enzi/domain/dates";
 import { confirmSetting, type SettingKey } from "@enzi/domain/finance/books";
+import { customsPairs } from "@enzi/domain/finance/intercompany";
 import { sourceKey, type Journal } from "@enzi/domain/finance/journal";
 import { convertUnits, rateOn } from "@enzi/domain/finance/money";
 import { dayOf } from "@enzi/domain/finance/post-stock";
@@ -55,16 +56,11 @@ export async function loadIntercompany(): Promise<Intercompany> {
   const byKey = (key: string): Journal | undefined => data.journals.find((j) => j.source !== "manual" && j.source.key === key);
   const draftByKey = (key: string) => pending.drafts.find((d) => d.source.key === key);
 
-  const ins = data.movements.filter((m) => m.kind === "owner-change" && m.ownerId === "co-in" && m.qty > 0 && m.refId);
-  const used = new Set<string>();
   const transfers: Transfer[] = [];
-  for (const out of data.movements.filter((m) => m.kind === "owner-change" && m.ownerId === "co-sg" && m.qty < 0 && m.refId)) {
-    const into = ins.find((i) => !used.has(i.id) && i.refId === out.refId && i.skuId === out.skuId && i.at === out.at && i.qty === -out.qty);
-    if (!into) continue;
-    used.add(into.id);
+  for (const { pair: [out, into], step } of customsPairs(data.movements)) {
     const refId = out.refId!;
-    const sgKey = sourceKey("customs-transfer", refId, out.skuId);
-    const inKey = sourceKey("customs-transfer-in", refId, out.skuId);
+    const sgKey = sourceKey("customs-transfer", refId, step);
+    const inKey = sourceKey("customs-transfer-in", refId, step);
     const sgJ = byKey(sgKey);
     const src = sgJ ?? draftByKey(sgKey);
     transfers.push({

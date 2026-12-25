@@ -12,7 +12,7 @@ import { chartFrom } from "@enzi/domain/finance/chart";
 import { tagStore } from "@enzi/domain/finance/statements";
 import { sourceKey, validateJournal, type Journal, type NewJournal } from "@enzi/domain/finance/journal";
 import type { LandedCost } from "@enzi/domain/finance/landed-cost";
-import { convertUnits, allocateUnits, rateOn, toMinor, type RateRow } from "@enzi/domain/finance/money";
+import type { RateRow } from "@enzi/domain/finance/money";
 import { postingRefusal } from "@enzi/domain/finance/periods";
 import { lockRefusal, type ModuleLock } from "@enzi/domain/finance/locks";
 import { postDebitNote, postJobberBill, postLandedCost, postReceipt, postSupplierInvoice, type JournalDraft } from "@enzi/domain/finance/post-buying";
@@ -26,15 +26,13 @@ import {
   postWebPayment,
   type Posting,
 } from "@enzi/domain/finance/post-selling";
-import { postCustomsTransfer } from "@enzi/domain/finance/intercompany";
 import { postWipClearance, postWipWriteOff, wipClearanceDate } from "@enzi/domain/finance/post-wip";
-import { conversionCostEvents, postConversion } from "@enzi/domain/finance/post-conversion";
+import { postConversion } from "@enzi/domain/finance/post-conversion";
 import type { Conversion } from "@enzi/domain/stock/conversion";
 import type { ProductionOrder } from "@enzi/domain/production/order";
 import { postCapitalisation, postCogs, postShrinkage, dayOf, type StockPosting } from "@enzi/domain/finance/post-stock";
-import type { CostEvent } from "@enzi/domain/finance/valuation";
 import type { Style } from "@enzi/domain/product/style";
-import { netRate, round2, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { Receipt } from "@enzi/domain/procurement/receipt";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 import type { ReturnNote } from "@enzi/domain/procurement/return-note";
@@ -46,10 +44,10 @@ import type { Order } from "@enzi/domain/sales/order";
 import type { PointEntry } from "@enzi/domain/sales/loyalty";
 import type { CreditEntry } from "@enzi/domain/sales/store-credit";
 import type { Movement } from "@enzi/domain/stock/ledger";
-import { lineSkuIds } from "@enzi/domain/stock/receipt-stock";
 
 import { invoiceRepo } from "../buying/invoices/data";
 import { jobberBillRepo } from "../buying/jobber-bills/data";
+import { costEvents, landedCostRepo } from "./landed-costs/data";
 import { advanceRepo } from "./advances/data";
 import { creditEventRepo } from "./payables/credits";
 import { apBooked, toPayableAdvance, toPayableNote } from "./payment-runs/data";
@@ -92,7 +90,6 @@ export type PostingData = {
   /** Saved applies and refunds: a settlement posts its FX difference, a refund its bank entry (E13.6). */
   creditEvents?: readonly CreditEvent[];
   notes: readonly ReturnNote[];
-  /** There is no landed-cost store before S6.18. */
   landedCosts?: readonly LandedCost[];
   taxInvoices: readonly StoredInvoice[];
   sales: readonly SaleRow[];
@@ -154,35 +151,6 @@ const acknowledgedOn = (n: ReturnNote): string => {
   return h ? dayOf(h.at) : n.raisedOn;
 };
 
-/** Cost events from posted receipts (qty and book value per SKU, at the receipt-date rate) and customs transfers into co-in. */
-function costEventsOf(data: PostingData): CostEvent[] {
-  const out: CostEvent[] = [];
-  let seq = 0;
-  for (const rc of [...data.receipts].filter((r) => r.status === "posted").sort((a, b) => a.receivedOn.localeCompare(b.receivedOn))) {
-    const po = data.pos.find((p) => p.id === rc.poId);
-    const book = po && data.books.find((b) => b.companyId === po.companyId);
-    const r = po && book ? rateOn(data.rates, po.currency, book.currency, rc.receivedOn) : undefined;
-    if (!po || !book || r === undefined) continue;
-    for (const l of rc.lines) {
-      const pl = po.lines.find((x) => x.id === l.poLineId);
-      if (!pl || l.qty <= 0) continue;
-      const booked = convertUnits(toMinor(round2(l.qty * netRate(pl)), po.currency), r);
-      const material = data.materials.find((m) => m.id === l.materialId);
-      const base = { companyId: po.companyId, date: rc.receivedOn, kind: "receipt" as const };
-      if (material?.kind === "garment") {
-        const skus = lineSkuIds(l, material);
-        const qtys = (l.sizes ?? []).map((s) => s.qty);
-        if (skus.length === 0 || qtys.length === 0) continue;
-        const parts = booked > 0 ? allocateUnits(qtys, booked) : qtys.map(() => 0);
-        skus.forEach((skuId, i) => out.push({ ...base, skuId, seq: seq++, qty: qtys[i]!, valueMinor: parts[i]! }));
-      } else if (material) {
-        out.push({ ...base, skuId: material.id, seq: seq++, qty: l.qty, valueMinor: booked });
-      }
-    }
-  }
-  return out;
-}
-
 type Source = { type: string; id: string; label: string; date: string; companyId: string; out: Outcome };
 const IN = "co-in";
 
@@ -196,7 +164,7 @@ export function pendingPostings(data: PostingData): Pending {
   const add = (type: string, id: string, label: string, date: string, companyId: string, run: () => Outcome) => {
     if (!posted(type, id)) sources.push({ type, id, label, date, companyId, out: run() });
   };
-  const events = costEventsOf(data);
+  const { events, customs } = costEvents({ ...data, landedCosts: data.landedCosts ?? [] });
   const poOf = (id: string) => data.pos.find((p) => p.id === id);
   const noPo = (id: string): Outcome => ({ refusal: `Purchase order ${id} is not in the data.` });
 
@@ -304,24 +272,9 @@ export function pendingPostings(data: PostingData): Pending {
     add("till-close", session.id, `Till close ${session.id}`, session.closedAt ? dayOf(session.closedAt) : dayOf(session.openedAt), IN, () => tagged(data, fromPosting(postTillClose(session)), session.storeId));
   }
 
-  // Customs transfers first: what lands in co-in is a cost event for its later sales.
-  const outs = data.movements.filter((m) => m.kind === "owner-change" && m.ownerId === "co-sg" && m.qty < 0 && m.refId);
-  const ins = data.movements.filter((m) => m.kind === "owner-change" && m.ownerId === "co-in" && m.qty > 0 && m.refId);
-  const used = new Set<string>();
-  for (const out of outs) {
-    const into = ins.find((i) => !used.has(i.id) && i.refId === out.refId && i.skuId === out.skuId && i.at === out.at && i.qty === -out.qty);
-    if (!into) continue;
-    used.add(into.id);
-    const res = postCustomsTransfer([out, into], events, data.books, data.rates);
-    const tid = `${out.refId}:${out.skuId}`;
-    if (!posted("customs-transfer", tid)) sources.push({ type: "customs-transfer", id: tid, label: `Customs transfer ${out.refId} ${out.skuId}`, date: dayOf(out.at), companyId: "co-sg", out: res });
-    const inDraft = "drafts" in res ? res.drafts.find((d) => d.companyId === "co-in") : undefined;
-    const value = inDraft?.lines.reduce((n, l) => n + l.debit, 0);
-    if (value !== undefined) events.push({ companyId: "co-in", kind: "transferIn", skuId: into.skuId, date: dayOf(into.at), seq: events.length, qty: into.qty, valueMinor: value });
+  for (const t of customs) {
+    if (!posted("customs-transfer", t.tid)) sources.push({ type: "customs-transfer", id: t.tid, label: t.label, date: t.date, companyId: "co-sg", out: t.result });
   }
-
-  // After the transfers, so an input that came through customs has its cost; the posting ignores its own and later outputs.
-  events.push(...conversionCostEvents(data.conversions ?? [], events, data.styles));
   for (const c of data.conversions ?? []) {
     add("stock-conversion", c.id, `Conversion ${c.number}`, dayOf(c.at), IN, () => {
       const out = postConversion(c, events, data.styles);
@@ -440,19 +393,19 @@ const ALL = { pageSize: 10_000 } as const;
 export const POSTING_KEY = "money-posting";
 
 export async function loadPostingData(): Promise<PostingData> {
-  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances, creditEvents, conversions, locks] =
+  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances, creditEvents, conversions, locks, landedCosts] =
     await Promise.all([
       bookRepo.list(ALL), fxRepo.list(ALL), periodRepo.list(ALL), journalRepo.list(ALL), materialRepo.list(ALL), styleRepo.list(ALL),
       poRepo.list(ALL), receiptRepo.list(ALL), invoiceRepo.list(ALL), returnRepo.list(ALL), taxInvoiceRepo.list(ALL), saleRepo.list(ALL),
       orderRepo.list(ALL), creditNoteRepo.list(ALL), creditRepo.list(ALL), pointsRepo.list(ALL), customerReturnRepo.list(ALL), sessionRepo.list(ALL),
-      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL), creditEventRepo.list(ALL), conversionRepo.list(ALL), lockRepo.list(ALL),
+      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL), creditEventRepo.list(ALL), conversionRepo.list(ALL), lockRepo.list(ALL), landedCostRepo.list(ALL),
     ]);
   return {
     books: books.items, rates: rates.items, periods: periods.items, journals: journals.items, materials: materials.items, styles: styles.items,
     pos: pos.items, receipts: receipts.items, invoices: invoices.items, jobberBills: jobberBills.items, productionOrders: productionOrders.items, advances: advances.items, creditEvents: creditEvents.items, notes: notes.items, taxInvoices: taxInvoices.items, sales: sales.items,
     orders: orders.items, creditNotes: creditNotes.items, creditEntries: creditEntries.items, pointEntries: pointEntries.items,
     returns: returns.items, sessions: sessions.items, movements: movements.items,
-    locations: locations.items, chart: chartFrom(accounts.items), conversions: conversions.items, locks: locks.items,
+    locations: locations.items, chart: chartFrom(accounts.items), conversions: conversions.items, locks: locks.items, landedCosts: landedCosts.items,
   };
 }
 

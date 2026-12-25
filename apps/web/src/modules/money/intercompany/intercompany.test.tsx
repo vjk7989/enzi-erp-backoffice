@@ -8,7 +8,8 @@ import type { Ctx } from "@enzi/domain/procurement/requisition";
 import { bookRepo, journalRepo } from "../data";
 import { closeCheck } from "../periods/data";
 import { loadPostingData, pendingPostings, postNewEvents } from "../posting";
-import { confirmIgst, confirmMarkup } from "./data";
+import { confirmIgst, confirmMarkup, loadIntercompany } from "./data";
+import { ledgerRepo } from "../../stock/ledger/data";
 import { Intercompany } from "./page";
 
 const AT = "2026-12-14T10:00:00.000Z";
@@ -125,5 +126,32 @@ describe("import IGST confirmation", () => {
     expect(igstOpen?.status).toBe("placeholder");
     await confirmIgst({ "co-sg": true, "co-in": true }, "Sathguru", "2026-12-14", finance);
     expect((await closeCheck("co-in-2026-09")).blockers.join(" ")).not.toMatch(/adviser has not confirmed/);
+  });
+});
+
+describe("pairs that share a reference and SKU", () => {
+  /** The seeded clearance again, as `parts` pairs with their own quantities, times and reference. */
+  const clear = async (parts: readonly { qty: number; at: string }[], refId: string) => {
+    const seeded = (await loadPostingData()).movements.filter((m) => m.kind === "owner-change" && m.refId === "cus-000001");
+    for (const p of parts) {
+      await ledgerRepo.append(seeded.map(({ id: _id, createdAt: _c, updatedAt: _u, ...row }) => ({ ...row, refId, at: p.at, qty: Math.sign(row.qty) * p.qty })));
+    }
+  };
+
+  it.each([
+    ["one clearance from two bins", [{ qty: 30, at: "2026-12-09T06:00:00.000Z" }, { qty: 10, at: "2026-12-09T06:00:00.000Z" }]],
+    ["two clearances without a receipt", [{ qty: 30, at: "2026-12-09T06:00:00.000Z" }, { qty: 10, at: "2026-12-10T06:00:00.000Z" }]],
+  ])("%s: each posts its own journals once, and the screen shows each its own", async (_name, parts) => {
+    await clear(parts, "customs-mat-twl-sage");
+    await postNewEvents(finance);
+    expect((await postNewEvents(finance)).posted).toBe(0);
+    const keys = (await customs()).map((j) => (j.source === "manual" ? "" : j.source.key)).filter((k) => k.includes("customs-mat")).sort();
+    expect(keys).toEqual(["", "#2"].flatMap((n) => [`customs-transfer-in:customs-mat-twl-sage:mat-twl-sage${n}`, `customs-transfer:customs-mat-twl-sage:mat-twl-sage${n}`]).sort());
+    const rows = (await loadIntercompany()).transfers.filter((t) => t.refId === "customs-mat-twl-sage");
+    expect(new Set(rows.map((t) => t.sgJournal)).size).toBe(2);
+    expect(new Set(rows.map((t) => t.inJournal)).size).toBe(2);
+    const big = rows.find((t) => t.qty === 30)!;
+    const small = rows.find((t) => t.qty === 10)!;
+    expect(big.price! / small.price!).toBeCloseTo(3, 1);
   });
 });

@@ -13,7 +13,7 @@ type Pending = ReturnType<typeof pendingPostings>;
 type Draft = Pending["drafts"][number];
 
 const TAGGED = ["pos-invoice", "till-close", "credit-note", "cogs", "cogs-return"] as const;
-const UNTAGGED = ["web-invoice", "web-payment", "credit-issue", "points", "receipt", "supplier-invoice", "debit-note", "customs-transfer", "customs-transfer-in", "capitalisation"] as const;
+const UNTAGGED = ["web-invoice", "web-payment", "credit-issue", "points", "receipt", "supplier-invoice", "debit-note", "customs-transfer", "customs-transfer-in", "capitalisation", "landed-cost"] as const;
 
 const of = (p: Pending, type: string) => p.drafts.filter((d) => d.source.type === type);
 const one = (p: Pending, type: string, id: string): Draft => {

@@ -5,11 +5,13 @@ import seed from "@/src/data/seed/money/landed-costs.json";
 import { localToday } from "@enzi/domain/dates";
 import type { Material } from "@enzi/domain";
 import { allocate, LandedCostSchema, postLandedCostRecord, type LandedCharge, type LandedCost, type LandedCostAllocation, type ReceiptLine as LcLine } from "@enzi/domain/finance/landed-cost";
+import { customsPairs, postCustomsTransfer } from "@enzi/domain/finance/intercompany";
 import { conversionCostEvents } from "@enzi/domain/finance/post-conversion";
 import type { Conversion } from "@enzi/domain/stock/conversion";
 import { findBySource, sourceKey, type Journal } from "@enzi/domain/finance/journal";
 import { allocateUnits, convertUnits, rateOn, toMinor, type RateRow } from "@enzi/domain/finance/money";
 import { postLandedCost } from "@enzi/domain/finance/post-buying";
+import { dayOf, type StockPosting } from "@enzi/domain/finance/post-stock";
 import { averageCosts, stockValue, type CostEvent, type SkuCost } from "@enzi/domain/finance/valuation";
 import type { Book } from "@enzi/domain/finance/books";
 import type { Ctx, Result } from "@enzi/domain/procurement/requisition";
@@ -37,7 +39,7 @@ const ALL = { pageSize: 10_000 } as const;
 export const GL_INVENTORY = ["1300", "1310", "1320"] as const;
 
 /** The receipt's lines the way landed cost allocates them: value in the PO currency, weight, and the SKUs (garments by size, other goods by material). */
-export function landedLines(receipt: Receipt, po: PurchaseOrder, materials: readonly Material[], weights: Readonly<Record<string, number>>): LcLine[] {
+export function landedLines(receipt: Receipt, po: PurchaseOrder, materials: ValuationInputs["materials"], weights: Readonly<Record<string, number>>): LcLine[] {
   const out: LcLine[] = [];
   for (const l of receipt.lines) {
     if (l.qty <= 0) continue;
@@ -63,10 +65,12 @@ export function allocation(receipt: Receipt, po: PurchaseOrder, materials: reado
 /** The calendar day a landed cost was posted, from its last history entry. */
 export const postedOn = (lc: Pick<LandedCost, "history">): string => localToday(new Date(lc.history[lc.history.length - 1]!.at));
 
+export type CustomsTransfer = { tid: string; label: string; date: string; result: StockPosting };
+
 export type ValuationInputs = {
   receipts: readonly Receipt[];
   pos: readonly PurchaseOrder[];
-  materials: readonly Material[];
+  materials: readonly Pick<Material, "id" | "name" | "kind" | "styleCode" | "colourCode">[];
   landedCosts: readonly LandedCost[];
   rates: readonly RateRow[];
   books: readonly Book[];
@@ -80,8 +84,10 @@ export type ValuationInputs = {
  * Cost events, in each book's currency: one receipt event per SKU for every posted receipt (quantity x PO net rate, converted at the
  * receipt-date rate), and one landed event per SKU and charge share of every posted landed cost, in the paying company's book.
  * Import IGST is not cost. A receipt or landed cost that cannot be converted is left out and named in `problems`.
+ * Then one transfer-in into co-in per customs transfer, oldest first, and last the conversions. `customs` is the posting of each
+ * transfer, for posting to add as sources. Posting and stock value both use this builder.
  */
-export function costEvents(i: ValuationInputs): { events: CostEvent[]; problems: string[] } {
+export function costEvents(i: ValuationInputs): { events: CostEvent[]; problems: string[]; customs: CustomsTransfer[] } {
   const events: CostEvent[] = [];
   const problems: string[] = [];
   let seq = 0;
@@ -96,6 +102,8 @@ export function costEvents(i: ValuationInputs): { events: CostEvent[]; problems:
       continue;
     }
     for (const l of landedLines(rc, po, i.materials, {})) {
+      // a garment line without sizes, or without a linked style, has nothing to cost
+      if (l.skus.length === 0) continue;
       const booked = convertUnits(l.valueMinor, r);
       const parts = l.skus.length === 1 ? [booked] : allocateUnits(l.skus.map((s) => s.qty), booked);
       l.skus.forEach((s, k) => events.push({ companyId: po.companyId, skuId: s.skuId, date: rc.receivedOn, seq: seq++, kind: "receipt", qty: s.qty, valueMinor: parts[k]! }));
@@ -128,8 +136,19 @@ export function costEvents(i: ValuationInputs): { events: CostEvent[]; problems:
       }
     }
   }
+  const customs: CustomsTransfer[] = [];
+  for (const { pair, step } of customsPairs(i.movements)) {
+    const [out, into] = pair;
+    const result = postCustomsTransfer(pair, events, i.books, i.rates, step);
+    customs.push({ tid: `${out.refId}:${step}`, label: `Customs transfer ${out.refId} ${step}`, date: dayOf(out.at), result });
+    // A posted entry is never restated (ADR-059), so the cost in India follows what was really posted.
+    const key = sourceKey("customs-transfer-in", out.refId!, step);
+    const booked = i.journals.find((j) => j.source !== "manual" && j.source?.key === key) ?? ("drafts" in result ? result.drafts.find((d) => d.companyId === "co-in") : undefined);
+    if (booked) events.push({ companyId: "co-in", kind: "transferIn", skuId: into.skuId, date: dayOf(into.at), seq: seq++, qty: into.qty, valueMinor: booked.lines.reduce((n, l) => n + l.debit, 0) });
+  }
+  // After the transfers, so an input that came through customs has its cost.
   events.push(...conversionCostEvents(i.conversions ?? [], events, i.styles));
-  return { events, problems };
+  return { events, problems, customs };
 }
 
 export type StockValueRow = { skuId: string; qty: number; avgMinor: number; valueMinor: number; standard: boolean };

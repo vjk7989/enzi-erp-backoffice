@@ -73,9 +73,9 @@ describe("R2.2 two owners on one count (AC 3, worked example co-sg)", () => {
     const sg = ds.find((d) => d.companyId === "co-sg")!;
     const inr = ds.find((d) => d.companyId === "co-in")!;
     expect(data.books.find((b) => b.companyId === sg.companyId)!.currency).toBe("SGD");
-    // S$5.05 a metre in the SG book; the India book carries its own INR cost after the customs transfer.
-    expect(sg.lines).toEqual([{ account: "5300", debit: 505, credit: 0 }, { account: "1300", debit: 0, credit: 505 }]);
-    expect(inr.lines[0]!.debit).not.toBe(505);
+    // S$5.62 a metre in the SG book (E31.9, was 5.05: LC-000001 freight is now in cost, (505400 + 56280) / 1000 = 561.68); the India book carries its own INR cost after the customs transfer.
+    expect(sg.lines).toEqual([{ account: "5300", debit: 562, credit: 0 }, { account: "1300", debit: 0, credit: 562 }]);
+    expect(inr.lines[0]!.debit).not.toBe(562);
     expect(inr.lines[0]).toMatchObject({ account: "5300", credit: 0 });
   });
 });

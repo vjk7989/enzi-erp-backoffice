@@ -60,7 +60,7 @@ describe("AC1/AC5 pendingPostings on seed (go-live, earlier events, one exceptio
 
   it("empty data gives no drafts, no exceptions and nothing earlier", async () => {
     const data = await loadPostingData();
-    const empty: PostingData = { ...data, receipts: [], invoices: [], notes: [], taxInvoices: [], sales: [], orders: [], creditNotes: [], creditEntries: [], pointEntries: [], returns: [], sessions: [], movements: [] };
+    const empty: PostingData = { ...data, landedCosts: [], receipts: [], invoices: [], notes: [], taxInvoices: [], sales: [], orders: [], creditNotes: [], creditEntries: [], pointEntries: [], returns: [], sessions: [], movements: [] };
     expect(pendingPostings(empty)).toEqual({ drafts: [], exceptions: [], earlier: {} });
   });
 
@@ -318,7 +318,7 @@ describe("AC4 overview numbers", () => {
       const f = bookFigures(data, p, id, "2026-12-14");
       expect(f).toMatchObject({ companyId: id, pending: p.drafts.filter((d) => d.companyId === id).length, openPeriods: 5, runsAwaitingApproval: 0, lastPostedAt: undefined });
     }
-    expect(bookFigures(data, p, "co-sg", "2026-12-14").pending).toBe(13); // S6.19: + the seeded customs transfer cus-000001
+    expect(bookFigures(data, p, "co-sg", "2026-12-14").pending).toBe(14); // S6.19: + the seeded customs transfer cus-000001; E31.9: + landed-cost:lc-000001:co-sg
   });
 
   it("due this week includes today and today + 7 and not today + 8; overdue is strictly before today", async () => {
