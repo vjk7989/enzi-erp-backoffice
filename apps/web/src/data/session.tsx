@@ -3,6 +3,7 @@
 import { can as canDo, type Account } from "@enzi/domain/access";
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import type { Action } from "./permissions";
+import { usePolicies } from "./policies";
 import { useRolePermissions } from "./role-permissions";
 import { checkCredentials, notifySessionChange, subscribe, useUsers } from "./users";
 
@@ -39,6 +40,7 @@ export function SessionProvider({ children, strict = false }: { children: ReactN
   const savedId = useSyncExternalStore(subscribe, readId, serverId);
   const users = useUsers();
   useRolePermissions(); // re-render when a right changes, so every `can` is asked again
+  usePolicies(); // loads the stored limits, and re-renders when one changes
   const saved = users.find((u) => u.id === savedId && u.status === "active");
   // A saved sign-in that points at a missing or switched-off account is dropped, so switching the account back on
   // later does not sign that person in again without a password.

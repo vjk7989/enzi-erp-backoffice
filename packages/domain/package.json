@@ -15,7 +15,8 @@
     "./activity": "./src/activity.ts",
     "./csv": "./src/csv.ts",
     "./dates": "./src/dates.ts",
-    "./access": "./src/access.ts"
+    "./access": "./src/access.ts",
+    "./policy": "./src/policy.ts"
   },
   "scripts": {
     "lint": "eslint .",
