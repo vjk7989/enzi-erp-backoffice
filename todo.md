@@ -23,14 +23,14 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E31.6 Reject a supplier invoice | C | [ ] |
 | E31.7 Inspection queue takes transfers | B | [.] |
 | E31.8 Store returns wait for inspection | B | [ ] |
-| E31.9 One set of cost events | A | [.] |
+| E31.9 One set of cost events | A | [.] built and reviewed, edge tests being written |
 | E31.10 Split late landed cost | A | [ ] |
 | E31.11 Epic e2e and gate | C | [ ] |
 
 ### Kanban — main: E36 Policies the founder can change (docs/bmad/epics/e36-policies.md)
 | Story | Dev | Status |
 |---|---|---|
-| E36.1 Policy register | D | [.] built and reviewed, edge tests being written |
+| E36.1 Policy register | D | [.] fix round 1: quick double save |
 | E36.2 Policies page | D | [ ] |
 | E36.3 Use the policies (after E31.1 and E31.6) | D | [ ] |
 | E36.4 E2e and gate | D | [ ] |
