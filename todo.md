@@ -32,7 +32,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E36.1 Policy register | D | [x] 331a5603 |
 | E36.2 Policies page | D | [x] ba226a65 |
-| E36.3 Use the policies (after E31.1 and E31.6) | F | [.] |
+| E36.3 Use the policies (after E31.1 and E31.6) | F | [.] built and reviewed, edge tests being written |
 | E36.4 E2e and gate | D | [ ] |
 
 ### Kanban — main: E37 Faster and safer storage (docs/bmad/epics/e37-speed-reliability.md)
@@ -78,6 +78,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
   - S0.3.1 Affected-only workflow 235b2fe (GitHub green: code push 7/7 tasks, docs push 0 tasks) [x]
 
 ## Phase 0 — Follow-ups
+- Selling > Membership rules saves point value, multiplier, expiry and founding members, but the app still uses fixed numbers; make them policies or remove the page (found in E36.3) [ ]
 - The Today count in the menu still downloads about 143 KB of code and data right after every first page load; a count that reads less would cut the total, not only the start (found in E37.3; record both figures in E37.4) [ ]
 - For the accountant, with E31 FQ8: late freight on fabric stays wholly in inventory even when part was used (buy 100 m at Rs 100, use 40 m, then Rs 1,000 freight: Rs 400 has no stock behind it); import IGST that cannot be recovered is posted to inventory but left out of the average cost (found in E31.10) [ ]
 - A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2) [ ]
