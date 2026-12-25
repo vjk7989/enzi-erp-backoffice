@@ -8,7 +8,7 @@ import type { Book } from "./books";
 import { validateJournal } from "./journal";
 import type { LandedCost } from "./landed-cost";
 import type { RateRow } from "./money";
-import { postDebitNote, postLandedCost, postPayment, postReceipt, postSupplierInvoice, type JournalDraft, type PostResult } from "./post-buying";
+import { postDebitNote, postLandedCost, postPayment, postReceipt, postSupplierInvoice, splitLanded, type JournalDraft, type PostResult } from "./post-buying";
 
 const book = (companyId: string, currency: string, confirmed = false): Book => ({
   companyId,
@@ -154,6 +154,16 @@ describe("postDebitNote", () => {
   it("refuses a raised note and a credit note request", () => {
     expect("refusal" in postDebitNote({ ...env, note: note({ status: "raised" }), po: po(), date: "2026-11-20", garmentIds: garments })).toBe(true);
     expect("refusal" in postDebitNote({ ...env, note: note({ type: "credit-note-request" }), po: po(), date: "2026-11-20", garmentIds: garments })).toBe(true);
+  });
+});
+
+describe("splitLanded", () => {
+  it("divides by pieces held, gone through customs and gone otherwise, to the paisa", () => {
+    expect(splitLanded(100_000, 100_000, 70_000, 0)).toEqual({ inventory: 70_000, customs: 0, sold: 30_000 });
+    expect(splitLanded(100, 3000, 1000, 1000)).toEqual({ inventory: 34, customs: 33, sold: 33 });
+    expect(splitLanded(500, 1000, 2000, 0)).toEqual({ inventory: 500, customs: 0, sold: 0 });
+    expect(splitLanded(500, 1000, -5, 9000)).toEqual({ inventory: 0, customs: 500, sold: 0 });
+    expect(splitLanded(500, 0, 0, 0)).toEqual({ inventory: 500, customs: 0, sold: 0 });
   });
 });
 

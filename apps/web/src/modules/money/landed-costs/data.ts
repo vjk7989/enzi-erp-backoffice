@@ -10,7 +10,7 @@ import { conversionCostEvents } from "@enzi/domain/finance/post-conversion";
 import type { Conversion } from "@enzi/domain/stock/conversion";
 import { findBySource, sourceKey, type Journal } from "@enzi/domain/finance/journal";
 import { allocateUnits, convertUnits, rateOn, toMinor, type RateRow } from "@enzi/domain/finance/money";
-import { postLandedCost } from "@enzi/domain/finance/post-buying";
+import { postLandedCost, splitLanded, type LandedSplit } from "@enzi/domain/finance/post-buying";
 import { dayOf, type StockPosting } from "@enzi/domain/finance/post-stock";
 import { averageCosts, stockValue, type CostEvent, type SkuCost } from "@enzi/domain/finance/valuation";
 import type { Book } from "@enzi/domain/finance/books";
@@ -19,13 +19,16 @@ import { netRate, round2, type PurchaseOrder } from "@enzi/domain/procurement/pu
 import type { Receipt } from "@enzi/domain/procurement/receipt";
 import type { Style } from "@enzi/domain/product/style";
 import { lineSkuIds } from "@enzi/domain/stock/receipt-stock";
-import type { Movement } from "@enzi/domain/stock/ledger";
+import { isMaterialSku, type Movement } from "@enzi/domain/stock/ledger";
 
-import { bookRepo, postJournals } from "../data";
+import { bookRepo, journalRepo, postJournals } from "../data";
 import { materialRepo } from "../../buying/materials/data";
 import { poRepo } from "../../buying/purchase-orders/data";
 import { receiptRepo } from "../../buying/receipts/data";
 import { fxRepo } from "../../buying/masters";
+import { conversionRepo } from "../../stock/conversions/data";
+import { ledgerRepo } from "../../stock/ledger/data";
+import { styleRepo } from "../../stock/styles/data";
 
 export const landedCostRepo = createLocalRepository<LandedCost>({
   name: "money-landed-costs",
@@ -151,6 +154,116 @@ export function costEvents(i: ValuationInputs): { events: CostEvent[]; problems:
   return { events, problems, customs };
 }
 
+/** Rows that take stock away or bring it back; the rest only move it about or bring it in. */
+const GATED: readonly Movement["kind"][] = ["sale", "sale-return", "adjustment", "count-correction", "conversion", "supplier-return", "owner-change"];
+
+/** The key of the journal posting writes for this row (less any book step); undefined when the row posts nothing of its own. */
+function movementKey(m: Movement, steps: ReadonlyMap<object, string>): string | undefined {
+  const id = m.refId;
+  if (id === undefined) return undefined;
+  if (m.kind === "sale" && (m.refType === "pos-sale" || m.refType === "sales-order")) return sourceKey("cogs", id, m.ownerId);
+  if (m.kind === "sale-return" && m.refType === "customer-return") return sourceKey("cogs-return", id, m.ownerId);
+  if (m.kind === "adjustment" && m.refType === "adjustment") return sourceKey("stock-adjustment", id, m.ownerId);
+  if (m.kind === "count-correction" && m.refType === "count") return sourceKey("stock-count", id, m.ownerId);
+  if (m.kind === "conversion") return sourceKey("stock-conversion", id);
+  if (m.kind === "supplier-return") return sourceKey("debit-note", id);
+  const step = steps.get(m);
+  return step === undefined ? undefined : sourceKey("customs-transfer", id, step);
+}
+
+type LandedShares = {
+  split: (payerCompanyId: string, chargeIndex: number, amountInBook: number) => LandedSplit;
+  pieces: (payerCompanyId: string) => { gone: number; total: number };
+};
+
+/**
+ * How a landed cost posted on `date` divides between stock still held and pieces already gone (rule R8), for `postLandedCost`.
+ * A sale, loss or return of that day counts only when it is already in the books; arrivals count on their day.
+ * `pieces` is how many of the pieces costed into a payer's book are gone.
+ */
+export function landedSplit(i: ValuationInputs, events: readonly CostEvent[], lc: Pick<LandedCost, "receiptId" | "charges" | "lineWeights">, date: string): LandedShares | { refusal: string } {
+  const rc = i.receipts.find((x) => x.id === lc.receiptId);
+  const po = rc && i.pos.find((p) => p.id === rc.poId);
+  if (!rc || !po) return { refusal: "The receipt for this landed cost no longer exists." };
+  const lines = landedLines(rc, po, i.materials, lc.lineWeights);
+  const alloc = allocate(lines, lc.charges);
+  if (!alloc.ok) return { refusal: alloc.error };
+
+  const steps = new Map<object, string>(customsPairs(i.movements).map(({ pair, step }) => [pair[0], step]));
+  const keys = i.journals.flatMap((j) => (j.source === "manual" || !j.source?.key ? [] : [j.source.key]));
+  const posted = (key: string) => keys.some((k) => k === key || k.startsWith(`${key}:`));
+  const counts = (m: Movement) => {
+    const day = dayOf(m.at);
+    const arrival = !GATED.includes(m.kind) || (m.qty > 0 && (m.kind === "owner-change" || m.kind === "conversion"));
+    if (day !== date || arrival) return day <= date;
+    const key = movementKey(m, steps);
+    return key === undefined || posted(key);
+  };
+  const milli = (n: number) => Math.round(n * 1000);
+  const stock = (companyId: string, skuId: string) => {
+    const q = events.reduce((n, e) => (e.companyId === companyId && e.skuId === skuId && e.date <= date && (e.kind === "receipt" || e.kind === "transferIn") ? n + milli(e.qty) : n), 0);
+    const rows = i.movements.filter((m) => m.ownerId === companyId && m.skuId === skuId && counts(m));
+    const customsOut = rows.reduce((n, m) => (m.kind === "owner-change" && m.qty < 0 ? n - milli(m.qty) : n), 0);
+    // fabric that was used moved its cost to the garments, so only customs clearance takes it away
+    const held = isMaterialSku(skuId) ? q - customsOut : rows.reduce((n, m) => n + milli(m.qty), 0);
+    return { q, held, customsOut };
+  };
+
+  return {
+    split(payer: string, chargeIndex: number, amount: number): LandedSplit {
+      const c = lc.charges[chargeIndex]!;
+      // import IGST that cannot be recovered is shared by value, like duty
+      const one = allocate(lines, [{ ...c, kind: c.kind === "import-igst" ? "duty" : c.kind }]);
+      const total = { inventory: 0, customs: 0, sold: 0 };
+      if (!one.ok) return { ...total, inventory: amount };
+      const skus = one.patch.lines.flatMap((l) => l.skus);
+      allocateUnits(skus.map((s) => s.shares.reduce((n, x) => n + x.amount, 0)), amount).forEach((share, k) => {
+        const s = stock(payer, skus[k]!.skuId);
+        const part = splitLanded(share, s.q, s.held, s.customsOut);
+        total.inventory += part.inventory;
+        total.customs += part.customs;
+        total.sold += part.sold;
+      });
+      return total;
+    },
+    pieces(payer: string): { gone: number; total: number } {
+      let gone = 0;
+      let total = 0;
+      for (const skuId of new Set(lines.flatMap((l) => l.skus.map((s) => s.skuId)))) {
+        const s = stock(payer, skuId);
+        gone += s.q - Math.min(Math.max(s.held, 0), s.q);
+        total += s.q;
+      }
+      return { gone: gone / 1000, total: total / 1000 };
+    },
+  };
+}
+
+/** What posting these charges on `date` would expense, per paying company, from the same journal posting would write. */
+export function goneCosts(i: ValuationInputs, lc: LandedCost, date: string): { companyId: string; currency: string; amountMinor: number; gone: number; total: number }[] {
+  const s = landedSplit(i, costEvents(i).events, lc, date);
+  if ("refusal" in s) return [];
+  const out = postLandedCost({ lc: { ...lc, status: "posted" }, date, rates: i.rates, books: i.books, split: s.split });
+  if ("refusal" in out) return [];
+  return out.drafts.flatMap((d) => {
+    const amountMinor = d.lines.reduce((n, l) => (l.account === "5000" || l.account === "5010" ? n + l.debit : n), 0);
+    const currency = i.books.find((b) => b.companyId === d.companyId)!.currency;
+    return amountMinor > 0 ? [{ companyId: d.companyId, currency, amountMinor, ...s.pieces(d.companyId) }] : [];
+  });
+}
+
+/** Everything cost events are built from, read fresh. */
+export async function loadValuationInputs(): Promise<ValuationInputs> {
+  const [receipts, pos, materials, landedCosts, rates, books, styles, movements, journals, conversions] = await Promise.all([
+    receiptRepo.list(ALL), poRepo.list(ALL), materialRepo.list(ALL), landedCostRepo.list(ALL), fxRepo.list(ALL), bookRepo.list(ALL), styleRepo.list(ALL),
+    ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), journalRepo.list(ALL), conversionRepo.list(ALL),
+  ]);
+  return {
+    receipts: receipts.items, pos: pos.items, materials: materials.items, landedCosts: landedCosts.items, rates: rates.items, books: books.items,
+    styles: styles.items, movements: movements.items, journals: journals.items, conversions: conversions.items,
+  };
+}
+
 export type StockValueRow = { skuId: string; qty: number; avgMinor: number; valueMinor: number; standard: boolean };
 export type Valuation = {
   currency: string;
@@ -200,22 +313,13 @@ export function postLandedCostNow(id: string, ctx: Ctx): Promise<PostOutcome> {
   const run = async (): Promise<PostOutcome> => {
     const lc = await landedCostRepo.get(id);
     if (!lc) return { ok: false, error: "That landed cost no longer exists." };
-    const [all, books, rates, receipts, pos, materials] = await Promise.all([
-      landedCostRepo.list(ALL),
-      bookRepo.list(ALL),
-      fxRepo.list(ALL),
-      receiptRepo.list(ALL),
-      poRepo.list(ALL),
-      materialRepo.list(ALL),
-    ]);
-    const rec = postLandedCostRecord(lc, all.items, ctx);
+    const inputs = await loadValuationInputs();
+    const rec = postLandedCostRecord(lc, inputs.landedCosts, ctx);
     if (!rec.ok) return { ok: false, error: rec.error };
-    const rc = receipts.items.find((r) => r.id === lc.receiptId);
-    const po = rc && pos.items.find((p) => p.id === rc.poId);
-    if (!rc || !po) return { ok: false, error: "The receipt for this landed cost no longer exists." };
-    const alloc = allocation(rc, po, materials.items, lc.charges, lc.lineWeights);
-    if (!alloc.ok) return { ok: false, error: alloc.error };
-    const out = postLandedCost({ lc: { ...lc, ...rec.patch }, date: localToday(), rates: rates.items, books: books.items });
+    const date = localToday();
+    const s = landedSplit(inputs, costEvents(inputs).events, lc, date);
+    if ("refusal" in s) return { ok: false, error: s.refusal };
+    const out = postLandedCost({ lc: { ...lc, ...rec.patch }, date, rates: inputs.rates, books: inputs.books, split: s.split });
     if ("refusal" in out) return { ok: false, error: out.refusal };
     const res = await postJournals(out.drafts.map((d) => ({ ...d, by: ctx.user.id, at: ctx.at })), ctx);
     if (!res.ok) return { ok: false, error: res.refusals.map((r) => r.error).join(" ") };

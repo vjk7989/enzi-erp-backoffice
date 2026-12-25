@@ -12,6 +12,7 @@ import {
   type LandedCost,
   type LandedCostAllocation,
 } from "@enzi/domain/finance/landed-cost";
+import { localToday } from "@enzi/domain/dates";
 import { fromMinor, toMinor } from "@enzi/domain/finance/money";
 import type { Material } from "@enzi/domain";
 import { historyEntry } from "@enzi/domain/procurement/requisition";
@@ -19,7 +20,7 @@ import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { Receipt } from "@enzi/domain/procurement/receipt";
 import type { Style } from "@enzi/domain/product/style";
 import { Button, Card, CardContent, CardHeader, CardTitle, DataTable, EmptyState, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, StatusPill, formatMoney, toast } from "@enzi/ui";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -31,10 +32,11 @@ import { PageHeader } from "@/src/shell/page-header";
 import { materialHooks } from "../../buying/materials/data";
 import { useMasters } from "../../buying/masters";
 import { ALL_ROWS, poHooks } from "../../buying/purchase-orders/data";
+import { formatRate } from "../../buying/purchase-orders/format";
 import { receiptHooks } from "../../buying/receipts/data";
 import { skuLabel, stylesHooks } from "../../stock/styles/data";
 import { journalHooks } from "../data";
-import { allocation, journalsOf, landedCostHooks, postLandedCostNow } from "./data";
+import { allocation, goneCosts, journalsOf, landedCostHooks, loadValuationInputs, postLandedCostNow } from "./data";
 
 const back = { label: "Money · Landed cost", href: "/money/landed-costs" };
 const KIND_LABELS: Record<ChargeKind, string> = { freight: "Freight", insurance: "Insurance", duty: "Duty", other: "Other", "import-igst": "Import IGST" };
@@ -181,6 +183,12 @@ function Editor({ receipt, po, materials, all, existing }: { receipt: Receipt; p
   const currencies = [...new Set([po.currency, "INR", ...m.fx.flatMap((f) => [f.from, f.to])])].sort();
   const companies = m.companies;
   const lineLabel = (id: string) => m.materialLabel(receipt.lines.find((l) => l.poLineId === id)?.materialId);
+  const inputs = useQuery({ queryKey: ["money-landed-costs", "inputs"], queryFn: loadValuationInputs }).data;
+  // Before posting: what part of these charges is for pieces already gone, as posting today would split it.
+  const gone =
+    inputs && existing?.status !== "posted" && alloc.ok && charges.length > 0 && !chargeProblem
+      ? goneCosts(inputs, { ...existing, id: existing?.id ?? "new", receiptId: receipt.id, charges, lineWeights: weights } as LandedCost, localToday())
+      : [];
 
   const save = async (): Promise<LandedCost | undefined> => {
     setError("");
@@ -335,6 +343,13 @@ function Editor({ receipt, po, materials, all, existing }: { receipt: Receipt; p
       {chargeProblem && <p role="alert" className="rounded-md bg-highlight p-3 text-sm text-status-amber-foreground">{chargeProblem}</p>}
       {charges.length > 0 && !alloc.ok && <p role="alert" className="rounded-md bg-highlight p-3 text-sm text-status-amber-foreground">{alloc.error}</p>}
       {alloc.ok && charges.length > 0 && <AllocationTables a={alloc.patch} lineLabel={lineLabel} skuName={(id) => skuName(id, styles, m.material)} />}
+
+      {gone.map((g) => (
+        <p key={g.companyId} className="text-sm">
+          {gone.length > 1 ? `${m.company(g.companyId)?.name ?? g.companyId}: ` : ""}
+          {formatRate(fromMinor(g.amountMinor, g.currency), g.currency)} goes to cost of sales, because {g.gone} of the {g.total} received are gone.
+        </p>
+      ))}
 
       {existing?.status === "posted" && (
         <Card>

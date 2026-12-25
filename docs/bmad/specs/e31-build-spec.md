@@ -195,7 +195,7 @@ cust  = min(customsOut, gone)
 4. Dr inventory account (inventory), Dr 5010 (customs), Dr 5000 (sold), Cr 2150 or 2160 (whole amount). Leave out zero lines.
 - Import IGST that can be recovered is not split. If it is confirmed as not recoverable, treat it as cost and split it.
 - `postLandedCostNow` and `pendingPostings` must build the split with **one shared function**.
-- Form line before posting: "₹300.00 goes to cost of sales, because 30 of 100 pieces are gone."
+- Form line before posting: "₹300 goes to cost of sales, because 30 of the 100 received are gone." (paise shown when there are any)
 
 *Check:* 100 at ₹100, 30 sold, freight ₹1,000 → Dr 1300 700, Dr 5000 300, Cr 2150 1,000. After 10 more sales at ₹110, inventory is ₹6,600 = 60 × ₹110.
 *V1: the same "units still held" method (fn10), but it has not built the sold share.*

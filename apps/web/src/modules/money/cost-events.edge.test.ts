@@ -109,7 +109,7 @@ describe("AC2 landed cost by date", () => {
 describe("AC2/AC3 who pays, and what is cost", () => {
   it("duty paid by India on a Singapore order goes into the India book only", async () => {
     const { po, rc } = singapore();
-    const d = await world({ pos: [po], receipts: [rc], landedCosts: [landed(rc, [FREIGHT, DUTY])], movements: [...customs("cus-1", "2026-12-08T06:00:00.000Z", 4), sale("so-1", "2026-12-10T06:00:00.000Z")] });
+    const d = await world({ pos: [po], receipts: [rc], landedCosts: [landed(rc, [FREIGHT, DUTY])], movements: [mv({ ownerId: "co-sg", qty: 10, at: "2026-11-30T06:00:00.000Z" }), ...customs("cus-1", "2026-12-08T06:00:00.000Z", 4), sale("so-1", "2026-12-10T06:00:00.000Z")] });
     expect(landedOf(d, "co-sg")).toEqual([1340]);
     expect(landedOf(d, "co-in")).toEqual([50_000]);
     expect(value(d, "co-sg").costs[S]!.avgMinor).toBe(1464);

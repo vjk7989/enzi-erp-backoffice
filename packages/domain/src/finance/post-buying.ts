@@ -356,8 +356,24 @@ const notRecoverable = (book: Book): boolean => {
   return s?.status === "confirmed" && s.value === false;
 };
 
-/** One draft per paying book. Charges are minor units of their own currency. */
-export function postLandedCost(a: Env & { lc: LandedCost; date: string }): PostResult {
+export type LandedSplit = { inventory: number; customs: number; sold: number };
+
+/** Shares of one SKU's landed cost: what stays in stock and what is already gone. Whole minor units; the three add up to `amount`. */
+export function splitLanded(amount: number, q: number, held: number, customsOut: number): LandedSplit {
+  // quantities are whole thousandths
+  if (q <= 0) return { inventory: amount, customs: 0, sold: 0 };
+  const keep = Math.min(Math.max(held, 0), q);
+  const gone = q - keep;
+  const cust = Math.min(customsOut, gone);
+  const [inventory, customs, sold] = allocateUnits([keep, cust, gone - cust], amount);
+  return { inventory: inventory!, customs: customs!, sold: sold! };
+}
+
+/**
+ * One draft per paying book. Charges are minor units of their own currency. `split` says how much of a cost charge (already in the
+ * book's currency) stays in inventory, and how much is for pieces gone through customs (5010) or otherwise (5000).
+ */
+export function postLandedCost(a: Env & { lc: LandedCost; date: string; split?: (payerCompanyId: string, chargeIndex: number, amountInBook: number) => LandedSplit }): PostResult {
   const { lc, date } = a;
   if (lc.status !== "posted") return fail("The landed cost is not posted yet.");
   const payers = [...new Set(lc.charges.map((c) => c.payerCompanyId))];
@@ -374,10 +390,12 @@ export function postLandedCost(a: Env & { lc: LandedCost; date: string }): PostR
       if (amount <= 0) continue;
       const igst = c.kind === "import-igst";
       if (igst && isPlaceholder(book)) placeholder = true;
-      const debit = igst && !notRecoverable(book) ? "1410" : payer === SG ? "1320" : "1300";
+      const recoverable = igst && !notRecoverable(book);
+      const parts = (recoverable ? undefined : a.split?.(payer, lc.charges.indexOf(c), amount)) ?? { inventory: amount, customs: 0, sold: 0 };
+      const debits = ([[recoverable ? "1410" : payer === SG ? "1320" : "1300", parts.inventory], ["5010", parts.customs], ["5000", parts.sold]] as const).filter(([, n]) => n > 0);
       const credit = igst || c.kind === "duty" ? "2160" : "2150";
       const fx = c.currency === book.currency ? undefined : { currency: c.currency, amount: c.amount };
-      lines.push(dr(debit, amount, { memo: c.kind }), cr(credit, amount, { memo: c.kind, ...(fx ? { fx } : {}) }));
+      lines.push(...debits.map(([account, n]) => dr(account, n, { memo: c.kind })), cr(credit, amount, { memo: c.kind, ...(fx ? { fx } : {}) }));
     }
     if (lines.length > 0) drafts.push(draft(payer, date, "landed-cost", lc.id, payer, `${lc.number} posted`, lines, placeholder));
   }

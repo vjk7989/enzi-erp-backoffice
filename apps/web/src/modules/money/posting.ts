@@ -48,7 +48,7 @@ import { isMaterialSku, type Movement } from "@enzi/domain/stock/ledger";
 
 import { invoiceRepo } from "../buying/invoices/data";
 import { jobberBillRepo } from "../buying/jobber-bills/data";
-import { costEvents, landedCostRepo } from "./landed-costs/data";
+import { costEvents, landedCostRepo, landedSplit } from "./landed-costs/data";
 import { advanceRepo } from "./advances/data";
 import { creditEventRepo } from "./payables/credits";
 import { apBooked, toPayableAdvance, toPayableNote } from "./payment-runs/data";
@@ -179,7 +179,8 @@ export function pendingPostings(data: PostingData): Pending {
   const add = (type: string, id: string, label: string, date: string, companyId: string, run: () => Outcome) => {
     if (!posted(type, id)) sources.push({ type, id, label, date, companyId, out: run() });
   };
-  const { events, customs } = costEvents({ ...data, landedCosts: data.landedCosts ?? [] });
+  const inputs = { ...data, landedCosts: data.landedCosts ?? [] };
+  const { events, customs } = costEvents(inputs);
   const poOf = (id: string) => data.pos.find((p) => p.id === id);
   const noPo = (id: string): Outcome => ({ refusal: `Purchase order ${id} is not in the data.` });
 
@@ -254,7 +255,10 @@ export function pendingPostings(data: PostingData): Pending {
   for (const lc of (data.landedCosts ?? []).filter((l) => l.status === "posted")) {
     const last = lc.history[lc.history.length - 1];
     const lcDate = last ? sameDay(last.at) : lc.createdAt.slice(0, 10);
-    add("landed-cost", lc.id, `Landed cost ${lc.number}`, lcDate, lc.charges[0]?.payerCompanyId ?? IN, () => postLandedCost({ ...env, lc, date: lcDate }));
+    add("landed-cost", lc.id, `Landed cost ${lc.number}`, lcDate, lc.charges[0]?.payerCompanyId ?? IN, () => {
+      const s = landedSplit(inputs, events, lc, lcDate);
+      return "refusal" in s ? s : postLandedCost({ ...env, lc, date: lcDate, split: s.split });
+    });
   }
   for (const invoice of data.taxInvoices) {
     if (invoice.refType === "pos-sale") {
