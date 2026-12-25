@@ -106,8 +106,9 @@ test("2. a manual journal must balance to post; reversing it posts the mirror en
   await dialog.getByLabel("Your reason").fill("Posted to the wrong account");
   await confirm.click();
   await expect(page).toHaveURL(/\/money\/journals\/view\/?\?id=JE-SG-/);
+  // The original's address matches too, so wait for the heading to change.
+  await expect(main.getByRole("heading", { level: 1 })).not.toHaveText(original);
   const reversal = (await main.getByRole("heading", { level: 1 }).textContent())!.trim();
-  expect(reversal).not.toBe(original);
   await expect(main.getByText("Reverses", { exact: true })).toBeVisible();
   await expect(main.getByRole("link", { name: original })).toBeVisible();
   // Sides swapped on the reversal; a reversal cannot itself be reversed.
