@@ -80,6 +80,18 @@ export default function SettingsPage() {
             <CardDescription>GST registrations per state, and the GST accounts they post to.</CardDescription>
           </CardHeader>
         </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>
+                <Link href="/settings/policies" className="text-primary-text underline">
+                  Policies
+                </Link>
+              </h2>
+            </CardTitle>
+            <CardDescription>The business limits, such as the return window.</CardDescription>
+          </CardHeader>
+        </Card>
         {can(user, "audit.view") && (
           <Card>
             <CardHeader>
