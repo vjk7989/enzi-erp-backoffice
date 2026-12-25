@@ -1,5 +1,5 @@
 import type { UserRole } from "@enzi/domain";
-import { MovementSchema, balances, onHand } from "@enzi/domain/stock/ledger";
+import { MovementSchema, balances, onHand, transferIn } from "@enzi/domain/stock/ledger";
 import { TransferSchema, missingQty } from "@enzi/domain/stock/transfer";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -224,5 +224,19 @@ describe("attention item", () => {
     const label = (u: Person) => buildAttention(data, u, "2026-12-10").find((i) => i.kind === "transfer-short")?.actions[0].label;
     expect(label(users[2])).toBe("Resolve the difference");
     expect(label({ id: "x", name: "X", role: "designer" })).toBe("Open the transfer");
+  });
+});
+
+describe("TransferDetail: a store return", () => {
+  it("received on the desktop, waits for inspection", async () => {
+    await transferRepo.update("tr-seed-3", { fromLocationId: "loc-store-jubilee", toLocationId: "loc-bhiwandi" });
+    const sku = "sku-flex-jogger-sage-m";
+    const lines = (await transferRepo.get("tr-seed-3"))!.lines;
+    await ledgerRepo.append(lines.map((l) => transferIn({ skuId: l.skuId, locationId: "loc-bhiwandi", ownerId: "co-in", qty: l.pickedQty!, at: stamp.createdAt, by: "t", refType: "transfer", refId: "tr-seed-3" })));
+    const ready = await READY(sku, "loc-bhiwandi")();
+    renderAs(<TransferDetail id="tr-seed-3" />, "usr-rajesh");
+    fireEvent.click(await screen.findByRole("button", { name: "Receive" }));
+    await waitFor(async () => expect(await READY(sku, "loc-bhiwandi", "awaiting-inspection")()).toBe(6));
+    expect(await READY(sku, "loc-bhiwandi")()).toBe(ready);
   });
 });

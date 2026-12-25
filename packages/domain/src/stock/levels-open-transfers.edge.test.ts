@@ -8,6 +8,8 @@ import { cancelTransfer, dispatchTransfer, freeToSend, pickTransfer, receiveTran
 const W = "loc-w";
 const A = "loc-a";
 const B = "loc-b";
+/** The kinds of W and A: from the warehouse to a store. */
+const KINDS = { from: "warehouse", to: "store" } as const;
 const M = "sku-pace-tee-ember-m";
 const L = "sku-pace-tee-ember-l";
 const BONE = "sku-pace-tee-bone-m";
@@ -51,9 +53,9 @@ describe("E31.4 AC1: every stage of one transfer", () => {
     f.step((t, stock) => dispatchTransfer(t, ctx, stock));
     expect(f.row()).toMatchObject({ asked: 0, onTheWay: 5, need: 5 });
     expect(f.free()).toBe(15);
-    f.step((t) => receiveTransfer(t, { [M]: 2 }, ctx));
+    f.step((t) => receiveTransfer(t, { [M]: 2 }, ctx, KINDS));
     expect(f.row()).toMatchObject({ asked: 0, ready: 2, onTheWay: 3, need: 5 });
-    f.step((t) => resolveTransfer(t, [{ skuId: M, found: 0, claimed: 0, writtenOff: 3 }], "lost", ctx));
+    f.step((t) => resolveTransfer(t, [{ skuId: M, found: 0, claimed: 0, writtenOff: 3 }], "lost", ctx, KINDS));
     expect(f.row()).toMatchObject({ asked: 0, ready: 2, onTheWay: 0, need: 8 });
     expect(f.free()).toBe(15);
   });

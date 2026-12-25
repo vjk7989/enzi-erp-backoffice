@@ -7,6 +7,7 @@ import {
   availableToSend,
   cancelTransfer,
   dispatchTransfer,
+  landingState,
   pickTransfer,
   receiveTransfer,
   requestProblems,
@@ -22,6 +23,8 @@ const wh = ctxOf("warehouse");
 const store = ctxOf("store", "loc-store-a");
 const WH = "loc-wh";
 const ST = "loc-store-a";
+/** The kinds of WH and ST: every transfer here goes from the warehouse to a store. */
+const KINDS = { from: "warehouse", to: "store" } as const;
 
 let seq = 0;
 const stamp = (m: NewMovement): Movement => ({ ...m, id: `mv-${++seq}`, createdAt: AT, updatedAt: AT });
@@ -83,7 +86,7 @@ describe("the happy path and its movements", () => {
     expect(at(mv, ST, "on-the-way")).toBe(10);
     expect(at(mv, ST, "ready")).toBe(0);
 
-    ({ t, mv } = apply(t, mv, receiveTransfer(t, {}, store)));
+    ({ t, mv } = apply(t, mv, receiveTransfer(t, {}, store, KINDS)));
     expect(t.status).toBe("received");
     expect(t.receivedAt).toBe(AT);
     expect(at(mv, ST, "on-the-way")).toBe(0);
@@ -232,8 +235,8 @@ describe("rules", () => {
   it("steps only run from their own status", () => {
     expect(dispatchTransfer(base, wh, []).ok).toBe(false);
     expect(pickTransfer(picked, [{ skuId: "s1", qty: 1 }], wh).ok).toBe(false);
-    expect(receiveTransfer(picked, {}, wh).ok).toBe(false);
-    expect(resolveTransfer(picked, [], "", wh).ok).toBe(false);
+    expect(receiveTransfer(picked, {}, wh, KINDS).ok).toBe(false);
+    expect(resolveTransfer(picked, [], "", wh, KINDS).ok).toBe(false);
   });
   it("pick refuses more than requested and an empty pick", () => {
     expect(pickTransfer(base, [{ skuId: "s1", qty: 11 }], wh, { s1: "x", s2: "x" }).ok).toBe(false);
@@ -243,18 +246,18 @@ describe("rules", () => {
     expect(pickTransfer(base, [{ skuId: "s1", qty: 1 }], store).ok).toBe(false);
     expect(dispatchTransfer(picked, store, []).ok).toBe(false);
     const dispatched = { ...picked, status: "dispatched" as const };
-    expect(receiveTransfer(dispatched, {}, ctxOf("designer")).ok).toBe(false);
-    expect(receiveTransfer(dispatched, {}, ctxOf("founder")).ok).toBe(true);
+    expect(receiveTransfer(dispatched, {}, ctxOf("designer"), KINDS).ok).toBe(false);
+    expect(receiveTransfer(dispatched, {}, ctxOf("founder"), KINDS).ok).toBe(true);
   });
   it("a store receives only at its own place", () => {
     const dispatched = { ...picked, status: "dispatched" as const };
-    const other = receiveTransfer(dispatched, {}, ctxOf("store", "loc-store-b"));
+    const other = receiveTransfer(dispatched, {}, ctxOf("store", "loc-store-b"), KINDS);
     expect(other.ok).toBe(false);
-    expect(receiveTransfer(dispatched, {}, store).ok).toBe(true);
+    expect(receiveTransfer(dispatched, {}, store, KINDS).ok).toBe(true);
   });
   it("excess receipt is refused with 'Count again'", () => {
     const dispatched = { ...picked, status: "dispatched" as const };
-    const r = receiveTransfer(dispatched, { s1: 11 }, store);
+    const r = receiveTransfer(dispatched, { s1: 11 }, store, KINDS);
     expect(r).toEqual({ ok: false, error: "Count again" });
   });
 });
@@ -281,7 +284,7 @@ describe("short receipt and resolve", () => {
     let t = base;
     ({ t, mv } = pickedWith(mv));
     ({ t, mv } = apply(t, mv, dispatchTransfer(t, wh, mv)));
-    ({ t, mv } = apply(t, mv, receiveTransfer(t, { s1: 7, s2: 5 }, store)));
+    ({ t, mv } = apply(t, mv, receiveTransfer(t, { s1: 7, s2: 5 }, store, KINDS)));
     return { t, mv };
   };
   it("is received-short; only received pieces become ready", () => {
@@ -293,13 +296,13 @@ describe("short receipt and resolve", () => {
   });
   it("resolve must account for every missing piece", () => {
     const { t } = short();
-    const r = resolveTransfer(t, [{ skuId: "s1", found: 1, claimed: 1, writtenOff: 0 }], "", store);
+    const r = resolveTransfer(t, [{ skuId: "s1", found: 1, claimed: 1, writtenOff: 0 }], "", store, KINDS);
     expect(r).toEqual({ ok: false, error: "2 of 3 pieces are accounted for. Account for every missing piece." });
-    expect(resolveTransfer(t, [{ skuId: "s1", found: 2, claimed: 2, writtenOff: 0 }], "", store).ok).toBe(false);
+    expect(resolveTransfer(t, [{ skuId: "s1", found: 2, claimed: 2, writtenOff: 0 }], "", store, KINDS).ok).toBe(false);
   });
   it("found, claimed and written off total the missing; on-the-way ends at zero; ready gets only the found", () => {
     const { t, mv } = short();
-    const done = apply(t, mv, resolveTransfer(t, [{ skuId: "s1", found: 1, claimed: 1, writtenOff: 1 }], "Water damage", store));
+    const done = apply(t, mv, resolveTransfer(t, [{ skuId: "s1", found: 1, claimed: 1, writtenOff: 1 }], "Water damage", store, KINDS));
     expect(done.t.status).toBe("closed");
     expect(done.t.resolution?.reason).toBe("Water damage");
     expect(at(done.mv, ST, "on-the-way")).toBe(0);
@@ -309,13 +312,13 @@ describe("short receipt and resolve", () => {
   });
   it("a write-off needs a reason; claim and found do not", () => {
     const { t } = short();
-    expect(resolveTransfer(t, [{ skuId: "s1", found: 0, claimed: 0, writtenOff: 3 }], "  ", store).ok).toBe(false);
-    expect(resolveTransfer(t, [{ skuId: "s1", found: 2, claimed: 1, writtenOff: 0 }], "", store).ok).toBe(true);
+    expect(resolveTransfer(t, [{ skuId: "s1", found: 0, claimed: 0, writtenOff: 3 }], "  ", store, KINDS).ok).toBe(false);
+    expect(resolveTransfer(t, [{ skuId: "s1", found: 2, claimed: 1, writtenOff: 0 }], "", store, KINDS).ok).toBe(true);
   });
   it("another store cannot resolve; a missing line count stays unresolved", () => {
     const { t } = short();
-    expect(resolveTransfer(t, [{ skuId: "s1", found: 3, claimed: 0, writtenOff: 0 }], "", ctxOf("store", "loc-store-b")).ok).toBe(false);
-    expect(resolveTransfer(t, [{ skuId: "s1", found: 3, claimed: 0, writtenOff: 0 }], "", ctxOf("designer")).ok).toBe(false);
+    expect(resolveTransfer(t, [{ skuId: "s1", found: 3, claimed: 0, writtenOff: 0 }], "", ctxOf("store", "loc-store-b"), KINDS).ok).toBe(false);
+    expect(resolveTransfer(t, [{ skuId: "s1", found: 3, claimed: 0, writtenOff: 0 }], "", ctxOf("designer"), KINDS).ok).toBe(false);
   });
 });
 
@@ -345,5 +348,26 @@ describe("bin moves", () => {
     const r = planBinMove(input, { name: "w", role: "warehouse" }, AT, "bm-2");
     if (!r.ok) throw new Error(r.error);
     expect(validateMovementBatch([stamp({ at: AT, skuId: "s1", locationId: WH, binId: "A-01-01", state: "ready", ownerId: "co-in", qty: 3, kind: "opening", by: "x" })], r.movements)[0]).toMatch(/Not enough stock/);
+  });
+});
+
+describe("store returns wait for inspection", () => {
+  const places = { from: "store", to: "warehouse" } as const;
+  it("only store to warehouse waits", () => {
+    expect(landingState("store", "warehouse")).toBe("awaiting-inspection");
+    expect(landingState("warehouse", "store")).toBe("ready");
+    expect(landingState("store", "store")).toBe("ready");
+    expect(landingState("warehouse", "warehouse")).toBe("ready");
+  });
+  it("received and later found pieces both land awaiting inspection, so none can be sent", () => {
+    let mv = ledger(20, 8);
+    let t = base;
+    ({ t, mv } = pickedWith(mv));
+    ({ t, mv } = apply(t, mv, dispatchTransfer(t, wh, mv)));
+    ({ t, mv } = apply(t, mv, receiveTransfer(t, { s1: 7 }, store, places)));
+    ({ t, mv } = apply(t, mv, resolveTransfer(t, [{ skuId: "s1", found: 3, claimed: 0, writtenOff: 0 }], "", store, places)));
+    expect(at(mv, ST, "awaiting-inspection")).toBe(10);
+    expect(at(mv, ST, "ready")).toBe(0);
+    expect(availableToSend(mv, "s1", ST, "co-in")).toBe(0);
   });
 });

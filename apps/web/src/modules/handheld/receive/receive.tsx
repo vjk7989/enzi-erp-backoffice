@@ -42,6 +42,7 @@ export function Receive() {
 
 function Counting({ transfer: t, onBack }: { transfer: Transfer; onBack: () => void }) {
   const { user } = useSession();
+  const m = useMasters();
   const skus = useSkus();
   const { data: styles } = stylesHooks.useList(ALL_STYLES);
   const step = useTransferStep();
@@ -80,7 +81,8 @@ function Counting({ transfer: t, onBack }: { transfer: Transfer; onBack: () => v
     setBusy(true);
     try {
       const counts = Object.fromEntries(rows.map((r) => [r.skuId, r.scanned]));
-      const problem = await step(t.id, (l) => receiveTransfer(l, counts, { user: { id: user.id, name: user.name, role: user.role, locationId: user.locationId }, at: new Date().toISOString() }));
+      const places = { from: m.location(t.fromLocationId)!.kind, to: m.location(t.toLocationId)!.kind };
+      const problem = await step(t.id, (l) => receiveTransfer(l, counts, { user: { id: user.id, name: user.name, role: user.role, locationId: user.locationId }, at: new Date().toISOString() }, places));
       if (problem) setError(problem);
       else setResult(short ? "short" : "received");
     } finally {

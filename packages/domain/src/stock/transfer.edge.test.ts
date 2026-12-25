@@ -23,6 +23,8 @@ import {
 const AT = "2026-12-10T09:00:00.000Z";
 const WH = "loc-wh";
 const ST = "loc-store-a";
+/** The kinds of WH and ST: every transfer here goes from the warehouse to a store. */
+const KINDS = { from: "warehouse", to: "store" } as const;
 const ctxOf = (role: string, locationId?: string): TransferCtx => ({ user: { id: `u-${role}`, name: role, role: role as never, ...(locationId ? { locationId } : {}) }, at: AT });
 const wh = ctxOf("warehouse");
 const founder = ctxOf("founder");
@@ -523,8 +525,8 @@ describe("ledger stays valid through every step", () => {
     const steps: ((t: Transfer, mv: Movement[]) => Step)[] = [
       (x, m) => pickTransfer(x, rowsOf(x, m, { s2: 4 }), wh, WHY),
       (x, m) => dispatchTransfer(x, wh, m),
-      (x) => receiveTransfer(x, { s2: 3 }, store),
-      (x) => resolveTransfer(x, [{ skuId: "s2", found: 1, claimed: 0, writtenOff: 0 }], "", store),
+      (x) => receiveTransfer(x, { s2: 3 }, store, KINDS),
+      (x) => resolveTransfer(x, [{ skuId: "s2", found: 1, claimed: 0, writtenOff: 0 }], "", store, KINDS),
     ];
     for (const step of steps) {
       const s = must(step(t, mv));
@@ -544,7 +546,7 @@ describe("ledger stays valid through every step", () => {
 describe("receive edges", () => {
   it("receiving exactly the picked qty is 'received', not short, and on-the-way ends at zero", () => {
     let { t, mv } = dispatched({ s1: 6 });
-    ({ t, mv } = apply(t, mv, receiveTransfer(t, { s1: 6, s2: 5 }, store)));
+    ({ t, mv } = apply(t, mv, receiveTransfer(t, { s1: 6, s2: 5 }, store, KINDS)));
     expect(t.status).toBe("received");
     expect(totalMissing(t)).toBe(0);
     expect(q(mv, WH, "ready")).toBe(14);
@@ -552,12 +554,12 @@ describe("receive edges", () => {
     expect(q(mv, ST, "ready")).toBe(6);
     expect(q(mv, ST, "ready", "s2")).toBe(5);
     // a fully received transfer has nothing to resolve and stays received
-    expect(resolveTransfer(t, [], "", store).ok).toBe(false);
+    expect(resolveTransfer(t, [], "", store, KINDS).ok).toBe(false);
   });
 
   it("receiving 0 everywhere is received-short by everything, writes no movement, and leaves all on the way", () => {
     const { t, mv } = dispatched();
-    const s = must(receiveTransfer(t, { s1: 0, s2: 0 }, store));
+    const s = must(receiveTransfer(t, { s1: 0, s2: 0 }, store, KINDS));
     expect(s.patch.status).toBe("received-short");
     expect(s.movements).toEqual([]);
     expect(validateMovementBatch(mv, s.movements)).toEqual([]);
@@ -569,40 +571,40 @@ describe("receive edges", () => {
 
   it("an excess receipt is refused with exactly 'Count again', even by a thousandth", () => {
     const { t } = dispatched();
-    expect(receiveTransfer(t, { s1: 10.001 }, store)).toEqual({ ok: false, error: "Count again" });
-    expect(receiveTransfer(t, { s2: 6 }, founder)).toEqual({ ok: false, error: "Count again" });
+    expect(receiveTransfer(t, { s1: 10.001 }, store, KINDS)).toEqual({ ok: false, error: "Count again" });
+    expect(receiveTransfer(t, { s2: 6 }, founder, KINDS)).toEqual({ ok: false, error: "Count again" });
   });
 
   it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])("receiving %s is refused", (n) => {
     const { t } = dispatched();
-    expect(receiveTransfer(t, { s1: n }, store).ok).toBe(false);
+    expect(receiveTransfer(t, { s1: n }, store, KINDS).ok).toBe(false);
   });
 
   it("a decimal receipt leaves a decimal difference", () => {
     const { t } = dispatched();
-    const s = must(receiveTransfer(t, { s1: 9.5 }, store));
+    const s = must(receiveTransfer(t, { s1: 9.5 }, store, KINDS));
     expect(s.patch.status).toBe("received-short");
     expect(totalMissing({ lines: s.patch.lines! })).toBe(0.5);
   });
 
   it("a double receive is refused", () => {
     let { t, mv } = dispatched();
-    ({ t, mv } = apply(t, mv, receiveTransfer(t, {}, store)));
-    expect(receiveTransfer(t, {}, store).ok).toBe(false);
+    ({ t, mv } = apply(t, mv, receiveTransfer(t, {}, store, KINDS)));
+    expect(receiveTransfer(t, {}, store, KINDS).ok).toBe(false);
   });
 
   it("a store at another store, or a store with no place, cannot receive; warehouse and founder can anywhere", () => {
     const { t } = dispatched();
-    expect(receiveTransfer(t, {}, ctxOf("store", "loc-store-b"))).toEqual({ ok: false, error: "A store receives only at its own place." });
-    expect(receiveTransfer(t, {}, ctxOf("store")).ok).toBe(false);
-    expect(receiveTransfer(t, {}, wh).ok).toBe(true);
-    expect(receiveTransfer(t, {}, founder).ok).toBe(true);
+    expect(receiveTransfer(t, {}, ctxOf("store", "loc-store-b"), KINDS)).toEqual({ ok: false, error: "A store receives only at its own place." });
+    expect(receiveTransfer(t, {}, ctxOf("store"), KINDS).ok).toBe(false);
+    expect(receiveTransfer(t, {}, wh, KINDS).ok).toBe(true);
+    expect(receiveTransfer(t, {}, founder, KINDS).ok).toBe(true);
   });
 
   it("the auditor and designer cannot receive", () => {
     const { t } = dispatched();
-    expect(receiveTransfer(t, {}, ctxOf("auditor")).ok).toBe(false);
-    expect(receiveTransfer(t, {}, ctxOf("designer")).ok).toBe(false);
+    expect(receiveTransfer(t, {}, ctxOf("auditor"), KINDS).ok).toBe(false);
+    expect(receiveTransfer(t, {}, ctxOf("designer"), KINDS).ok).toBe(false);
   });
 });
 
@@ -610,36 +612,36 @@ describe("resolve edges", () => {
   /** s1 sent 10 got 7 (3 missing), s2 sent 5 got 3 (2 missing). */
   const short = () => {
     let { t, mv } = dispatched();
-    ({ t, mv } = apply(t, mv, receiveTransfer(t, { s1: 7, s2: 3 }, store)));
+    ({ t, mv } = apply(t, mv, receiveTransfer(t, { s1: 7, s2: 3 }, store, KINDS)));
     return { t, mv };
   };
   const line = (skuId: string, found = 0, claimed = 0, writtenOff = 0) => ({ skuId, found, claimed, writtenOff });
 
   it("over-accounted is refused and says how many", () => {
     const { t } = short();
-    expect(resolveTransfer(t, [line("s1", 4), line("s2", 2)], "", store)).toEqual({ ok: false, error: "6 of 5 pieces are accounted for. Account for every missing piece." });
+    expect(resolveTransfer(t, [line("s1", 4), line("s2", 2)], "", store, KINDS)).toEqual({ ok: false, error: "6 of 5 pieces are accounted for. Account for every missing piece." });
   });
 
   it("under-accounted is refused", () => {
     const { t } = short();
-    expect(resolveTransfer(t, [line("s1", 3)], "", store)).toEqual({ ok: false, error: "3 of 5 pieces are accounted for. Account for every missing piece." });
-    expect(resolveTransfer(t, [], "", store).ok).toBe(false);
+    expect(resolveTransfer(t, [line("s1", 3)], "", store, KINDS)).toEqual({ ok: false, error: "3 of 5 pieces are accounted for. Account for every missing piece." });
+    expect(resolveTransfer(t, [], "", store, KINDS).ok).toBe(false);
   });
 
   it("the right total split across the wrong lines is refused (line by line)", () => {
     const { t } = short();
     expect(accountedFor(t, [line("s1", 2), line("s2", 3)])).toEqual({ done: 5, of: 5 });
-    expect(resolveTransfer(t, [line("s1", 2), line("s2", 3)], "", store).ok).toBe(false);
+    expect(resolveTransfer(t, [line("s1", 2), line("s2", 3)], "", store, KINDS).ok).toBe(false);
   });
 
   it("negative quantities are refused even when the sum balances", () => {
     const { t } = short();
-    expect(resolveTransfer(t, [line("s1", 4, -1), line("s2", 2)], "", store)).toEqual({ ok: false, error: "Enter quantities of zero or more." });
+    expect(resolveTransfer(t, [line("s1", 4, -1), line("s2", 2)], "", store, KINDS)).toEqual({ ok: false, error: "Enter quantities of zero or more." });
   });
 
   it("a mix of all three across lines: found -> ready, claimed and written off leave on-the-way as adjustments", () => {
     const { t, mv } = short();
-    const done = apply(t, mv, resolveTransfer(t, [line("s1", 2, 1), line("s2", 0, 0, 2)], "  Torn in transit  ", store));
+    const done = apply(t, mv, resolveTransfer(t, [line("s1", 2, 1), line("s2", 0, 0, 2)], "  Torn in transit  ", store, KINDS));
     expect(done.t.status).toBe("closed");
     expect(done.t.resolution).toEqual({ lines: [line("s1", 2, 1), line("s2", 0, 0, 2)], reason: "Torn in transit" });
     expect(q(done.mv, ST, "on-the-way")).toBe(0);
@@ -659,29 +661,29 @@ describe("resolve edges", () => {
 
   it("a write-off with a whitespace-only reason is refused; tabs and newlines count as whitespace", () => {
     const { t } = short();
-    for (const r of ["", " ", "\t", "\n  \n"]) expect(resolveTransfer(t, [line("s1", 0, 0, 3), line("s2", 2)], r, store)).toEqual({ ok: false, error: "Say why the pieces are written off." });
+    for (const r of ["", " ", "\t", "\n  \n"]) expect(resolveTransfer(t, [line("s1", 0, 0, 3), line("s2", 2)], r, store, KINDS)).toEqual({ ok: false, error: "Say why the pieces are written off." });
   });
 
   it("a line with nothing missing needs no resolution line", () => {
     let { t, mv } = dispatched();
-    ({ t, mv } = apply(t, mv, receiveTransfer(t, { s1: 8 }, store)));
+    ({ t, mv } = apply(t, mv, receiveTransfer(t, { s1: 8 }, store, KINDS)));
     expect(t.lines.map((l) => l.receivedQty)).toEqual([8, 5]);
-    const done = apply(t, mv, resolveTransfer(t, [line("s1", 0, 2)], "", store));
+    const done = apply(t, mv, resolveTransfer(t, [line("s1", 0, 2)], "", store, KINDS));
     expect(done.t.status).toBe("closed");
     expect(q(done.mv, ST, "on-the-way")).toBe(0);
   });
 
   it("a resolution line for a SKU not on the transfer writes nothing for it", () => {
     const { t } = short();
-    const s = must(resolveTransfer(t, [line("s1", 3), line("s2", 2), line("s9", 5)], "", store));
+    const s = must(resolveTransfer(t, [line("s1", 3), line("s2", 2), line("s9", 5)], "", store, KINDS));
     expect(s.movements.some((m) => m.skuId === "s9")).toBe(false);
     expect(s.patch.resolution?.lines.map((l) => l.skuId)).toEqual(["s1", "s2"]);
   });
 
   it("decimal differences resolve exactly", () => {
     let { t, mv } = dispatched();
-    ({ t, mv } = apply(t, mv, receiveTransfer(t, { s1: 9.7 }, store)));
-    const done = apply(t, mv, resolveTransfer(t, [line("s1", 0.1, 0.2)], "", store));
+    ({ t, mv } = apply(t, mv, receiveTransfer(t, { s1: 9.7 }, store, KINDS)));
+    const done = apply(t, mv, resolveTransfer(t, [line("s1", 0.1, 0.2)], "", store, KINDS));
     expect(done.t.status).toBe("closed");
     expect(q(done.mv, ST, "on-the-way")).toBe(0);
     expect(q(done.mv, ST, "ready")).toBe(9.8);
@@ -689,18 +691,18 @@ describe("resolve edges", () => {
 
   it("a double resolve is refused", () => {
     const { t, mv } = short();
-    const done = apply(t, mv, resolveTransfer(t, [line("s1", 3), line("s2", 2)], "", store));
-    expect(resolveTransfer(done.t, [line("s1", 3), line("s2", 2)], "", store)).toEqual({ ok: false, error: "Only a transfer received short has a difference to resolve." });
+    const done = apply(t, mv, resolveTransfer(t, [line("s1", 3), line("s2", 2)], "", store, KINDS));
+    expect(resolveTransfer(done.t, [line("s1", 3), line("s2", 2)], "", store, KINDS)).toEqual({ ok: false, error: "Only a transfer received short has a difference to resolve." });
   });
 
   it("a store at another store, a store with no place, the auditor and the designer cannot resolve", () => {
     const { t } = short();
     const res = [line("s1", 3), line("s2", 2)];
-    expect(resolveTransfer(t, res, "", ctxOf("store", "loc-store-b"))).toEqual({ ok: false, error: "A store resolves only at its own place." });
-    expect(resolveTransfer(t, res, "", ctxOf("store")).ok).toBe(false);
-    expect(resolveTransfer(t, res, "", ctxOf("auditor")).ok).toBe(false);
-    expect(resolveTransfer(t, res, "", ctxOf("designer")).ok).toBe(false);
-    expect(resolveTransfer(t, res, "", wh).ok).toBe(true);
+    expect(resolveTransfer(t, res, "", ctxOf("store", "loc-store-b"), KINDS)).toEqual({ ok: false, error: "A store resolves only at its own place." });
+    expect(resolveTransfer(t, res, "", ctxOf("store"), KINDS).ok).toBe(false);
+    expect(resolveTransfer(t, res, "", ctxOf("auditor"), KINDS).ok).toBe(false);
+    expect(resolveTransfer(t, res, "", ctxOf("designer"), KINDS).ok).toBe(false);
+    expect(resolveTransfer(t, res, "", wh, KINDS).ok).toBe(true);
   });
 });
 

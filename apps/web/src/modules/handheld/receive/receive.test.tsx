@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
+import { onHand, transferIn } from "@enzi/domain/stock/ledger";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
+import { ledgerRepo } from "../../stock/ledger/data";
 import { transferRepo } from "../../stock/transfers/data";
 import { Receive } from "./receive";
 
@@ -112,5 +114,22 @@ describe("Receive: finish", () => {
     await screen.findByRole("status");
     const t = await transferRepo.get("tr-seed-3");
     expect(t?.history.filter((h) => /received/.test(h.text))).toHaveLength(1);
+  });
+});
+
+describe("Receive: a store return", () => {
+  it("lands the pieces waiting for inspection, not ready", async () => {
+    await transferRepo.update("tr-seed-3", { fromLocationId: "loc-store-jubilee", toLocationId: "loc-bhiwandi" });
+    await ledgerRepo.append(J.map((skuId, i) => transferIn({ skuId, locationId: "loc-bhiwandi", ownerId: "co-in", qty: [6, 6, 10][i]!, at: "2026-12-14T10:00:00.000Z", by: "t", refType: "transfer", refId: "tr-seed-3" })));
+    const at = async (state: "ready" | "awaiting-inspection") => onHand((await ledgerRepo.list({ pageSize: 100_000 })).items, { skuId: J[2]!, locationId: "loc-bhiwandi", state });
+    const ready = await at("ready");
+    const waiting = await at("awaiting-inspection");
+    renderAs(<Receive />, "usr-rajesh");
+    await open();
+    for (let i = 0; i < 3; i++) for (let n = 0; n < [6, 6, 10][i]!; n++) scan(J[i]!);
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    expect(await screen.findByText("Received")).toBeInTheDocument();
+    expect(await at("awaiting-inspection")).toBe(waiting + 10);
+    expect(await at("ready")).toBe(ready);
   });
 });

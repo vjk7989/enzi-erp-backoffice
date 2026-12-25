@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { can } from "../access";
-import { nextNumber } from "../masters";
+import { nextNumber, type Location } from "../masters";
 import { HistoryEntrySchema, historyEntry, recordFields, type Actor } from "../procurement/requisition";
 import { balances, onHand, stateChange, transferIn, transferOut, type Movement, type NewMovement } from "./ledger";
 
@@ -212,8 +212,14 @@ export function cancelTransfer(t: Transfer, ctx: TransferCtx, stock: readonly Mo
 /** A store manager acts only at the place the transfer goes to. */
 export const atOwnPlace = (t: Pick<Transfer, "toLocationId">, user: TransferCtx["user"]) => user.role !== "store" || user.locationId === t.toLocationId;
 
+export type PlaceKind = Location["kind"];
+/** Where received pieces land: store to warehouse waits for inspection, everything else is ready. */
+export const landingState = (from: PlaceKind, to: PlaceKind): "awaiting-inspection" | "ready" => (from === "store" && to === "warehouse" ? "awaiting-inspection" : "ready");
+/** The kinds of a transfer's two places. */
+type Places = { from: PlaceKind; to: PlaceKind };
+
 /** `receivedBySku`: pieces counted per SKU; a SKU left out counts as received in full. More than was sent is refused. */
-export function receiveTransfer(t: Transfer, receivedBySku: Readonly<Record<string, number>>, ctx: TransferCtx): Step {
+export function receiveTransfer(t: Transfer, receivedBySku: Readonly<Record<string, number>>, ctx: TransferCtx, places: Places): Step {
   if (!can(ctx.user, "transfer.receive")) return fail("You cannot receive a transfer.");
   if (!atOwnPlace(t, ctx.user)) return fail("A store receives only at its own place.");
   if (t.status !== "dispatched") return fail("Only a dispatched transfer can be received.");
@@ -221,9 +227,10 @@ export function receiveTransfer(t: Transfer, receivedBySku: Readonly<Record<stri
   if (lines.some((l) => !Number.isFinite(l.receivedQty) || l.receivedQty < 0)) return fail("Enter a quantity of zero or more.");
   if (lines.some((l) => l.receivedQty > picked(l))) return fail("Count again");
   const short = lines.some((l) => l.receivedQty < picked(l));
+  const landed = landingState(places.from, places.to);
   const movements = lines
     .filter((l) => l.receivedQty > 0)
-    .flatMap((l) => stateChange({ skuId: l.skuId, locationId: t.toLocationId, ownerId: t.ownerId, at: ctx.at, by: ctx.user.name, refType: "transfer", refId: t.id, from: "on-the-way", to: "ready", qty: l.receivedQty }));
+    .flatMap((l) => stateChange({ skuId: l.skuId, locationId: t.toLocationId, ownerId: t.ownerId, at: ctx.at, by: ctx.user.name, refType: "transfer", refId: t.id, from: "on-the-way", to: landed, qty: l.receivedQty }));
   const missing = totalMissing({ lines });
   return done(
     t,
@@ -244,9 +251,9 @@ export const COURIER_CLAIM = "courier claim";
 
 /**
  * Every missing piece must be found, claimed from the courier, or written off with a reason.
- * Found goes on-the-way -> ready; claimed and written-off pieces leave on-the-way through an adjustment.
+ * Found goes on-the-way -> where received pieces land (see landingState); claimed and written-off pieces leave on-the-way through an adjustment.
  */
-export function resolveTransfer(t: Transfer, res: readonly ResolutionLine[], reason: string, ctx: TransferCtx): Step {
+export function resolveTransfer(t: Transfer, res: readonly ResolutionLine[], reason: string, ctx: TransferCtx, places: Places): Step {
   if (!can(ctx.user, "transfer.resolve")) return fail("You cannot resolve a transfer difference.");
   if (!atOwnPlace(t, ctx.user)) return fail("A store resolves only at its own place.");
   if (t.status !== "received-short") return fail("Only a transfer received short has a difference to resolve.");
@@ -260,8 +267,9 @@ export function resolveTransfer(t: Transfer, res: readonly ResolutionLine[], rea
   if (parts.some(({ r }) => r.writtenOff > 0) && reason.trim() === "") return fail("Say why the pieces are written off.");
   const common = { locationId: t.toLocationId, ownerId: t.ownerId, at: ctx.at, by: ctx.user.name, refType: "transfer", refId: t.id };
   const leave = (skuId: string, qty: number, why: string): NewMovement => ({ ...common, skuId, state: "on-the-way", qty: -qty, kind: "adjustment", reason: why });
+  const landed = landingState(places.from, places.to);
   const movements = parts.flatMap(({ l, r }) => [
-    ...(r.found > 0 ? stateChange({ ...common, skuId: l.skuId, from: "on-the-way", to: "ready", qty: r.found }) : []),
+    ...(r.found > 0 ? stateChange({ ...common, skuId: l.skuId, from: "on-the-way", to: landed, qty: r.found }) : []),
     ...(r.claimed > 0 ? [leave(l.skuId, r.claimed, COURIER_CLAIM)] : []),
     ...(r.writtenOff > 0 ? [leave(l.skuId, r.writtenOff, reason.trim())] : []),
   ]);

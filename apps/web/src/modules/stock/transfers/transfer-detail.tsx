@@ -63,6 +63,7 @@ export function TransferDetail({ id }: { id: string }) {
   const t = transfer;
   const who = { id: user.id, name: user.name, role: user.role, locationId: user.locationId };
   const ctx = () => ({ user: who, at: new Date().toISOString() });
+  const places = () => ({ from: m.location(t.fromLocationId)!.kind, to: m.location(t.toLocationId)!.kind });
   const mayDispatch = can(user, "transfer.dispatch");
   const mayReceive = can(user, "transfer.receive") && atOwnPlace(t, who);
   const mayResolve = can(user, "transfer.resolve") && atOwnPlace(t, who);
@@ -156,7 +157,7 @@ export function TransferDetail({ id }: { id: string }) {
               </Button>
             )}
             {editingReceive && (
-              <Button loading={busy} onClick={() => run((l) => receiveTransfer(l, numbers(l.lines, (x) => x.pickedQty ?? 0), ctx()), `${t.number} is received.`)}>
+              <Button loading={busy} onClick={() => run((l) => receiveTransfer(l, numbers(l.lines, (x) => x.pickedQty ?? 0), ctx(), places()), `${t.number} is received.`)}>
                 Receive
               </Button>
             )}
@@ -228,7 +229,7 @@ export function TransferDetail({ id }: { id: string }) {
           onOpenChange={setSheet}
           skuName={skuName}
           busy={busy}
-          onResolve={(lines: ResolutionLine[], reason) => run((l) => resolveTransfer(l, lines, reason, ctx()), `${t.number} is closed.`)}
+          onResolve={(lines: ResolutionLine[], reason) => run((l) => resolveTransfer(l, lines, reason, ctx(), places()), `${t.number} is closed.`)}
         />
       )}
     </div>
