@@ -22,7 +22,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E31.5 Control accounts in manual journals | C | [x] bf6633e3 |
 | E31.6 Reject a supplier invoice | C | [x] 0fe6adad |
 | E31.7 Inspection queue takes transfers | B | [x] 2cf0dd4b |
-| E31.8 Store returns wait for inspection | C | [.] built and reviewed, edge tests being written |
+| E31.8 Store returns wait for inspection | C | [x] 01c1e054 |
 | E31.9 One set of cost events | A | [x] 7dc4ffbe |
 | E31.10 Split late landed cost | A | [.] |
 | E31.11 Epic e2e and gate | C | [ ] |
