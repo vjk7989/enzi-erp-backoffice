@@ -56,6 +56,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - Epic E8 R5 says "bring back always allowed"; the heading rule refuses a child under a retired heading. Reword R5 [ ]
 - Demo seed: PO-IN-000224 shows "materials issued" though prd-000001 has stage reports (the app moves the PO on the first report entered in the app; changing the seed breaks 11 tests and the all-statuses seed check — needs another materials-issued PO first) [ ]
 - DataTable remounts its rows when a screen passes inline columns with cell functions, so an input above the table can detach row controls (found in S6.20 day close, fixed there with useMemo); check other screens or fix once in @enzi/ui [ ]
+- E23 "Load demo statement" gives headings only on a fresh demo (no 1100 entries until a settlement is posted), with no hint why; say what to post first, or offer a fixed sample (found on the live demo 2026-12-25) [ ]
 - Demo seed: GRN-000012 (PO-SG-000001) has no stock movements, so posting draft LC-000002 raises SG GL inventory but not stock value (found in S6.24 e2e) [ ]
 - No UI makes a customs (owner-change) transfer; only the seeded 8 Dec one exists (found in S6.24 e2e) done: stock/inspection/customs-change.tsx [x]
 - Web unit tests time out at the 5 s default under full-run load (they pass alone, every gate); raise vitest testTimeout for apps/web or split the run 25fcf31 81fef1d [x]
