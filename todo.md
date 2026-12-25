@@ -17,13 +17,13 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E31.1 Send a goods return: rules and stock | B | [x] e40bd543 |
 | E31.2 Send dialog | B | [.] |
-| E31.3 Post a sent return | A | [ ] |
+| E31.3 Post a sent return | A | [.] |
 | E31.4 Replenishment counts open transfers | C | [x] 2fe42125 |
 | E31.5 Control accounts in manual journals | C | [x] bf6633e3 |
 | E31.6 Reject a supplier invoice | C | [.] built and reviewed, edge tests being written |
 | E31.7 Inspection queue takes transfers | B | [x] 2cf0dd4b |
 | E31.8 Store returns wait for inspection | C | [.] |
-| E31.9 One set of cost events | A | [.] fix round 1: customs lots sharing a key |
+| E31.9 One set of cost events | A | [x] 7dc4ffbe |
 | E31.10 Split late landed cost | A | [ ] |
 | E31.11 Epic e2e and gate | C | [ ] |
 
