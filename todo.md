@@ -24,8 +24,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E31.7 Inspection queue takes transfers | B | [x] 2cf0dd4b |
 | E31.8 Store returns wait for inspection | C | [x] 01c1e054 |
 | E31.9 One set of cost events | A | [x] 7dc4ffbe |
-| E31.10 Split late landed cost | A | [.] built and reviewed, edge tests being written |
-| E31.11 Epic e2e and gate | C | [ ] |
+| E31.10 Split late landed cost | A | [x] 0cff5acd |
+| E31.11 Epic e2e and gate | C | [.] |
 
 ### Kanban — main: E36 Policies the founder can change (docs/bmad/epics/e36-policies.md)
 | Story | Dev | Status |
