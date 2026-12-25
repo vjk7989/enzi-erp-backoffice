@@ -131,10 +131,7 @@ export function createLocalRepository<T extends Entity>({
     return seed.map((r) => schema.parse({ ...r, createdAt: SEED_TIMESTAMP, updatedAt: SEED_TIMESTAMP }));
   };
 
-  const load = (): T[] => {
-    const s = storage();
-    if (!s) return (memory ??= seeded());
-    const raw = s.getItem(key);
+  const parse = (raw: string | null): T[] => {
     if (raw === null) return seeded();
     try {
       const parsed: unknown = JSON.parse(raw);
@@ -143,6 +140,17 @@ export function createLocalRepository<T extends Entity>({
     } catch {
       return seeded();
     }
+  };
+
+  // Keyed on the stored text, so a write from anywhere (this tab, another, a reset) is seen without telling the cache.
+  let cache: { raw: string | null; rows: T[] } | undefined;
+  /** A new array each call; the row objects are shared, so never change one in place. */
+  const load = (): T[] => {
+    const s = storage();
+    if (!s) return [...(memory ??= seeded())];
+    const raw = s.getItem(key);
+    if (!cache || cache.raw !== raw) cache = { raw, rows: parse(raw) };
+    return [...cache.rows];
   };
 
   const save = (rows: T[]): void => {
@@ -210,7 +218,7 @@ export function createLocalRepository<T extends Entity>({
 
     /** All or nothing: every row is checked first, then the store is written once. */
     async saveAll({ create, update }) {
-      const rows = [...load()];
+      const rows = load();
       const changed = update.map(({ id, patch }) => {
         const i = rows.findIndex((r) => r.id === id);
         if (i < 0) throw new Error(`${name}: ${id} not found`);
