@@ -16,13 +16,13 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E31.1 Send a goods return: rules and stock | B | [x] e40bd543 |
-| E31.2 Send dialog | B | [.] fix round 1: say so when the save fails |
+| E31.2 Send dialog | B | [x] 5c5ac25a |
 | E31.3 Post a sent return | A | [.] built and reviewed, edge tests being written |
 | E31.4 Replenishment counts open transfers | C | [x] 2fe42125 |
 | E31.5 Control accounts in manual journals | C | [x] bf6633e3 |
 | E31.6 Reject a supplier invoice | C | [x] 0fe6adad |
 | E31.7 Inspection queue takes transfers | B | [x] 2cf0dd4b |
-| E31.8 Store returns wait for inspection | C | [.] |
+| E31.8 Store returns wait for inspection | C | [.] built and reviewed, edge tests being written |
 | E31.9 One set of cost events | A | [x] 7dc4ffbe |
 | E31.10 Split late landed cost | A | [ ] |
 | E31.11 Epic e2e and gate | C | [ ] |
@@ -32,7 +32,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E36.1 Policy register | D | [x] 331a5603 |
 | E36.2 Policies page | D | [x] ba226a65 |
-| E36.3 Use the policies (after E31.1 and E31.6) | D | [ ] |
+| E36.3 Use the policies (after E31.1 and E31.6) | F | [.] |
 | E36.4 E2e and gate | D | [ ] |
 
 ### Kanban — main: E37 Faster and safer storage (docs/bmad/epics/e37-speed-reliability.md)
