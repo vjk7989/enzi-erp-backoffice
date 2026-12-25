@@ -128,6 +128,8 @@ export const countedInvoices = <T extends { status?: InvoiceStatus }>(all: reado
 - The approved sentence: "This invoice is approved and in the books; ask the supplier for a credit note."
 - Skip rejected ones **inside** `matchInvoice`, `invoicedByLine` and `duplicateRefProblem`, so all callers are right. `duplicateRefProblem`'s `existing` gets an optional `status`; check `service-bill.ts` passes it.
 - `rejectInvoiceNow` in `invoices/data.ts`: update the invoice, `syncPoInvoiced`, then for each other invoice of the order in `matched` or `difference`, compute the match again and save the new status with a history line only when it changed. Never touch approved, paid, held or draft ones.
+- A bill recorded without an order made its own service order (`fromBill`). When its last counted invoice is rejected, that order is cancelled with it; an order somebody raised is never touched.
+- The invoice register keeps showing a rejected invoice's billed amount with its status; its difference is 0 and it is in no total.
 - *V1: RULE-E1-12 and DEC-307.*
 
 ## E31.7 Inspection queue takes transfers
