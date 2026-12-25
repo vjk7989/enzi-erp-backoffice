@@ -21,8 +21,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E31.4 Replenishment counts open transfers | C | [x] 2fe42125 |
 | E31.5 Control accounts in manual journals | C | [x] bf6633e3 |
 | E31.6 Reject a supplier invoice | C | [.] built and reviewed, edge tests being written |
-| E31.7 Inspection queue takes transfers | B | [.] built and reviewed, edge tests being written |
-| E31.8 Store returns wait for inspection | B | [ ] |
+| E31.7 Inspection queue takes transfers | B | [x] 2cf0dd4b |
+| E31.8 Store returns wait for inspection | C | [.] |
 | E31.9 One set of cost events | A | [.] fix round 1: customs lots sharing a key |
 | E31.10 Split late landed cost | A | [ ] |
 | E31.11 Epic e2e and gate | C | [ ] |
@@ -78,6 +78,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
   - S0.3.1 Affected-only workflow 235b2fe (GitHub green: code push 7/7 tasks, docs push 0 tasks) [x]
 
 ## Phase 0 — Follow-ups
+- Inspection: one batch deciding two items of the same SKU from bins is refused whole (backToReceiving works each item out from the same start); fix before adding a "decide all" button (found in E31.7) [ ]
 - Store split counts any owner's transfers, and the requested quantity of a transfer picked short, so it can differ from replenishment (found in E31.4) [ ]
 - ENZI-ERP-V1 review 3 (docs/benchmark/census/enzi-erp-v1-review-3.md): lead time days + MOQ on the price-list row, so the E11 due date (D2, 21 days) and an MOQ round-up come from data [ ]
 - Supplier scorecard rules from ENZI-ERP-V1 RULE-B1-34 (OTIF, QC pass rate, claim rate, lead-time variance) for the buying report and E11 supplier choice [ ]
