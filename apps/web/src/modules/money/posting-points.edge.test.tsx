@@ -281,7 +281,7 @@ it("till: three partial returns of one sale on one day all post, and 2300 is not
   const moves = await all(ledgerRepo);
   const tee = skusOf(styles.find((s) => s.code === "pace-tee")!).find((k) => onHand(moves, { skuId: k.id, locationId: store, state: "ready", ownerId: "co-in" }) >= 3)!;
   const buyer = (await customerRepo.get("cus-001"))!;
-  await pointsRepo.create({ at: DAY, customerId: buyer.id, kind: "earn", points: 1000, ref: PRIOR });
+  await pointsRepo.create({ at: "2026-11-11", customerId: buyer.id, kind: "earn", points: 1000, ref: PRIOR });
   await sessionRepo.create({ storeId: store, openedAt: new Date().toISOString(), openedBy: "x", float: 2000, status: "open" });
   const sale = await founder().sell({ storeId: store, lines: [{ skuId: tee.id, qty: 3 }], tenders: [{ method: "card", amount: 6797 }, { method: "points", amount: 100 }], customer: buyer });
   if (!sale.ok) throw new Error(sale.error);
