@@ -1,7 +1,8 @@
 import type { Ctx } from "@enzi/domain/procurement/requisition";
-import { cogs } from "@enzi/domain/finance/valuation";
+import { quantityEvents } from "@enzi/domain/finance/post-stock";
+import { cogs, isQuantityEvent } from "@enzi/domain/finance/valuation";
 
-import { costEvents, type ValuationInputs } from "./landed-costs/data";
+import { costEvents, purchaseAverages, type ValuationInputs } from "./landed-costs/data";
 import { loadPostingData, pendingPostings, postDrafts, type PostingData } from "./posting";
 
 const finance: Ctx = { user: { id: "usr-farah", name: "Farah Khan", role: "finance" }, at: "2026-12-14T10:00:00.000Z" };
@@ -39,4 +40,11 @@ it("posts the seeded landed cost once", async () => {
   expect(mine.map((d) => d.companyId).sort()).toEqual(["co-in", "co-sg"]);
   await postDrafts({ drafts: mine, exceptions: [] }, finance);
   expect(keys(await loadPostingData()).filter((k) => k.startsWith("landed-cost:"))).toEqual([]);
+});
+
+it("carries what left stock, except into the purchase averages", async () => {
+  const data = await loadPostingData();
+  expect(costEvents(inputs(data)).events.filter(isQuantityEvent)).toEqual(quantityEvents(data.movements));
+  // 1,000 m bought, 400 cleared to India: the purchase average still covers all of it
+  expect(purchaseAverages(inputs(data), "co-sg", "2026-12-14")["mat-twl-sage"]!.qty).toBe(1000);
 });

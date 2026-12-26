@@ -13,7 +13,7 @@ import { receiptHooks } from "../../buying/receipts/data";
 import { useMovements } from "../../stock/ledger/data";
 import { skuLabel, stylesHooks } from "../../stock/styles/data";
 import { bookHooks, journalHooks } from "../data";
-import { landedCostHooks, valuation, type ValuationInputs } from "./data";
+import { landedCostHooks, purchaseAverages, valuation, type ValuationInputs } from "./data";
 import { ALL as ALL_CONVERSIONS, conversionHooks } from "../../stock/conversions/data";
 
 const ALL = { pageSize: 10_000 } as const;
@@ -56,8 +56,7 @@ export function StockValueView() {
   const view = useMemo(() => (inputs ? valuation(inputs, companyId, asOf) : undefined), [inputs, companyId, asOf]);
   const styleRows = useMemo(() => {
     if (!inputs) return [];
-    const india = valuation(inputs, "co-in", asOf);
-    return india.ok ? standardVsActual(inputs.styles, india.patch.costs) : [];
+    return standardVsActual(inputs.styles, purchaseAverages(inputs, "co-in", asOf));
   }, [inputs, asOf]);
 
   if (!inputs) return <Skeleton className="h-40 w-full" aria-busy />;

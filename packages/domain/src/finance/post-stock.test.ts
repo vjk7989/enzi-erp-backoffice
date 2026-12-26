@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { Book } from "./books";
 import { postCustomsTransfer, transferPrice } from "./intercompany";
 import { validateJournal } from "./journal";
-import { postCapitalisation, postCogs, type StockMovement } from "./post-stock";
+import { postCapitalisation, postCogs, quantityEvents, type StockMovement } from "./post-stock";
 import type { CostEvent } from "./valuation";
+import type { Movement } from "../stock/ledger";
 
 const book = (companyId: string, currency: string, status: "placeholder" | "confirmed" = "placeholder"): Book => ({
   companyId, currency, fiscalStartMonth: 4, status: "active", settings: [{ key: "transferMarkupPct", value: 10, status }],
@@ -68,5 +69,28 @@ describe("customs transfer", () => {
     expect(postCustomsTransfer(pair("co-in", "co-sg"), costs, [sg, inn], rates)).toHaveProperty("refusal");
     expect(postCustomsTransfer(pair(), costs, [sg, inn], [])).toHaveProperty("refusal");
     expect(postCustomsTransfer(pair(), [], [sg, inn], rates)).toHaveProperty("refusal");
+  });
+});
+
+describe("quantityEvents", () => {
+  const row = (kind: Movement["kind"], qty: number, o: Partial<Movement> = {}) => mv({ kind, qty, ...(o as Partial<StockMovement>) }) as Movement;
+
+  it("nets each owner, SKU and day, and leaves out arrivals with a cost and moves inside one owner", () => {
+    const events = quantityEvents([
+      row("receipt", 10),
+      row("owner-change", 4),
+      row("conversion", 2),
+      row("transfer-out", -3),
+      row("transfer-in", 3),
+      row("sale", -2),
+      row("sale-return", 1),
+      row("owner-change", -4, { ownerId: "co-sg" }),
+      row("opening", 7, { skuId: "sku-b" }),
+    ]);
+    expect(events.map((e) => [e.companyId, e.skuId, e.kind, "qty" in e ? e.qty : 0, e.date, e.seq])).toEqual([
+      ["co-in", "sku-a", "issue", 1, "2026-02-01", 1_000_000],
+      ["co-sg", "sku-a", "issue", 4, "2026-02-01", 1_000_001],
+      ["co-in", "sku-b", "stock-in", 7, "2026-02-01", 1_000_002],
+    ]);
   });
 });

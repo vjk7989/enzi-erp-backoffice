@@ -11,7 +11,7 @@ import type { Conversion } from "@enzi/domain/stock/conversion";
 import { findBySource, sourceKey, type Journal } from "@enzi/domain/finance/journal";
 import { allocateUnits, convertUnits, rateOn, toMinor, type RateRow } from "@enzi/domain/finance/money";
 import { postLandedCost, splitLanded, type LandedSplit } from "@enzi/domain/finance/post-buying";
-import { dayOf, type StockPosting } from "@enzi/domain/finance/post-stock";
+import { dayOf, quantityEvents, type StockPosting } from "@enzi/domain/finance/post-stock";
 import { averageCosts, stockValue, type CostEvent, type SkuCost } from "@enzi/domain/finance/valuation";
 import type { Book } from "@enzi/domain/finance/books";
 import type { Ctx, Result } from "@enzi/domain/procurement/requisition";
@@ -89,9 +89,11 @@ export type ValuationInputs = {
  * Import IGST is not cost. A receipt or landed cost that cannot be converted is left out and named in `problems`.
  * Then one transfer-in into co-in per customs transfer, oldest first, and last the conversions. `customs` is the posting of each
  * transfer, for posting to add as sources. Posting and stock value both use this builder.
+ * `left` is what went out of or came back into stock; only `purchaseAverages` passes none.
  */
-export function costEvents(i: ValuationInputs): { events: CostEvent[]; problems: string[]; customs: CustomsTransfer[] } {
-  const events: CostEvent[] = [];
+export function costEvents(i: ValuationInputs, left: readonly CostEvent[] = quantityEvents(i.movements)): { events: CostEvent[]; problems: string[]; customs: CustomsTransfer[] } {
+  // present from the start, so customs transfers and conversions are costed on what is held
+  const events: CostEvent[] = [...left];
   const problems: string[] = [];
   let seq = 0;
   const bookOf = (companyId: string) => i.books.find((b) => b.companyId === companyId);
@@ -133,7 +135,7 @@ export function costEvents(i: ValuationInputs): { events: CostEvent[]; problems:
               problems.push(`${lc.number}: add the ${sh.currency}→${book.currency} rate for ${date}.`);
               continue;
             }
-            events.push({ companyId: payer, skuId: sku.skuId, date, seq: 100_000 + seq++, kind: "landed", valueMinor: convertUnits(sh.amount, r) });
+            events.push({ companyId: payer, skuId: sku.skuId, date, seq: 300_000 + seq++, kind: "landed", valueMinor: convertUnits(sh.amount, r) });
           }
         }
       }
@@ -299,6 +301,12 @@ export function valuation(i: ValuationInputs, companyId: string, asOf: string): 
     .filter((l) => (GL_INVENTORY as readonly string[]).includes(l.account))
     .reduce((s, l) => s + l.debit - l.credit, 0);
   return { ok: true, patch: { currency: book.currency, rows, totalMinor: sv.patch.totalMinor, unvalued: sv.patch.unvalued, glMinor, costs, problems } };
+}
+
+/** Average of everything ever costed in, sold or not: for "Standard vs actual" (rule 8). */
+export function purchaseAverages(i: ValuationInputs, companyId: string, asOf: string): Record<string, SkuCost> {
+  const avg = averageCosts(costEvents(i, []).events, { companyId, asOf, styles: i.styles });
+  return avg.ok ? avg.patch.costs : {};
 }
 
 export type PostOutcome = { ok: true; journals: Journal[] } | { ok: false; error: string };

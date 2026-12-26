@@ -238,12 +238,13 @@ describe("AC1/AC4 posting and stock value agree", () => {
   it("without landed or customs data the figures are the plain receipt average", async () => {
     const a = delivery("A", "co-in", "INR", [{ rate: 1000, sizes: [{ size: "S", qty: 4 }] }]);
     const b = delivery("B", "co-in", "INR", [{ rate: 1333.33, sizes: [{ size: "S", qty: 1 }] }], "2026-12-02");
-    // Newest receipt first: the order of the list must not matter. 400000 + 133333 = 533333 for 5.
+    // Newest receipt first: the order of the list must not matter. 400000 less the 100000 sold = 300000 for 3, + 133333 = 433333 for 4.
     const d = await world({ pos: [a.po, b.po], receipts: [b.rc, a.rc], landedCosts: undefined, movements: [mv({ qty: 5, at: "2026-12-02T06:00:00.000Z" }), sale("so-1", "2026-12-01T06:00:00.000Z"), sale("so-2", "2026-12-10T06:00:00.000Z", { qty: -2 })] });
     expect(built(d)).toMatchObject({ problems: [], customs: [] });
     expect(cogsOf(d, "so-1")).toBe(100_000);
-    expect(cogsOf(d, "so-2")).toBe(213_333); // 2/5 of 533333
-    expect(value(d, "co-in").rows).toEqual([{ skuId: S, qty: 2, avgMinor: 106_667, valueMinor: 213_334, standard: false }]);
+    expect(cogsOf(d, "so-2")).toBe(216_667); // half of 433333, the odd paisa goes with the sale
+    // 433333 - 216667 = 216666 stays for 2
+    expect(value(d, "co-in").rows).toEqual([{ skuId: S, qty: 2, avgMinor: 108_333, valueMinor: 216_666, standard: false }]);
   });
 });
 

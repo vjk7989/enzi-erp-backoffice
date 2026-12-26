@@ -215,8 +215,14 @@ describe("cogs edges (AC3)", () => {
     expect(cogs(ev, mat, 5, co, D1)).toMatchObject({ ok: true, patch: { valueMinor: 1665, avgMinor: 333 } });
   });
 
-  it("after stock is emptied, costs at the kept last average", () => {
-    expect(cogs([...ev, issue(mat, D2, 1, 3)], mat, 2, co, D2)).toMatchObject({ ok: true, patch: { valueMinor: 666, avgMinor: 333, standard: false } });
+  it("leaves out the issue of the costed day itself: an exact share of the full stock", () => {
+    // 2/3 of 1000 = 666.67
+    expect(cogs([...ev, issue(mat, D2, 1, 3)], mat, 2, co, D2)).toMatchObject({ ok: true, patch: { valueMinor: 667, avgMinor: 333, standard: false } });
+  });
+
+  it("on a later day, after stock is emptied, costs at the kept last average", () => {
+    // nothing held, so 2 x 333
+    expect(cogs([...ev, issue(mat, D2, 1, 3)], mat, 2, co, D3)).toMatchObject({ ok: true, patch: { valueMinor: 666, avgMinor: 333, standard: false } });
   });
 
   it("is deterministic: events on later dates never change the result", () => {

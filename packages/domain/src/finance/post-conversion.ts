@@ -42,7 +42,7 @@ export function conversionCostEvents(
   styles: readonly Style[],
 ): ConversionCostEvent[] {
   const out: ConversionCostEvent[] = [];
-  // after receipts (from 0) and landed costs (from 100,000) of the same day
+  // after receipts and customs transfers (from 0), before landed costs (from 300,000) of the same day
   let seq = 200_000;
   for (const c of [...conversions].sort(inOrder)) {
     const v = valueOf(c, [...baseEvents, ...out], styles);

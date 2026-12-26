@@ -11,7 +11,11 @@ export type CostEvent =
   | (Base & { kind: "transferIn"; qty: number; valueMinor: number })
   | (Base & { kind: "landed"; valueMinor: number })
   | (Base & { kind: "capitalisation"; valueMinor: number })
-  | (Base & { kind: "issue"; qty: number });
+  | (Base & { kind: "issue"; qty: number })
+  | (Base & { kind: "stock-in"; qty: number });
+
+/** Quantity-only events: they change how much is held, not what a purchase cost. */
+export const isQuantityEvent = (e: CostEvent): boolean => e.kind === "issue" || e.kind === "stock-in";
 
 export type SkuCost = { qty: number; valueMinor: number; avgMinor: number; standard: boolean };
 export type AverageCosts = { costs: Record<string, SkuCost>; missing: string[] };
@@ -39,35 +43,59 @@ const standardOf = (skuId: string, styles: readonly Style[] | undefined): number
   return style ? toMinor(style.cost, "INR") : undefined;
 };
 
-/** Moving-average cost per SKU for one company from events on or before `asOf` (date, then seq). */
+/**
+ * Moving-average cost per SKU for one company from events on or before `asOf` (date, then seq).
+ * `issue` takes value away at the average, `stock-in` joins at it. Pieces that came in before the SKU had any cost are uncosted:
+ * they leave first and never change the average. A late landed cost adds only the share of the pieces still held.
+ */
 export function averageCosts(events: readonly CostEvent[], opts: ValuationOptions): Result<AverageCosts> {
   try {
-    const state = new Map<string, { qty: number; value: number; avg: number | undefined }>();
+    const state = new Map<string, { qty: number; value: number; avg: number | undefined; received: number }>();
+    const uncosted = new Map<string, number>();
     const used = events
       .filter((e) => e.companyId === opts.companyId && e.date <= opts.asOf)
       .sort((a, b) => a.date.localeCompare(b.date) || a.seq - b.seq);
     for (const e of used) {
-      if (e.kind === "issue") {
+      if (e.kind === "stock-in") {
         const bad = qtyRefusal(e.qty);
         if (bad) return { ok: false, error: `${e.skuId}: ${bad}` };
         const s = state.get(e.skuId);
-        if (!s || s.avg === undefined) continue; // never costed in: issues are at standard, nothing to track
+        if (!s || s.avg === undefined) {
+          uncosted.set(e.skuId, round3((uncosted.get(e.skuId) ?? 0) + e.qty));
+          continue;
+        }
+        s.qty = round3(s.qty + e.qty);
+        s.value += convertUnits(s.avg, e.qty);
+        if (!Number.isSafeInteger(s.value)) return { ok: false, error: `${e.skuId}: value is too large to hold exactly` };
+        continue;
+      }
+      if (e.kind === "issue") {
+        const bad = qtyRefusal(e.qty);
+        if (bad) return { ok: false, error: `${e.skuId}: ${bad}` };
+        const unpriced = Math.min(uncosted.get(e.skuId) ?? 0, e.qty);
+        if (unpriced > 0) uncosted.set(e.skuId, round3(uncosted.get(e.skuId)! - unpriced));
+        const left = round3(e.qty - unpriced);
+        const s = state.get(e.skuId);
+        if (left <= 0 || !s || s.avg === undefined) continue; // never costed in: issues are at standard, nothing to track
         // seeded stock may be sold beyond what was costed in: go down to zero, never negative, keep the last average
-        const over = milli(e.qty) >= milli(s.qty);
-        s.value -= over ? s.value : share(s.value, s.qty, e.qty);
-        s.qty = over ? 0 : round3(s.qty - e.qty);
+        const over = milli(left) >= milli(s.qty);
+        s.value -= over ? s.value : share(s.value, s.qty, left);
+        s.qty = over ? 0 : round3(s.qty - left);
         if (s.qty > 0) s.avg = avgOf(s.value, s.qty);
         continue;
       }
       if (!Number.isSafeInteger(e.valueMinor) || e.valueMinor < 0) return { ok: false, error: `${e.skuId}: value must be a whole number of minor units, zero or more: ${e.valueMinor}` };
-      const s = state.get(e.skuId) ?? { qty: 0, value: 0, avg: undefined };
+      const s = state.get(e.skuId) ?? { qty: 0, value: 0, avg: undefined, received: 0 };
       state.set(e.skuId, s);
       if (e.kind === "receipt" || e.kind === "transferIn") {
         const bad = qtyRefusal(e.qty);
         if (bad) return { ok: false, error: `${e.skuId}: ${bad}` };
         s.qty = round3(s.qty + e.qty);
+        s.received = round3(s.received + e.qty);
       }
-      s.value += e.valueMinor;
+      // the share of a late landed cost on pieces already gone went to cost of sales or customs, not to stock
+      const late = e.kind === "landed" && s.received > 0;
+      s.value += late ? share(e.valueMinor, s.received, Math.min(s.qty, s.received)) : e.valueMinor;
       if (!Number.isSafeInteger(s.value)) return { ok: false, error: `${e.skuId}: value is too large to hold exactly` };
       if (s.qty > 0) s.avg = avgOf(s.value, s.qty);
     }
@@ -99,7 +127,9 @@ export function cogs(
 ): Result<{ valueMinor: number; avgMinor: number; standard: boolean }> {
   const bad = qtyRefusal(qty);
   if (bad) return { ok: false, error: bad };
-  const r = averageCosts(events, { companyId, asOf: date, styles, skuIds: [skuId] });
+  // what leaves or comes back on the day itself must not change what it is costed at
+  const before = events.filter((e) => e.skuId === skuId && !(e.date === date && isQuantityEvent(e)));
+  const r = averageCosts(before, { companyId, asOf: date, styles, skuIds: [skuId] });
   if (!r.ok) return r;
   const c = r.patch.costs[skuId];
   if (!c || !hasAverage(c)) return { ok: false, error: `No cost for ${skuId} on ${date}` };

@@ -74,3 +74,35 @@ describe("standardVsActual", () => {
     expect(standardVsActual([style], {})[0]).toMatchObject({ actualMinor: null, variancePct: null });
   });
 });
+
+describe("goods that leave take their value with them (E31.12)", () => {
+  const e = (kind: "receipt" | "landed" | "issue" | "stock-in", day: number, seq: number, qty: number, valueMinor = 0) =>
+    ev({ kind, skuId: "mat-a", date: `2026-03-0${day}`, seq, qty, valueMinor });
+  const held = (list: CostEvent[]) => {
+    const r = averageCosts(list, { companyId: co, asOf: "2026-03-31" });
+    if (!r.ok) throw new Error(r.error);
+    const c = r.patch.costs["mat-a"]!;
+    return [c.qty, c.valueMinor, c.avgMinor];
+  };
+
+  it("averages the next purchase with what is still held", () => {
+    expect(held([e("receipt", 1, 0, 10, 100_000), e("issue", 2, 1, 5), e("receipt", 3, 2, 10, 130_000)])).toEqual([15, 180_000, 12_000]);
+  });
+
+  it("takes goods coming back at the average", () => {
+    expect(held([e("receipt", 1, 0, 10, 100_000), e("issue", 2, 1, 10), e("stock-in", 3, 2, 2), e("receipt", 4, 3, 10, 130_000)])).toEqual([12, 150_000, 12_500]);
+  });
+
+  it("lets uncosted stock leave first", () => {
+    expect(held([e("stock-in", 1, 0, 50), e("receipt", 2, 1, 10, 100_000), e("issue", 3, 2, 30), e("receipt", 4, 3, 10, 130_000)])).toEqual([20, 230_000, 11_500]);
+  });
+
+  it("adds only the held share of a late landed cost", () => {
+    expect(held([e("receipt", 1, 0, 100, 1_000_000), e("issue", 2, 1, 30), e("landed", 3, 2, 0, 100_000)])).toEqual([70, 770_000, 11_000]);
+  });
+
+  it("does not let a sale lower itself or another sale of the same day", () => {
+    const list = [e("receipt", 1, 0, 10, 100_000), e("issue", 2, 1, 10)];
+    for (const qty of [5, 5]) expect(cogs(list, "mat-a", qty, co, "2026-03-02")).toMatchObject({ ok: true, patch: { valueMinor: 50_000 } });
+  });
+});

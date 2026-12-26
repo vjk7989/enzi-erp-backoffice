@@ -44,10 +44,13 @@ describe("cost events", () => {
     const { events, problems } = costEvents(await inputs());
     expect(problems).toEqual([]);
     const sg = events.filter((e) => e.companyId === "co-sg" && e.skuId === "mat-twl-sage");
-    expect(sg.map((e) => e.kind)).toEqual(["receipt", "landed"]);
+    // what left stock comes first in the list; its seq puts it last on its day
+    expect(sg.map((e) => e.kind)).toEqual(["issue", "receipt", "landed"]);
+    // 400 of the 1,000 m cleared customs to India on 8 Dec
+    expect(sg[0]).toMatchObject({ qty: 400, date: "2026-12-08" });
     // 1,000 m at USD 3.80 = USD 3,800 at 1.33 SGD; freight USD 420 at 1.34 on 5 Dec
-    expect(sg[0]).toMatchObject({ valueMinor: 505400, qty: 1000 });
-    expect(sg[1]).toMatchObject({ valueMinor: 56280 });
+    expect(sg[1]).toMatchObject({ valueMinor: 505400, qty: 1000 });
+    expect(sg[2]).toMatchObject({ valueMinor: 56280 });
     // duty is paid by India, so it lands in the India book
     expect(events.find((e) => e.companyId === "co-in" && e.skuId === "mat-twl-sage")).toMatchObject({ kind: "landed", valueMinor: 2150000 });
   });

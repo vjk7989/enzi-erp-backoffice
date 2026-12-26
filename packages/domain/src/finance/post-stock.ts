@@ -1,6 +1,6 @@
 import { localToday } from "../dates";
 import type { Style } from "../product/style";
-import type { Movement } from "../stock/ledger";
+import { round3, type Movement } from "../stock/ledger";
 import { cogs, type CostEvent } from "./valuation";
 import { sourceKey, type JournalLine, type NewJournal } from "./journal";
 
@@ -11,6 +11,22 @@ export type StockMovement = Pick<Movement, "at" | "skuId" | "qty" | "ownerId" | 
 
 /** The local calendar date of a timestamp; a plain date passes through. */
 export const dayOf = (at: string): string => (/^\d{4}-\d{2}-\d{2}$/.test(at) ? at : localToday(new Date(at)));
+
+/** What left or came back without a cost of its own, one event per owner, SKU and day (rules 2 and 3). */
+export function quantityEvents(movements: readonly Movement[]): CostEvent[] {
+  const nets = new Map<string, { companyId: string; skuId: string; date: string; qty: number }>();
+  for (const m of movements) {
+    // arrivals with a cost of their own have their own cost events
+    if (m.kind === "receipt" || (m.qty > 0 && (m.kind === "owner-change" || m.kind === "conversion"))) continue;
+    const date = dayOf(m.at);
+    const key = `${m.ownerId}|${m.skuId}|${date}`;
+    const net = nets.get(key) ?? { companyId: m.ownerId, skuId: m.skuId, date, qty: 0 };
+    net.qty = round3(net.qty + m.qty);
+    nets.set(key, net);
+  }
+  // seq from 1,000,000: after every other event of the day
+  return [...nets.values()].filter((n) => n.qty !== 0).map((n, i) => ({ ...n, qty: Math.abs(n.qty), kind: n.qty < 0 ? ("issue" as const) : ("stock-in" as const), seq: 1_000_000 + i }));
+}
 
 /** A balanced draft from debit and credit sides (zero sides dropped), or a refusal sentence. */
 export function buildDraft(
