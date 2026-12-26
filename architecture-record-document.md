@@ -1227,3 +1227,9 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 - One order can ship twice, or be cancelled or returned in parts. The key named only the order, so later events never reached the books.
 - New journals for cost of sales, store credit without a note, and points carry the event in the key. A key without an event is an old journal; what it covers is worked out from its date, its time and its lines.
 - No stored record changes. An event missed in a closed month stays an exception until the month is reopened. ADR-243 stays for customs.
+
+## ADR-249 Points given back by a cancel leave customer advances — 2026-12-26 — Accepted (E38.16; rounding to be confirmed by the accountant)
+- The payment put the points value in 2300. A cancel now moves its share to 2410, as it already does for the money part.
+- Each credit note takes only the points of its own return, matched by the times already stored; no new field.
+- Points are whole, money is not: a difference up to one point and one paisa goes to 6000. More than that is refused, as today.
+- Posted journals are not restated.

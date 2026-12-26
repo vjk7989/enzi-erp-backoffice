@@ -1,6 +1,6 @@
 # Epic E38: Leftover fixes
 
-Status: **building 2026-12-26 on the founder's "finish all the remaining tasks", with the defaults of FQ1-FQ7; the built epic still goes to the founder for approval.** 16 stories, 24 points (S = 1, M = 2, L = 3). This file is also the build spec (ADR-242).
+Status: **building 2026-12-26 on the founder's "finish all the remaining tasks", with the defaults of FQ1-FQ7; the built epic still goes to the founder for approval.** 16 stories, 25 points (S = 1, M = 2, L = 3). This file is also the build spec (ADR-242).
 
 **Goal.** Close the open lines under "Phase 0 — Follow-ups" in `todo.md`. Each was checked against today's code first: 14 stories fix what is still wrong, section 5 lists what is already done or not worth building, and section 6 lists what needs a decision from you or the accountant.
 
@@ -323,15 +323,104 @@ export function openSales(movements: readonly Movement[], journals: readonly Jou
 1. A web order paid partly with points and then cancelled before dispatch gives the points back, but only "earn" and "reverse" entries are posted (`posting.ts:293`). Nothing moves the value from 2300 to 2410.
 2. Two returns of one order on one day: each credit note counts **all** points restored that day (`posting.ts:283`), so neither balances and both show as exceptions. This one is visible, not silent.
 
+### E38.16 Points given back reach the books once (L, 3), after .15 — money risk
+**Today**
+1. **A cancel.** The payment of a web order puts everything in customer advances, points too (`D/finance/post-selling.ts:85-99`: Dr 1140, 2400, 2410 / Cr 2300). A cancel moves the money part back (`credit-issue`: Dr 2300 / Cr 2400). The points go back to the customer (`W/modules/selling/orders/data.ts:259-262`), but only "earn" and "reverse" are posted (`posting.ts:293`). Their value stays in 2300, **silently**.
+2. **Two returns on one day.** A credit note takes every point given back for that order and customer that day (`posting.ts:283`), so neither balances. Both are refused and stay as exceptions. Points from a cancel that day are taken in the same way.
+3. **A cancel and a return of one order** (found while checking 1). `forReturn` works with everything given back so far, but each side passes only its own past: the return leaves out cancels (`D/sales/customer-return.ts:242,248`), the cancel leaves out returns (`orders/data.ts:260`). The second one gives back too few points or none, takes back too few earned points, and its credit note cannot balance.
+4. **Part of a point.** Points come back whole, money to the paisa. ₹1,000 paid with ₹900 and 100 points, ₹333.33 returned: ₹300.00 credit + 33 points = ₹333.00. The note is ₹0.33 short and is refused for good.
+
+#### Rules
+| # | Rule |
+|---|---|
+| R1 | Points given back by a cancel post **Dr 2300 Customer advances / Cr 2410 Points liability**, points × ₹1, India book, on the day of the entry. Source type `points` (selling lock), id = the order number, key `points:<order number>:restore:<entry id>` through `forEvent` (.15) |
+| R2 | Points given back by a return post only inside its credit note, as today: Dr 4050 and GST / Cr 2400 and Cr 2410 |
+| R3 | A "restore" entry belongs either to one return or to a cancel, never to both (below) |
+| R4 | The points share of a cancel or return counts both what was cancelled and what was refunded before |
+| R5 | A credit note of an order paid partly with points may differ by up to one point plus one paisa (₹1.01). The difference goes to 6000 Loyalty points expense. More than that is refused, as today; so is any difference when no points were used |
+
+**Not counted twice:** `credit-issue` carries only the money part, R1 only the points part, and together they are what the payment put in 2300 for those pieces. `postCreditNote` never touches 2300 and never sees a cancel's entry (R3). No "restore" journal was ever posted before, so R1 meets no old key.
+
+#### Which return an entry belongs to: no new field needed
+A return and a cancel each write in a fixed order: store credit, then points, then (return only) the credit note. Each writes at most one "restore". The records already keep when they were written (`createdAt`), so for a return with a credit note:
+
+> its entry is the **last** "restore" of that order and customer dated on the note's day and written no later than the note; and, when the return gave store credit, written no earlier than that credit.
+
+If there is none, the return gave no points back. The rest are cancels, with one exception: when the latest store credit written up to the entry belongs to a return that has **no** credit note (a save that stopped half-way), the entry is an exception, "The credit note of this return is missing.", and is not posted as a cancel. Rows stored before this story have these times too, so the rule covers them. Equal times count as fitting, and the order of the list decides (all sample rows share one time).
+
+An entry is posted as a cancel only when its reference is a **web order with cancelled pieces**. Any other entry left over (a till sale, or an order with nothing cancelled) is an exception with the same sentence: 2300 was never used for it.
+
+#### Worked examples (one point = ₹1; GST left out)
+| Case | Journals |
+|---|---|
+| Order ₹1,000 = ₹900 + 100 points, all cancelled | `credit-issue` Dr 2300 / Cr 2400 ₹900; **new** Dr 2300 / Cr 2410 ₹100. 2300 is back to 0 |
+| The same, half cancelled | ₹450 and ₹50. ₹500 stays in 2300 for the invoice |
+| The other half cancelled later | ₹450 and ₹50 again, each with its own key |
+| Paid only with 1,000 points, all cancelled | No `credit-issue`; Dr 2300 / Cr 2410 ₹1,000 |
+| Two returns of ₹300 and ₹200 on one day | Note 1: ₹300 = Cr 2400 ₹270 + Cr 2410 ₹30. Note 2: ₹200 = ₹180 + ₹20. Today both see 50 points and are refused |
+| ₹500 cancelled in the morning, ₹500 returned in the afternoon | Cancel: 50 points, R1 ₹50. Return: ₹450 + 50 points (today 0), note balances |
+| ₹333.33 returned | Dr 4050 ₹333.33 / Cr 2400 ₹300.00, Cr 2410 ₹33.00, Cr 6000 ₹0.33 |
+
+#### Could a journal posted before be wrong?
+- **Payments, `credit-issue`, earned and reversed points: no.** They are right; the cancel's points journal was only missing, and is now offered.
+- **A credit note: in one rare case.** It posts only when it balances, so extra points normally stopped it. But a cancel and a return on one day could balance by accident: the return gave 0 points by fault 3, and the note took the cancel's 50. That journal is right for what the return **should** have given. After R1 posts the cancel, 2410 is ₹50 more than the customer's points, and the points check shows it. The customer is really owed those 50 points. Posted journals are not restated and past points are not changed by this story; the check names the amount.
+- **Older entries with too few points** (fault 3) make a note that is still ₹50 short. It stays an exception: visible, and for a person to decide.
+
+**Files (5, plus tests):** `D/finance/post-selling.ts`, `D/finance/posted-events.ts` (from .15), `D/sales/customer-return.ts`, `W/modules/money/posting.ts`, `W/modules/selling/orders/data.ts`.
+```ts
+// posted-events.ts
+/** Splits an order's "restore" entries between its returns and its cancels, by the times they were written (R3). Works for old rows. */
+export function splitRestores(i: {
+  restores: readonly StoredPoint[];                      // PointEntry + id + createdAt, kind "restore"
+  credits: readonly StoredCredit[];                      // CreditEntry + createdAt, kind "issue"
+  cancelledOrders: ReadonlySet<string>;                  // numbers of web orders with cancelled pieces
+  returns: readonly { id: string; orderNumber: string; customerId: string; creditNoteId?: string }[];
+  notes: readonly { id: string; date: string; createdAt: string }[];
+}): { byReturn: Map<string /* return id */, number /* points */>; cancels: StoredPoint[]; unfinished: StoredPoint[] }
+// 1. returns with a note, oldest note first: take the last free entry that fits   2. entries after a return's credit without a note, or not in cancelledOrders -> unfinished   3. the rest -> cancels
+
+// post-selling.ts
+/** Points a cancel gave back: Dr 2300 / Cr 2410. postPoints still gives nothing for "restore" (a return's points post with its note). */
+export function postCancelledPoints(entry: PointEntry): Posting
+/** As today. With `paidWithPoints`, a difference up to POINTS_ROUNDING_MINOR goes to 6000, on the side that balances. */
+export function postCreditNote(note, creditIssued, pointsRestored, paidWithPoints = false): Posting
+const POINTS_ROUNDING_MINOR = 101; // one point (₹1) and one paisa
+
+// customer-return.ts, refund(): the money refund keeps `before`; only the points get the cancelled value too
+previouslyReturnedValue: r2(before + cancelledValue)   // cancelledQty x unitPrice over order.lines; 0 for a till sale
+
+// orders/data.ts, cancel: previouslyReturnedValue = before + the refund.value of this order's refunded returns
+```
+- `posting.ts` calls `splitRestores` once. `paidWithPoints` is true when the web order's payment, or a points tender of the till sale, is above zero. A credit note without a return keeps today's path.
+- `orders/data.ts` reads the returns inside the order queue, before it writes.
+- The seed has no "restore" entry, so its journals do not change.
+
+**AC**
+1. Every row of the examples table is exact, and no journal posts the same entry twice.
+2. After everything is posted, 2300 is 0 for an order that is fully cancelled, whether in one step or three, also for amounts that do not divide.
+3. Two and three returns on one day each take their own points, also when the numbers are equal; a cancel between them does not disturb them.
+4. Cancel then return, and return then cancel: together never more points than were spent, and exactly all of them when nothing is left of the order. Earned points are taken back in the same way.
+5. The till: two partial returns of one sale on one day both post.
+6. ₹1.01 off with points is posted with a 6000 line; ₹1.02 off, or one paisa off without points, is refused as today.
+7. Entries stored before this story follow AC 1 and 3. A half-saved return, or a left-over entry of a till sale, is an exception, not a cancel.
+8. Posting twice adds nothing. A closed or locked month shows the cancel's points as an exception. An amount already posted does not change.
+9. The points check (2410 against customers' points) shows no difference after a cancel, apart from expired points, as today.
+
+**Known limit:** when part of an order is cancelled and the rest is shipped, up to ₹1 of rounding can stay in 2300 for that order, because the cancel gives whole points.
+**Verify:** `pnpm --filter @enzi/domain exec vitest run src/finance src/sales && pnpm --filter web exec vitest run src/modules/money src/modules/selling && pnpm --filter web typecheck`
+**Wave 3, Dev D, after .15, next to .7** (no shared files; .8 comes later). Points: D 10. **Totals: 16 stories, 25 points.** To balance, .7 and .8 can go to Dev C, whose .14 waits for them anyway: C 7, D 8.
+**ADR candidate:** "Points given back by a cancel leave customer advances; a part-point difference goes to loyalty expense."
+**For the accountant** (default: yes): may differences up to ₹1.01 on a credit note go to 6000 Loyalty points expense?
+
 ## 4. Order
 | Wave | Dev A | Dev B | Dev C | Dev D |
 |---|---|---|---|---|
 | 1 | .1 (2) | .2 (2) | .4 (2) | .5 (2) |
 | 2 | .6 (1) | .3 (1) | .9 (1) | .15 (3) |
-| 3 | .11 (2) | .12 (1), .13 (1) | .10 (1) | .7 (1), .16 |
-| 4 | | | | .8 (1) |
+| 3 | .11 (2) | .12 (1), .13 (1) | .10 (1), .7 (1) | .16 (3) |
+| 4 | | | .8 (1) | |
 | 5 | | | .14 (1) | |
-| Points | 5 | 5 | 5 | 7 + .16 |
+| Points | 5 | 5 | 7 | 8 |
 
 Dependencies: .8 after .7 (the page's store is built from the numbers .8 removes); .14 after all. No two stories in one wave touch the same file. .2 and .3 stay with one developer because both change `packages/ui`. About 5 to 10 edge tests for a 1-point story and 10 to 20 for a 2-point story.
 
@@ -362,7 +451,8 @@ Dependencies: .8 after .7 (the page's store is built from the numbers .8 removes
 1. **Supplier returns on the statement and aging** (ADR-217): the books lower what we owe, the statement does not. Either every return counts as a credit, or only a credit or debit note does. Also check that a return plus a debit note for the same goods does not count twice.
 2. **Late freight on fabric that was partly used:** the cost stays in stock (buy 100 m, use 40 m, then ₹1,000 freight: ₹400 has no stock behind it).
 3. **Import IGST that cannot be recovered:** posted to inventory, but not in the average cost.
-4. **CI actions to the Node 24 versions:** needs your OK and an ADR (R7).
+4. **Rounding on returns paid partly with points** (E38.16): differences up to ₹1.01 on a credit note go to 6000 Loyalty points expense. Default: yes.
+5. **CI actions to the Node 24 versions:** needs your OK and an ADR (R7).
 
 ## 7. Questions for the founder (the default is used unless you say otherwise)
 | # | Question | Default |

@@ -23,14 +23,14 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.6 Defect types in two tabs | A | [ ] |
 | E38.3 Table cells not rebuilt | B | [ ] |
 | E38.9 Store split counts like Replenishment | C | [ ] |
-| E38.7 Remove Membership rules page | D | [ ] |
+| E38.7 Remove Membership rules page | C | [ ] |
 | E38.11 Reasons: both holds, customer returns | A | [ ] |
 | E38.12 Find corrective actions | B | [ ] |
 | E38.13 PO notes, tile link, demo statement | B | [ ] |
 | E38.10 Dispatch names the item | C | [ ] |
-| E38.8 Two membership policies | D | [ ] |
+| E38.8 Two membership policies | C | [ ] |
 | E38.15 Later events of one order also reach the books | D | [ ] |
-| E38.16 Points given back reach the books once | D | [.] being specified |
+| E38.16 Points given back reach the books once | D | [ ] |
 | E38.14 E2e and gate | C | [ ] |
 
 ### Kanban — main: E31 Stock and money fixes (docs/bmad/epics/e31-stock-money-fixes.md; logic: docs/bmad/specs/e31-build-spec.md)
