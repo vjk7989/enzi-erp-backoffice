@@ -153,3 +153,12 @@ describe("InspectionDetail", () => {
     expect(await screen.findByText("Only quality control can plan a re-inspection.")).toBeInTheDocument();
   });
 });
+
+describe("an inspection's corrective actions", () => {
+  it("lists only its own, with a link", async () => {
+    as("usr-sujith", <InspectionDetail id="ins-000004" />);
+    expect(await screen.findByRole("link", { name: "CA-000001" })).toHaveAttribute("href", "/making/actions/view?id=ca-000001");
+    expect(screen.getByRole("heading", { name: "Corrective actions" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "CA-000002" })).not.toBeInTheDocument();
+  });
+});

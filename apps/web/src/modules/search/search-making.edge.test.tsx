@@ -72,6 +72,15 @@ describe("the top-bar box loads Making records", () => {
     expect(push).toHaveBeenCalledWith("/making/inspections/view?id=ins-000007");
   });
 
+  it("CA-000002 shows its status and problem, and opens that action", async () => {
+    await show();
+    type("ca-000002");
+    const opt = await within(await list()).findByRole("option", { name: /CA-000002/ });
+    expect(opt.textContent).toContain("Open · INS-000002 failed. Waistband stitching skipped");
+    fireEvent.click(opt);
+    expect(push).toHaveBeenCalledWith("/making/actions/view?id=ca-000002");
+  });
+
   it("'ins-0000' renders at most five inspections", async () => {
     await show();
     type("ins-0000");

@@ -1,5 +1,6 @@
 import type { Location, Material, Supplier, UserRole } from "@enzi/domain";
 import { canSee } from "@enzi/domain/access";
+import type { CorrectiveAction } from "@enzi/domain/production/corrective-action";
 import type { Inspection } from "@enzi/domain/production/inspection";
 import type { ProductionOrder } from "@enzi/domain/production/order";
 import type { TechPack } from "@enzi/domain/production/tech-pack";
@@ -16,6 +17,7 @@ import type { Transfer } from "@enzi/domain/stock/transfer";
 import type { Arrival } from "@enzi/domain/warehouse/arrival";
 import type { Manifest } from "@enzi/domain/warehouse/manifest";
 import type { TransferBatch } from "@enzi/domain/warehouse/transfer-batch";
+import { STATUS_LABELS } from "@/src/modules/making/actions/data";
 import { recordHref, skuHref } from "@/src/shell/links";
 
 export interface SearchData {
@@ -41,6 +43,7 @@ export interface SearchData {
   techPacks?: TechPack[];
   productionOrders?: ProductionOrder[];
   inspections?: Inspection[];
+  actions?: CorrectiveAction[];
   journals?: { id: string; number: string; date: string; memo?: string }[];
   paymentRuns?: { id: string; number: string; payDate: string; status: string }[];
   landedCosts?: { id: string; number: string; status: string }[];
@@ -174,6 +177,7 @@ export function searchAll(d: SearchData, query: string, user: { role: UserRole; 
       .sort((a, b) => b.number.localeCompare(a.number))
       .map((o) => ({ id: `prd-${o.id}`, group: "Production orders", label: o.number, sub: `${style(o.styleId)?.name ?? ""} · ${sentence(o.status)}`, href: recordHref("production-orders", o.id) })),
     byNumber(d.inspections).map((i) => ({ id: `ins-${i.id}`, group: "Inspections", label: i.number, sub: `${sentence(i.kind)} · ${placeName(i.locationId)}`, href: recordHref("inspections", i.id) })),
+    byNumber(d.actions).map((a) => ({ id: `ca-${a.id}`, group: "Corrective actions", label: a.number, sub: `${STATUS_LABELS[a.status]} · ${a.problem.length > 60 ? `${a.problem.slice(0, 60).trimEnd()}…` : a.problem}`, href: recordHref("actions", a.id) })),
   ];
   const moneyGroups: SearchResult[][] = [
     byNumber(d.journals).map((j) => ({ id: `je-${j.id}`, group: "Journals", label: j.number, sub: [j.date, j.memo].filter(Boolean).join(" · "), href: recordHref("journals", j.id) })),

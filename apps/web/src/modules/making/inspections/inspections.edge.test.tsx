@@ -13,8 +13,10 @@ import ListPage from "@/app/(console)/making/inspections/page";
 import NewPage from "@/app/(console)/making/inspections/new/page";
 import RecordPage from "@/app/(console)/making/inspections/record/page";
 import ViewPage from "@/app/(console)/making/inspections/view/page";
+import type { CorrectiveAction } from "@enzi/domain/production/corrective-action";
 import type { Inspection } from "@enzi/domain/production/inspection";
 
+import { actionRepo } from "../actions/data";
 import { defectTypeRepo } from "../defects/data";
 import { inspectionRepo } from "./data";
 import { InspectionDetail } from "./detail";
@@ -845,5 +847,74 @@ describe("InspectionRecordForm: defect types (E32.3)", () => {
     const used = inspections.flatMap((i) => i.defects.map((x) => x.typeId));
     expect(used.length).toBeGreaterThan(0);
     expect(used.filter((t) => !known.includes(t))).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------- E38.12: an inspection's corrective actions
+describe("InspectionDetail: its corrective actions (E38.12)", () => {
+  const plantAction = (n: number, over: Partial<CorrectiveAction>) =>
+    actionRepo.createWithId(`ca-t${n}`, {
+      number: `CA-00010${n}`,
+      supplierId: "sup-kavya",
+      problem: "Loose seam",
+      ownerId: "usr-aditi",
+      dueOn: "2027-01-05",
+      status: "open",
+      history: [],
+      ...over,
+    });
+  const card = async () => (await screen.findByRole("heading", { name: "Corrective actions" })).parentElement!;
+  const shown = (root: HTMLElement) => within(root).getAllByRole("listitem").map((li) => li.textContent);
+
+  it("after it has passed, still lists its own in all three statuses, by number, each with its due date and link", async () => {
+    await inspectionRepo.update("ins-000007", { status: "passed" });
+    const source = { type: "inspection" as const, id: "ins-000007" };
+    await plantAction(3, { source, status: "closed", dueOn: "2026-12-01" });
+    await plantAction(1, { source, status: "open" });
+    await plantAction(2, { source, status: "done", dueOn: "2027-02-28" });
+    as("usr-meera", <InspectionDetail id="ins-000007" />);
+    const root = await card();
+    expect(shown(root)).toEqual(["CA-000101OpenDue 5 Jan", "CA-000102Done, to checkDue 28 Feb", "CA-000103ClosedDue 1 Dec"]);
+    expect(within(root).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([1, 2, 3].map((n) => `/making/actions/view?id=ca-t${n}`));
+  });
+
+  it("leaves out another inspection's, a receipt's or roll's with the same id, and one without a source", async () => {
+    await plantAction(1, { source: { type: "receipt", id: "ins-000004" } });
+    await plantAction(2, { source: { type: "roll", id: "ins-000004" } });
+    await plantAction(3, { source: { type: "inspection", id: "ins-0000040" } });
+    await plantAction(4, {});
+    as("usr-meera", <InspectionDetail id="ins-000004" />);
+    expect(shown(await card())).toEqual(["CA-000001OpenDue 30 Jun"]);
+    // the button to open another one stays
+    expect(screen.getByRole("link", { name: "Open corrective action" })).toBeInTheDocument();
+  });
+
+  it("claims nothing while the actions are read, then lists them; with none of its own it stays hidden", async () => {
+    const page = await actionRepo.list({ pageSize: 1000 });
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const spy = vi.spyOn(actionRepo, "list").mockImplementation(async () => {
+      await gate;
+      return page;
+    });
+    try {
+      const own = as("usr-meera", <InspectionDetail id="ins-000004" />);
+      expect(await screen.findByRole("heading", { name: "What happens next" })).toBeInTheDocument();
+      expect(spy).toHaveBeenCalled();
+      expect(screen.queryByRole("heading", { name: "Corrective actions" })).toBeNull();
+      release();
+      expect(shown(await card())).toEqual(["CA-000001OpenDue 30 Jun"]);
+      own.unmount();
+
+      spy.mockClear();
+      as("usr-meera", <InspectionDetail id="ins-000007" />);
+      await screen.findByRole("heading", { name: "History" });
+      await waitFor(() => expect(spy).toHaveBeenCalled());
+      await spy.mock.results[0]!.value;
+      await new Promise((r) => setTimeout(r, 50));
+      expect(screen.queryByRole("heading", { name: "Corrective actions" })).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

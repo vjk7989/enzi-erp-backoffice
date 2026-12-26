@@ -18,6 +18,7 @@ import { poHooks } from "../../buying/purchase-orders/data";
 import { useActor } from "../../buying/requisitions/ctx";
 import { timelineEntries } from "../../buying/requisitions/shared";
 import { ALL } from "../../stock/styles/data";
+import { STATUS_LABELS as ACTION_STATUS_LABELS, STATUS_TONES as ACTION_STATUS_TONES, actionHooks } from "../actions/data";
 import { defectTypeHooks } from "../defects/data";
 import { productionOrderHooks } from "../production-orders/data";
 import { serial, techPackHooks, versionLabel } from "../tech-packs/data";
@@ -37,6 +38,7 @@ export function InspectionDetail({ id }: { id: string }) {
   const po = poHooks.useOne(q.data?.poId ?? order.data?.poId);
   const pack = techPackHooks.useOne(order.data?.techPackId);
   const create = inspectionHooks.useCreate();
+  const actions = actionHooks.useList(ALL);
   // every type, switched off ones too: an old defect keeps its name
   const types = defectTypeHooks.useList(ALL);
   const [again, setAgain] = useState(localToday());
@@ -60,6 +62,7 @@ export function InspectionDetail({ id }: { id: string }) {
   const list = all.data?.items ?? [];
   const previous = list.find((i) => i.id === insp.previousId);
   const next = list.find((i) => i.previousId === insp.id);
+  const opened = (actions.data?.items ?? []).filter((a) => a.source?.type === "inspection" && a.source.id === insp.id).sort((a, b) => a.number.localeCompare(b.number));
   const poms = pack.data?.poms ?? [];
   const plan = aqlPlan(insp.lotSize);
   const recorded = insp.status !== "planned";
@@ -281,6 +284,25 @@ export function InspectionDetail({ id }: { id: string }) {
                     <p className="text-sm text-muted-foreground">Only quality control can plan a re-inspection.</p>
                   )
                 ) : null}
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {opened.length > 0 ? (
+            <Card>
+              <CardContent className="pt-6">
+                <h2 className="mb-2 font-display text-base font-semibold">Corrective actions</h2>
+                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                  {opened.map((a) => (
+                    <li key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
+                      <Link href={recordHref("actions", a.id)} className={link}>
+                        {a.number}
+                      </Link>
+                      <StatusPill tone={ACTION_STATUS_TONES[a.status]}>{ACTION_STATUS_LABELS[a.status]}</StatusPill>
+                      <span className="text-muted-foreground">Due {formatDate(a.dueOn)}</span>
+                    </li>
+                  ))}
+                </ul>
               </CardContent>
             </Card>
           ) : null}

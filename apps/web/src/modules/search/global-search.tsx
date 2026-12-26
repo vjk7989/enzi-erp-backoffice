@@ -25,6 +25,7 @@ import { ALL as ALL_ORDERS, orderHooks } from "@/src/modules/selling/orders/data
 import { ALL as ALL_SALES, saleHooks } from "@/src/modules/selling/till/data";
 import { useCreditNotes, useTaxInvoices } from "@/src/modules/selling/tax-invoices/data";
 
+import { actionHooks } from "@/src/modules/making/actions/data";
 import { inspectionHooks } from "@/src/modules/making/inspections/data";
 import { productionOrderHooks } from "@/src/modules/making/production-orders/data";
 import { techPackHooks } from "@/src/modules/making/tech-packs/data";
@@ -68,6 +69,7 @@ export function GlobalSearch({ inputRef, initialText = "" }: { inputRef: React.R
   const techPacks = techPackHooks.useList(ALL_STYLES);
   const productionOrders = productionOrderHooks.useList(ALL_STYLES);
   const inspections = inspectionHooks.useList(ALL_STYLES);
+  const actions = actionHooks.useList(ALL_STYLES);
   const journals = journalHooks.useList(ALL_STYLES);
   const paymentRuns = runHooks.useList(ALL_ROWS);
   const landedCosts = landedCostHooks.useList(ALL_ROWS);
@@ -109,6 +111,7 @@ export function GlobalSearch({ inputRef, initialText = "" }: { inputRef: React.R
     techPacks: techPacks.data?.items ?? [],
     productionOrders: productionOrders.data?.items ?? [],
     inspections: inspections.data?.items ?? [],
+    actions: actions.data?.items ?? [],
     journals: journals.data?.items ?? [],
     paymentRuns: paymentRuns.data?.items ?? [],
     landedCosts: landedCosts.data?.items ?? [],

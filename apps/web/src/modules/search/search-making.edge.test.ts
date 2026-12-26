@@ -1,10 +1,12 @@
 import { USER_ROLES, type Location, type UserRole } from "@enzi/domain";
+import type { CorrectiveAction } from "@enzi/domain/production/corrective-action";
 import type { Inspection } from "@enzi/domain/production/inspection";
 import type { ProductionOrder } from "@enzi/domain/production/order";
 import type { TechPack } from "@enzi/domain/production/tech-pack";
 import { describe, expect, it } from "vitest";
 
 import locationsSeed from "@/src/data/seed/locations.json";
+import actionsSeed from "@/src/data/seed/making/corrective-actions.json";
 import inspectionsSeed from "@/src/data/seed/making/inspections.json";
 import ordersSeed from "@/src/data/seed/making/production-orders.json";
 import packsSeed from "@/src/data/seed/making/tech-packs.json";
@@ -253,5 +255,46 @@ describe("no making repos → no making groups", () => {
     const [hit] = group(searchAll(d, "INS-000007", FOUNDER), "Inspections");
     expect(hit?.sub).toMatch(/^Mill · /);
     expect(hit?.sub).not.toMatch(/undefined/);
+  });
+});
+
+/** Edge cases for E38.12: corrective actions by number. */
+describe("E38.12 corrective actions in search", () => {
+  const ACTIONS = actionsSeed as unknown as CorrectiveAction[];
+  const G = "Corrective actions";
+  const find = (q: string, actions = ACTIONS, role: UserRole = "founder") => group(searchAll(base({ actions }), q, as(role)), G);
+
+  it.each(["CA-000002", "ca-000002", "  CA-000002 ", "a-000002", "000002"])("%j finds only CA-000002, linked to its own record", (q) => {
+    expect(find(q).map((r) => [r.label, r.href])).toEqual([["CA-000002", "/making/actions/view?id=ca-000002"]]);
+  });
+
+  it("matches the number only, and comes right after Inspections", () => {
+    expect(find("waistband")).toEqual([]);
+    expect(find("CA-000009")).toEqual([]);
+    const groups = [...new Set(searchAll(base({ actions: ACTIONS }), "0000", FOUNDER).map((r) => r.group))];
+    expect(groups[groups.indexOf("Inspections") + 1]).toBe(G);
+  });
+
+  it.each(USER_ROLES.map((r) => [r, ALLOWED.includes(r)] as const))("%s: finds actions = %s", (role, sees) => {
+    expect(find("ca-0000", ACTIONS, role)).toHaveLength(sees ? 3 : 0);
+  });
+
+  it.each([
+    [5, 5],
+    [6, 5],
+  ])("%i matching actions show %i, newest first", (n, shown) => {
+    const many = Array.from({ length: n }, (_, i) => ({ ...ACTIONS[0]!, id: `ca-x${i + 1}`, number: `CA-00010${i + 1}` }));
+    const got = find("CA-0001", many).map((r) => r.label);
+    expect(got).toHaveLength(shown);
+    expect(got[0]).toBe(`CA-00010${n}`);
+  });
+
+  it("a short problem is shown whole; one letter over the limit is cut and marked", () => {
+    const sub = (problem: string) => find("CA-000001", [{ ...ACTIONS[0]!, problem }])[0]?.sub;
+    expect(sub("Broken needle")).toBe("Open · Broken needle");
+    expect(sub("x".repeat(60))).toBe(`Open · ${"x".repeat(60)}`);
+    expect(sub("x".repeat(61))).toBe(`Open · ${"x".repeat(60)}…`);
+    // cut at a space: none is left before the mark
+    expect(sub(`${"x".repeat(59)} tail`)).toBe(`Open · ${"x".repeat(59)}…`);
   });
 });

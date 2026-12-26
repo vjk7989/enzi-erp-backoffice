@@ -53,4 +53,10 @@ describe("searchAll", () => {
     const many = { ...d, pos: Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, number: `PO-IN-00000${i}`, supplierId: "s1", purpose: "", lines: [{ materialId: "m1" }] })) } as unknown as SearchData;
     expect(searchAll(many, "PO-IN", FOUNDER).filter((r) => r.group === "Orders")).toHaveLength(PER_GROUP);
   });
+
+  it("finds a corrective action by number, for Making only", () => {
+    const withAction = { ...d, actions: [{ id: "ca-1", number: "CA-000001", status: "done", problem: "Broken needle" }] } as unknown as SearchData;
+    expect(searchAll(withAction, "CA-000001", FOUNDER)).toEqual([{ id: "ca-ca-1", group: "Corrective actions", label: "CA-000001", sub: "Done, to check · Broken needle", href: "/making/actions/view?id=ca-1" }]);
+    expect(searchAll(withAction, "CA-000001", { role: "finance" })).toEqual([]);
+  });
 });
