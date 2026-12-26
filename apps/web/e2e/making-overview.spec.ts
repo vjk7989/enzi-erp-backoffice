@@ -22,7 +22,7 @@ test("the factory scorecard lists Kavya then Lanka, worst first pass first", asy
   const rows = main.getByRole("table", { name: "Factory scorecard" }).locator("tbody tr");
   await expect(rows).toHaveCount(2);
   // Kavya: 3 orders, PRD-000002 passed first time, PRD-000003 failed round 1 → 50.0 %. Lanka: 1 order, passed → 100.0 %.
-  await expect(rows.nth(0).getByRole("cell")).toHaveText(["Kavya Apparels Tiruppur", "3", /^(\d+\.\d%|—)$/, "50.0%", /^(\d+\.\d%|—)$/, /^(\d+\.\d%|—)$/, /^(\d+\.\d%|—)$/, /^\d+(\.\d)?$/]);
+  await expect(rows.nth(0).getByRole("cell")).toHaveText(["Kavya Apparels Tiruppur", "3", /^(\d+\.\d%|—)$/, "50.0%", /^(\d+\.\d%|—)$/, /^(\d+\.\d%|—)$/, /^(\d+\.\d%|—)$/, /^\d+(\.\d)?$/, "0"]); // the last cell is Late actions (E32.7)
   await expect(rows.nth(1).getByRole("cell").nth(0)).toHaveText("Lanka Knit Works Colombo");
   await expect(rows.nth(1).getByRole("cell").nth(1)).toHaveText("1");
   await expect(rows.nth(1).getByRole("cell").nth(3)).toHaveText("100.0%");
