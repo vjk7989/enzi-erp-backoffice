@@ -29,7 +29,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.13 PO notes, tile link, demo statement | D | [.] building |
 | E38.10 Dispatch names the item | C | [x] 6abb6340 |
 | E38.8 Two membership policies | C | [.] edge tests |
-| E38.15 Later events of one order also reach the books | D | [.] edge tests |
+| E38.15 Later events of one order also reach the books | D | [x] c03ce31b |
 | E38.16 Points given back reach the books once | D | [.] tested, waits for .15 |
 | E38.14 E2e and gate | C | [.] spec being written |
 
