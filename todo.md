@@ -16,12 +16,12 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E34 Buying and making top-up (docs/bmad/epics/e34-buying-making-topup.md)
 | Story | Dev | Status |
 |---|---|---|
-| E34.1 Smallest order quantity | A | [.] building |
+| E34.1 Smallest order quantity | A | [.] edge tests |
 | E34.4 New finish date for production | B | [.] building |
 | E34.7 Leftover at factories | D | [.] building |
 | E34.2 Smallest order on screens | A | [ ] |
 | E34.5 Close and write off by roll | B | [ ] |
-| E34.3 A reason on every order change | A | [ ] |
+| E34.3 A reason on every order change | A | [.] building |
 | E34.6 Close-out screen by roll | B | [ ] |
 | E34.8 E2e and gate | C | [ ] |
 
