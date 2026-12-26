@@ -1,5 +1,6 @@
 // E20.7 edges: jobber bills as payables (R8 due date, B1 no paid status, B5 zero-owed), in runs, paid once, and on the jobber bills page.
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { formatDate } from "@enzi/ui";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import PaymentRunsRoute from "@/app/(console)/money/payment-runs/page";
 import { AppProviders } from "@/src/data/providers";
@@ -260,5 +261,37 @@ describe("jobber bills page", () => {
     expect(cells[headersOf(row).indexOf("TDS")]).toBe("₹800.00");
     expect(cells).toContain("Approved");
     expect(cells).not.toContain("Paid");
+  });
+});
+
+// E38.4 AC 1: the make dialog names each kind, with and without TDS.
+describe("the make dialog", () => {
+  const openDialog = async () => {
+    as("usr-farah", <PaymentRunsRoute />);
+    fireEvent.click(await screen.findByRole("button", { name: "Make a payment run" }));
+    return within(await screen.findByRole("dialog"));
+  };
+
+  it("names bills and invoices correctly, each with and without TDS", async () => {
+    await invoiceRepo.update("inv-000007", { status: "approved", tds: await tdsAtApproval("invoice", "inv-000007") });
+    await approved();
+    // Approved with no TDS: 100 × ₹100 + 5% = ₹10,500.
+    await jobberBillRepo.create(billInput({ number: "JB-000002", status: "approved", lines: [{ ...billInput().lines[0], rate: 100 }] }));
+    const dialog = await openDialog();
+    expect(await dialog.findByRole("checkbox", { name: `Jobber bill JB-000001 · due ${formatDate("2026-12-31")} · ${SENTENCE}` })).toBeInTheDocument();
+    expect(dialog.getByRole("checkbox", { name: `Jobber bill JB-000002 · due ${formatDate("2026-12-31")} · ${formatMinor(1_050_000, "INR")} INR` })).toBeInTheDocument();
+    expect(dialog.getByRole("checkbox", { name: /^Invoice INV-000007 · due .* · ₹2,64,600\.00 less TDS ₹5,040\.00 = ₹2,59,560\.00$/ })).toBeInTheDocument();
+    expect(dialog.getByRole("checkbox", { name: /^Invoice INV-000004 · due 31 Dec.* · (?!.*less TDS)/ })).toBeInTheDocument();
+    expect(dialog.queryByRole("checkbox", { name: /Invoice JB-|Jobber bill INV-/ })).not.toBeInTheDocument();
+  });
+
+  it("ticking a bill with TDS saves a draft run that holds it at the net", async () => {
+    const bill = await approved();
+    const dialog = await openDialog();
+    fireEvent.click(await dialog.findByRole("checkbox", { name: /^Jobber bill JB-000001 / }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save as draft" }));
+    const held = async () => (await runRepo.list(ALL)).items.filter((r) => r.items.some((i) => i.invoiceIds.includes(bill.id)));
+    await waitFor(async () => expect(await held()).toHaveLength(1));
+    expect((await held())[0]).toMatchObject({ status: "draft", items: [{ supplierId: "sup-threadline", invoiceIds: [bill.id], amountMinor: 4_120_000 }] });
   });
 });

@@ -2,7 +2,7 @@
 
 import { localToday } from "@enzi/domain/dates";
 import { formatMinor } from "@enzi/domain/finance/money";
-import type { PayableInvoice, PayableNote } from "@enzi/domain/finance/payables";
+import { payableWord, type PayableInvoice, type PayableNote } from "@enzi/domain/finance/payables";
 import { PAYING_COMPANY } from "@enzi/domain/finance/payment-run";
 import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogTitle, Field, FilterChips, Input, formatDate, toast } from "@enzi/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -98,7 +98,7 @@ export function MakeDialog({
                 .map((i) => (
                   <label key={i.id} className="flex items-center gap-2 text-sm">
                     <Checkbox checked={picked.has(i.id)} onChange={(e) => toggle(i.id, e.target.checked)} />
-                    Invoice {i.number} · due {formatDate(i.dueDate)} · {i.tdsMinor ? lessTds(i) : amount(i.totalMinor)}
+                    {payableWord(i)} {i.number} · due {formatDate(i.dueDate)} · {i.tdsMinor ? lessTds(i) : amount(i.totalMinor)}
                   </label>
                 ))}
               {notes

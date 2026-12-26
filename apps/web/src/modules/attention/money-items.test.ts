@@ -34,6 +34,10 @@ describe("moneyItems", () => {
       ["payment-overdue-a", "warning", "usr-fin"],
     ]);
   });
+  it("an overdue jobber bill is named as one and links to the jobber bills page", () => {
+    const [i] = moneyItems({ ...base, payables: [{ ...payable("2026-12-14", "JB-000001"), poId: "" }] } as never, TODAY);
+    expect(i).toMatchObject({ title: "s jobber bill JB-000001 is 1 day overdue", recordHref: "/buying/jobber-bills", actions: [{ label: "Open jobber bills", href: "/buying/jobber-bills" }] });
+  });
   it("an invoice already in a run is not overdue", () => {
     const d = { ...base, payables: [payable("2026-11-01")], paymentRuns: [run({ status: "approved", items: [{ invoiceIds: ["inv-1"], creditNoteIds: [] }] })] } as never;
     expect(moneyItems(d, TODAY).filter((i) => i.kind === "payment-overdue")).toEqual([]);

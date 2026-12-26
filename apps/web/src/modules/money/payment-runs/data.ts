@@ -111,7 +111,7 @@ export function toPayableJobberBill(bill: JobberBill, supplier: Supplier): Payab
 }
 
 /** Every supplier invoice and jobber bill as payables see them. */
-function payablesOf(invoices: readonly SupplierInvoice[], pos: readonly PurchaseOrder[], bills: readonly JobberBill[], suppliers: readonly Supplier[]): PayableInvoice[] {
+export function payablesOf(invoices: readonly SupplierInvoice[], pos: readonly PurchaseOrder[], bills: readonly JobberBill[], suppliers: readonly Supplier[]): PayableInvoice[] {
   return [
     ...invoices.flatMap((i) => {
       const po = pos.find((p) => p.id === i.poId);

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 
@@ -14,6 +14,7 @@ import { tdsAtApproval } from "../../buying/tds";
 import { journalRepo } from "../data";
 import { Payables } from "../payables/page";
 import { postNewEvents } from "../posting";
+import { RunList } from "./list";
 import { approveRunNow, bankListNow, createRun, markPaidNow, runRepo, toPayableJobberBill } from "./data";
 
 vi.mock("next/navigation", () => ({
@@ -123,6 +124,19 @@ describe("jobber bills in payment runs", () => {
     expect(await screen.findByRole("cell", { name: "₹42,000.00 less TDS ₹800.00 = ₹41,200.00" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "JB-000001" })).toBeInTheDocument();
     expect(screen.queryByRole("cell", { name: "JB-000002" })).not.toBeInTheDocument();
+  });
+
+  it("names a bill and an invoice for what they are in the make dialog", async () => {
+    await approvedBill();
+    await approveInvoice();
+    render(
+      <AppProviders>
+        <RunList />
+      </AppProviders>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Make a payment run/ }));
+    expect(await screen.findByRole("checkbox", { name: /^Jobber bill JB-000001 · due .* less TDS / })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /^Invoice INV-000007 · due / })).toBeInTheDocument();
   });
 
   it("shows TDS and Paid on the jobber bills page", async () => {

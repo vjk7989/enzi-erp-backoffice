@@ -150,6 +150,23 @@ describe("payment-overdue (AC2)", () => {
   });
 });
 
+describe("a late jobber bill beside an invoice (E38.4)", () => {
+  const bill = payable("2026-12-12", { id: "jb-1", number: "JB-000001", poId: "" });
+
+  it("each keeps its own name, link, button and id, for the same supplier", () => {
+    const items = of(data({ payables: [payable("2026-12-12"), bill] }), "payment-overdue");
+    expect(items.map((i) => [i.id, i.title, i.recordHref, i.actions[0]?.label])).toEqual([
+      ["payment-overdue-inv-1", "Sup s1 invoice INV-1 is 3 days overdue", "/buying/invoices/view?id=inv-1", "Open the invoice"],
+      ["payment-overdue-jb-1", "Sup s1 jobber bill JB-000001 is 3 days overdue", "/buying/jobber-bills", "Open jobber bills"],
+    ]);
+  });
+
+  it("with no active finance user the bill goes to the founder; a bill that owes nothing gives no item", () => {
+    expect(of(data({ users: [founder, off(fin)], payables: [bill] }), "payment-overdue").map((i) => i.ownerId)).toEqual([founder.id]);
+    expect(of(data({ payables: [{ ...bill, totalMinor: 0 }] }), "payment-overdue")).toEqual([]);
+  });
+});
+
 describe("posting-exception (AC3)", () => {
   it("one item per refusal, finance's, linking to the exception's href", () => {
     const items = of(data({ postingExceptions: [exception({ href: "/buying/receipts/view?id=rcp-1" }), exception({ sourceType: "till-close", sourceId: "ses-1", label: "Till close ses-1", href: "/selling/till-sessions/view?id=ses-1" })] }), "posting-exception");

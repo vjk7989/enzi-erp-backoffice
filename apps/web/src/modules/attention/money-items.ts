@@ -1,6 +1,6 @@
 import type { Supplier } from "@enzi/domain";
 import { formatMinor } from "@enzi/domain/finance/money";
-import { paymentsDue, type PayableInvoice } from "@enzi/domain/finance/payables";
+import { payableWord, paymentsDue, type PayableInvoice } from "@enzi/domain/finance/payables";
 import type { PaymentRun } from "@enzi/domain/finance/payment-run";
 import { recordHref } from "@/src/shell/links";
 import type { PostingException } from "@/src/modules/money/posting";
@@ -9,7 +9,7 @@ import { policy } from "@enzi/domain/policy";
 
 export interface MoneyData {
   paymentRuns?: PaymentRun[];
-  /** Supplier invoices as payables see them. */
+  /** Supplier invoices and jobber bills as payables see them. */
   payables?: PayableInvoice[];
   /** What cannot post yet: `pendingPostings(...).exceptions`. */
   postingExceptions?: PostingException[];
@@ -51,19 +51,21 @@ function paymentApprovalItems(d: AttentionData & MoneyData, today: string): Atte
     });
 }
 
-/** An approved invoice no run holds, past its due date: finance pays it; critical after the policy's days. */
+/** An approved invoice or jobber bill no run holds, past its due date: finance pays it; critical after the policy's days. */
 function paymentOverdueItems(d: AttentionData & MoneyData, today: string): Attention[] {
   return paymentsDue(d.payables ?? [], d.paymentRuns ?? [], today)
     .filter((i) => i.dueDate < today)
     .map((i) => {
       const days = Math.round((new Date(`${today}T00:00:00`).getTime() - new Date(`${i.dueDate}T00:00:00`).getTime()) / 86_400_000);
-      const href = recordHref("invoices", i.id);
+      const word = payableWord(i);
+      // A jobber bill has no page of its own.
+      const href = word === "Jobber bill" ? "/buying/jobber-bills" : recordHref("invoices", i.id);
       const supplier = d.supplierName(i.supplierId);
       return make(
         {
           id: `payment-overdue-${i.id}`,
           kind: "payment-overdue",
-          title: `${supplier} invoice ${i.number} is ${days} ${days === 1 ? "day" : "days"} overdue`,
+          title: `${supplier} ${word.toLowerCase()} ${i.number} is ${days} ${days === 1 ? "day" : "days"} overdue`,
           detail: `${i.number} · ${formatMinor(i.totalMinor, i.currency)}`,
           recordHref: href,
           ownerId: financeOwner(d.users),
@@ -73,7 +75,7 @@ function paymentOverdueItems(d: AttentionData & MoneyData, today: string): Atten
           recordId: i.id,
           ref: i.number,
           body: `It was due on ${i.dueDate} and is not in a payment run. Put it in a run to pay ${supplier}.`,
-          actions: [{ label: "Open the invoice", variant: "primary", href }],
+          actions: [{ label: word === "Jobber bill" ? "Open jobber bills" : "Open the invoice", variant: "primary", href }],
         },
         today,
       );

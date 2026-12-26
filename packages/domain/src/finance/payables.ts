@@ -24,6 +24,9 @@ export interface PayableInvoice {
   tdsMinor?: number;
 }
 
+/** What to call this payable. A jobber bill has no order behind it (poId is empty). */
+export const payableWord = (i: Pick<PayableInvoice, "poId">): "Jobber bill" | "Invoice" => (i.poId === "" ? "Jobber bill" : "Invoice");
+
 /** A debit note as payables see it: a credit of `totalMinor` against what we owe the supplier. */
 export interface PayableNote {
   id: string;
