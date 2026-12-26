@@ -35,10 +35,10 @@ export function DefectTypeList() {
   const mayEdit = can("inspection.record");
 
   const flip = async (t: DefectType) => {
-    const r = await saveDefectType({ name: t.name, group: t.group, class: t.class, active: !t.active }, user, t.id);
+    const r = await saveDefectType({ active: !t.active }, user, t.id);
     if (!r.ok) return void toast(r.error);
     await qc.invalidateQueries({ queryKey: ["defect-types"] });
-    toast(`${t.name} is switched ${t.active ? "off" : "on"}.`);
+    toast(`${r.patch.name} is switched ${t.active ? "off" : "on"}.`);
   };
 
   return (
@@ -110,9 +110,12 @@ function DefectTypeDialog({ existing, onClose }: { existing?: DefectType; onClos
     setError("");
     const data = f.parse();
     if (!data) return;
+    // An edit sends only what differs from what the dialog opened with, so another tab's change stays.
+    const changed = existing && Object.fromEntries(Object.entries(data).filter(([k, v]) => v !== existing[k as keyof typeof data]));
+    if (changed && Object.keys(changed).length === 0) return onClose();
     setBusy(true);
     try {
-      const r = await saveDefectType({ ...data, active: existing?.active ?? true }, user, existing?.id);
+      const r = changed ? await saveDefectType(changed, user, existing.id) : await saveDefectType({ ...data, active: true }, user);
       if (!r.ok) return setError(r.error);
       await qc.invalidateQueries({ queryKey: ["defect-types"] });
       toast("Defect type saved.");

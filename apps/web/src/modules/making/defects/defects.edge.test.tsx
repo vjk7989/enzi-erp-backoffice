@@ -178,3 +178,112 @@ describe("full browser storage", () => {
     expect(screen.getByRole("button", { name: "Switch off Uneven hem" })).toBeInTheDocument();
   });
 });
+
+// This tab shows what it loaded; `elsewhere` is another tab saving to the same browser storage meanwhile.
+describe("two tabs do not undo each other (E38.6, R6)", () => {
+  const elsewhere = (change: Partial<ReturnType<typeof fields>>, id = HEM) => defectTypeRepo.update(id, change);
+  const rename = (d: Awaited<ReturnType<typeof dialog>>, name: string) => {
+    fireEvent.change(d.getByLabelText("Name"), { target: { value: name } });
+    fireEvent.click(d.getByRole("button", { name: "Save" }));
+  };
+  const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  it("renamed there, switched off here: the new name stays and the type is off (AC 1)", async () => {
+    renderAs(<DefectTypeList />, "usr-meera");
+    const off = await button("Switch off Uneven hem");
+    await elsewhere({ name: "Wavy hem" });
+    fireEvent.click(off);
+    await button("Switch on Wavy hem");
+    expect(fields(await one(HEM))).toEqual({ ...fields(seed.find((s) => s.id === HEM) as DefectType), name: "Wavy hem", active: false });
+    expect(toast).toHaveBeenCalledWith("Wavy hem is switched off.");
+  });
+
+  it("switched off, regrouped and reclassed there, renamed here: only the name changes (AC 2)", async () => {
+    renderAs(<DefectTypeList />, "usr-meera");
+    const d = await dialog("Edit Uneven hem");
+    await elsewhere({ active: false, group: "fabric", class: "critical" });
+    rename(d, "Crooked hem");
+    await closed();
+    expect(fields(await one(HEM))).toEqual({ name: "Crooked hem", group: "fabric", class: "critical", active: false });
+  });
+
+  it("a new class picked here keeps the name saved there", async () => {
+    renderAs(<DefectTypeList />, "usr-meera");
+    const d = await dialog("Edit Uneven hem");
+    await elsewhere({ name: "Wavy hem" });
+    pick(d.getByRole("combobox", { name: "Usual class" }), "Critical");
+    fireEvent.click(d.getByRole("button", { name: "Save" }));
+    await closed();
+    expect(await one(HEM)).toMatchObject({ name: "Wavy hem", class: "critical" });
+  });
+
+  it("a name another type was given there is refused, the dialog stays open, and a free name then saves (AC 3)", async () => {
+    renderAs(<DefectTypeList />, "usr-meera");
+    const d = await dialog("Edit Uneven hem");
+    const other = seed.find((s) => s.id !== HEM)!.id;
+    await elsewhere({ name: "Crooked hem" }, other);
+    const before = await rows();
+    rename(d, " crooked HEM ");
+    expect(await d.findByRole("alert")).toHaveTextContent("There is already a defect type called Crooked hem.");
+    expect(await rows()).toEqual(before);
+    rename(d, "Wavy hem");
+    await closed();
+    expect((await one(HEM)).name).toBe("Wavy hem");
+    expect((await one(other)).name).toBe("Crooked hem");
+  });
+
+  it("the same type given the same name in both tabs is no clash with itself", async () => {
+    renderAs(<DefectTypeList />, "usr-meera");
+    const d = await dialog("Edit Uneven hem");
+    await elsewhere({ name: "Crooked hem", active: false });
+    rename(d, "Crooked hem");
+    await closed();
+    expect(await one(HEM)).toMatchObject({ name: "Crooked hem", active: false });
+  });
+
+  it("saving with nothing changed, spaces around the name aside, closes, writes nothing and keeps the other tab's change", async () => {
+    renderAs(<DefectTypeList />, "usr-meera");
+    const d = await dialog("Edit Uneven hem");
+    await elsewhere({ name: "Wavy hem", class: "critical" });
+    const stored = localStorage.getItem(KEY);
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    rename(d, " Uneven hem ");
+    await closed();
+    expect(write.mock.calls.filter(([k]) => k === KEY)).toEqual([]);
+    expect(localStorage.getItem(KEY)).toBe(stored);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("a type removed there is refused with a sentence, on the switch and in the dialog, and does not come back", async () => {
+    const gone = "That defect type no longer exists.";
+    renderAs(<DefectTypeList />, "usr-meera");
+    const off = await button("Switch off Uneven hem");
+    await defectTypeRepo.remove(HEM);
+    fireEvent.click(off);
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(gone));
+    const d = await dialog("Edit Uneven hem");
+    rename(d, "Crooked hem");
+    expect(await d.findByRole("alert")).toHaveTextContent(gone);
+    expect(await rows()).toHaveLength(13);
+  });
+
+  it("a double click on the switch switches once and does not flip back", async () => {
+    renderAs(<DefectTypeList />, "usr-meera");
+    const off = await button("Switch off Uneven hem");
+    fireEvent.click(off);
+    fireEvent.click(off);
+    await button("Switch on Uneven hem");
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect((await one(HEM)).active).toBe(false);
+    expect(toast).not.toHaveBeenCalledWith("Uneven hem is switched on.");
+  });
+
+  it("a one-field change by a role without the right is refused and changes nothing", async () => {
+    const before = await rows();
+    const error = "Only quality control or the founder can change defect types.";
+    for (const change of [{ active: false }, { name: "Crooked hem" }]) {
+      expect(await saveDefectType(change, { role: "sourcing" }, HEM)).toEqual({ ok: false, error });
+    }
+    expect(await rows()).toEqual(before);
+  });
+});
