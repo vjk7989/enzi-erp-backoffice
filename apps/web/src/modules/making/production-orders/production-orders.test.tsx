@@ -5,10 +5,12 @@ import { SESSION_KEY } from "@/src/data/session";
 
 import { ProductionOrderSchema, lateStages, wipByStage } from "@enzi/domain/production/order";
 import { PurchaseOrderSchema } from "@enzi/domain/procurement/purchase-order";
+import { formatDate } from "@enzi/ui";
 import seed from "@/src/data/seed/making/production-orders.json";
 import pos from "@/src/data/seed/buying/purchase-orders.json";
 
 import { productionOrderRepo } from "./data";
+import { ProductionOrderDetail } from "./detail";
 import { ProductionOrderForm } from "./form";
 import { ProductionOrderList } from "./list";
 
@@ -108,5 +110,30 @@ describe("ProductionOrderForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Plan production" }));
     await waitFor(() => expect(screen.getAllByText(/Cut cannot be after stitch/).length).toBeGreaterThan(1));
     expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("new finish date", () => {
+  // Radix Select needs this in jsdom.
+  beforeAll(() => {
+    Element.prototype.scrollIntoView ??= () => {};
+  });
+
+  it("is saved from the order page, shown beside the first date and listed", async () => {
+    const first = (await productionOrderRepo.get("prd-000001"))!.plan.exFactory;
+    const page = as("usr-aditi", <ProductionOrderDetail id="prd-000001" />);
+    fireEvent.click(await screen.findByRole("button", { name: "New finish date" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("New finish date"), { target: { value: "2027-01-06" } });
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Reason" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Material delay" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save date" }));
+    expect(await screen.findByText(`${formatDate(first)}, now 6 Jan: Material delay`)).toBeInTheDocument();
+    expect((await productionOrderRepo.get("prd-000001"))!.plan.exFactory).toBe(first);
+    page.unmount();
+
+    as("usr-aditi", <ProductionOrderList />);
+    const row = (await screen.findByRole("link", { name: "PRD-000001" })).closest("tr")!;
+    expect(within(row).getByText("6 Jan")).toBeInTheDocument();
   });
 });

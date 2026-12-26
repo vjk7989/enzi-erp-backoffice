@@ -117,25 +117,30 @@ export function StageReportDialog({
 /** Asks why a stage is late; the note is required for "Other". The domain has the last word. */
 export function StageLateDialog({
   title,
+  newDate,
   onSubmit,
   onClose,
 }: {
   title: string;
-  /** Returns a problem to show, or null when saved. */
-  onSubmit: (input: { reason: LateReason["reason"]; note?: string }) => Promise<string | null>;
+  /** Also asks for a new finish date, not before `min`. */
+  newDate?: { min: string };
+  /** Returns a problem to show, or null when saved. `exFactory` is empty unless `newDate` asks for it. */
+  onSubmit: (input: { exFactory: string; reason: LateReason["reason"]; note?: string }) => Promise<string | null>;
   onClose: () => void;
 }) {
   const [reason, setReason] = useState<LateReason["reason"] | "">("");
   const [note, setNote] = useState("");
+  const [exFactory, setExFactory] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const submit = async () => {
     if (saving) return;
+    if (newDate && !exFactory) return setError("Give the new finish date.");
     if (!reason) return setError("Pick the reason first.");
     if (reason === "other" && !note.trim()) return setError("Say what the reason is when you choose Other.");
     setSaving(true);
     try {
-      const problem = await onSubmit({ reason, note: note.trim() || undefined });
+      const problem = await onSubmit({ exFactory, reason, note: note.trim() || undefined });
       if (problem) setError(problem);
     } finally {
       setSaving(false);
@@ -145,7 +150,23 @@ export function StageLateDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogTitle className="font-display text-base font-semibold">{title}</DialogTitle>
-        <DialogDescription className="text-sm text-muted-foreground">Why is it late? The sourcing lead sees it.</DialogDescription>
+        <DialogDescription className="text-sm text-muted-foreground">
+          {newDate ? "The first date stays for the factory scorecard." : "Why is it late? The sourcing lead sees it."}
+        </DialogDescription>
+        {newDate ? (
+          <Field label="New finish date" htmlFor="new-finish-date">
+            <Input
+              id="new-finish-date"
+              type="date"
+              min={newDate.min}
+              value={exFactory}
+              onChange={(e) => {
+                setExFactory(e.target.value);
+                setError(null);
+              }}
+            />
+          </Field>
+        ) : null}
         <Field label="Reason" htmlFor="stage-late-reason">
           <Select
             value={reason}
@@ -182,7 +203,7 @@ export function StageLateDialog({
             <Button variant="outline">Not now</Button>
           </DialogClose>
           <Button onClick={() => void submit()} loading={saving}>
-            Save reason
+            {newDate ? "Save date" : "Save reason"}
           </Button>
         </div>
       </DialogContent>

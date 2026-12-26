@@ -3,7 +3,7 @@
 import { localToday } from "@enzi/domain/dates";
 import { LATE_REASON_LABELS, type LateReason } from "@enzi/domain/procurement/purchase-order";
 import { requiredQty, issuedQty, toIssueQty } from "@enzi/domain/procurement/work-order";
-import { lateStages, stageDone, wipByStage, type DueStage, type StageReportInput } from "@enzi/domain/production/order";
+import { exFactoryNow, lateStages, stageDone, wipByStage, type DueStage, type StageReportInput } from "@enzi/domain/production/order";
 import { stageLabel, stagesOf } from "@enzi/domain/production/stages";
 import {
   Button,
@@ -28,6 +28,7 @@ import users from "@/src/data/seed/users.json";
 import { useSession } from "@/src/data/session";
 import { absoluteLink, recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
+import { toastFailure } from "@/src/shell/toast-failure";
 
 import { useMasters } from "../../buying/masters";
 import { poHooks } from "../../buying/purchase-orders/data";
@@ -44,6 +45,7 @@ import {
   PRODUCTION_STATUS_TONES,
   colourName,
   lateReason,
+  newFinishDate,
   productionOrderHooks,
   reportStage,
 } from "./data";
@@ -79,6 +81,7 @@ export function ProductionOrderDetail({ id }: { id: string }) {
   const stock = useBalances({ state: "ready", locationId: factory?.locationId ?? "" });
   const [reporting, setReporting] = useState(false);
   const [lateFor, setLateFor] = useState<DueStage | null>(null);
+  const [finishing, setFinishing] = useState(false);
   const notifying = useRef(false);
   const today = localToday();
 
@@ -113,6 +116,20 @@ export function ProductionOrderDetail({ id }: { id: string }) {
     return null;
   };
 
+  const saveFinish = async (input: { exFactory: string; reason: LateReason["reason"]; note?: string }) => {
+    try {
+      const r = await newFinishDate(order.id, input, ctx(), today);
+      await refresh();
+      if (!r.ok) return r.error;
+      setFinishing(false);
+      toast("The new finish date is saved.");
+    } catch (e) {
+      toastFailure(e);
+    }
+    return null;
+  };
+  const revised = order.revisions?.at(-1);
+
   const notify = async () => {
     if (notifying.current) return;
     const lead = sourcingLead(po?.ownerId ?? "");
@@ -138,12 +155,16 @@ export function ProductionOrderDetail({ id }: { id: string }) {
 
   const rows: Row[] = [
     ...stages.map((s) => ({ stage: s.name as DueStage, due: order.plan[s.name], in: wip[s.name].in, good: wip[s.name].good, rejected: wip[s.name].rejected, done: stageDone(order, s.name), jobWork: s.mode === "job-work" })),
-    { stage: "exFactory" as DueStage, due: order.plan.exFactory },
+    { stage: "exFactory" as DueStage, due: exFactoryNow(order) },
   ].map((r) => ({ ...r, late: late.find((l) => l.stage === r.stage) }));
   const num = (v: number | undefined) => (v === undefined ? "—" : String(v));
   const columns: Columns<Row> = [
     { id: "stage", header: "Stage", accessorFn: (r) => dueLabel(r.stage) + (r.jobWork ? " (job work)" : "") },
-    { id: "due", header: "Due", accessorFn: (r) => r.due, cell: ({ row }) => formatDate(row.original.due) },
+    { id: "due", header: "Due", accessorFn: (r) => r.due, cell: ({ row: { original: r } }) =>
+        r.stage === "exFactory" && revised
+          ? `${formatDate(order.plan.exFactory)}, now ${formatDate(r.due)}: ${LATE_REASON_LABELS[revised.reason]}${revised.note ? ` (${revised.note})` : ""}`
+          : formatDate(r.due),
+    },
     { id: "in", header: "In", accessorFn: (r) => r.in ?? 0, cell: ({ row }) => num(row.original.in), meta: { numeric: true } },
     { id: "good", header: "Good", accessorFn: (r) => r.good ?? 0, cell: ({ row }) => num(row.original.good), meta: { numeric: true } },
     { id: "rejected", header: "Rejected", accessorFn: (r) => r.rejected ?? 0, cell: ({ row }) => num(row.original.rejected), meta: { numeric: true } },
@@ -241,6 +262,20 @@ export function ProductionOrderDetail({ id }: { id: string }) {
       <section className="flex flex-col gap-2" aria-label="Stages">
         <h2 className="font-display text-base font-semibold">Stages and time and action</h2>
         <DataTable caption="Stages" data={rows} columns={columns} />
+        {manage && order.status !== "closed" ? (
+          <Button size="sm" variant="outline" className="self-start" onClick={() => setFinishing(true)}>
+            New finish date
+          </Button>
+        ) : null}
+        {revised && po ? (
+          <p className="text-sm text-muted-foreground">
+            The order&apos;s due date does not move by itself. Change it on{" "}
+            <Link href={recordHref("purchase-orders", po.id)} className={link}>
+              {po.number}
+            </Link>
+            .
+          </p>
+        ) : null}
         <p className="text-sm" data-numeric>
           Work in progress: <span className="font-mono font-semibold">{inProgress}</span> pieces · rejected so far: <span className="font-mono font-semibold">{rejected}</span>
         </p>
@@ -283,6 +318,9 @@ export function ProductionOrderDetail({ id }: { id: string }) {
       {reporting ? <StageReportDialog order={order} today={today} onSubmit={report} onClose={() => setReporting(false)} /> : null}
       {lateFor ? (
         <StageLateDialog title={`Record late reason: ${dueLabel(lateFor)}`} onSubmit={(i) => saveLate(lateFor, i)} onClose={() => setLateFor(null)} />
+      ) : null}
+      {finishing ? (
+        <StageLateDialog title="New finish date" newDate={{ min: today }} onSubmit={saveFinish} onClose={() => setFinishing(false)} />
       ) : null}
     </div>
   );

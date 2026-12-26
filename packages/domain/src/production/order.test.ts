@@ -5,10 +5,12 @@ import {
   addStageReport,
   createProductionOrder,
   defaultPlan,
+  exFactoryNow,
   lateStages,
   piecesFromRatio,
   planProblems,
   recordStageLateReason,
+  reviseFinish,
   wipByStage,
   type NewProductionOrderInput,
   type ProductionOrder,
@@ -206,5 +208,30 @@ describe("late stages", () => {
     expect(recordStageLateReason(o, "cut", { reason: "other", note: " rain " }, ctx(), TODAY).ok).toBe(true);
     expect(recordStageLateReason(o, "cut", { reason: "bogus" as never }, ctx(), TODAY).ok).toBe(false);
     expect(recordStageLateReason(o, "cut", { reason: "transport" }, ctx("designer"), TODAY).ok).toBe(false);
+  });
+});
+
+describe("new finish date", () => {
+  const o = order({ plan: defaultPlan("2026-12-28") });
+  const revise = (exFactory: string, on = o) => reviseFinish(on, { exFactory, reason: "material-delay" }, ctx(), TODAY);
+  const exLate = (on: ProductionOrder, day: string) => lateStages(on, day).find((l) => l.stage === "exFactory");
+
+  it("decides ex-factory late by the date in force and leaves the plan alone", () => {
+    const r = revise("2027-01-06");
+    if (!r.ok) throw new Error(r.error);
+    const next = { ...o, ...r.patch };
+    expect(next.revisions).toEqual([{ exFactory: "2027-01-06", from: "2026-12-28", reason: "material-delay", by: "sourcing", at: ctx().at }]);
+    expect([next.plan.exFactory, exFactoryNow(next), exFactoryNow(o)]).toEqual(["2026-12-28", "2027-01-06", "2026-12-28"]);
+    expect(exLate(next, "2027-01-02")).toBeUndefined();
+    expect(exLate(next, "2027-01-07")).toEqual({ stage: "exFactory", due: "2027-01-06", daysLate: 1 });
+  });
+
+  it("refuses yesterday, the same date, over 365 days, a missing reason and a closed order", () => {
+    expect(refused(revise("2026-12-12"))).toContain("before today");
+    expect(refused(revise("2026-12-28"))).toContain("already");
+    expect(refused(revise("2027-12-29"))).toContain("365");
+    expect(revise("2027-12-28").ok).toBe(true);
+    expect(refused(reviseFinish(o, { exFactory: "2027-01-06", reason: undefined as never }, ctx(), TODAY))).toContain("reasons");
+    expect(refused(revise("2027-01-06", { ...o, status: "closed" }))).toContain("closed");
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { localToday } from "@enzi/domain/dates";
-import { lateStages, wipByStage, type ProductionOrder } from "@enzi/domain/production/order";
+import { exFactoryNow, lateStages, wipByStage, type ProductionOrder } from "@enzi/domain/production/order";
 import { stageLabel, stagesOf } from "@enzi/domain/production/stages";
 import { Button, DataTable, ErrorState, FilterChips, StatusPill, formatDate } from "@enzi/ui";
 import { Plus } from "lucide-react";
@@ -90,7 +90,7 @@ export function ProductionOrderList() {
         );
       },
     },
-    { id: "exFactory", header: "Ex-factory", accessorFn: (o) => o.plan.exFactory, cell: ({ getValue }) => formatDate(getValue<string>()) },
+    { id: "exFactory", header: "Ex-factory", accessorFn: (o) => exFactoryNow(o), cell: ({ getValue }) => formatDate(getValue<string>()) },
   ];
 
   return (

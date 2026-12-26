@@ -24,3 +24,13 @@ describe("makingItems", () => {
     expect(r?.ownerId).toBe("usr-q");
   });
 });
+
+describe("a new finish date", () => {
+  it("is named in the late reminder", () => {
+    const revised = (po as unknown as { id: string }[]).map((o) =>
+      o.id === "prd-000001" ? { ...o, revisions: [{ exFactory: "2027-01-06", from: "2026-12-28", reason: "material-delay", by: "S", at: "x" }] } : o,
+    );
+    const items = makingItems({ ...(data as object), productionOrders: revised } as never, "2026-12-13");
+    expect(items.find((i) => i.kind === "production-late")?.detail).toContain("New finish date 6 Jan");
+  });
+});

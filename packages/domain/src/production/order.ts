@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { can } from "../access";
-import { isRealDate } from "../dates";
+import { isRealDate, isoDayMs } from "../dates";
 import { nextNumber, type Material } from "../masters";
 import { LATE_REASONS, LATE_REASON_LABELS, daysPast, isJobWork, type PurchaseOrder } from "../procurement/purchase-order";
 import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Ctx, type Result } from "../procurement/requisition";
@@ -66,6 +66,10 @@ export const ProductionOrderSchema = z.object({
   /** The web order a to-order run is made for; never set on to-stock. */
   salesOrderId: z.string().min(1).optional(),
   plan: PlanSchema,
+  /** New finish dates, oldest first; `plan.exFactory` never changes (ADR-251). Absent means none. */
+  revisions: z
+    .array(z.object({ exFactory: isoDate, from: isoDate, reason: z.enum(LATE_REASONS), note: z.string().optional(), by: z.string(), at: z.string() }))
+    .optional(),
   /** Append-only. */
   reports: z.array(StageReportSchema),
   /** Pieces sent to jobbers (E18); absent means none. */
@@ -368,14 +372,48 @@ export function wipByStage(order: Pick<ProductionOrder, "reports" | "stages">): 
   return out;
 }
 
+// ---- finish date ----
+
+/** The finish date in force: the last revision, else the plan. */
+export const exFactoryNow = (o: Pick<ProductionOrder, "plan" | "revisions">): string => o.revisions?.at(-1)?.exFactory ?? o.plan.exFactory;
+
+/** Records a new finish date with a late reason (R6). Refused on a closed order. */
+export function reviseFinish(
+  o: ProductionOrder,
+  i: { exFactory: string; reason: StageLateReason["reason"]; note?: string },
+  ctx: Ctx,
+  today: string,
+): Result<Pick<ProductionOrder, "revisions" | "history">> {
+  if (!can(ctx.user, "production.manage")) return { ok: false, error: NOT_ALLOWED };
+  if (o.status === "closed") return { ok: false, error: `${o.number} is closed, so its finish date cannot change.` };
+  const from = exFactoryNow(o);
+  if (!isRealDate(i.exFactory)) return { ok: false, error: "Give the new finish date as a real date, YYYY-MM-DD." };
+  if (i.exFactory < today) return { ok: false, error: "The new finish date cannot be before today." };
+  if (i.exFactory === from) return { ok: false, error: "That is already the finish date." };
+  if ((isoDayMs(i.exFactory) - isoDayMs(o.plan.exFactory)) / 86_400_000 > 365) {
+    return { ok: false, error: "The new finish date can be at most 365 days after the first one." };
+  }
+  if (!(LATE_REASONS as readonly string[]).includes(i.reason)) return { ok: false, error: "Choose one of the listed reasons." };
+  const note = i.note?.trim() || undefined;
+  if (i.reason === "other" && !note) return { ok: false, error: "Say what the reason is when you choose Other." };
+  const text = `New finish date ${i.exFactory}, was ${from}: ${LATE_REASON_LABELS[i.reason]}${note ? ` (${note})` : ""}`;
+  return {
+    ok: true,
+    patch: {
+      revisions: [...(o.revisions ?? []), { exFactory: i.exFactory, from, reason: i.reason, ...(note ? { note } : {}), by: ctx.user.name, at: ctx.at }],
+      history: [...o.history, historyEntry(ctx, text)],
+    },
+  };
+}
+
 // ---- late ----
 
-/** Stages of the order's list past their planned day and not done, plus ex-factory; a closed order has none. */
-export function lateStages(order: Pick<ProductionOrder, "plan" | "reports" | "status" | "stages">, today: string): { stage: DueStage; due: string; daysLate: number }[] {
+/** Stages of the order's list past their planned day and not done, plus ex-factory past the date in force; a closed order has none. */
+export function lateStages(order: Pick<ProductionOrder, "plan" | "revisions" | "reports" | "status" | "stages">, today: string): { stage: DueStage; due: string; daysLate: number }[] {
   const out: { stage: DueStage; due: string; daysLate: number }[] = [];
   if (order.status === "closed") return out;
   const check = (stage: DueStage) => {
-    const due = order.plan[stage];
+    const due = stage === "exFactory" ? exFactoryNow(order) : order.plan[stage];
     if (isRealDate(due) && due < today) out.push({ stage, due, daysLate: daysPast(due, today) });
   };
   for (const { name: s } of stagesOf(order)) if (!stageDone(order, s)) check(s);

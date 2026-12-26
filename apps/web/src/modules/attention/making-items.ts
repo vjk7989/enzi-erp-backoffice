@@ -1,9 +1,10 @@
 import { LATE_REASON_LABELS } from "@enzi/domain/procurement/purchase-order";
-import { lateStages, type ProductionOrder } from "@enzi/domain/production/order";
+import { exFactoryNow, lateStages, type ProductionOrder } from "@enzi/domain/production/order";
 import { stageLabel } from "@enzi/domain/production/stages";
 import { isLate, type CorrectiveAction } from "@enzi/domain/production/corrective-action";
 import type { Inspection } from "@enzi/domain/production/inspection";
 import type { TechPack } from "@enzi/domain/production/tech-pack";
+import { formatDate } from "@enzi/ui";
 import { recordHref } from "@/src/shell/links";
 import { addDays, firstWithRole, make, type Attention, type AttentionData, type Person } from "./engine";
 
@@ -60,6 +61,7 @@ function productionLateItems(d: AttentionData, today: string): Attention[] {
       const r = o.lateReasons[l.stage];
       return r ? [`${stageName(l.stage)}: ${LATE_REASON_LABELS[r.reason]}${r.note ? ` (${r.note})` : ""}`] : [];
     });
+    const finish = o.revisions?.length ? ` · New finish date ${formatDate(exFactoryNow(o))}` : "";
     const href = recordHref("production-orders", o.id);
     return [
       make(
@@ -67,7 +69,7 @@ function productionLateItems(d: AttentionData, today: string): Attention[] {
           id: `production-${o.id}-late`,
           kind: "production-late",
           title: `${o.number} is running late: ${names.join(", ").toLowerCase()}`,
-          detail: `Late: ${names.join(", ")}${reasons.length ? ` · ${reasons.join("; ")}` : ""}`,
+          detail: `Late: ${names.join(", ")}${reasons.length ? ` · ${reasons.join("; ")}` : ""}${finish}`,
           recordHref: href,
           ownerId,
           dueAt: late.reduce((min, l) => (l.due < min ? l.due : min), late[0]!.due),

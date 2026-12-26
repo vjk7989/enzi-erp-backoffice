@@ -14,6 +14,7 @@ import {
   ProductionOrderSchema,
   addStageReport,
   recordStageLateReason,
+  reviseFinish,
   type DueStage,
   type FabricBy,
   type ProductionOrder,
@@ -169,6 +170,21 @@ export function lateReason(
     const order = await productionOrderRepo.get(orderId);
     if (!order) return { ok: false as const, error: "That production order is no longer there." };
     const r = recordStageLateReason(order, stage, input, ctx, today);
+    return r.ok ? { ok: true as const, patch: await productionOrderRepo.update(order.id, r.patch) } : r;
+  });
+}
+
+/** Saves a new finish date. Re-read inside the queue, so a second click sees the date already changed. */
+export function newFinishDate(
+  orderId: string,
+  input: { exFactory: string; reason: StageLateReason["reason"]; note?: string },
+  ctx: Ctx,
+  today: string,
+): Promise<Result<ProductionOrder>> {
+  return serial(async () => {
+    const order = await productionOrderRepo.get(orderId);
+    if (!order) return { ok: false as const, error: "That production order is no longer there." };
+    const r = reviseFinish(order, input, ctx, today);
     return r.ok ? { ok: true as const, patch: await productionOrderRepo.update(order.id, r.patch) } : r;
   });
 }
