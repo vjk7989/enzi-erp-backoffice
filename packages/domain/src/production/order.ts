@@ -78,7 +78,14 @@ export const ProductionOrderSchema = z.object({
   status: z.enum(PRODUCTION_STATUSES),
   /** Set once, when the order is closed. */
   closeOut: z
-    .object({ rows: z.array(z.object({ materialId: z.string().min(1), consumed: z.number().min(0) })), closedBy: z.string(), closedAt: z.string() })
+    .object({
+      /** One per roll or loose material; `consumed` is used plus wasted (ADR-252). Rows saved earlier have no roll or waste. */
+      rows: z.array(z.object({ materialId: z.string().min(1), lotId: z.string().min(1).optional(), consumed: z.number().min(0), wasted: z.number().min(0).optional() })),
+      /** Good pieces received when the order was closed (R9). */
+      pieces: z.number().min(0).optional(),
+      closedBy: z.string(),
+      closedAt: z.string(),
+    })
     .optional(),
   /** Set once, when the order is written off as a loss (E19); the status is then closed. */
   writeOff: z

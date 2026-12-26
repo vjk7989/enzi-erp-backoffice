@@ -103,7 +103,7 @@ describe("issue by roll", () => {
     const lines = [{ materialId: "mat-fab", qty: 100, lotId: "GRN-000020-01" }, { materialId: "mat-fab", qty: 70, lotId: "GRN-000020-03" }, { materialId: "mat-fab", qty: 70 }];
     const moves = issueMovements(po(), lines.slice(0, 1), "loc-bhiwandi", "loc-factory", "R", AT);
     expect(moves[0]!.lotId).toBe("GRN-000020-01");
-    expect(moves[1]!.lotId).toBeUndefined();
+    expect(moves[1]!.lotId).toBe("GRN-000020-01"); // the roll keeps its number at the factory (ADR-252)
     const next = issueMaterials(po(), lines, actor("warehouse"), AT);
     expect(next.issues![0]!.lines.map((l) => l.lotId)).toEqual(["GRN-000020-01", "GRN-000020-03", undefined]);
     expect(() => issueMaterials(po(), [{ materialId: "mat-fab", qty: 280, lotId: "GRN-000020-01" }], actor("warehouse"), AT)).toThrow("5%");

@@ -7,9 +7,9 @@ import { issuedQty } from "@enzi/domain/procurement/work-order";
 import { applyTransition } from "@enzi/domain/procurement/purchase-order";
 import type { Ctx, Result } from "@enzi/domain/procurement/requisition";
 import { explodeBom } from "@enzi/domain/production/bom";
-import { closeOut, consumptionPlan } from "@enzi/domain/production/close-out";
+import { closeOut, consumptionPlan, orderStock, takeFrom, type FactoryStock } from "@enzi/domain/production/close-out";
 import { finalPassedQty } from "@enzi/domain/production/inspection";
-import { balances } from "@enzi/domain/stock/ledger";
+import { balances, type Movement } from "@enzi/domain/stock/ledger";
 import {
   ProductionOrderSchema,
   addStageReport,
@@ -189,6 +189,10 @@ export function newFinishDate(
   });
 }
 
+/** Ready stock at a factory place for one owner, roll by roll. */
+export const factoryStock = (movements: readonly Movement[], locationId: string, ownerId: string): FactoryStock[] =>
+  balances(movements, { state: "ready", locationId, ownerId }).map((b) => ({ materialId: b.skuId, lotId: b.lotId, qty: b.qty }));
+
 const ALL = { pageSize: Number.MAX_SAFE_INTEGER };
 
 /**
@@ -219,17 +223,22 @@ export function closeOutOrder(orderId: string, consumed: Record<string, number>,
       consumedByMaterial: consumed,
     });
     const inspections = (await inspectionRepo.list(ALL)).items;
-    const onHand: Record<string, number> = {};
-    for (const b of balances((await ledgerRepo.list(ALL)).items, { state: "ready", locationId: factoryLocationId, ownerId: po.companyId })) {
-      onHand[b.skuId] = (onHand[b.skuId] ?? 0) + b.qty;
-    }
+    const stock = factoryStock((await ledgerRepo.list(ALL)).items, factoryLocationId, po.companyId);
+    // One figure per material: it is taken from the order's rolls first. More than they hold stays one row, so closeOut refuses it.
+    const enzi = plan.filter((p) => p.supplier === "enzi").map((p) => {
+      const held = orderStock(po, stock, p.materialId);
+      const taken = p.consumed > 0 ? takeFrom(held, p.consumed) : undefined;
+      return taken
+        ? { held, rows: taken.map((t) => ({ materialId: t.materialId, lotId: t.lotId, consumed: t.qty })) }
+        : { held: [{ materialId: p.materialId, qty: held.reduce((t, s) => t + s.qty, 0) }], rows: [{ materialId: p.materialId, consumed: p.consumed }] };
+    });
     const r = closeOut({
       order,
       plan,
-      rows: plan.filter((p) => p.supplier === "enzi").map((p) => ({ materialId: p.materialId, consumed: p.consumed })),
+      rows: enzi.flatMap((e) => e.rows),
       finalPassedQty: finalPassedQty(order.id, inspections),
       receivedGood,
-      onHandAtFactory: onHand,
+      onHandAtFactory: enzi.flatMap((e) => e.held),
       factoryLocationId,
       ownerId: po.companyId,
       ctx,

@@ -14,7 +14,7 @@ const ctxOf = (role: Actor["role"] = "founder", over: Partial<WriteOffContext> =
     components: [{ materialId: "jer", qtyPerUnit: 1, uom: "kg" }],
     issues: [{ id: "i", lines: [{ materialId: "jer", qty: 100 }], by: "a", at: "2026-12-08T09:00:00.000Z" }],
   },
-  onHandAtFactory: { jer: 100 },
+  onHandAtFactory: [{ materialId: "jer", qty: 100 }],
   factoryLocationId: "loc-fac",
   placeIds: ["loc-fac", "loc-bhi"],
   ownerId: "co-in",
@@ -58,7 +58,7 @@ describe("writeOffOrder", () => {
   });
 
   it("on hand below issued: the smaller wins", () => {
-    const c = ctxOf("founder", { onHandAtFactory: { jer: 70 } });
+    const c = ctxOf("founder", { onHandAtFactory: [{ materialId: "jer", qty: 70 }] });
     const r = writeOffOrder(order(), input({ back: [{ materialId: "jer", qty: 10 }] }), c);
     expect(r.ok && r.patch.movements.map((x) => x.qty)).toEqual([-10, 10, -60]);
     expect(err(writeOffOrder(order(), input({ back: [{ materialId: "jer", qty: 71 }] }), c))).toBe(
@@ -97,5 +97,19 @@ describe("writeOffOrder", () => {
 
   it("a planned order with no jobs can be written off", () => {
     expect(writeOffOrder(order({ status: "planned" }), input(), ctxOf()).ok).toBe(true);
+  });
+});
+
+describe("writeOffOrder by roll", () => {
+  it("brings back from the roll first, keeping its number, and writes off the rest", () => {
+    const onHandAtFactory = [{ materialId: "jer", lotId: "R1", qty: 70 }, { materialId: "jer", qty: 30 }];
+    const r = writeOffOrder(order(), input({ back: [{ materialId: "jer", qty: 40 }] }), ctxOf("founder", { onHandAtFactory }));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.patch.movements.map((m) => [m.kind, m.lotId, m.qty])).toEqual([
+      ["transfer-out", "R1", -40],
+      ["transfer-in", "R1", 40],
+      ["consumption", "R1", -30],
+      ["consumption", undefined, -30],
+    ]);
   });
 });

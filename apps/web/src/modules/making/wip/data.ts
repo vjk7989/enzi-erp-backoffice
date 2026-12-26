@@ -3,11 +3,11 @@ import { localToday } from "@enzi/domain/dates";
 import { averageCosts, type SkuCost } from "@enzi/domain/finance/valuation";
 import type { Ctx, Result } from "@enzi/domain/procurement/requisition";
 import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { orderStock } from "@enzi/domain/production/close-out";
 import type { ProductionOrder } from "@enzi/domain/production/order";
 import { isReversed } from "@enzi/domain/finance/journal";
 import { wipOf, type Wip } from "@enzi/domain/production/wip";
 import { writeOffOrder, type WriteOffInput } from "@enzi/domain/production/write-off";
-import { balances } from "@enzi/domain/stock/ledger";
 import { useMemo } from "react";
 
 import { jobberBillHooks } from "../../buying/jobber-bills/data";
@@ -20,7 +20,7 @@ import { bookHooks, journalHooks } from "../../money/data";
 import { costEvents, landedCostHooks } from "../../money/landed-costs/data";
 import { ledgerRepo, useMovements } from "../../stock/ledger/data";
 import { ALL, stylesHooks } from "../../stock/styles/data";
-import { productionOrderHooks, productionOrderRepo } from "../production-orders/data";
+import { factoryStock, productionOrderHooks, productionOrderRepo } from "../production-orders/data";
 import { serial } from "../tech-packs/data";
 
 /** Only the India book is valued (R4). */
@@ -35,7 +35,7 @@ export type WipRow = {
   /** Null when the order is not in the India book. */
   wip: Wip | null;
   factoryLocationId: string | undefined;
-  /** Ready stock at the factory place, by material. */
+  /** Ready stock at the factory place this order can draw on, by material. */
   onHand: Record<string, number>;
 };
 
@@ -79,7 +79,8 @@ export function useWip(today = localToday()) {
         const factoryLocationId = m.supplier(po.supplierId)?.locationId;
         const onHand: Record<string, number> = {};
         if (factoryLocationId) {
-          for (const b of balances(movements.data!, { state: "ready", locationId: factoryLocationId, ownerId: po.companyId })) onHand[b.skuId] = (onHand[b.skuId] ?? 0) + b.qty;
+          const stock = factoryStock(movements.data!, factoryLocationId, po.companyId);
+          for (const c of po.components ?? []) onHand[c.materialId] = orderStock(po, stock, c.materialId).reduce((s, r) => s + r.qty, 0);
         }
         const wip =
           po.companyId === WIP_BOOK
@@ -135,13 +136,10 @@ export function writeOff(orderId: string, input: WriteOffInput, ctx: Ctx): Promi
     const factoryLocationId = po && (await supplierRepo.get(po.supplierId))?.locationId;
     if (!po || !factoryLocationId) return { ok: false as const, error: "The purchase order or factory place of this order is missing." };
     const materials = (await materialRepo.list(ALL_PAGES)).items;
-    const onHand: Record<string, number> = {};
-    for (const b of balances((await ledgerRepo.list(ALL_PAGES)).items, { state: "ready", locationId: factoryLocationId, ownerId: po.companyId })) {
-      onHand[b.skuId] = (onHand[b.skuId] ?? 0) + b.qty;
-    }
+    const stock = factoryStock((await ledgerRepo.list(ALL_PAGES)).items, factoryLocationId, po.companyId);
     const r = writeOffOrder(order, input, {
       po,
-      onHandAtFactory: onHand,
+      onHandAtFactory: (po.components ?? []).flatMap((c) => orderStock(po, stock, c.materialId)),
       factoryLocationId,
       placeIds: (await locationRepo.list(ALL_PAGES)).items.filter(isEnziPlace).map((l) => l.id),
       ownerId: po.companyId,

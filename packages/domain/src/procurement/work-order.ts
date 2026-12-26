@@ -37,7 +37,8 @@ export function issueMovements(
     const qty = round3(l.qty);
     return [
       transferOut({ ...common, skuId: l.materialId, locationId: fromLocationId, qty, ...(l.lotId ? { lotId: l.lotId } : {}) }),
-      { ...transferIn({ ...common, skuId: l.materialId, locationId: factoryLocationId, qty }), state: "ready" as const },
+      // The roll keeps its number at the factory, so it can be closed, written off and brought back by roll (ADR-252).
+      { ...transferIn({ ...common, skuId: l.materialId, locationId: factoryLocationId, qty, ...(l.lotId ? { lotId: l.lotId } : {}) }), state: "ready" as const },
     ];
   });
 }

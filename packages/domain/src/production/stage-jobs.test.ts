@@ -213,7 +213,7 @@ describe("close-out, jobsOut, lastJobRate", () => {
   it("close-out refuses while pieces are out, before the inspection check", () => {
     const o = { ...sent(cut(make()), "th", 700, 6), status: "in-production" as const };
     expect(jobsOut(o).map((j) => j.challan)).toEqual(["JWC-000001"]);
-    const r = closeOut({ order: o, rows: [], finalPassedQty: 0, receivedGood: 0, plan: [], onHandAtFactory: {}, factoryLocationId: "l", ownerId: "o", ctx });
+    const r = closeOut({ order: o, rows: [], finalPassedQty: 0, receivedGood: 0, plan: [], onHandAtFactory: [], factoryLocationId: "l", ownerId: "o", ctx });
     expect(err(r)).toBe("Pieces are still out with jobbers on JWC-000001: receive them or close the job short first.");
   });
   it("lastJobRate picks the latest job for the jobber and stage", () => {

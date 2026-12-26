@@ -71,7 +71,7 @@ describe("issue by roll", () => {
     const ledger = (await ledgerRepo.list(ALL)).items;
     expect(balances(ledger, { skuId: MAT, lotId: R1, locationId: "loc-bhiwandi" }).filter((b) => b.qty > 0)).toEqual([]);
     expect(balances(ledger, { skuId: MAT, lotId: R3, locationId: "loc-bhiwandi" }).find((b) => b.qty > 0)).toMatchObject({ state: "ready", qty: 30 });
-    expect(ledger.filter((x) => x.kind === "transfer-in" && x.refId === WO).every((x) => !x.lotId)).toBe(true);
+    expect(ledger.filter((x) => x.kind === "transfer-in" && x.refId === WO).map((x) => x.lotId).sort()).toEqual([R1, R3]); // ADR-252
     expect(await screen.findByText(new RegExp(`roll ${R1}`))).toBeInTheDocument();
   });
 

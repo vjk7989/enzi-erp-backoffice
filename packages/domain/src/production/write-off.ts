@@ -3,6 +3,7 @@ import { historyEntry, type Ctx, type Result } from "../procurement/requisition"
 import type { PurchaseOrder } from "../procurement/purchase-order";
 import { issuedQty } from "../procurement/work-order";
 import { consumptionOut, round3, transferIn, transferOut, type NewMovement } from "../stock/ledger";
+import { takeFrom, type FactoryStock } from "./close-out";
 import type { ProductionOrder } from "./order";
 import { jobsOut } from "./stage-jobs";
 
@@ -10,8 +11,8 @@ export type WriteOffInput = { reason: string; toLocationId: string; back: readon
 
 export type WriteOffContext = {
   po: Pick<PurchaseOrder, "issues" | "components">;
-  /** Material on hand at the factory place; a missing key counts as 0. */
-  onHandAtFactory: Record<string, number>;
+  /** What this order can draw on at the factory (`orderStock`); a material not listed counts as 0. */
+  onHandAtFactory: readonly FactoryStock[];
   factoryLocationId: string;
   /** Ids of the ENZI places a return can go to. */
   placeIds: readonly string[];
@@ -39,7 +40,8 @@ export function writeOffOrder(order: ProductionOrder, input: WriteOffInput, c: W
 
   const name = c.materialName ?? ((id: string) => id);
   const comps = c.po.components ?? [];
-  const atFactory = (id: string) => round3(Math.min(issuedQty(c.po, id), c.onHandAtFactory[id] ?? 0));
+  const stockOf = (id: string) => c.onHandAtFactory.filter((s) => s.materialId === id);
+  const atFactory = (id: string) => round3(Math.min(issuedQty(c.po, id), stockOf(id).reduce((t, s) => t + s.qty, 0)));
   for (const b of input.back) if (!comps.some((x) => x.materialId === b.materialId)) return { ok: false, error: `${name(b.materialId)} is not a material of this order.` };
   for (const b of input.back) if (typeof b.qty !== "number" || !Number.isFinite(b.qty) || b.qty < 0) return { ok: false, error: "Enter what comes back as a number, zero or more." };
   const back = new Map<string, number>();
@@ -53,15 +55,19 @@ export function writeOffOrder(order: ProductionOrder, input: WriteOffInput, c: W
 
   const rows = comps.filter((x) => issuedQty(c.po, x.materialId) > 0).map((x) => ({ materialId: x.materialId, back: back.get(x.materialId) ?? 0, written: round3(atFactory(x.materialId) - (back.get(x.materialId) ?? 0)) }));
   const common = { at: ctx.at, ownerId: c.ownerId, refType: "production-order", refId: order.id, by: ctx.user.name };
-  const movements = rows.flatMap((r) => [
-    ...(r.back > 0
-      ? [
-          transferOut({ ...common, skuId: r.materialId, locationId: c.factoryLocationId, qty: r.back }),
-          { ...transferIn({ ...common, skuId: r.materialId, locationId: place, qty: r.back }), state: "ready" as const },
-        ]
-      : []),
-    ...(r.written > 0 ? [consumptionOut({ ...common, skuId: r.materialId, locationId: c.factoryLocationId, qty: r.written, reason: `Written off ${order.number}` })] : []),
-  ]);
+  const movements = rows.flatMap((r) => {
+    // Rolls first: what comes back is taken from them, then what is written off from the rest. Both fit, as neither passes `atFactory`.
+    const stock = stockOf(r.materialId);
+    const returned = takeFrom(stock, r.back)!;
+    const rest = stock.map((s) => ({ ...s, qty: round3(s.qty - (returned.find((t) => t.lotId === s.lotId)?.qty ?? 0)) }));
+    return [
+      ...returned.flatMap((t) => [
+        transferOut({ ...common, skuId: r.materialId, lotId: t.lotId, locationId: c.factoryLocationId, qty: t.qty }),
+        { ...transferIn({ ...common, skuId: r.materialId, lotId: t.lotId, locationId: place, qty: t.qty }), state: "ready" as const },
+      ]),
+      ...takeFrom(rest, r.written)!.map((t) => consumptionOut({ ...common, skuId: r.materialId, lotId: t.lotId, locationId: c.factoryLocationId, qty: t.qty, reason: `Written off ${order.number}` })),
+    ];
+  });
   return {
     ok: true,
     patch: {

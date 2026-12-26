@@ -38,6 +38,16 @@ describe("postCapitalisation", () => {
     expect(r.drafts.map((d) => d.lines.map((l) => l.account))).toEqual([["1300", "1310"], ["1320", "1310"]]);
     expect(r.drafts[0]!.lines[0]!.debit).toBe(1500);
   });
+  it("posts one row per roll as the same journal as one row of the total", () => {
+    const costs = [ev("co-in", "mat-a", 400, 12_480_000)];
+    const lines = (rows: StockMovement[]) => {
+      const r = postCapitalisation(rows, costs);
+      if (!("drafts" in r)) throw new Error(r.refusal);
+      return r.drafts.map((d) => d.lines);
+    };
+    expect(lines([c({ qty: -245 }), c({ qty: -145 })])).toEqual(lines([c({ qty: -390 })]));
+    expect(lines([c({ qty: -390 })])[0]![0]!.debit).toBe(12_168_000);
+  });
   it("names a material with no average", () => {
     const r = postCapitalisation([c({})], []);
     expect(r).toMatchObject({ refusal: expect.stringContaining("mat-a") });
