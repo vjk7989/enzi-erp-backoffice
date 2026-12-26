@@ -21,7 +21,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E34.7 Leftover at factories | D | [.] building |
 | E34.2 Smallest order on screens | A | [ ] |
 | E34.5 Close and write off by roll | B | [.] building on .4 |
-| E34.3 A reason on every order change | A | [.] building |
+| E34.3 A reason on every order change | A | [.] edge tests |
 | E34.6 Close-out screen by roll | B | [ ] |
 | E34.8 E2e and gate | C | [ ] |
 
