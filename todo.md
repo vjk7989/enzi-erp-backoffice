@@ -21,7 +21,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.4 Jobber bills when paying and late | C | [x] 5b5a891c |
 | E38.5 MRP cut respects bundles | D | [x] a62b5824 |
 | E38.6 Defect types in two tabs | A | [.] after the .1 fix |
-| E38.3 Table cells not rebuilt | B | [.] building |
+| E38.3 Table cells not rebuilt | B | [.] fixing: rows tracked by record id |
 | E38.9 Store split counts like Replenishment | C | [x] 479e2313 |
 | E38.7 Remove Membership rules page | C | [.] building |
 | E38.11 Reasons: both holds, customer returns | A | [ ] |

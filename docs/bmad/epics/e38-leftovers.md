@@ -79,6 +79,7 @@ function Slot<C extends object>({ render, ctx }: { render: unknown; ctx: C }): R
 // typeof render === "function" && !render.prototype?.isReactComponent ? render(ctx) : flexRender(render, ctx)
 ```
 - Existing `useMemo` calls in screens stay; removing them is not part of this.
+- Cell state now survives a render, so rows are tracked by their record's own `id` when all rows have a unique one (else by position, as before). An open box or busy button never passes to the next row when one is removed (added 2026-12-26).
 
 **AC:** 1. With inline columns, a row's button is the same DOM node after the parent re-renders. 2. An input in a cell keeps focus and text while the parent re-renders. 3. New values still show. 4. Sorting, search, selection and text-only cells work as before.
 **Verify:** `pnpm --filter @enzi/ui test`
