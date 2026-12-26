@@ -1197,3 +1197,9 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 ## Founder approval of E31, E36 and E37 — 2026-12-26 — Accepted
 - The founder approved all three built epics and their publishing ("Approve and publish"). ADR-238 to ADR-243 stand as built.
 - Known and still open: average cost ignores goods that left stock (proposed as E31.12), and whether a supplier return always lowers what we owe (ADR-217).
+
+## ADR-244 The average cost counts goods that left stock — 2026-12-26 — Accepted (E31.12, founder: "Yes, fix it")
+- Completes ADR-059: goods that leave take their share of the value with them, so the next purchase is averaged with what is still held, not with everything ever bought.
+- Goods coming back without a cost of their own join at the average. Demo stock without a purchase cost leaves first and never changes the average.
+- A late landed cost raises the average only for the pieces still held, matching the journal split of ADR-238.
+- Posted journals are not restated. "Standard vs actual" still compares everything bought.

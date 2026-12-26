@@ -3,7 +3,7 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-26 · **Epics building:** none; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-26 · **Building:** E31.12; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
@@ -26,6 +26,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E31.9 One set of cost events | A | [x] 7dc4ffbe |
 | E31.10 Split late landed cost | A | [x] 0cff5acd |
 | E31.11 Epic e2e and gate | C | [x] 2786a456 (whole-suite gate still to run) |
+| E31.12 Average cost counts what has left | A | [.] building |
 
 ### Kanban — main: E36 Policies the founder can change (docs/bmad/epics/e36-policies.md)
 | Story | Dev | Status |

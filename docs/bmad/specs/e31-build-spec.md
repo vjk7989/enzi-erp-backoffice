@@ -205,6 +205,58 @@ As in the epic plan. Pin dates the way `e2e/money-stock-ic.spec.ts` does.
 
 ---
 
+## E31.12 Average cost counts what has left (ADR-244)
+**Fault.** `averageCosts` handles `issue` events, but `costEvents` never makes any, so goods that left still weigh on the average.
+Buy 10 at ₹100, 5 leave, buy 10 at ₹130: the books hold ₹1,800, but stock is valued at 15 × ₹115 = ₹1,725. Right: 15 × ₹120.
+
+**Rules**
+1. On one day, order is: arrivals with a cost, then late landed cost, then everything else (rule 2). So goods leaving on a day are costed at that day's average, arrivals included, as today.
+2. Every movement row counts except cost arrivals: `receipt`, and `owner-change` / `conversion` rows with qty above zero. The rest is netted per owner, SKU and local day. Moves inside one owner net to zero and make no event.
+3. Net below zero is an `issue`. Net above zero is a `stock-in` (customer return, stock found, opening stock): it joins at the average and does not change it.
+4. Stock that came in before the SKU had any cost is *uncosted*. It leaves first and never changes the average. This matches "held" in E31.10.
+5. Late landed cost adds only the share of the pieces still held: `value × min(costed qty held, received) ÷ received`. The rest went to cost of sales or customs (E31.10). With nothing received yet the whole amount waits, as now.
+6. `cogs` for a day leaves out that same day's `issue` and `stock-in` events, so a sale is not lowered by itself.
+7. Posted journals are never restated (ADR-059). Only new entries and the stock value screens change.
+8. "Standard vs actual" keeps comparing everything bought, so it leaves `issue` and `stock-in` out. Otherwise sold-out styles would vanish from it.
+
+`packages/domain/src/finance/valuation.ts`
+```ts
+// CostEvent gains: | (Base & { kind: "stock-in"; qty: number })
+
+/** Quantity-only events: they change how much is held, not what a purchase cost. */
+export const isQuantityEvent = (e: CostEvent): boolean
+
+// averageCosts: state per SKU also holds `received` (sum of receipt and transferIn qty); a separate map holds uncosted qty.
+//   stock-in: average known -> qty += q, value += average x q; else uncosted += q
+//   issue:    take from uncosted first; the rest exactly as the present issue branch
+//   landed:   received > 0 -> value += share(valueMinor, received, min(qty, received)); else value += valueMinor
+// cogs: pass on only this SKU's events, less the quantity events dated `date` (also saves work: every posting calls it)
+```
+`packages/domain/src/finance/post-stock.ts` (beside `dayOf`)
+```ts
+/** What left or came back without a cost of its own, one event per owner, SKU and day (rules 2 and 3). */
+export function quantityEvents(movements: readonly Movement[]): CostEvent[]   // seq from 1,000,000: after every other event of the day
+```
+`apps/web/src/modules/money/landed-costs/data.ts`
+```ts
+// costEvents: start with events = quantityEvents(i.movements), so customs transfers and conversions are costed right too
+/** Average of everything ever costed in, sold or not: for "Standard vs actual" (rule 8). */
+export function purchaseAverages(i: ValuationInputs, companyId: string, asOf: string): Record<string, SkuCost>
+```
+`stock-value.tsx`: "Standard vs actual" uses `purchaseAverages`. Nothing else on the screen changes.
+
+**Examples** (rupees)
+| Case | Result |
+|---|---|
+| 10 at 100; 5 leave; 10 at 130 | 15 held, 1,800, average 120 |
+| 10 at 100; all sold; 2 come back; 10 at 130 | 12 held, 1,500, average 125 |
+| 50 uncosted; 10 at 100; 30 sold; 10 at 130 | 20 costed, 2,300, average 115 |
+| 100 at 100; 30 sold; freight 1,000 | 70 held, 7,700, average 110 |
+| 10 at 100 and two sales of 5 on the same day | each sale costs 500 |
+
+**Not included:** splitting used fabric's late freight (its journal keeps it in 1310, an open accountant question, so 1310 can sit above the fabric value by that share); valuing opening stock at a purchase cost; restating old journals; a new screen.
+*Source: ADR-059 (moving average per company and SKU); orchestrator for rules 4 to 6.*
+
 ## Decisions already made (do not ask again)
 | Topic | Decision | By |
 |---|---|---|
