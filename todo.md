@@ -18,11 +18,11 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E34.1 Smallest order quantity | A | [x] 5a8f95f1 |
 | E34.4 New finish date for production | B | [x] 467469d6 |
-| E34.7 Leftover at factories | D | [.] green; merges after E34.5 |
+| E34.7 Leftover at factories | D | [x] ac2b6801 |
 | E34.2 Smallest order on screens | F | [x] d30a75f2 |
-| E34.5 Close and write off by roll | B | [.] fixing: tests for the new rows, then merge |
+| E34.5 Close and write off by roll | B | [x] cd3da412 |
 | E34.3 A reason on every order change | A | [x] e08196eb |
-| E34.6 Close-out screen by roll | G | [.] fixing: line for unused materials |
+| E34.6 Close-out screen by roll | G | [x] 017962d0 |
 | E34.8 E2e and gate | I | [.] browser test written; needs a run on the real build |
 
 ### Kanban — main: E35 Store and sales top-up (docs/bmad/epics/e35-store-sales-topup.md)
