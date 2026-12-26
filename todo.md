@@ -29,7 +29,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E35.1 Cash in and out: rule and posting | C | [.] edge tests |
-| E35.6 Monthly sales targets | A | [.] small fix, then merge |
+| E35.6 Monthly sales targets | A | [x] c5cb95ac |
 | E35.7 Margin report | D | [x] 03430d57 |
 | E35.2 Cash in and out: screens | C | [.] edge tests |
 | E35.3 Goodwill credit: rule and posting | E | [.] building on .1 |
