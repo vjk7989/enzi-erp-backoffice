@@ -124,6 +124,16 @@ describe("close-out by roll", () => {
     expect(screen.queryByText(/per piece/)).toBeNull();
   });
 
+  it("has no per piece line for a material with nothing used or wasted, open or saved", async () => {
+    open(); // the seed: nothing was issued of the care label
+    await screen.findByText(/French terry.*per piece/);
+    expect(screen.queryByText(/care label.*per piece/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Close out" }));
+    await screen.findByRole("table", { name: "Saved close-out" });
+    expect(screen.getByText(/French terry.*per piece/)).toBeInTheDocument();
+    expect(screen.queryByText(/care label.*per piece/)).toBeNull();
+  });
+
   it("has no roll columns without rolls", async () => {
     open();
     const t = await table();

@@ -31,12 +31,14 @@ const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
 
 /** "Fabric: 1.273 m per piece, tech pack 1.300 · waste 2.1%" (R9). */
 function perPieceLine(label: string, uom: string, u: ReturnType<typeof materialUse>, techPack?: number): string {
+  if (u.used === 0 && u.wasted === 0) return ""; // nothing to say
   const pack = techPack === undefined ? "" : `, tech pack ${techPack.toFixed(3)}`;
   const waste = u.wastePct === undefined ? "" : ` · waste ${u.wastePct}%`;
   return `${label}: ${u.perPiece!.toFixed(3)} ${uom} per piece${pack}${waste}`;
 }
 
-function UseLines({ lines }: { lines: { id: string; line: string }[] }) {
+function UseLines({ lines: all }: { lines: { id: string; line: string }[] }) {
+  const lines = all.filter((u) => u.line);
   return lines.length ? (
     <ul className="text-sm text-muted-foreground" data-numeric>
       {lines.map((u) => (

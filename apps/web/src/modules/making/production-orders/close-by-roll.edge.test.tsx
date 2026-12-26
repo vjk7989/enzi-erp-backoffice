@@ -38,6 +38,15 @@ const left = async (skuId: string, ownerId = "co-in") =>
   Object.fromEntries(balances(await moves(), { skuId, locationId: KAVYA, ownerId }).map((b) => [b.lotId ?? "loose", b.qty]));
 const done = (r: { ok: true } | { ok: false; error: string }) => expect(r.ok ? "ok" : r.error).toBe("ok");
 
+/** PRD-000003's rows as the screen sends them: fabric from the roll, then loose, and the other materials at their default. */
+const rows = (roll: number, loose: number) => [
+  { materialId: TERRY, lotId: "R-1", consumed: roll, wasted: 0 },
+  { materialId: TERRY, consumed: loose, wasted: 0 },
+  { materialId: "mat-els-25", consumed: 0, wasted: 0 },
+  { materialId: "mat-drw-cot-140", consumed: 300, wasted: 0 },
+  { materialId: "mat-lbl-care", consumed: 0, wasted: 0 },
+];
+
 beforeEach(() => {
   localStorage.clear();
   Element.prototype.scrollIntoView = vi.fn();
@@ -46,7 +55,7 @@ afterEach(() => vi.useRealTimers());
 
 describe("edge: close and write off by roll in the app", () => {
   // Seed at the factory: 470 kg loose, 270 for PRD-000003 and 200 for PRD-000002. R-1 adds 30 and 50.
-  const close = async () => done(await closeOutOrder("prd-000003", { [TERRY]: 270 }, founder)); // 30 of R-1, 240 loose
+  const close = async () => done(await closeOutOrder("prd-000003", rows(30, 240), founder));
   const drop = async () => done(await writeOff("prd-000002", { reason: "Dropped", toLocationId: BHI, back: [{ materialId: TERRY, qty: 20 }] }, founder)); // 50 of R-1, 200 loose
 
   it.each(["close first", "write off first"])("a roll shared by two open orders is never overdrawn: %s", async (which) => {
@@ -68,7 +77,7 @@ describe("edge: close and write off by roll in the app", () => {
     expect(balances(await moves(), { skuId: TERRY, locationId: BHI })).toEqual([expect.objectContaining({ state: "ready", ownerId: "co-in", qty: 550 })]);
     expect((await productionOrderRepo.get("prd-000003"))!.closeOut).toMatchObject({
       pieces: 300,
-      rows: expect.arrayContaining([{ materialId: TERRY, lotId: "R-1", consumed: 30 }, { materialId: TERRY, consumed: 240 }]),
+      rows: rows(30, 240),
     });
   });
 
@@ -76,11 +85,11 @@ describe("edge: close and write off by roll in the app", () => {
     await issueRoll("po-in-000225", TERRY, 30);
     await opening(TERRY, 25, "R-1", KAVYA, "co-sg");
     const before = (await moves()).length;
-    const over = await closeOutOrder("prd-000003", { [TERRY]: 500.001 }, founder);
-    expect(over).toEqual({ ok: false, error: "French terry 280 gsm: 500.001 consumed is more than the 500 at the factory." });
+    const over = await closeOutOrder("prd-000003", rows(30, 470.001), founder);
+    expect(over).toEqual({ ok: false, error: "French terry 280 gsm: 470.001 consumed is more than the 470 at the factory." });
     expect((await moves()).length).toBe(before);
     expect((await productionOrderRepo.get("prd-000003"))!.status).toBe("in-production");
-    done(await closeOutOrder("prd-000003", { [TERRY]: 500 }, founder));
+    done(await closeOutOrder("prd-000003", rows(30, 470), founder));
     expect(await left(TERRY)).toEqual({});
     expect(await left(TERRY, "co-sg")).toEqual({ "R-1": 25 });
   });
