@@ -3,13 +3,13 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-26 · **Waiting for approval to publish:** E38 leftover fixes (16 of 16 merged, full run green) · **Planned, waiting for approval:** E34, E33, E35, E25+E26 (founder 2026-12-26: "finish all the remaining tasks"); E29 and Phase 7 after; E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-26 · **Waiting for approval to publish:** E38 leftover fixes (16 of 16 merged, full run green) · **Planned, waiting for approval:** E34, E33, E35, E25+E26, E29 (founder 2026-12-26: "finish all the remaining tasks"); E29 and Phase 7 after; E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Planners (Opus) | write plans | E29 customer website; Phase 7 staff and payroll | read only | [.] |
+| Planners (Opus) | write plans | E29 planned; Phase 7 staff and payroll | read only | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
 
@@ -470,7 +470,7 @@ Thread C — statutory and finance depth
 - E23 Bank and cash with reconciliation: planned 2026-12-23 (docs/bmad/epics/e23-bank-reconciliation.md, 12 stories, 24 pts, ADR-223 to ADR-227, FQ1-FQ8); plan approved with defaults 2026-12-24; built on track-b, merged 2026-12-24 (PR 8, 3fc5f5ee); approved 2026-12-25 [x]
 - E24 Controls: lock by module, editable roles, import mapper, saved views, unrealised FX: planned 2026-12-23 (docs/bmad/epics/e24-controls.md, 8 stories, 13 pts, ADR-228 to ADR-232, FQ1-FQ8); plan approved with defaults 2026-12-24; built and merged 2026-12-24 (epic gate green) [x] approved 2026-12-24
 Thread E — storefront (last)
-- E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) [ ]
+- E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) (planned: docs/bmad/epics/e29-customer-website.md, 9 stories, 17 points; waits for approval) [ ]
 Thread D — B2B (founder: in scope)
 - E26 B2B receivables: planned with E25 2026-12-26 (docs/bmad/epics/e25-e26-b2b.md, 12 stories, 25 pts); after E35; plan waiting for approval [ ]
 - E31 Stock and money fixes from ENZI-ERP-V1 review 4 (supplier return moves stock, replenishment counts open transfers, control accounts, reject invoice, store returns inspected, landed cost on sold goods): plan approved 2026-12-25; built and merged; epic gate green 2026-12-25 on add9d44f (domain 11,315; ui 490; web 14,985, 3 timeouts under load passed alone; lint; typecheck; e2e 229, one test wait fixed; pages 2); approved and published 2026-12-26 [x]
