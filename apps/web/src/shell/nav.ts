@@ -122,6 +122,7 @@ export const nav: NavItem[] = [
       { label: "Work in progress", href: "/making/wip" },
       { label: "Tech packs", href: "/making/tech-packs" },
       { label: "Inspections", href: "/making/inspections" },
+      { label: "Defect types", href: "/making/defects" },
       { label: "Factory scorecard", href: "/making/factories" },
     ],
   },

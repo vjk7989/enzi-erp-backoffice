@@ -1,0 +1,16 @@
+[
+  {"id":"def-loose-thread","name":"Loose thread","group":"stitching","class":"minor","active":true},
+  {"id":"def-skipped-stitch","name":"Skipped stitch","group":"stitching","class":"major","active":true},
+  {"id":"def-open-seam","name":"Open seam","group":"stitching","class":"major","active":true},
+  {"id":"def-uneven-hem","name":"Uneven hem","group":"stitching","class":"minor","active":true},
+  {"id":"def-shade-difference","name":"Shade difference","group":"shade","class":"major","active":true},
+  {"id":"def-fabric-hole","name":"Hole or tear","group":"fabric","class":"critical","active":true},
+  {"id":"def-weave-fault","name":"Weaving or knitting fault","group":"fabric","class":"major","active":true},
+  {"id":"def-measurement-out","name":"Measurement out of tolerance","group":"measurement","class":"major","active":true},
+  {"id":"def-stain","name":"Stain or dirt mark","group":"appearance","class":"minor","active":true},
+  {"id":"def-needle-fragment","name":"Needle fragment","group":"appearance","class":"critical","active":true},
+  {"id":"def-faulty-trim","name":"Broken or missing trim","group":"trims","class":"major","active":true},
+  {"id":"def-print-defect","name":"Print or embroidery defect","group":"appearance","class":"major","active":true},
+  {"id":"def-wrong-label","name":"Wrong or missing label","group":"labels","class":"major","active":true},
+  {"id":"def-wrong-packing","name":"Wrong packing or folding","group":"packing","class":"minor","active":true}
+]
