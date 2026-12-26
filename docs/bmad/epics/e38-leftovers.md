@@ -48,6 +48,7 @@ useEffect(() => onStorageFull((m) => toast.error(m, { id: "storage-full" })), []
 - `users.ts` and `today-state.ts` call `write` instead of `setItem`.
 - The audit line keeps failing silently (`local-store.ts:91-97`): it must never stop a save.
 - Do not edit the individual screens.
+- `apps/web/app/(handheld)/m/layout.tsx` gets a `<Toaster />`: without it no message can show on the handheld screens (added 2026-12-26).
 
 **AC:** 1. With a full storage, each of these shows the sentence of `local-store.ts:99` once: till sale, till return, exchange, customer return, bank import, material issue to a factory. 2. A screen that has its own message still shows it. 3. `FormScreen` shows one message, not two. 4. Several refused writes in one action give one message. 5. Saving a user with a full storage shows it too. 6. A normal save shows nothing new.
 **Not included:** undoing the first half of a save made of several writes (a till sale writes stock first, then the sale). That needs a real database (E37 section 4).
