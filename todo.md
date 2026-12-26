@@ -26,15 +26,15 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E31.9 One set of cost events | A | [x] 7dc4ffbe |
 | E31.10 Split late landed cost | A | [x] 0cff5acd |
 | E31.11 Epic e2e and gate | C | [x] 2786a456 (whole-suite gate still to run) |
-| E31.12 Average cost counts what has left | A | [.] building |
+| E31.12 Average cost counts what has left | A | [x] 531a8ec2 |
 
 ### Kanban — main: E32 Quality control (docs/bmad/epics/e32-quality-control.md)
 | Story | Dev | Status |
 |---|---|---|
 | E32.1 Defect list | B | [x] 124ef954 |
-| E32.2 Reason on hold and reject (after .1) | B | [.] built; edge tests |
-| E32.3 Defect types on inspections (after .1) | C | [.] built; edge tests |
-| E32.4 Fabric score (after .2) | C | [.] building |
+| E32.2 Reason on hold and reject (after .1) | B | [.] built; green, merging |
+| E32.3 Defect types on inspections (after .1) | C | [.] built; green, merging |
+| E32.4 Fabric score (after .2) | C | [.] built; in review |
 | E32.5 Corrective actions | D | [.] built; edge tests |
 | E32.6 Send rejected goods back (after .2) | B | [.] building |
 | E32.7 Defect report (after .2, .3, .5) | D | [ ] |
@@ -96,7 +96,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - For the accountant, with E31 FQ8: late freight on fabric stays wholly in inventory even when part was used (buy 100 m at Rs 100, use 40 m, then Rs 1,000 freight: Rs 400 has no stock behind it); import IGST that cannot be recovered is posted to inventory but left out of the average cost (found in E31.10) [ ]
 - A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, bank import, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2) [ ]
 - Founder question: a goods return lowers what we owe in the books (2000/2500) but is not on the supplier statement, aging or open credits (ADR-217, "not money off"). Either the supplier credits every return and all of them show it, or only a credit or debit note lowers the balance; also check a return plus a debit note for the same goods does not count twice (found in E31.3) [ ]
-- Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Waits for the founder: add to E31 as E31.12 or later (found in E31.3) [ ]
+- Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Fixed in E31.12 (531a8ec2) [x]
 - Inspection: one batch deciding two items of the same SKU from bins is refused whole (backToReceiving works each item out from the same start); fix before adding a "decide all" button (found in E31.7) [ ]
 - Store split counts any owner's transfers, and the requested quantity of a transfer picked short, so it can differ from replenishment (found in E31.4) [ ]
 - ENZI-ERP-V1 review 3 (docs/benchmark/census/enzi-erp-v1-review-3.md): lead time days + MOQ on the price-list row, so the E11 due date (D2, 21 days) and an MOQ round-up come from data [ ]
