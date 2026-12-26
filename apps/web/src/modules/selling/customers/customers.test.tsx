@@ -2,7 +2,6 @@ import { fireEvent, renderHook, screen, waitFor, within } from "@testing-library
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { messageRepo } from "../messages/data";
-import { RulesPage } from "../membership/rules-page";
 import { AppProviders } from "@/src/data/providers";
 import { ALL, creditRepo, customerRepo, pointsRepo, useEnrol } from "./data";
 import { CustomerDetail } from "./customer-detail";
@@ -140,32 +139,6 @@ describe("CustomerDetail", () => {
   it("says so when the customer is not found", async () => {
     renderAs(<CustomerDetail id="nope" />);
     expect(await screen.findByText("We could not find this customer.")).toBeInTheDocument();
-  });
-});
-
-describe("RulesPage", () => {
-  it("lets the founder edit and keeps the new value", async () => {
-    renderAs(<RulesPage />, FOUNDER);
-    expect(screen.queryByText("Placeholder values — ENZI to decide")).toBeNull();
-    expect(await screen.findByText("Placeholder values — ENZI to decide")).toBeInTheDocument();
-    const input = screen.getByLabelText("Founding member points multiplier");
-    expect(input).toHaveValue(2);
-    fireEvent.change(input, { target: { value: "3" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save the rules" }));
-    await waitFor(() => expect(JSON.parse(localStorage.getItem("enzi:v1:loyalty-rules") ?? "[]")[0]?.foundingEarnMultiplier).toBe(3));
-  });
-  it("refuses a value that is not above zero", async () => {
-    renderAs(<RulesPage />, FOUNDER);
-    fireEvent.change(await screen.findByLabelText("Points expire after (months)"), { target: { value: "0" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save the rules" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Points expire after (months)");
-  });
-  it("is read-only for everyone without loyalty.manage", async () => {
-    renderAs(<RulesPage />, "usr-neha");
-    expect(await screen.findByText("Placeholder values — ENZI to decide")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save the rules" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
-    expect(screen.getByText("Rupee value of one point")).toBeInTheDocument();
   });
 });
 

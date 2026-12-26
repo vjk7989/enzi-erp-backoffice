@@ -1,5 +1,4 @@
-import { policy } from "@enzi/domain/policy";
-import { earn } from "@enzi/domain/sales/loyalty";
+import { earn, expiresOn } from "@enzi/domain/sales/loyalty";
 import { toast } from "@enzi/ui";
 import { act, fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +7,6 @@ import { SESSION_KEY } from "@/src/data/session";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { customerReturnRepo } from "../customer-returns/data";
 import { messageRepo } from "../messages/data";
-import { RulesPage } from "../membership/rules-page";
 import { ALL, creditRepo, customerRepo, pointsRepo, useEnrol } from "./data";
 import { CustomerDetail } from "./customer-detail";
 import { CustomerList } from "./customer-list";
@@ -387,39 +385,31 @@ describe("view edges", () => {
   });
 });
 
-describe("rules page edges", () => {
-  it.each([SOURCING, SUPPORT, STORE, AUDITOR, FINANCE])("%s sees it read-only with the banner", async (user) => {
-    renderAs(<RulesPage />, user);
-    expect(await screen.findByText("Placeholder values — ENZI to decide")).toBeInTheDocument();
-    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save the rules" })).not.toBeInTheDocument();
-    expect(screen.getByText("Founding members at launch")).toBeInTheDocument();
-    expect(screen.getByText("500")).toBeInTheDocument();
-  });
+// The page is gone (E38.7); what it once saved must change nothing. The first row is a browser that never saved any.
+describe("old saved membership rules change no points, tiers or expiry", () => {
+  const OLD_KEY = "enzi:v1:loyalty-rules";
+  const at = "2026-12-01T10:00:00.000Z";
+  const row = { id: "rules", createdAt: at, updatedAt: at, pointValue: 0.5, foundingEarnMultiplier: 5, expiryMonths: 1, launchOfferMembers: 1 };
 
   it.each([
-    ["Points expire after (months)", "12.5"],
-    ["Points expire after (months)", ""],
-    ["Founding members at launch", "-1"],
-    ["Rupee value of one point", "0"],
-  ])("refuses %s = %j and stores nothing", async (label, value) => {
-    renderAs(<RulesPage />, FOUNDER);
-    fireEvent.change(await screen.findByLabelText(label), { target: { value } });
-    fireEvent.click(screen.getByRole("button", { name: "Save the rules" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(label);
-    const stored = JSON.parse(localStorage.getItem("enzi:v1:loyalty-rules") ?? "null");
-    expect(stored?.[0]?.expiryMonths ?? 12).toBe(12);
-    expect(stored?.[0]?.launchOfferMembers ?? 500).toBe(500);
-  });
+    ["none", null],
+    ["other numbers", JSON.stringify([row])],
+    ["unreadable text", "{not json"],
+  ])("saved rules: %s", async (_, saved) => {
+    if (saved !== null) localStorage.setItem(OLD_KEY, saved);
 
-  it("the founder saves a decimal for a non-whole field; points still follow the policy", async () => {
-    renderAs(<RulesPage />, FOUNDER);
-    fireEvent.change(await screen.findByLabelText("Rupee value of one point"), { target: { value: "0.5" } });
-    expect(screen.queryByLabelText("Rupees paid for one point")).toBeNull(); // now only on Settings > Policies
-    fireEvent.click(screen.getByRole("button", { name: "Save the rules" }));
-    await waitFor(() => expect(JSON.parse(localStorage.getItem("enzi:v1:loyalty-rules") ?? "[]")[0]).toMatchObject({ pointValue: 0.5 }));
-    expect(policy("selling.rupeesPerPoint")).toBe(100);
+    renderAs(<CustomerDetail id="cus-003" />);
+    expect(await screen.findByText(/^Balance: 136 points · Expiring soon: 83 points/)).toBeInTheDocument();
+
+    const { result } = renderHook(() => useEnrol(), { wrapper: AppProviders });
+    await act(async () => {
+      const res = await result.current("9876500031", OTP, { via: "store", consent: { whatsapp: true, email: false }, preferredChannel: "whatsapp" });
+      expect(res).toMatchObject({ ok: true, customer: { member: { tier: "founding" } } });
+    });
     expect(earn("c1", 1000, "member", "o", "2026-12-11")?.points).toBe(10);
+    expect(earn("c1", 1000, "founding", "o", "2026-12-11")?.points).toBe(20);
+    expect(expiresOn("2026-12-11")).toBe("2027-12-11");
+    expect(localStorage.getItem(OLD_KEY)).toBe(saved);
   });
 });
 

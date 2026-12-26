@@ -1,7 +1,7 @@
 // S3.1.1 edges: the support role, the Selling menu and its links in the shell (plan S3.1.1, ADR-030 + addenda, ADR-034 d8).
 import { AREAS, ROLES, canSee } from "@enzi/domain/access";
 import type { UserRole } from "@enzi/domain";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -16,6 +16,7 @@ import { ConsoleShell } from "./console-shell";
 import { areaForPath, findNav, nav } from "./nav";
 import { RequireSignIn } from "./require-sign-in";
 import { Sidebar } from "./sidebar";
+import { Topbar } from "./topbar";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ usePathname: vi.fn(), useRouter: () => router, useSearchParams: () => new URLSearchParams() }));
@@ -63,7 +64,6 @@ const SELLING_CHILDREN: [string, string][] = [
   ["Till", "/selling/till"],
   ["Till sessions", "/selling/till-sessions"],
   ["Customers and members", "/selling/customers"],
-  ["Membership rules", "/selling/membership"],
   ["Promotions", "/selling/promotions"],
   ["Customer cases", "/selling/cases"],
   ["Tax invoices", "/selling/tax-invoices"],
@@ -202,7 +202,7 @@ describe("Selling by role at /selling/orders, driven from ROLES", () => {
 });
 
 describe("the Selling nav children (AC 4)", () => {
-  it("are exactly the twelve (S-G.1 adds Promotions and Customer cases), in order, with the spec's labels and paths", () => {
+  it("are exactly the eleven (S-G.1 adds Promotions and Customer cases), in order, with the spec's labels and paths", () => {
     expect(selling().href).toBe("/selling");
     expect(selling().children!.map((c) => [c.label, c.href])).toEqual(SELLING_CHILDREN);
   });
@@ -289,6 +289,28 @@ describe("Settings › Roles and permissions (AC 6)", () => {
     expect(ticks("Take an order for a customer")).toEqual(["Founder can", "Customer service can"]);
     expect(ticks("Sell at the till")).toEqual(["Founder can", "Store manager can"]);
     expect(ticks("Review till sessions")).toEqual(["Founder can", "Finance can"]);
-    expect(ticks("Manage membership rules")).toEqual(["Founder can"]);
   });
+});
+
+describe("the removed Membership rules page (E38.7)", () => {
+  it("is not in the founder's menu, while Customers and members stays", () => {
+    sidebarAs("usr-sujith", "/selling/customers");
+    const menu = screen.getByRole("navigation", { name: "Main" });
+    expect(within(menu).getByRole("link", { name: "Customers and members" })).toHaveAttribute("aria-current", "page");
+    expect(within(menu).queryByRole("link", { name: /membership/i })).toBeNull();
+    expect(menu.querySelector('a[href^="/selling/membership"]')).toBeNull();
+  });
+
+  it("is not found by the founder's search, while a customer is", async () => {
+    localStorage.setItem(SESSION_KEY, "usr-sujith");
+    render(<Topbar onMenu={() => {}} />, { wrapper: AppProviders });
+    const type = (value: string) => fireEvent.change(screen.getByRole("searchbox", { name: /^Search/ }), { target: { value } });
+    act(() => screen.getByRole("searchbox", { name: /^Search/ }).focus()); // results open only for a focused box
+    type("Anika Sharma");
+    // The search code loads on first use, which is slow on a busy machine.
+    expect((await screen.findAllByRole("option", { name: /Anika Sharma/ }, { timeout: 10_000 })).length).toBeGreaterThan(0);
+    type("membership rules");
+    expect(await screen.findByText(/^Nothing matches/, undefined, { timeout: 10_000 })).toBeInTheDocument();
+    expect(screen.queryByRole("option")).toBeNull();
+  }, 30_000);
 });

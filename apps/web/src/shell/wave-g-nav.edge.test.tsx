@@ -30,10 +30,10 @@ const menu = () => screen.getByRole("navigation", { name: "Main" });
 beforeEach(() => localStorage.clear());
 
 describe("the two new Selling nav children", () => {
-  it("sit after Membership rules and before Tax invoices, in that order", () => {
+  it("sit after Customers and members and before Tax invoices, in that order", () => {
     const hrefs = selling().children!.map((c) => c.href);
-    const at = hrefs.indexOf("/selling/membership");
-    expect(hrefs.slice(at, at + 4)).toEqual(["/selling/membership", "/selling/promotions", "/selling/cases", "/selling/tax-invoices"]);
+    const at = hrefs.indexOf("/selling/customers");
+    expect(hrefs.slice(at, at + 4)).toEqual(["/selling/customers", "/selling/promotions", "/selling/cases", "/selling/tax-invoices"]);
   });
 
   it.each(NEW)("%s (%s) resolves via findNav and belongs to Selling, appearing once in the menu", (label, href) => {

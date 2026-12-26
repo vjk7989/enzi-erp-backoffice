@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { ACTIONS, ROLES, can, type Right } from "@enzi/domain/access";
 
 import { AppProviders } from "@/src/data/providers";
-import { readRights, saveRights } from "@/src/data/role-permissions";
+import { ROLE_PERMISSIONS_KEY, readRights, saveRights } from "@/src/data/role-permissions";
 import { SESSION_KEY } from "@/src/data/session";
 import { approvalRuleRepo } from "@/src/modules/approvals/data";
 
@@ -248,5 +248,44 @@ describe("edge: the matrix", () => {
     expect(within(rows.get("Post journals")!).queryByLabelText("Auditor can")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByRole("link", { name: "Change what a role can do" })).toHaveAttribute("href", "/settings/roles/edit");
+  });
+});
+
+describe("edge: the removed right loyalty.manage (E38.7)", () => {
+  /** Written as text, as a browser from before the removal holds it. */
+  const oldBrowser = (...rights: Right[]) => {
+    const at = "2026-12-01T10:00:00.000Z";
+    localStorage.setItem(ROLE_PERMISSIONS_KEY, JSON.stringify(rights.map((r) => ({ ...r, id: `${r.role}:${r.kind}:${r.key}`, createdAt: at, updatedAt: at }))));
+  };
+  const old = action("store", "loyalty.manage", true);
+
+  it("is offered for no role in the editor and has no row in the matrix, also with a stored difference", async () => {
+    oldBrowser(old);
+    await open("Store manager");
+    expect(box("Add and edit customers")).toBeChecked();
+    expect(screen.queryByText(/membership rules/i)).toBeNull();
+    expect(marked()).toEqual([]);
+    expect(button("Back to defaults")).toBeDisabled();
+    render(<RolesPage />);
+    expect(screen.getByRole("rowheader", { name: /^Add and edit customers/ })).toBeInTheDocument();
+    expect(screen.queryByText(/membership rules/i)).toBeNull();
+  });
+
+  it("a role that still holds it is saved, and goes back to the defaults, without an error", async () => {
+    oldBrowser(old, action("store", "stock.count", false));
+    await open("Store manager");
+    expect(marked()).toHaveLength(1); // the difference beside the old one still counts
+    fireEvent.click(box("Add and edit customers"));
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Store manager saved."));
+    expect(can({ role: "store" }, "customer.manage")).toBe(false);
+    expect(can({ role: "store" }, "stock.count")).toBe(false);
+
+    await waitFor(() => expect(button("Back to defaults")).toBeEnabled());
+    backToDefaults();
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Store manager is back to the defaults."));
+    expect(can({ role: "store" }, "customer.manage")).toBe(true);
+    expect(can({ role: "store" }, "stock.count")).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

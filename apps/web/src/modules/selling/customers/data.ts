@@ -1,6 +1,6 @@
 "use client";
 
-import { CustomerSchema, LOYALTY_RULES, enrol, findOrCreateByPhone, type Customer, type EnrolInput } from "@enzi/domain/sales/customer";
+import { CustomerSchema, enrol, findOrCreateByPhone, type Customer, type EnrolInput } from "@enzi/domain/sales/customer";
 import { ReviewSchema, type Review } from "@enzi/domain/sales/review";
 import type { CreditEntry } from "@enzi/domain/sales/store-credit";
 import type { PointEntry } from "@enzi/domain/sales/loyalty";
@@ -77,25 +77,6 @@ export const reviewRepo = createLocalRepository<Row<Review>>({
   idPrefix: "rev",
 });
 export const reviewHooks = createEntityHooks("reviews", reviewRepo);
-
-/** The membership rules as one editable record; the domain functions still read the constant, not this record (placeholder values, ENZI to decide). */
-const RulesSchema = z.object({
-  id: z.string(),
-  ...stamp,
-  pointValue: z.number().positive(),
-  foundingEarnMultiplier: z.number().positive(),
-  expiryMonths: z.number().int().positive(),
-  launchOfferMembers: z.number().int().positive(),
-});
-export const RULES_ID = "rules";
-const { label: _label, ...ruleValues } = LOYALTY_RULES;
-export const rulesRepo = createLocalRepository<z.infer<typeof RulesSchema>>({
-  name: "loyalty-rules",
-  schema: RulesSchema,
-  seed: [{ id: RULES_ID, ...ruleValues }] as never,
-  version: 1,
-});
-export const rulesHooks = createEntityHooks("loyalty-rules", rulesRepo);
 
 export const isMember = (c: Customer) => c.member !== undefined;
 

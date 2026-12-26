@@ -1,6 +1,6 @@
 // S3.1.1 edges: the support role, the Selling area and the ten Selling actions (plan S3.1.1, ADR-030 + addenda, ADR-034 d8).
-import { describe, expect, it } from "vitest";
-import { ACTIONS, AREAS, ROLES, can, canSee, roleChangeProblem } from "./access";
+import { afterEach, describe, expect, it } from "vitest";
+import { ACTIONS, AREAS, ROLES, applyRight, can, canSee, rightProblem, roleChangeProblem, setOverrideSource, type Right } from "./access";
 import { USER_ROLES, type UserRole } from "./masters";
 
 const as = (role: UserRole, status: "active" | "inactive" = "active") => ({ role, status });
@@ -14,7 +14,6 @@ const SELLING_ACTIONS: Record<string, UserRole[]> = {
   "order.fulfil": ["founder", "warehouse"],
   "shipment.update": ["founder", "warehouse", "support"],
   "customer.manage": ["founder", "support", "store"],
-  "loyalty.manage": ["founder"],
   "salesReturn.manage": ["founder", "support"],
   "salesReturn.inspect": ["founder", "warehouse", "store"],
   "pos.sell": ["founder", "store"],
@@ -117,8 +116,8 @@ describe("the selling area (AC 2)", () => {
   });
 });
 
-describe("the twelve Selling actions (AC 3, S-G.1)", () => {
-  it("there are exactly twelve selling-area actions with these keys", () => {
+describe("the eleven Selling actions (AC 3, S-G.1)", () => {
+  it("there are exactly eleven selling-area actions with these keys", () => {
     expect(ACTIONS.filter((a) => a.area === "selling").map((a) => a.key).sort()).toEqual([...KEYS].sort());
   });
 
@@ -173,5 +172,25 @@ describe("demo.reset (ADR-034 d8)", () => {
   it("is every working role, support included, not the auditor", () => {
     expect(who("demo.reset")).toEqual(USER_ROLES.filter((r) => r !== "auditor").sort());
     expect(can(as("support"), "demo.reset")).toBe(true);
+  });
+});
+
+describe("a stored difference for the removed right loyalty.manage (E38.7)", () => {
+  const old: Right = { role: "store", kind: "action", key: "loyalty.manage", allowed: true };
+  const count: Right = { role: "store", kind: "action", key: "stock.count", allowed: false };
+  afterEach(() => setOverrideSource(() => []));
+
+  it("gives nobody anything, and the differences stored beside it still apply", () => {
+    expect(can(as("store"), "stock.count")).toBe(true);
+    setOverrideSource(() => [old, count]);
+    for (const r of USER_ROLES) expect(can(as(r), "loyalty.manage"), r).toBe(false);
+    expect(can(as("store"), "stock.count")).toBe(false);
+    expect(can(as("store"), "customer.manage")).toBe(true);
+  });
+
+  it("does not stop another change, but cannot be changed itself", () => {
+    expect(rightProblem([old], count, [])).toBeUndefined();
+    expect(applyRight([old], count)).toContainEqual(count);
+    expect(rightProblem([old], { ...old, allowed: false }, [])).toBe("That right does not exist.");
   });
 });

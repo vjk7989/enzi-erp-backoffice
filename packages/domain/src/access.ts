@@ -89,7 +89,6 @@ export const ACTIONS = [
   { key: "order.fulfil", area: "selling", label: "Pick, pack and ship orders", description: "Move an order through picking, packing and dispatch.", roles: ["founder", "warehouse"] },
   { key: "shipment.update", area: "selling", label: "Update a shipment", description: "Record tracking and delivery progress.", roles: ["founder", "warehouse", "support"] },
   { key: "customer.manage", area: "selling", label: "Add and edit customers", description: "Keep customer details, addresses and membership.", roles: ["founder", "support", "store"] },
-  { key: "loyalty.manage", area: "selling", label: "Manage membership rules", description: "Set tiers, points and store credit rules.", roles: ["founder"] },
   { key: "salesReturn.manage", area: "selling", label: "Handle customer returns", description: "Accept a return request and decide the refund.", roles: ["founder", "support"] },
   { key: "salesReturn.inspect", area: "selling", label: "Inspect returned goods", description: "Check returned pieces and put them back on sale or hold them.", roles: ["founder", "warehouse", "store"] },
   { key: "pos.sell", area: "selling", label: "Sell at the till", description: "Ring up a sale in a store.", roles: ["founder", "store"] },

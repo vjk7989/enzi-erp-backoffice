@@ -210,7 +210,7 @@ describe("existing /stock and /selling links are unchanged", () => {
   it("Selling keeps its children (plus Promotions and Customer cases from S-G.1)", () => {
     expect(nav.find((i) => i.area === "selling")!.children!.map((c) => c.href)).toEqual([
       "/selling", "/selling/orders", "/selling/shipments", "/selling/customer-returns", "/selling/till", "/selling/till-sessions",
-      "/selling/customers", "/selling/membership", "/selling/promotions", "/selling/cases", "/selling/tax-invoices", "/selling/reports",
+      "/selling/customers", "/selling/promotions", "/selling/cases", "/selling/tax-invoices", "/selling/reports",
     ]);
   });
 

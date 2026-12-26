@@ -6,7 +6,7 @@ import { expect, signInAs, test } from "./flow";
 
 /** Every Selling action a button or link can start. Read-only users must see none of them. */
 const ACTIONS =
-  /^(Record a paid web order|Payment succeeded|Reserve waiting lines|Change size|Cancel lines|Create shipment|Mark picked|Pack and invoice|Ship$|Out for delivery|Delivered$|Not delivered|Start a return|Request return|Approve|Decline|Reverse pickup|Receive|Save inspection|Refund|Exchange|Open till$|Close the till|Take payment|Complete sale|Return items|Review$|Enrol|Send .*reminders|Record a review|Mark handled|Save the rules|Create transfers)/;
+  /^(Record a paid web order|Payment succeeded|Reserve waiting lines|Change size|Cancel lines|Create shipment|Mark picked|Pack and invoice|Ship$|Out for delivery|Delivered$|Not delivered|Start a return|Request return|Approve|Decline|Reverse pickup|Receive|Save inspection|Refund|Exchange|Open till$|Close the till|Take payment|Complete sale|Return items|Review$|Enrol|Send .*reminders|Record a review|Mark handled|Create transfers)/;
 
 async function expectNoActions(page: Page, url: string) {
   const main = page.getByRole("main");
@@ -92,7 +92,6 @@ test("the auditor reads Selling everywhere and sees no action button", async ({ 
     "/selling/customer-returns/view?id=ret-seed-01",
     "/selling/customers",
     "/selling/customers/view?id=cus-003",
-    "/selling/membership",
     "/selling/tax-invoices",
     "/selling/till-sessions",
     "/selling/till-sessions/view?id=ses-seed-13",
@@ -126,7 +125,6 @@ test("the founder sees the actions the auditor does not", async ({ page }) => {
   await shows("/selling/till-sessions/view?id=ses-seed-13", "Review");
   await shows("/selling/sales/view?id=sale-seed-01", "Return items");
   await shows("/selling/shipments/view?id=shp-seed-10", "Out for delivery");
-  await shows("/selling/membership", "Save the rules");
 });
 
 for (const who of ["Kabir Menon", "Meera Iyer"] as const) {
