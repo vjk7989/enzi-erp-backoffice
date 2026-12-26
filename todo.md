@@ -31,9 +31,9 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E35.1 Cash in and out: rule and posting | C | [.] edge tests |
 | E35.6 Monthly sales targets | A | [.] building |
 | E35.7 Margin report | D | [x] 03430d57 |
-| E35.2 Cash in and out: screens | C | [.] building on .1 |
+| E35.2 Cash in and out: screens | C | [.] edge tests |
 | E35.3 Goodwill credit: rule and posting | E | [.] building on .1 |
-| E35.5 Points wait for the return window | C | [ ] |
+| E35.5 Points wait for the return window | C | [.] building on .2 |
 | E35.4 Customer page, till and order form | D | [ ] |
 | E35.8 E2e and gate | D | [ ] |
 
