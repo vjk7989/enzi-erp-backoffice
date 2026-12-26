@@ -343,3 +343,12 @@ describe("guards", () => {
     expect(err(decline(order(), web().ret, "no"))).toMatch(/no longer claimed/);
   });
 });
+
+describe("why returned pieces are not ready", () => {
+  it("puts the customer's reasons on the rows into rework and rejected, not on ready ones", () => {
+    const r = at(web([L("s1", 2), L("s1", 1, "too-small")], order({ lines: [line("s1", 3)] })).ret, "received");
+    const x = ok(inspect(r, [{ skuId: "s1", ready: 1, rework: 1, rejected: 1 }], ctx));
+    const why = "Customer return: Defect, Too small";
+    expect(x.movements.filter((m) => m.qty > 0).map((m) => [m.state, m.reason])).toEqual([["ready", undefined], ["rework", why], ["rejected", why]]);
+  });
+});

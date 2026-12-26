@@ -2,6 +2,8 @@
 // Times are built with the local Date constructor, so "local day" holds in any time zone.
 import { describe, expect, it } from "vitest";
 
+import type { Movement } from "../stock/ledger";
+import { reasonsFor } from "../stock/receipt-stock";
 import { defectReport, defectTotals } from "./defect-report";
 
 type Input = Parameters<typeof defectReport>[0];
@@ -199,5 +201,16 @@ describe("units, order and totals (AC 4)", () => {
       ["stain", "sup-1"],
       [undefined, "sup-1"], // 900 m do not beat 2 pieces
     ]);
+  });
+});
+
+describe("the reasons on the screens agree with the report (E38.11)", () => {
+  it.each([1, 2, 3, 4])("%i of 4 held pieces rejected: both take them from the oldest hold", (qty) => {
+    const moves = [...hold(dec(12), 2, "stain"), ...hold(dec(13), 2, "tear"), ...rejectHeld(dec(14), qty, "hole")];
+    const rows = moves.map((m, i) => ({ ...m, id: `m${i}`, by: "Meera", locationId: "l", ownerId: "co-in", createdAt: m.at, updatedAt: m.at })) as Movement[];
+    const reasons = reasonsFor(rows, { source: { type: "receipt", id: "rc-1" }, skuId: "sku-1", state: "held" });
+    const reported = report({ movements: moves }).flatMap((r) => (r.held.pcs ? [[r.typeId, r.held.pcs]] : []));
+    expect(reasons.map((r) => [r.defectTypeId, r.qty]).sort()).toEqual(reported.sort());
+    expect(reasons.reduce((n, r) => n + r.qty, 0)).toBe(4 - qty);
   });
 });

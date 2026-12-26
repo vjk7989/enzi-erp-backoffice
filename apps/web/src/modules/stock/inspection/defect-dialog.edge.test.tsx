@@ -1,6 +1,6 @@
 // E32.2 edge cases: the one reason dialog behind Hold and Reject in the queue, on the receipt, on the roll and in the roll list.
 import type { Movement } from "@enzi/domain/stock/ledger";
-import { receiptMovements } from "@enzi/domain/stock/receipt-stock";
+import { receiptMovements, releaseStock } from "@enzi/domain/stock/receipt-stock";
 import { formatDate, toast } from "@enzi/ui";
 import { configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -158,6 +158,47 @@ describe("edge: the reason on the screens", () => {
     expect(line.closest("tr")).toHaveTextContent("Held");
     expect((await card("TR-009001")).getAllByText(/^On hold: /)).toHaveLength(1);
     expect((await card("GRN-000018")).getByText("No reason recorded").closest("tr")).toHaveTextContent("XL");
+  });
+
+  /** Holds pieces of the transfer on a day in December. */
+  const hold = (id: string, defectTypeId: string, qty: number, day: number, note?: string) =>
+    ledgerRepo.append(
+      releaseStock({ source: { type: "transfer", id }, skuId: "sku-flex-jogger-sage-m", locationId: "loc-bhiwandi", ownerId: "co-in", from: "awaiting-inspection", to: "held", qty, at: `2026-12-${day}T09:00:00.000Z`, by: { id: QC, name: "Meera Iyer", role: "qc" }, defectTypeId, note }),
+    );
+  const heldLines = async () => {
+    const cell = (await (await card("TR-009001")).findByText("Held", { exact: false, selector: "td" })) as HTMLElement;
+    await within(cell).findAllByText(/^On hold: |^No reason recorded/);
+    return [...cell.querySelectorAll("span")].map((s) => s.textContent);
+  };
+
+  it("E38.11: two holds read as two lines with their pieces, newest first; passing 2 leaves one line without a number", async () => {
+    const t = await transfer();
+    await hold(t.id, "def-shade-difference", 2, 12, "lot B");
+    await hold(t.id, "def-skipped-stitch", 1, 13);
+    renderAs(<InspectionQueue />, QC);
+    const stitch = `since ${formatDate("2026-12-13")}, Meera`;
+    expect(await heldLines()).toEqual([`On hold: Skipped stitch (1), ${stitch}`, `On hold: Shade difference (2), since ${formatDate("2026-12-12")}, Meera · lot B`]);
+
+    fireEvent.change((await card("TR-009001")).getByRole("textbox", { name: /Held$/ }), { target: { value: "2" } });
+    await press(/^Pass .*Sage · M Held$/);
+    await waitFor(async () => expect(await heldLines()).toEqual([`On hold: Skipped stitch, ${stitch}`]));
+  });
+
+  it("E38.11: the same defect held twice is one line without a number", async () => {
+    const t = await transfer();
+    await hold(t.id, "def-shade-difference", 2, 12);
+    await hold(t.id, "def-shade-difference", 1, 13);
+    renderAs(<InspectionQueue />, QC);
+    expect(await heldLines()).toEqual([`On hold: Shade difference, since ${formatDate("2026-12-13")}, Meera`]);
+  });
+
+  it("E38.11: a hold from before E32 next to a typed one keeps its own line with its pieces", async () => {
+    const t = await transfer();
+    const common = { at: "2026-12-11T09:00:00.000Z", by: "x", skuId: "sku-flex-jogger-sage-m", locationId: "loc-bhiwandi", ownerId: "co-in", kind: "state-change", refType: "transfer", refId: t.id } as const;
+    await ledgerRepo.append([{ ...common, state: "awaiting-inspection", qty: -2 }, { ...common, state: "held", qty: 2 }]);
+    await hold(t.id, "def-stain", 1, 12);
+    renderAs(<InspectionQueue />, QC);
+    expect(await heldLines()).toEqual([`On hold: Stain or dirt mark (1), since ${formatDate("2026-12-12")}, Meera`, "No reason recorded (2)"]);
   });
 
   it("a held roll rejected for another reason shows the new one", async () => {

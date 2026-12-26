@@ -56,6 +56,15 @@ describe("edge: Open corrective action on a roll (E32.8)", () => {
     await notOffered();
   });
 
+  it("E38.11: held for two reasons, the action names the newest", async () => {
+    const move = await plant();
+    await move("held", 60, { defectTypeId: "def-stain" });
+    await move("held", 40, { defectTypeId: "def-weave-fault" });
+    await show("usr-meera");
+    const link = await screen.findByRole("link", NAME);
+    await waitFor(() => expect(new URLSearchParams(link.getAttribute("href")!.split("?")[1]).get("problem")).toBe(`Roll ${ROLL}: Weaving or knitting fault`));
+  });
+
   it("names the reason of the state it is in now, and goes once the roll has left", async () => {
     const move = await plant();
     await move("held", 100, { defectTypeId: "def-stain" });

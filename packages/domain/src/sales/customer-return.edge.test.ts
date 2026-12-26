@@ -333,6 +333,33 @@ describe("edge: inspect totals", () => {
     expect(inspect(received([L("s1", 1, "too-small"), L("s1", 2, "defect")]), [{ skuId: "s1", ready: 3, rework: 0, rejected: 0 }], ctx).ok).toBe(true);
   });
 
+  it("E38.11: each SKU's rework and rejected rows carry its own reasons, once each, in line order; ready rows none; the quantities stay", () => {
+    const r = received([L("s1", 1, "too-small"), L("s2", 1, "changed-mind"), L("s1", 1, "defect"), L("s1", 1, "too-small")]);
+    const x = ok(inspect(r, [{ skuId: "s2", ready: 0, rework: 0, rejected: 1 }, { skuId: "s1", ready: 1, rework: 1, rejected: 1 }], ctx));
+    const [mind, both] = ["Customer return: Changed my mind", "Customer return: Too small, Defect"];
+    expect(x.movements.map((m) => [m.skuId, m.state, m.qty, m.reason])).toEqual([
+      ["s2", "awaiting-inspection", -1, mind],
+      ["s2", "rejected", 1, mind],
+      ["s1", "awaiting-inspection", -1, undefined],
+      ["s1", "ready", 1, undefined],
+      ["s1", "awaiting-inspection", -1, both],
+      ["s1", "rework", 1, both],
+      ["s1", "awaiting-inspection", -1, both],
+      ["s1", "rejected", 1, both],
+    ]);
+    for (const m of x.movements.filter((y) => y.state === "ready")) expect(m).not.toHaveProperty("reason");
+    for (const m of stamp(x.movements)) expect(MovementSchema.safeParse(m).success).toBe(true);
+    expect(validateMovementBatch(arrived(r), x.movements)).toEqual([]);
+  });
+
+  it("E38.11: every reason a customer can give reads as its label, for web, courier and store returns", () => {
+    for (const type of ["web", "rto", "store"] as const)
+      for (const reason of RETURN_REASONS) {
+        const x = ok(inspect({ ...received([L("s1", 1, reason)]), type }, [{ skuId: "s1", ready: 0, rework: 0, rejected: 1 }], ctx));
+        expect(x.movements.map((m) => m.reason)).toEqual(Array(2).fill(`Customer return: ${RETURN_REASON_LABELS[reason]}`));
+      }
+  });
+
   it("inspecting without the arrival in the ledger is caught by the guard", () => {
     const x = ok(inspect(received(), [{ skuId: "s1", ready: 3, rework: 0, rejected: 0 }], ctx));
     expect(validateMovementBatch([], x.movements).length).toBeGreaterThan(0);

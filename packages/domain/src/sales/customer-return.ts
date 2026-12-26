@@ -194,10 +194,12 @@ export function inspect(ret: CustomerReturn, results: readonly Inspection[], ctx
     const parts = { ready: r.ready, rework: r.rework, rejected: r.rejected };
     if (Object.values(parts).some((n) => !Number.isInteger(n) || n < 0)) return fail("Use whole pieces, zero or more.");
     if (r.ready + r.rework + r.rejected !== received.get(r.skuId)) return fail(`Inspect all ${received.get(r.skuId)} pieces of ${r.skuId}.`);
+    // Pieces that are not ready keep what the customer said about this SKU.
+    const why = `Customer return: ${[...new Set(ret.lines.filter((l) => l.skuId === r.skuId).map((l) => RETURN_REASON_LABELS[l.reason]))].join(", ")}`;
     for (const [to, qty] of Object.entries(parts) as ["ready" | "rework" | "rejected", number][]) {
       if (qty > 0)
         movements.push(
-          ...stateChange({ skuId: r.skuId, locationId: ret.locationId, ownerId: WEB_OWNER_ID, at: ctx.at, by: ctx.by, refType: RETURN_REF, refId: ret.id, from: "awaiting-inspection", to, qty, ...(ret.binId ? { binId: ret.binId } : {}) }),
+          ...stateChange({ skuId: r.skuId, locationId: ret.locationId, ownerId: WEB_OWNER_ID, at: ctx.at, by: ctx.by, refType: RETURN_REF, refId: ret.id, from: "awaiting-inspection", to, qty, ...(to === "ready" ? {} : { reason: why }), ...(ret.binId ? { binId: ret.binId } : {}) }),
         );
     }
   }

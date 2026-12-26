@@ -1,6 +1,6 @@
 "use client";
 
-import { RELEASE_TARGETS, reasonFor, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import { RELEASE_TARGETS, reasonsFor, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import { overFabricLimit } from "@enzi/domain/stock/fabric-score";
 import type { Movement } from "@enzi/domain/stock/ledger";
 import type { RollIssue } from "@enzi/domain/stock/roll";
@@ -61,7 +61,7 @@ export function RollDetail({ id }: { id: string }) {
   /** Set for a held or rejected roll: where "Open corrective action" goes. */
   let actionHref: string | undefined;
   if ((roll.state === "held" || roll.state === "rejected") && types && can("inspection.manage")) {
-    const why = reasonFor(ledger, { source: { type: "receipt", id: roll.receiptId }, skuId: roll.materialId, lotId: roll.code, state: roll.state });
+    const why = reasonsFor(ledger, { source: { type: "receipt", id: roll.receiptId }, skuId: roll.materialId, lotId: roll.code, state: roll.state })[0];
     const defect = types.items.find((x) => x.id === why?.defectTypeId)?.name;
     actionHref = newActionHref({ supplier: pos.find((p) => p.id === roll.poId)?.supplierId, problem: defect ? `Roll ${roll.code}: ${defect}` : `Roll ${roll.code}`, type: "roll", source: roll.code });
   }

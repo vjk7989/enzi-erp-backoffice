@@ -101,19 +101,37 @@ export function decisionProblem(to: ReleaseTo, defectTypeId: string | undefined)
 export const reasonFields = (to: ReleaseTo, why: DecisionReason) =>
   to === "ready" ? {} : { defectTypeId: why.defectTypeId, ...(why.note?.trim() ? { reason: why.note.trim() } : {}) };
 
-/** Latest reason for goods still held or rejected, from the ledger; undefined for rows from before E32. */
-export function reasonFor(
+/**
+ * Every reason for the pieces still in this state, newest first, one entry per defect type.
+ * Pieces that left the state are taken from the oldest reason first, as the defect report does (defect-report.ts).
+ * `defectTypeId` is missing for rows from before E32: "No reason recorded".
+ */
+export function reasonsFor(
   movements: readonly Movement[],
   key: { source: ReleaseInput["source"]; skuId: string; lotId?: string; state: StockState },
-): { defectTypeId?: string; note?: string; at: string; by: string } | undefined {
-  let last: Movement | undefined;
-  for (const m of movements) {
-    if (m.kind !== "state-change" || m.qty <= 0 || m.state !== key.state || m.skuId !== key.skuId) continue;
-    if (m.refType !== key.source.type || m.refId !== key.source.id || (m.lotId ?? undefined) !== key.lotId) continue;
-    if (!last || m.at > last.at) last = m;
+): { defectTypeId?: string; note?: string; qty: number; at: string; by: string }[] {
+  const mine = movements
+    .filter((m) => m.kind === "state-change" && m.state === key.state && m.skuId === key.skuId && m.refType === key.source.type && m.refId === key.source.id && (m.lotId ?? undefined) === key.lotId)
+    .sort((a, b) => a.at.localeCompare(b.at));
+  const holds: { m: Movement; left: number }[] = [];
+  for (const m of mine) {
+    if (m.qty > 0) holds.push({ m, left: m.qty });
+    let gone = -m.qty;
+    for (const h of gone > 0 ? holds : []) {
+      const take = Math.min(h.left, gone);
+      h.left = round3(h.left - take);
+      gone = round3(gone - take);
+    }
   }
-  if (!last?.defectTypeId) return undefined;
-  return { defectTypeId: last.defectTypeId, ...(last.reason ? { note: last.reason } : {}), at: last.at, by: last.by };
+  // Newest first, so each type keeps the note, date and person of its latest decision.
+  const perType = new Map<string | undefined, ReturnType<typeof reasonsFor>[number]>();
+  for (const { m, left } of holds.reverse()) {
+    if (left <= 0) continue;
+    const seen = perType.get(m.defectTypeId);
+    if (seen) seen.qty = round3(seen.qty + left);
+    else perType.set(m.defectTypeId, { ...(m.defectTypeId ? { defectTypeId: m.defectTypeId } : {}), ...(m.reason ? { note: m.reason } : {}), qty: left, at: m.at, by: m.by });
+  }
+  return [...perType.values()];
 }
 
 export interface ReleaseInput extends DecisionReason {

@@ -358,6 +358,24 @@ describe("refund: which invoice, which credit note number, which points", () => 
   });
 });
 
+describe("why inspected pieces are not ready (E38.11)", () => {
+  it("a rejected and a reworked piece keep the customer's reasons in the ledger, a ready one none", async () => {
+    await put("ret-why", { orderId: "ord-seed-25", orderNumber: "ENZ-100254", customerId: "cus-002", lines: [line(JOGGER, 2, "defect"), line(JOGGER, 1, "changed-mind"), line(TEE, 1, "too-small")], status: "received" });
+    const common = { locationId: BHIWANDI, ownerId: "co-in", at: new Date().toISOString(), by: "edge", refType: "customer-return", refId: "ret-why" };
+    await ledgerRepo.append([saleReturnIn({ ...common, skuId: JOGGER, qty: 3 }), saleReturnIn({ ...common, skuId: TEE, qty: 1 })]);
+    const results = [{ skuId: JOGGER, ready: 1, rework: 1, rejected: 1 }, { skuId: TEE, ready: 0, rework: 0, rejected: 1 }];
+    expect(await actor(WAREHOUSE).act({ kind: "inspect", id: "ret-why", results })).toMatchObject({ ok: true });
+    const rows = (await ledger()).filter((m) => m.refId === "ret-why" && m.kind === "state-change" && m.qty > 0);
+    const why = "Customer return: Defect, Changed my mind";
+    expect(Object.fromEntries(rows.map((m) => [`${m.skuId} ${m.state}`, m.reason]))).toEqual({
+      [`${JOGGER} ready`]: undefined,
+      [`${JOGGER} rework`]: why,
+      [`${JOGGER} rejected`]: why,
+      [`${TEE} rejected`]: "Customer return: Too small",
+    });
+  });
+});
+
 describe("RTO", () => {
   it("received once; then the panel no longer lists it (and hides when nothing is left)", async () => {
     const v = renderAs(<ReturnsList />, WAREHOUSE);

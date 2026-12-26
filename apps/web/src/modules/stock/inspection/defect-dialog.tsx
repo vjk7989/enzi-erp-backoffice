@@ -1,7 +1,7 @@
 "use client";
 
 import type { Movement } from "@enzi/domain/stock/ledger";
-import { reasonFor, type DecisionReason } from "@enzi/domain/stock/receipt-stock";
+import { reasonsFor, type DecisionReason } from "@enzi/domain/stock/receipt-stock";
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Field, FieldError, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, formatDate } from "@enzi/ui";
 import { useState, type FormEvent } from "react";
 import { ALL, defectTypeHooks } from "../../making/defects/data";
@@ -63,17 +63,21 @@ export function DefectDialog({ title, onSave, onClose }: { title: string; onSave
   );
 }
 
-/** "On hold: Shade difference, since 12 Dec, Meera": why these goods are held or rejected. */
-export function ReasonLine({ movements, ...key }: { movements: readonly Movement[] } & Parameters<typeof reasonFor>[1]) {
+/** "On hold: Shade difference, since 12 Dec, Meera": why these goods are held or rejected, one line per reason with its pieces when there are several. */
+export function ReasonLine({ movements, ...key }: { movements: readonly Movement[] } & Parameters<typeof reasonsFor>[1]) {
   const { data } = defectTypeHooks.useList(ALL);
   if (!data) return null;
-  const why = reasonFor(movements, key);
-  const type = data.items.find((t) => t.id === why?.defectTypeId);
-  return (
-    <span className="block text-xs text-muted-foreground">
-      {why && type
-        ? `${key.state === "held" ? "On hold" : "Rejected"}: ${type.name}, since ${formatDate(why.at)}, ${why.by.split(" ")[0]}${why.note ? ` · ${why.note}` : ""}`
-        : "No reason recorded"}
+  const reasons = reasonsFor(movements, key);
+  const text = (why: (typeof reasons)[number] | undefined) => {
+    const count = why && reasons.length > 1 ? ` (${why.qty})` : "";
+    const type = data.items.find((t) => t.id === why?.defectTypeId);
+    return why && type
+      ? `${key.state === "held" ? "On hold" : "Rejected"}: ${type.name}${count}, since ${formatDate(why.at)}, ${why.by.split(" ")[0]}${why.note ? ` · ${why.note}` : ""}`
+      : `No reason recorded${count}`;
+  };
+  return (reasons.length ? reasons : [undefined]).map((why) => (
+    <span key={why?.defectTypeId ?? ""} className="block text-xs text-muted-foreground">
+      {text(why)}
     </span>
-  );
+  ));
 }

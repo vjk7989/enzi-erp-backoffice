@@ -144,7 +144,7 @@ export function InspectionQueue() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Stock" title="Inspection" subtitle="Garments waiting for a quality check, or on hold. Passing moves them to ready to sell." back={{ label: "Stock", href: "/stock" }} />
+      <PageHeader eyebrow="Stock" title="Inspection" subtitle="Garments waiting for a quality check or on hold, and rejected goods still here. Passing moves garments to ready to sell." back={{ label: "Stock", href: "/stock" }} />
       {groups.length === 0 ? (
         <EmptyState title="Nothing is waiting for inspection." />
       ) : (

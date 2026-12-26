@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Actor, PoLine, PurchaseOrder } from "../procurement/purchase-order";
 import { claimTotals, receiptProblems, setClaim, shortQty, type Receipt } from "../procurement/receipt";
 import { balances, type Movement, type NewMovement } from "./ledger";
-import { customsOwnerChange, lineQcFromStock, lineSkuIds, reasonFor, receiptMovements, receiptStock, releaseStock, skuIdFor } from "./receipt-stock";
+import { customsOwnerChange, lineQcFromStock, lineSkuIds, reasonsFor, receiptMovements, receiptStock, releaseStock, skuIdFor } from "./receipt-stock";
 
 const actor = (role: Actor["role"]): Actor => ({ id: `u-${role}`, name: role, role });
 const tee = { id: "mat-gar", name: "Pace Tee", kind: "garment" as const, styleCode: "pace-tee", colourCode: "ember" };
@@ -220,8 +220,17 @@ describe("reason on hold and reject", () => {
     const moves = releaseStock({ ...base, to: "held", defectTypeId: "def-stain", note: " oil " });
     expect(moves.map((m) => [m.defectTypeId, m.reason])).toEqual([["def-stain", "oil"], ["def-stain", "oil"]]);
     const rows = moves.map((m, i) => ({ ...m, id: `m${i}`, createdAt: m.at, updatedAt: m.at }));
-    expect(reasonFor(rows, { source: base.source, skuId: "s", state: "held" })).toEqual({ defectTypeId: "def-stain", note: "oil", at: base.at, by: rows[1]!.by });
-    expect(reasonFor(rows, { source: base.source, skuId: "s", state: "rejected" })).toBeUndefined();
+    expect(reasonsFor(rows, { source: base.source, skuId: "s", state: "held" })).toEqual([{ defectTypeId: "def-stain", note: "oil", qty: 2, at: base.at, by: rows[1]!.by }]);
+    expect(reasonsFor(rows, { source: base.source, skuId: "s", state: "rejected" })).toEqual([]);
+  });
+
+  it("lists every reason still there, newest first; pieces that leave come off the oldest", () => {
+    const hold = (defectTypeId: string, qty: number, day: number) => releaseStock({ ...base, to: "held", defectTypeId, qty, at: `2026-12-${day}T00:00:00.000Z` });
+    const moves = [...hold("shade", 2, 12), ...hold("stitch", 1, 13)];
+    const read = (all: typeof moves) =>
+      reasonsFor(all.map((m, i) => ({ ...m, id: `m${i}`, createdAt: m.at, updatedAt: m.at })), { source: base.source, skuId: "s", state: "held" }).map((r) => [r.defectTypeId, r.qty]);
+    expect(read(moves)).toEqual([["stitch", 1], ["shade", 2]]);
+    expect(read([...moves, ...releaseStock({ ...base, from: "held", to: "ready", qty: 2, at: "2026-12-14T00:00:00.000Z" })])).toEqual([["stitch", 1]]);
   });
 
   it("keeps none on a pass", () => {

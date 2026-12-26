@@ -219,6 +219,16 @@ describe("useCounterReturn: inspection results in the ledger", () => {
   });
 });
 
+describe("useCounterReturn: why pieces are not ready (E38.11)", () => {
+  it("rework and rejected rows keep the customer's reason in the ledger, the ready ones none", async () => {
+    const { sku, sale, h } = await sold({ qty: 3 });
+    const res = ok(await h.ret({ saleId: sale.id, lines: [{ ...one(sku.id, 1, 1, 1), reason: "too-large" }] }));
+    const rows = (await ledger()).filter((m) => m.refId === res.ret.id && m.kind === "state-change" && m.qty > 0);
+    const why = "Customer return: Too large";
+    expect(Object.fromEntries(rows.map((m) => [m.state, m.reason]))).toEqual({ ready: undefined, rework: why, rejected: why });
+  });
+});
+
 describe("useCounterReturn: money and points", () => {
   it("card + cash with change, three pieces returned 1 then 2: refunds are the paid share, exact to the paisa in total", async () => {
     await pointsRepo.create({ at: "2026-12-01", customerId: MEMBER.id, kind: "earn", points: 400, ref: "seed-edge" });
