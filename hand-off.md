@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-26. E31 (stock and money fixes), E36 (policies) and E37 (speed) are approved and on the demo. Nothing is being built.
+**Updated:** 2026-12-26. E31 (stock and money fixes), E36 (policies) and E37 (speed) are approved and on the demo. E31.12 (average cost) and E32 (quality control) are built and merged; full test run, then founder approval and publishing.
 
 ## State
 - Approved: E1-E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E23, E24, E28, E30, E31, E36, E37 (see todo.md). E27 dropped.
@@ -11,12 +11,13 @@
 - Disk 2026-12-25: G: about 18 GB free after the founder ran `cleanup-old-worktrees.ps1` (repo root, git-excluded; lists by default, `-Delete` deletes leftover worktree folders git no longer knows).
 
 ## In flight
-- Nothing building. Gate green on add9d44f.
+- E32 gate running on main 5b93427c (scratchpad `gate.sh`, log `gate-status.log`). E31.12 = 531a8ec2. After it: ask the founder to approve E32, then publish.
+- Leftover work folders (merged stories stay on disk): founder runs `cleanup-old-worktrees.ps1 -Delete`. A build needs about 0.5 GB.
 - By hand still (founder): one real Excel round trip for E5.
 
 ## Next step
 1. Pick the next work with the founder.
-   Waiting for the founder: fix the average cost now (as E31.12)? Does a goods return always lower what we owe (ADR-217)? A real server and database? E32 to E35 next?
+   Waiting for the founder: does a goods return always lower what we owe (ADR-217)? A real server and database? E33 to E35 next?
    For the accountant: E31 FQ2 and FQ8, late freight on used fabric, import IGST that cannot be recovered.
 2. Follow-ups:
    - `standardOf` uses INR standard cost in the SG book.
