@@ -32,7 +32,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E35.6 Monthly sales targets | A | [x] c5cb95ac |
 | E35.7 Margin report | D | [x] 03430d57 |
 | E35.2 Cash in and out: screens | C | [x] 531203c6 |
-| E35.3 Goodwill credit: rule and posting | E | [.] edge tests |
+| E35.3 Goodwill credit: rule and posting | E | [x] 4657d32e |
 | E35.5 Points wait for the return window | C | [.] fixing: lapsed points |
 | E35.4 Customer page, till and order form | H | [.] building on .3 and .5 |
 | E35.8 E2e and gate | D | [ ] |
