@@ -46,6 +46,7 @@ import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { receiptHooks } from "../receipts/data";
 import { invoiceHooks, useCreateInvoice } from "./data";
 import { recordHref } from "@/src/shell/links";
+import { toastFailure } from "@/src/shell/toast-failure";
 
 const InputSchema = SupplierInvoiceSchema.omit({ id: true, createdAt: true, updatedAt: true });
 const num = (s: string) => (s.trim() === "" ? NaN : Number(s));
@@ -215,7 +216,7 @@ function Body({ po, existing, receipts }: { po: PurchaseOrder; existing: Supplie
       }
       router.push(recordHref("invoices", created.id));
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+      toastFailure(e);
     } finally {
       setSaving(false);
     }

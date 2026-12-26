@@ -2,6 +2,7 @@
 
 import { AccountSchema, type Account } from "@enzi/domain/access";
 import { useSyncExternalStore } from "react";
+import { write } from "./local-store";
 import seed from "./seed/users.json";
 
 export const USERS_KEY = "enzi:v1:users";
@@ -39,7 +40,8 @@ export function readUsers(): Account[] {
 }
 
 export function saveUsers(rows: Account[]): void {
-  storage()?.setItem(USERS_KEY, JSON.stringify(rows));
+  const s = storage();
+  if (s) write(s, USERS_KEY, JSON.stringify(rows));
   notifySessionChange();
 }
 

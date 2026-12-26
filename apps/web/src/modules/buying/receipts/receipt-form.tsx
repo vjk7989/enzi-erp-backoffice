@@ -40,6 +40,7 @@ import { garmentSizes } from "./garment";
 import { RollRows, type RollInput } from "./roll-rows";
 import { canPostReceipt, receiptLinesFromPo, receiptProblems, ReceiptSchema, rollsProblem } from "@enzi/domain/procurement/receipt";
 import { recordHref } from "@/src/shell/links";
+import { toastFailure } from "@/src/shell/toast-failure";
 import { ALL as ALL_STYLES, stylesHooks } from "../../stock/styles/data";
 
 type Unit = "m" | "kg" | "roll" | "pcs";
@@ -280,7 +281,7 @@ function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) 
       }
       router.push(recordHref("receipts", created.id));
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+      toastFailure(e);
     } finally {
       setSaving(false);
     }

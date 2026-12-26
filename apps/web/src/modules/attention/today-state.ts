@@ -2,6 +2,7 @@
 
 import { localToday } from "@enzi/domain/dates";
 import { useMemo, useSyncExternalStore } from "react";
+import { write as writeStorage } from "@/src/data/local-store";
 
 export interface DoneEntry {
   id: string;
@@ -26,11 +27,11 @@ const subscribe = (fn: () => void) => {
 const notify = () => listeners.forEach((fn) => fn());
 const serverSnapshot = () => null;
 
-function write(userId: string, change: (s: DayState) => DayState) {
+function save(userId: string, change: (s: DayState) => DayState) {
   const key = keyFor(userId, localToday());
   const raw = window.localStorage.getItem(key);
   const current: DayState = raw ? (JSON.parse(raw) as DayState) : EMPTY;
-  window.localStorage.setItem(key, JSON.stringify(change(current)));
+  writeStorage(window.localStorage, key, JSON.stringify(change(current)));
   notify();
 }
 
@@ -42,10 +43,10 @@ export function useTodayState(userId: string) {
   return {
     ...state,
     markDone: (id: string, text: string) =>
-      write(userId, (s) => ({
+      save(userId, (s) => ({
         done: s.done.some((d) => d.id === id) ? s.done : [{ id, text, at: new Date().toISOString() }, ...s.done],
         later: s.later.filter((x) => x !== id),
       })),
-    markLater: (id: string) => write(userId, (s) => (s.later.includes(id) ? s : { ...s, later: [...s.later, id] })),
+    markLater: (id: string) => save(userId, (s) => (s.later.includes(id) ? s : { ...s, later: [...s.later, id] })),
   };
 }

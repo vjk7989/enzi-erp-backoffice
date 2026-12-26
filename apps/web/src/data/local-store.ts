@@ -98,13 +98,22 @@ function audit(store: string, ...change: Change): void {
 
 const STORAGE_FULL = "This browser's storage is full. Export what you need, then reset the demo data.";
 
-/** setItem that says in plain words when the storage is full. */
-function write(s: Storage, key: string, value: string): void {
+const storageFullListeners = new Set<(message: string) => void>();
+
+/** Called with the sentence each time storage refuses a write. Returns the function that stops listening. */
+export function onStorageFull(fn: (message: string) => void): () => void {
+  storageFullListeners.add(fn);
+  return () => void storageFullListeners.delete(fn);
+}
+
+/** setItem that says in plain words when the storage is full: tells the listeners, then throws. */
+export function write(s: Storage, key: string, value: string): void {
   try {
     s.setItem(key, value);
   } catch (e) {
     const name = (e as { name?: string } | null)?.name;
     if (name !== "QuotaExceededError" && name !== "NS_ERROR_DOM_QUOTA_REACHED") throw e;
+    storageFullListeners.forEach((fn) => fn(STORAGE_FULL));
     // Still a DOMException, so callers that tell a storage refusal from a fault go on doing so.
     throw new DOMException(STORAGE_FULL, "QuotaExceededError");
   }

@@ -15,6 +15,7 @@ import { useState, type ComponentProps } from "react";
 import { useSession } from "@/src/data/session";
 import { editHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
+import { toastFailure } from "@/src/shell/toast-failure";
 import { useMasters } from "../masters";
 import { formatRate } from "../purchase-orders/format";
 import { canApproveTemplates, canManageTemplates } from "./access";
@@ -50,7 +51,7 @@ export function TemplateDetail({ id }: { id: string }) {
       await update.mutateAsync({ id: t.id, patch: { status: next.status, history: next.history } });
       toast(done);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+      toastFailure(e);
     }
   };
   const now = () => new Date().toISOString();

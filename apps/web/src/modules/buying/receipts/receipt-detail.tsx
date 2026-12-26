@@ -42,6 +42,7 @@ import { returnHooks, ALL_ROWS as RETURN_ROWS } from "../returns/data";
 import { STATE_LABEL } from "../../stock/overview/views";
 import { QC_LABEL, QC_TONE, ReceiptStatusPill } from "./ui";
 import { newActionHref, recordHref } from "@/src/shell/links";
+import { toastFailure } from "@/src/shell/toast-failure";
 import { ALL as ALL_TYPES, defectTypeHooks } from "../../making/defects/data";
 
 export function ReceiptDetail({ id }: { id: string }) {
@@ -96,7 +97,7 @@ export function ReceiptDetail({ id }: { id: string }) {
       const out = await post.mutateAsync(receipt.id);
       toast(`${out.receipt.number} posted. ${out.po.number} is now ${out.po.status.replace("-", " ")}.`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not post. Try again.");
+      toastFailure(e, "That did not post. Try again.");
     }
   };
   const stock = receipt ? receiptStock(movements ?? [], receipt.id) : [];
@@ -120,7 +121,7 @@ export function ReceiptDetail({ id }: { id: string }) {
       await setClaim.mutateAsync({ id: receipt.id, claim: to });
       toast(`Carrier claim: ${to.replace("-", " ")}.`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+      toastFailure(e);
     }
   };
   const doDelete = async () => {

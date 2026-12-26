@@ -51,6 +51,7 @@ import { budgetUse, overBudgetReason } from "@enzi/domain/procurement/budget";
 import { BudgetMeter, useBudgetLabels } from "./budget-meter";
 import { approvalRuleRepo } from "../../approvals/data";
 import { recordHref } from "@/src/shell/links";
+import { toastFailure } from "@/src/shell/toast-failure";
 
 type Uom = (typeof UOMS)[number];
 type LineForm = { id: string; materialId: string; qty: string; uom: Uom; rate: string; taxPct: string; discountPct: string; tolerancePct: string; dueDate: string };
@@ -444,7 +445,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
       }
       router.push(recordHref("purchase-orders", created.id));
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+      toastFailure(e);
     } finally {
       setSaving(false);
     }

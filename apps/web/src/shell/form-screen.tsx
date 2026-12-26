@@ -2,6 +2,7 @@ import { Button, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRef, type FormEvent, type ReactNode } from "react";
 import { PageHeader } from "./page-header";
+import { isStorageFull } from "./toast-failure";
 
 type FormScreenProps = {
   eyebrow: string;
@@ -24,8 +25,9 @@ export function FormScreen({ eyebrow, title, subtitle, back, onSubmit, pending, 
     inFlight.current = true;
     try {
       await onSubmit();
-    } catch {
-      toast.error("Could not save. Try again.");
+    } catch (err) {
+      // A full storage already has its app-wide message (AppProviders).
+      if (!isStorageFull(err)) toast.error("Could not save. Try again.");
     } finally {
       inFlight.current = false;
     }

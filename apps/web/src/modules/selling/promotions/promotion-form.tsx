@@ -10,6 +10,7 @@ import { useRef, useState } from "react";
 import { useSession } from "@/src/data/session";
 import { FormScreen } from "@/src/shell/form-screen";
 import { useZodForm } from "@/src/shell/use-zod-form";
+import { toastFailure } from "@/src/shell/toast-failure";
 import { ReadOnlyNotice } from "../../buying/read-only";
 import { ALL as ALL_STYLES, stylesHooks } from "../../stock/styles/data";
 import { ALL, promotionHooks, promotionRepo, type PromotionRow } from "./data";
@@ -88,7 +89,7 @@ function FormBody({ existing }: { existing?: PromotionRow }) {
       }
       router.push(BACK.href);
     } catch (err) {
-      toast(err instanceof Error ? err.message : "The promotion could not be saved.");
+      toastFailure(err, "The promotion could not be saved.");
       saving.current = false;
       setBusy(false);
     }

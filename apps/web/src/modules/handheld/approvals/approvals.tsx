@@ -11,6 +11,7 @@ import { useBudgets } from "../../buying/budgets/data";
 import { useMasters } from "../../buying/masters";
 import { poHooks } from "../../buying/purchase-orders/data";
 import { useProductTree } from "../../stock/product-setup/data";
+import { toastFailure } from "@/src/shell/toast-failure";
 
 const big = "flex min-h-12 w-full items-center justify-center text-lg";
 const roleLabel = (id: string) => ROLES.find((r) => r.id === id)?.label ?? id;
@@ -63,7 +64,7 @@ function Card({ po, supplier, meter }: { po: PurchaseOrder; supplier: string; me
       await update.mutateAsync({ id: po.id, patch: { status: next.status, history: next.history, approval: next.approval } });
       toast(action.type === "reject" ? "Rejected. The order is back to draft." : next.status === "sent" ? `Approved and ${jobWork ? "released" : "sent"} to ${supplier}.` : "Approved. It moves to the next level.");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+      toastFailure(e);
       setSaving(false);
     }
   };

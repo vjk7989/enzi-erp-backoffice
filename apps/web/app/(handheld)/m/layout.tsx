@@ -1,3 +1,4 @@
+import { Toaster } from "@enzi/ui";
 import type { ReactNode } from "react";
 
 import { AppProviders } from "@/src/data/providers";
@@ -10,6 +11,7 @@ export default function HandheldLayout({ children }: { children: ReactNode }) {
       <RequireSignIn>
         <HandheldShell>{children}</HandheldShell>
       </RequireSignIn>
+      <Toaster />
     </AppProviders>
   );
 }

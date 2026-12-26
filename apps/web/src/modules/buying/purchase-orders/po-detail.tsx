@@ -62,6 +62,7 @@ import { formatRate, materialLabel, moneyText, poTitle, UNIT_WORD } from "./form
 import { useMasters, userName } from "../masters";
 import { Money, PoStatusPill, swatchOf, type Columns } from "./ui";
 import { editHref, printHref, recordHref } from "@/src/shell/links";
+import { toastFailure } from "@/src/shell/toast-failure";
 import type { ApprovalAction } from "@enzi/domain/procurement/approvals";
 import { Attachments } from "../attachments";
 import { SendDialog, SentLog } from "../send-dialog";
@@ -172,7 +173,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
       await update.mutateAsync({ id: po.id, patch: { status: next.status, history: next.history, approval: next.approval, ...(next.cancellation !== po.cancellation ? { lines: next.lines, cancellation: next.cancellation } : {}), ...(next.issues !== po.issues ? { issues: next.issues } : {}) } });
       toast(message);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+      toastFailure(e);
     }
   };
 
@@ -181,7 +182,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
     try {
       void save(cancelOrder(po, input, user, stamp()), po.status === "partly-received" ? "The rest of the order is cancelled." : "Order cancelled.");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+      toastFailure(e);
     }
   };
 
@@ -192,7 +193,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
       setLateOpen(false);
       toast("The late reason is recorded.");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+      toastFailure(e);
     }
   };
 
@@ -230,7 +231,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
       });
       toast(`${row.number} is raised.`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+      toastFailure(e);
     } finally {
       penaltyStarted.current = false;
     }
@@ -296,7 +297,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
       const said = { approve: next.status === "sent" ? `Approved and ${jobWork ? "released" : "sent"} to ${supplierName}.` : "Approved. It moves to the next level.", reject: "Rejected. The order is back to draft.", return: "Returned. The order is back to draft.", withdraw: "Withdrawn. The order is back to draft." }[action.type];
       void save(next, said);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not save. Try again.");
+      toastFailure(e);
     }
   };
 
