@@ -18,12 +18,12 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E34.1 Smallest order quantity | A | [x] 5a8f95f1 |
 | E34.4 New finish date for production | B | [x] 467469d6 |
-| E34.7 Leftover at factories | D | [.] green; merges after E34.5 |
+| E34.7 Leftover at factories | D | [.] joint run, then merge |
 | E34.2 Smallest order on screens | F | [x] d30a75f2 |
-| E34.5 Close and write off by roll | B | [.] fixing: 1 paisa rounding by roll |
+| E34.5 Close and write off by roll | B | [.] joint run, then merge |
 | E34.3 A reason on every order change | A | [x] e08196eb |
-| E34.6 Close-out screen by roll | G | [.] green; merges after E34.5 |
-| E34.8 E2e and gate | C | [ ] |
+| E34.6 Close-out screen by roll | G | [.] joint run, then merge |
+| E34.8 E2e and gate | I | [.] writing the browser test |
 
 ### Kanban — main: E35 Store and sales top-up (docs/bmad/epics/e35-store-sales-topup.md)
 | Story | Dev | Status |
@@ -35,7 +35,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E35.3 Goodwill credit: rule and posting | E | [x] 4657d32e |
 | E35.5 Points wait for the return window | C | [.] fixing: lapsed points |
 | E35.4 Customer page, till and order form | H | [.] edge tests |
-| E35.8 E2e and gate | D | [ ] |
+| E35.8 E2e and gate | J | [.] writing the browser test |
 
 ### Kanban — main: E38 Leftover fixes (docs/bmad/epics/e38-leftovers.md, also the build spec)
 | Story | Dev | Status |
