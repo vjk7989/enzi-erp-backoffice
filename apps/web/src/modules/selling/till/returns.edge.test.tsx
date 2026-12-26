@@ -261,7 +261,7 @@ describe("useCounterReturn: money and points", () => {
   });
 
   it("a sale partly paid with points: half the pieces back restores half the points; the points share is not credited", async () => {
-    await pointsRepo.create({ at: "2026-12-01", customerId: MEMBER.id, kind: "earn", points: 400, ref: "seed-edge" });
+    await pointsRepo.create({ at: "2026-11-01", customerId: MEMBER.id, kind: "earn", points: 400, ref: "seed-edge" });
     const { sku, sale, total, h } = await sold({ qty: 2, tenders: (t) => [{ method: "points", amount: 100 }, { method: "card", amount: r2(t - 100) }] });
     const earned = (await pointsRepo.list(ALL)).items.filter((p) => p.ref === sale.number && p.kind === "earn").reduce((s, p) => s + p.points, 0);
     const res = ok(await h.ret({ saleId: sale.id, lines: [one(sku.id, 1)] }));

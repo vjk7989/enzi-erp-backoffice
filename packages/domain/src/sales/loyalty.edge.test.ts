@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { balance, earn, expiresOn, expiringWithin, forReturn, redeem, type PointEntry } from "./loyalty";
+import { afterEach, describe, expect, it } from "vitest";
+import { setPolicySource } from "../policy";
+import { balance, earn, expiresOn, expiringWithin, forReturn, redeem, usablePoints, waitingPoints, type PointEntry } from "./loyalty";
 
 const e = (at: string, kind: PointEntry["kind"], points: number, ref = "o1", customerId = "c1"): PointEntry => ({ at, customerId, kind, points, ref });
 const sum = (xs: PointEntry[], k: PointEntry["kind"]) => xs.filter((x) => x.kind === k).reduce((s, x) => s + x.points, 0);
@@ -275,5 +276,106 @@ describe("per-customer safety (round 1 decision 1)", () => {
     expect(redeem(mixed, "c1", 71, "o9", "2026-06-01").ok).toBe(false);
     expect(redeem(mixed, "c1", 70, "o9", "2026-06-01").ok).toBe(true);
     expect(redeem(mixed, "c3", 1, "o9", "2026-06-01").ok).toBe(false);
+  });
+});
+
+describe("waiting points (E35.5)", () => {
+  afterEach(() => setPolicySource(() => ({})));
+  const days = (window: number) => setPolicySource(() => ({ "selling.returnWindowDays": window }));
+  const own = (x: PointEntry) => x.at;
+  const old = e("2026-06-01", "earn", 300, "old");
+  const fresh = e("2026-12-01", "earn", 126, "new");
+  const l = [old, fresh];
+  const use = (xs: PointEntry[], day: string) => usablePoints(xs, "c1", day, own);
+
+  it("the example after half came back on 5 Dec: 300 up to the 16th, 363 from the 17th, one more refused each time", () => {
+    const back = forReturn(l, { customerId: "c1", orderRef: "new", orderValue: 12600, returnedValue: 6300, at: "2026-12-05" });
+    expect(back).toEqual([e("2026-12-05", "reverse", 63, "new")]);
+    const m = [...l, ...back];
+    expect(waitingPoints(m, "c1", "2026-12-16", own)).toEqual([{ ref: "new", points: 63, from: "2026-12-17" }]);
+    expect(redeem(m, "c1", 300, "r", "2026-12-16", own)).toEqual({ ok: true, entry: e("2026-12-16", "redeem", 300, "r") });
+    expect(redeem(m, "c1", 301, "r", "2026-12-16", own)).toEqual({ ok: false, error: "Only 300 points can be used now; 63 more after the return window." });
+    expect(waitingPoints(m, "c1", "2026-12-17", own)).toEqual([]);
+    expect(redeem(m, "c1", 363, "r", "2026-12-17", own).ok).toBe(true);
+    expect(redeem(m, "c1", 364, "r", "2026-12-17", own)).toEqual({ ok: false, error: "Only 363 points available" });
+  });
+
+  it("a changed window counts at once, both sides of its last day; 0 days still waits on the day itself", () => {
+    days(7); // 1 Dec + 7 = 8 Dec is the last return day
+    expect([use(l, "2026-12-08"), use(l, "2026-12-09")]).toEqual([300, 426]);
+    days(30); // last return day 31 Dec
+    expect([use(l, "2026-12-09"), use(l, "2026-12-31"), use(l, "2027-01-01")]).toEqual([300, 300, 426]);
+    days(0);
+    expect(redeem(l, "c1", 301, "r", "2026-12-01", own).ok).toBe(false);
+    expect(redeem(l, "c1", 426, "r", "2026-12-02", own).ok).toBe(true);
+  });
+
+  it("two earnings wait each for their own day", () => {
+    const m = [...l, e("2026-12-05", "earn", 40, "later")];
+    expect(waitingPoints(m, "c1", "2026-12-16", own)).toEqual([
+      { ref: "new", points: 126, from: "2026-12-17" },
+      { ref: "later", points: 40, from: "2026-12-21" },
+    ]);
+    expect([use(m, "2026-12-16"), use(m, "2026-12-17"), use(m, "2026-12-20"), use(m, "2026-12-21")]).toEqual([300, 426, 426, 466]);
+  });
+
+  it("a sale partly paid with points: what it earned waits; when it comes back the restored points can be used the same day", () => {
+    const m = [old, e("2026-12-10", "redeem", 100, "s"), e("2026-12-10", "earn", 20, "s")];
+    expect(balance(m, "c1", "2026-12-10")).toBe(220);
+    expect(use(m, "2026-12-10")).toBe(200);
+    const half = [...m, ...forReturn(m, { customerId: "c1", orderRef: "s", orderValue: 1000, returnedValue: 500, at: "2026-12-11" })];
+    expect(balance(half, "c1", "2026-12-11")).toBe(260); // 220 + 50 - 10
+    expect(use(half, "2026-12-11")).toBe(250);
+    const all = [...half, ...forReturn(half, { customerId: "c1", orderRef: "s", orderValue: 1000, returnedValue: 500, previouslyReturnedValue: 500, at: "2026-12-12" })];
+    expect(waitingPoints(all, "c1", "2026-12-12", own)).toEqual([]);
+    expect(redeem(all, "c1", 300, "r", "2026-12-12", own).ok).toBe(true);
+    expect(redeem(all, "c1", 301, "r", "2026-12-12", own).ok).toBe(false);
+  });
+
+  it("the old points can all be spent while the new ones wait; the new ones follow on their day", () => {
+    const m = [...l, e("2026-12-10", "redeem", 300, "r1")];
+    expect(redeem(m, "c1", 1, "r2", "2026-12-16", own)).toEqual({ ok: false, error: "Only 0 points can be used now; 126 more after the return window." });
+    expect(redeem(m, "c1", 126, "r2", "2026-12-17", own).ok).toBe(true);
+    expect(redeem(m, "c1", 127, "r2", "2026-12-17", own).ok).toBe(false);
+  });
+
+  it("an earning fully reversed leaves nothing waiting and takes nothing from the old points", () => {
+    const m = [...l, e("2026-12-05", "reverse", 126, "new")];
+    expect(waitingPoints(m, "c1", "2026-12-10", own)).toEqual([]);
+    expect(redeem(m, "c1", 300, "r", "2026-12-10", own).ok).toBe(true);
+    expect(redeem(m, "c1", 301, "r", "2026-12-10", own)).toEqual({ ok: false, error: "Only 300 points available" });
+  });
+
+  it("another customer's waiting points and entries on the same reference change nothing; no entries give zero", () => {
+    const m = [...l, e("2026-12-01", "earn", 500, "new", "c2"), e("2026-12-02", "reverse", 100, "new", "c2")];
+    expect(use(m, "2026-12-10")).toBe(300);
+    expect(usablePoints(m, "c2", "2026-12-10", own)).toBe(0);
+    expect(usablePoints(m, "c2", "2026-12-17", own)).toBe(400);
+    expect(waitingPoints([], "c1", "2026-12-10", own)).toEqual([]);
+    expect(use([], "2026-12-10")).toBe(0);
+  });
+
+  it("the old points lapse while the new ones wait: nothing usable, never below zero", () => {
+    const m = [e("2025-12-10", "earn", 300, "old"), fresh]; // the 300 lapse on 10 Dec 2026
+    expect(use(m, "2026-12-09")).toBe(300);
+    expect(use(m, "2026-12-10")).toBe(0);
+    expect(balance(m, "c1", "2026-12-10")).toBe(126);
+    expect(use(m, "2026-12-17")).toBe(126);
+  });
+
+  it("points that lapsed while waiting are not taken from the live points a second time", () => {
+    // 100 points of a web order that never arrived, earned 1 Dec 2025, lapse on 1 Dec 2026; 200 till points of June are live and free.
+    const m = [e("2025-12-01", "earn", 100, "lost"), e("2026-06-01", "earn", 200, "till")];
+    const start = (x: PointEntry) => (x.ref === "lost" ? null : x.at);
+    expect(balance(m, "c1", "2026-11-30")).toBe(300);
+    expect(usablePoints(m, "c1", "2026-11-30", start)).toBe(200);
+    expect(balance(m, "c1", "2026-12-01")).toBe(200);
+    expect(usablePoints(m, "c1", "2026-12-01", start)).toBe(200);
+    expect(redeem(m, "c1", 200, "r", "2026-12-01", start).ok).toBe(true);
+  });
+
+  it("without a start day the whole balance can be spent, with the message as before", () => {
+    expect(redeem(l, "c1", 426, "r", "2026-12-01").ok).toBe(true);
+    expect(redeem(l, "c1", 427, "r", "2026-12-01")).toEqual({ ok: false, error: "Only 426 points available" });
   });
 });

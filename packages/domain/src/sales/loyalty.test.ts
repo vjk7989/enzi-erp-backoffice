@@ -139,6 +139,16 @@ describe("waiting points (E35.5)", () => {
     expect(waitingPoints(spent, "c1", "2027-01-30", () => null)).toEqual([{ ref: "web", points: 100, from: null }]);
     expect(usablePoints(spent, "c1", "2027-01-30", () => null)).toBe(0);
   });
+  it("waits through the last live day of a 365-day window, then has lapsed", () => {
+    setPolicySource(() => ({ "selling.returnWindowDays": 365 }));
+    const year = [e("2025-12-01", "earn", 100, "new"), e("2026-06-01", "earn", 200, "old")];
+    const start = (x: PointEntry) => (x.ref === "new" ? x.at : "2024-01-01");
+    expect(usablePoints(year, "c1", "2026-11-30", start)).toBe(200);
+    expect(waitingPoints(year, "c1", "2026-11-30", start)).toHaveLength(1);
+    expect(usablePoints(year, "c1", "2026-12-01", start)).toBe(200);
+    expect(waitingPoints(year, "c1", "2026-12-01", start)).toEqual([]);
+    setPolicySource(() => ({}));
+  });
   it("follows the return window at once; 0 days means the next day", () => {
     setPolicySource(() => ({ "selling.returnWindowDays": 0 }));
     expect(usablePoints(l, "c1", "2026-12-01", own)).toBe(300);

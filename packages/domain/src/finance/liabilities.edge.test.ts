@@ -1,6 +1,7 @@
 // S6.22 edges: store credit and points against 2400/2410 (exact paise, -0, no data), expired lots, oldest-first redemption,
 // and the 1-30 / 31-60 / 61-90 / later expiry buckets at their exact day boundaries.
-import type { PointEntry } from "../sales/loyalty";
+import { setPolicySource } from "../policy";
+import { usablePoints, type PointEntry } from "../sales/loyalty";
 import type { CreditEntry } from "../sales/store-credit";
 import type { TrialRow } from "./journal";
 import { pointExpiryBuckets, pointsCheck, storeCreditCheck } from "./liabilities";
@@ -112,5 +113,20 @@ describe("pointExpiryBuckets (AC 2)", () => {
 
   it("empty entries give all zeros", () => {
     expect(pointExpiryBuckets([], today)).toEqual({ within30: 0, within60: 0, within90: 0, later: 0 });
+  });
+});
+
+describe("points still in the return window (E35.5, R9)", () => {
+  afterEach(() => setPolicySource(() => ({})));
+
+  it("stay in 2410 and in the expiry buckets whatever the window is", () => {
+    const entries = [pt("2026-06-01", "a", "earn", 300), pt("2026-12-01", "a", "earn", 126)];
+    for (const window of [0, 15, 365]) {
+      setPolicySource(() => ({ "selling.returnWindowDays": window }));
+      expect(pointsCheck([row("2410", 42600)], entries, "2026-12-10")).toEqual({ gl: 42600, subledger: 42600, difference: 0 });
+      // the 300 lapse on 1 June 2027 (22 days on), the 126 on 1 Dec 2027
+      expect(pointExpiryBuckets(entries, "2027-05-10")).toEqual({ within30: 300, within60: 0, within90: 0, later: 126 });
+    }
+    expect(usablePoints(entries, "a", "2027-05-10", (e) => e.at)).toBe(0); // 365 days: 1 June 2026 waits up to 1 June 2027
   });
 });

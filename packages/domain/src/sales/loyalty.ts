@@ -68,7 +68,8 @@ export type PointStart = (e: PointEntry) => string | null;
 
 /** Points earned and not reversed, per order reference, whose window is still open today or has not started (R8). `from` is the first day they can be used. */
 export function waitingPoints(entries: readonly PointEntry[], customerId: string, today: string, startOf: PointStart): { ref: string; points: number; from: string | null }[] {
-  const own = entries.filter((e) => e.customerId === customerId);
+  // Lapsed earns are out: `balance` no longer holds them, so waiting must not take them off again.
+  const own = entries.filter((e) => e.customerId === customerId && (e.kind !== "earn" || expiresOn(e.at) > today));
   const window = policy("selling.returnWindowDays");
   return [...new Set(own.filter((e) => e.kind === "earn").map((e) => e.ref))].flatMap((ref) => {
     const of = own.filter((e) => e.ref === ref);
