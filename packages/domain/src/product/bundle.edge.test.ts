@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Movement } from "../stock/ledger";
-import { bundleAvailable, bundleProblems, bundleSplit, type Bundle, type BundleDraft } from "./bundle";
+import { bundleAvailable, bundleProblems, bundleSplit, bundlesAboveMrp, type Bundle, type BundleDraft } from "./bundle";
 import type { Style } from "./style";
 
 // E7.1 edge cases, written from the diff and docs/bmad/epics/e7-bundles-conversion.md §2.1 R1-R3 and §6 E7.1 AC 1-3.
@@ -211,5 +211,101 @@ describe("E7.1 AC3 bundleAvailable", () => {
     expect(bundleAvailable(trio, [move(EMBER, 4), move(BONE, 4), move(CHARCOAL, -2)], "s1")).toBe(0);
     expect(bundleAvailable({ skuIds: [] }, [move(EMBER, 4)], "s1")).toBe(0);
     expect(bundleAvailable(trio, [], "s1")).toBe(0);
+  });
+});
+
+// Written from the diff and docs/bmad/epics/e38-leftovers.md, E38.5.
+describe("E38.5 bundlesAboveMrp", () => {
+  const TEE = "sty-pace-tee";
+  const JOGGER = "sty-flex-jogger";
+  const bundle = (code: string, price: number, skuIds: string[], over: Partial<Bundle> = {}): Bundle => ({
+    ...existing, id: code.toLowerCase(), code, name: code.slice(4), price, skuIds, ...over,
+  });
+  const run = bundle("BND-RUN-KIT", 4999, [EMBER, SAGE], { name: "Run kit" });
+  const trio = bundle("BND-TEE-TRIO", 5999, [EMBER, BONE, CHARCOAL], { name: "Tee trio" });
+  const above = (cuts: [string, number][], bundles: Bundle[], from = styles) => bundlesAboveMrp(new Map(cuts), from, bundles);
+  const texts = (cuts: [string, number][], bundles: Bundle[]) => above(cuts, bundles).map((a) => a.text);
+
+  it("allows the exact MRP and refuses one rupee or one paisa less (spec example)", () => {
+    expect(above([[TEE, 1700.01]], [run])).toEqual([]);
+    expect(above([[TEE, 1700]], [run])).toEqual([]);
+    expect(texts([[TEE, 1699.99]], [run])).toEqual([
+      "This MRP leaves bundle BND-RUN-KIT (Run kit) priced at ₹4,999.00, above the ₹4,998.99 MRP of its items.",
+    ]);
+    expect(above([[TEE, 1699]], [run])).toEqual([
+      {
+        bundle: run,
+        styleIds: [TEE],
+        text: "This MRP leaves bundle BND-RUN-KIT (Run kit) priced at ₹4,999.00, above the ₹4,998.00 MRP of its items.",
+      },
+    ]);
+  });
+
+  it("sums in paise, so 0.10 + 0.20 is exactly 0.30, and groups lakhs in the sentence", () => {
+    const pins = bundle("BND-PINS", 0.2, ["sku-dime-pin-bone-m", "sku-fifth-pin-bone-m"]);
+    expect(above([["sty-fifth-pin", 0.1]], [pins])).toEqual([]);
+    expect(texts([["sty-fifth-pin", 0.09]], [pins])[0]).toContain("priced at ₹0.20, above the ₹0.19 MRP");
+    const dearer = styles.map((s) => (s.code === "fifth-pin" ? { ...s, mrp: 0.3 } : s));
+    expect(above([["sty-fifth-pin", 0.2]], [{ ...pins, price: 0.3 }], dearer)).toEqual([]);
+    const coats = bundle("BND-COATS", 110000, ["sku-big-coat-ember-m", "sku-big-coat-bone-m"]);
+    expect(texts([["sty-big-coat", 54999.99]], [coats])[0]).toContain("priced at ₹1,10,000.00, above the ₹1,09,999.98 MRP");
+  });
+
+  it("counts the cut once for each piece of the style, and names the style once", () => {
+    expect(above([[TEE, 1999.67]], [trio])).toEqual([]);
+    const [found, ...rest] = above([[TEE, 1999.66]], [trio]);
+    expect(rest).toEqual([]);
+    expect(found!.styleIds).toEqual([TEE]);
+    expect(found!.text).toContain("above the ₹5,998.98 MRP");
+  });
+
+  it("finds two cuts that break a bundle only together, and names both styles", () => {
+    // 2,100 + 3,299 = 5,399 and 2,499 + 2,800 = 5,299 are fine; 2,100 + 2,800 = 4,900 is not.
+    expect(above([[TEE, 2100]], [run])).toEqual([]);
+    expect(above([[JOGGER, 2800]], [run])).toEqual([]);
+    const found = above([[TEE, 2100], [JOGGER, 2800]], [run]);
+    expect(found).toHaveLength(1);
+    expect([...found[0]!.styleIds].sort()).toEqual([JOGGER, TEE]);
+    expect(found[0]!.text).toContain("above the ₹4,900.00 MRP");
+  });
+
+  it("names only the styles the bundle holds, not every cut in the map", () => {
+    expect(above([["sty-big-coat", 100], [TEE, 1000]], [run]).map((a) => a.styleIds)).toEqual([[TEE]]);
+  });
+
+  it("does not report an unrelated bundle that was already broken", () => {
+    const broken = bundle("BND-OLD", 200000, ["sku-big-coat-ember-m", "sku-big-coat-bone-m"]);
+    expect(above([[TEE, 2400]], [broken, run])).toEqual([]);
+    expect(above([[TEE, 1000]], [broken, run]).map((a) => a.bundle.code)).toEqual(["BND-RUN-KIT"]);
+  });
+
+  it("ignores a switched-off bundle and still reports the active one beside it", () => {
+    const off = { ...run, status: "discontinued" as const };
+    expect(above([[TEE, 1]], [off])).toEqual([]);
+    expect(above([[TEE, 1]], [off, trio]).map((a) => a.bundle.code)).toEqual(["BND-TEE-TRIO"]);
+  });
+
+  it("counts nothing for an item missing from the styles and does not throw", () => {
+    const holed = bundle("BND-HOLED", 2000, [EMBER, "sku-gone"]);
+    expect(above([[TEE, 2000]], [holed])).toEqual([]);
+    expect(texts([[TEE, 1999]], [holed])[0]).toContain("above the ₹1,999.00 MRP");
+    expect(above([[TEE, 1]], [bundle("BND-GHOST", 2000, ["sku-gone", "sku-lost"])])).toEqual([]);
+    expect(above([["sty-nope", 1]], [run])).toEqual([]);
+  });
+
+  it("names every bundle in trouble, in the order given, each with its own amounts", () => {
+    expect(texts([[TEE, 1000]], [trio, run])).toEqual([
+      "This MRP leaves bundle BND-TEE-TRIO (Tee trio) priced at ₹5,999.00, above the ₹3,000.00 MRP of its items.",
+      "This MRP leaves bundle BND-RUN-KIT (Run kit) priced at ₹4,999.00, above the ₹4,299.00 MRP of its items.",
+    ]);
+  });
+
+  it("finds nothing without cuts, styles or bundles, and leaves the styles as they were", () => {
+    expect(above([], [{ ...run, price: 9999 }])).toEqual([]);
+    expect(above([[TEE, 1]], [])).toEqual([]);
+    expect(above([[TEE, 1]], [run], [])).toEqual([]);
+    const copy = structuredClone(styles);
+    above([[TEE, 1]], [run, trio]);
+    expect(styles).toEqual(copy);
   });
 });

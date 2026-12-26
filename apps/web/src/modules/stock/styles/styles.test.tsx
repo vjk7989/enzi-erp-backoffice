@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { resetAll } from "@/src/data/local-store";
 import { AppProviders } from "@/src/data/providers";
 import seed from "@/src/data/seed/stock/styles.json";
+import { bundleRepo } from "../bundles/data";
 import { canManageStyles } from "./access";
 import { skuLabel, styleRepo, useSkus } from "./data";
 import { StyleDetail } from "./style-detail";
@@ -207,5 +208,43 @@ describe("Launch date", () => {
     fireEvent.change(await screen.findByLabelText("Launch date"), { target: { value: "2027-01-05" } });
     fireEvent.click(screen.getByRole("button", { name: "Save style" }));
     await waitFor(async () => expect((await styleRepo.get("sty-pace-tee"))?.launchOn).toBe("2027-01-05"));
+  });
+});
+
+describe("MRP cut and bundles", () => {
+  // Run kit (₹4,999) holds a Pace Tee (₹2,499) and a Flex Jogger; Tee trio (₹5,999) holds three Pace Tees.
+  const cut = async (id: string, mrp: string) => {
+    ui(<StyleForm id={id} />);
+    fireEvent.change(await screen.findByLabelText("MRP in rupees"), { target: { value: mrp } });
+    fireEvent.change(screen.getByLabelText("Member price (same in every store and online)"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save style" }));
+  };
+  const saved = async (id: string) => (await styleRepo.get(id))!.mrp;
+
+  it("saves a cut that leaves the bundle exactly at the MRP of its items", async () => {
+    await cut("sty-flex-jogger", "2500");
+    await waitFor(async () => expect(await saved("sty-flex-jogger")).toBe(2500));
+  });
+
+  it("refuses one rupee less and writes nothing", async () => {
+    await cut("sty-flex-jogger", "2499");
+    expect(
+      await screen.findByText("This MRP leaves bundle BND-RUN-KIT (Run kit) priced at ₹4,999.00, above the ₹4,998.00 MRP of its items."),
+    ).toBeInTheDocument();
+    expect(await saved("sty-flex-jogger")).toBe(3299);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("names both bundles in trouble", async () => {
+    await cut("sty-pace-tee", "1000");
+    const error = await screen.findByText(/BND-RUN-KIT/);
+    expect(error).toHaveTextContent("BND-TEE-TRIO");
+    expect(await saved("sty-pace-tee")).toBe(2499);
+  });
+
+  it("does not let a switched-off bundle block", async () => {
+    await bundleRepo.update("bnd-run-kit", { status: "discontinued" });
+    await cut("sty-flex-jogger", "2000");
+    await waitFor(async () => expect(await saved("sty-flex-jogger")).toBe(2000));
   });
 });

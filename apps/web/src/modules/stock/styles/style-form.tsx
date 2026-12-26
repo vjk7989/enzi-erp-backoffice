@@ -2,6 +2,7 @@
 
 import { ValidationError } from "@enzi/domain";
 import { STANDARD_ATTRIBUTES, checkValues, fieldsFor } from "@enzi/domain/product/attributes";
+import { bundlesAboveMrp } from "@enzi/domain/product/bundle";
 import { hsnUseProblem } from "@enzi/domain/product/hsn";
 import { ITC_LABELS, departmentDefaults, isPickable, levelPath } from "@enzi/domain/product/hierarchy";
 import {
@@ -33,6 +34,7 @@ import { useState, type FormEvent } from "react";
 import { useLogActivity } from "@/src/data/activity";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
+import { bundleRepo } from "../bundles/data";
 import { ReadOnlyNotice } from "../../buying/read-only";
 import { useProductTree } from "../product-setup/data";
 import { hsnHint, loadHsnCodes, useHsnCodes } from "../tax/data";
@@ -165,7 +167,8 @@ function FormBody({ existing, source, tree }: { existing?: Style; source?: Style
       setErrors({ hsn: hsnProblem });
       return;
     }
-    const taken = (await styleRepo.list(ALL)).items.some((s) => s.id !== existing?.id && s.code === parsed.data.code);
+    const styles = (await styleRepo.list(ALL)).items;
+    const taken = styles.some((s) => s.id !== existing?.id && s.code === parsed.data.code);
     if (taken) {
       setErrors({ code: "Another style already uses this code." });
       return;
@@ -173,6 +176,14 @@ function FormBody({ existing, source, tree }: { existing?: Style; source?: Style
     if (parsed.data.memberPrice !== undefined && parsed.data.memberPrice >= parsed.data.mrp) {
       setErrors({ memberPrice: "The member price must stay below the MRP." });
       return;
+    }
+    const before = styles.find((s) => s.id === existing?.id);
+    if (before && parsed.data.mrp < before.mrp) {
+      const above = bundlesAboveMrp(new Map([[before.id, parsed.data.mrp]]), styles, (await bundleRepo.list(ALL)).items);
+      if (above.length > 0) {
+        setErrors({ mrp: above.map((a) => a.text).join(" ") });
+        return;
+      }
     }
     setErrors({});
     try {

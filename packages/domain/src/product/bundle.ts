@@ -35,6 +35,27 @@ export function bundleMrp(skuIds: readonly string[], styles: readonly Style[]): 
   return fromMinor(paise, "INR");
 }
 
+/**
+ * The active bundles these MRP cuts leave priced above the MRP of their items, each with its sentence (the import's text, moved here).
+ * Only bundles that hold an item of a cut style count, so an old problem elsewhere never blocks this save.
+ */
+export function bundlesAboveMrp(
+  cuts: ReadonlyMap<string /* style id */, number /* new MRP */>,
+  styles: readonly Style[],
+  bundles: readonly Bundle[],
+): { bundle: Bundle; styleIds: string[]; text: string }[] {
+  const after = styles.map((s) => ({ ...s, mrp: cuts.get(s.id) ?? s.mrp }));
+  const cut = styles.filter((s) => cuts.has(s.id));
+  return bundles.flatMap((bundle) => {
+    if (bundle.status !== "active") return [];
+    const styleIds = cut.filter((s) => skusOf(s).some((sku) => bundle.skuIds.includes(sku.id))).map((s) => s.id);
+    const mrp = bundleMrp(bundle.skuIds, after);
+    if (styleIds.length === 0 || bundle.price <= mrp) return [];
+    const text = `This MRP leaves bundle ${bundle.code} (${bundle.name}) priced at ${bundleMoney(bundle.price)}, above the ${bundleMoney(mrp)} MRP of its items.`;
+    return [{ bundle, styleIds, text }];
+  });
+}
+
 /** Every reason the bundle cannot be saved, in order; empty when it can. */
 export function bundleProblems(draft: BundleDraft, { styles, bundles }: { styles: readonly Style[]; bundles: readonly Bundle[] }): string[] {
   const all = childrenById(styles);

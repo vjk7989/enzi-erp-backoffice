@@ -1,10 +1,10 @@
 import type { PlanLine, CsvTable } from "../csv";
 import { isRealDate } from "../dates";
 import { STANDARD_ATTRIBUTES, checkValues, fieldsFor, type AttributeDefinition, type AttributeField } from "./attributes";
-import { bundleMoney, bundleMrp, type Bundle } from "./bundle";
+import { bundlesAboveMrp, type Bundle } from "./bundle";
 import { departmentDefaults, isPickable, levelPath, type HierarchyTree, type LevelPath } from "./hierarchy";
 import { hsnUseProblem, type HsnCode } from "./hsn";
-import { STYLE_SIZES, STYLE_STATUSES, StyleFieldsSchema, skusOf, type Style, type StyleColour, type StyleSize } from "./style";
+import { STYLE_SIZES, STYLE_STATUSES, StyleFieldsSchema, type Style, type StyleColour, type StyleSize } from "./style";
 
 export type StyleTree = HierarchyTree & { fields: AttributeDefinition[] };
 export type StyleInput = Omit<Style, "id" | "createdAt" | "updatedAt">;
@@ -360,17 +360,8 @@ function addBundleProblems(rows: Row[], { styles, bundles }: StyleImportData) {
     rows.flatMap((r) => (r.style && r.draft.mrp !== undefined && r.draft.mrp < r.style.mrp ? [[r.style.id, r] as const] : [])),
   );
   if (cuts.size === 0) return;
-  const after = styles.map((s) => ({ ...s, mrp: cuts.get(s.id)?.draft.mrp ?? s.mrp }));
-  for (const bundle of bundles) {
-    if (bundle.status !== "active") continue;
-    const mrp = bundleMrp(bundle.skuIds, after);
-    if (bundle.price <= mrp) continue;
-    for (const row of cuts.values()) {
-      if (skusOf(row.style!).some((sku) => bundle.skuIds.includes(sku.id))) {
-        row.problems.push(
-          `This MRP leaves bundle ${bundle.code} (${bundle.name}) priced at ${bundleMoney(bundle.price)}, above the ${bundleMoney(mrp)} MRP of its items.`,
-        );
-      }
-    }
+  const mrps = new Map([...cuts].map(([id, r]) => [id, r.draft.mrp!] as const));
+  for (const { styleIds, text } of bundlesAboveMrp(mrps, styles, bundles)) {
+    for (const [id, row] of cuts) if (styleIds.includes(id)) row.problems.push(text);
   }
 }

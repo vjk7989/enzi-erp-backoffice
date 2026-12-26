@@ -77,4 +77,12 @@ describe("style file", () => {
     const [line] = plan(table(["Code", "MRP"], ["pace", "1500"]), { ...data, bundles: [bundle] }).lines;
     expect(line!.text).toContain("BND-A");
   });
+
+  it("applies every cut in the file at once and puts the sentence on each cut row", () => {
+    const run = { ...pace, id: "r", code: "run", colours: [{ code: "sky", name: "Sky", swatch: "navy" }] };
+    const bundle = { id: "b", code: "BND-A", name: "Pair", price: 4000, skuIds: ["sku-pace-emb-s", "sku-run-sky-s"], status: "active" as const, ...stamp };
+    const { lines } = plan(table(["Code", "MRP"], ["pace", "1500"], ["run", "2000"]), { ...data, styles: [pace, run], bundles: [bundle] });
+    const sentence = "This MRP leaves bundle BND-A (Pair) priced at ₹4,000.00, above the ₹3,500.00 MRP of its items.";
+    expect(lines.map((l) => l.text)).toEqual([sentence, sentence]);
+  });
 });

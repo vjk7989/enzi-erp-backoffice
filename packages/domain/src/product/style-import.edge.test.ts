@@ -170,6 +170,42 @@ describe("style file edges", () => {
     expect(one(["Code", "MRP", "Member price"], ["pace", "1999", ""], resting).lines[0]!.action).toBe("update");
   });
 
+  // E38.5 AC4: the bundle check moved to bundle.ts; text, order and rows stay as they were.
+  describe("bundle sentences after the move", () => {
+    const run: Style = { ...pace, id: "r", code: "run", name: "Run", memberPrice: undefined, gtins: {}, skuAttributes: {} };
+    const cap: Style = { ...run, id: "c", code: "cap", name: "Cap" };
+    const base: Bundle = { id: "b", code: "BND-A", name: "Pair", price: 4000, skuIds: ["sku-pace-emb-s", "sku-run-emb-s"], status: "active", ...stamp };
+    const twins: Bundle = { ...base, id: "t", code: "BND-B", name: "Twins", price: 3500, skuIds: ["sku-pace-emb-s", "sku-pace-bon-s"] };
+    const styles = [pace, run, cap];
+
+    it("puts the sentences in bundle order on each cut row, after the row's own problems, and updates only the clean row", () => {
+      const file = table(["Code", "MRP"], ["cap", "10"], ["run", "2000"], ["pace", "1500"]);
+      const pair = "This MRP leaves bundle BND-A (Pair) priced at ₹4,000.00, above the ₹3,500.00 MRP of its items.";
+      const twin = "This MRP leaves bundle BND-B (Twins) priced at ₹3,500.00, above the ₹3,000.00 MRP of its items.";
+      const result = plan(file, { ...data, styles, bundles: [base, twins] });
+      expect(result.lines.map((l) => [l.line, l.code, l.action])).toEqual([[2, "cap", "update"], [3, "run", "error"], [4, "pace", "error"]]);
+      expect(result.lines[1]!.text).toBe(pair);
+      expect(result.lines[2]!.text).toBe(`The member price must stay below the MRP. ${pair} ${twin}`);
+      expect(result.update).toEqual([{ id: "c", patch: { mrp: 10 } }]);
+      const swapped = plan(file, { ...data, styles, bundles: [twins, base] });
+      expect(swapped.lines[2]!.text).toBe(`The member price must stay below the MRP. ${twin} ${pair}`);
+    });
+
+    it("accepts two cuts that together land exactly on the price, and refuses one paisa less on both rows", () => {
+      const cuts = (mrp: string) => plan(table(["Code", "MRP", "Member price"], ["pace", "2000", ""], ["run", mrp, ""]), { ...data, styles, bundles: [base] });
+      expect(cuts("2000").lines.map((l) => l.action)).toEqual(["update", "update"]);
+      const refused = cuts("1999.99");
+      expect(refused.lines.map((l) => l.action)).toEqual(["error", "error"]);
+      expect(refused.update).toEqual([]);
+    });
+
+    it("does not blame a raise, a new MRP elsewhere or an unchanged row for a bundle already broken", () => {
+      const broken = { ...base, price: 9000 };
+      const result = plan(table(["Code", "MRP"], ["pace", "2599"], ["run", "2499"], ["cap", "10"]), { ...data, styles, bundles: [broken] });
+      expect(result.lines.map((l) => l.action)).toEqual(["update", "unchanged", "update"]);
+    });
+  });
+
   // R8
   it("leaves barcodes, per-SKU values and stage lists out of the patch of an MRP update", () => {
     const { patch } = one(["Code", "Name", "MRP"], ["pace", "Pace", "2599"]).update[0]!;
