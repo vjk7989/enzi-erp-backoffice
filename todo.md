@@ -3,13 +3,13 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-27 · **Building:** E34 and E35 side by side · **Approved, next:** E33 with E25+E26, then E39, then E29 (founder 2026-12-27: "Approve all six") · E38 approved and published 2026-12-27 (founder 2026-12-26: "finish all the remaining tasks"); E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-27 · **Waiting for approval:** E34 and E35 (built, full run done) · **Approved, next:** E33 with E25+E26, then E39, then E29 (founder 2026-12-27: "Approve all six") · E38 approved and published 2026-12-27 (founder 2026-12-26: "finish all the remaining tasks"); E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Developers A-D (Sonnet) | build E34 and E35 | E34.1, E34.4, E35.1, E35.7 | e34-1, e34-4, e35-1, e35-7 | [.] |
+| Developers (Sonnet) | build E34 and E35 | both merged; idle | – | [x] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
 
@@ -23,7 +23,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E34.5 Close and write off by roll | B | [x] cd3da412 |
 | E34.3 A reason on every order change | A | [x] e08196eb |
 | E34.6 Close-out screen by roll | G | [x] 017962d0 |
-| E34.8 E2e and gate | I | [.] full run on 6fca4e38 |
+| E34.8 E2e and gate | I | [.] full run done; one test date fixed, last re-run |
 
 ### Kanban — main: E35 Store and sales top-up (docs/bmad/epics/e35-store-sales-topup.md)
 | Story | Dev | Status |
@@ -35,7 +35,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E35.3 Goodwill credit: rule and posting | E | [x] 4657d32e |
 | E35.5 Points wait for the return window | C | [x] bf730ef7 |
 | E35.4 Customer page, till and order form | H | [x] e123be13 |
-| E35.8 E2e and gate | J | [.] full run on 6fca4e38 |
+| E35.8 E2e and gate | J | [.] full run done; one test date fixed, last re-run |
 
 ### Kanban — main: E38 Leftover fixes (docs/bmad/epics/e38-leftovers.md, also the build spec)
 | Story | Dev | Status |

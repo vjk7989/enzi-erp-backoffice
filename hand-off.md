@@ -8,19 +8,20 @@
 - E7 (track I) merged at 952779fa; E20 (track B, PR #5) at 12f06928; E22 (main) last story 5d8234bd + gate fix 94a976ff. Approval ADR section appended 2026-12-23.
 - Page kit (E30, ADR-210/211/212): `packages/ui/CATALOG.md`; `RAW_HTML_TODAY` now 42 exempt files (E20.6 migrated one).
 - Tracks: track-i `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`, track-b `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`. Track I idle; track B idle.
-- Disk 2026-12-25: G: about 18 GB free after the founder ran `cleanup-old-worktrees.ps1` (repo root, git-excluded; lists by default, `-Delete` deletes leftover worktree folders git no longer knows).
+- Disk 2026-12-27: G: about 3 GB free (a build needs 0.5 GB); earlier the founder ran `cleanup-old-worktrees.ps1` (repo root, git-excluded; lists by default, `-Delete` deletes leftover worktree folders git no longer knows).
 
 ## In flight
-- E38 leftover fixes: all 16 stories merged 2026-12-26, code 7f743dda, tests 84375ddc. **Approved and published 2026-12-27.** Full run on 80086b36: domain 11,533, ui 538, web 15,351 of 15,352, lint, typecheck, both builds, e2e 234 of 235, pages 2. The two failures held old wording (Jobber bill in the payment run, Inspection subtitle); updated, those files pass (19 and 3, plus the 5 of e38-leftovers). The pages build of this code is in `enzi-erp-backoffice.e24-3-rights/apps/web/out`.
-- All six plans approved 2026-12-27 with default answers. Building E34 beside E35; then E33 beside E25+E26 (E33 shares files with E34, E25+E26 with E35); then E39 (adds accounts after E25+E26); E29 last.
+- **E34 (buying and making top-up) and E35 (store and sales top-up): built and merged 2026-12-27, waiting for the founder's approval; not published.** ADR-250 to ADR-258. Full run on 6fca4e38: domain 11,807, ui 538, web 15,648 of 15,649, lint, typecheck, both builds, e2e 237, pages 2. The one failure (`money/posting-points.edge.test.tsx`) spent points inside the return window; its earning date was moved, no app code changed. The pages build is in `enzi-erp-backoffice.e24-3-rights/apps/web/out`.
+- Found, older than E34 and live: fabric ordered in metres but kept in kilos goes into stock and cost without conversion (todo.md, Follow-ups). Founder asked 2026-12-27 whether to fix it before E33.
+- All six plans approved 2026-12-27 with default answers. Next: E33 beside E25+E26, then E39 (adds accounts after E25+E26; E39.1 first closes two leaks), E29 last. ADRs from 259 when a build starts.
 - E32 and E31.12 gate green 2026-12-26 (code 5b93427c, test fix 818062b3): domain 11,437, ui 490, web 15,159, lint, typecheck, e2e 230, pages 2. Two web files timed out under load and passed alone; one e2e was updated for the Late actions column. The pages build is ready in `enzi-erp-backoffice.e24-3-rights/apps/web/out`. Approved and published 2026-12-26.
 - Leftover work folders (merged stories stay on disk): founder runs `cleanup-old-worktrees.ps1 -Delete`. A build needs about 0.5 GB.
 - By hand still (founder): one real Excel round trip for E5.
 
 ## Next step
-1. Pick the next work with the founder.
-   Waiting for the founder: does a goods return always lower what we owe (ADR-217)? A real server and database? E33 to E35 next?
-   For the accountant: E31 FQ2 and FQ8, late freight on used fabric, import IGST that cannot be recovered.
+1. After the founder approves E34 and E35: publish the ready pages build, then start E33 beside E25+E26 (and the metres/kilos fix first, if the founder says so).
+   Waiting for the founder: does a goods return always lower what we owe (ADR-217)? A real server and database? CI actions on Node 24 (R7)?
+   For the accountant: E31 FQ2 and FQ8, late freight on used fabric, import IGST, waste as garment cost (ADR-252), goodwill without GST (ADR-255), rounding on credit notes of points orders (ADR-249).
 2. Follow-ups:
    - `standardOf` uses INR standard cost in the SG book.
    - Jobber bill double-click Approve shows an "already approved" toast.
@@ -30,6 +31,10 @@
    - Money posting counts customs transfer costs and Finance stock value counts landed costs; neither counts both.
 
 ## Lessons this phase
+- **Points rule (E35.5):** a test or e2e that spends points must earn them before the 15-day return window. The till, customer page and order form wait for orders and shipments before they offer points.
+- **Rolls (ADR-258):** a roll keeps its number at the factory; only a leftover return keeps it on the way back, a write-off comes back loose. Material cost is worked out per material and day (`perDay`), never per roll.
+- **Stacked stories:** run the joint tests on the top branch before merging the lower ones; a signature change (E34.6) broke an edge test of the story below (E34.5).
+- **Locks:** a slot can be left behind when a run is killed. If one is old, list the `vitest.mjs` processes and their worktrees before freeing it. `/g/enzi-locks-take.sh` overwrites the shell variable `n`. Agent logs never go to `/tmp`.
 - **Two green stories can break main together (E38.1 + E38.6).** After the rebase on main, re-run the tests both touch before merging. A test that replaces `toast` needs `Object.assign(vi.fn(), { error: vi.fn() })`: full storage is reported through `toast.error` in AppProviders.
 - **Full run in parts:** scratchpad `gate38.sh <commit>`: 8 unit parts through the three light slots beside lint, builds and browser tests under the heavy lock; 35 minutes. It stops when the checkout is not the asked commit. A build folder with a local edit refuses the checkout, and tests then pass on the old code.
 - One lock, one job: a job releases its own slot when it ends; never free a slot early that a trap will free again.
@@ -85,7 +90,7 @@ cpu 16 logical | ram 15.4 GB (memory-bound; see lessons) | GTX 1650 4 GB | agent
 - main and gh-pages are protected. Pushes from this PC must be as vjk7989 (`gh auth switch -u vjk7989`).
 - Zod 4: `.omit()` throws on a refined object, so export an unrefined base schema.
 - Developers must not edit `*.edge.test.*`. Spec changes go back to the test writer.
-- Chart: system accounts are appended last in `STARTER_CHART`, while `chartFrom` sorts by code. Counts are now 39 system accounts and 47 seeded.
+- Chart: system accounts are appended last in `STARTER_CHART`, while `chartFrom` sorts by code. Counts are now 42 system accounts and 50 seeded (6010 goodwill, 6210 store expenses).
 
 ## Commands
 - Worktree: `wt switch --create <branch> --base main --no-cd --no-hooks --format json`, then `pnpm install --frozen-lockfile --offline`.
