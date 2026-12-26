@@ -137,11 +137,12 @@ async function dispatch(input: { batchId: string; user: User }): Promise<string 
   if (typeof loaded === "string") return loaded;
   const { batch, transfers } = loaded;
   const stock = (await ledgerRepo.list(ALL_MOVEMENTS)).items;
+  const styles = (await styleRepo.list({ pageSize: Number.MAX_SAFE_INTEGER })).items;
   const ctx = { user: input.user, at: new Date().toISOString() };
   const steps = [];
   for (const t of transfers) {
     if (!t.cartons?.length) return `Pack ${t.number} into cartons before dispatch.`;
-    const step = dispatchTransfer(t, ctx, stock);
+    const step = dispatchTransfer(t, ctx, stock, (sku) => skuLabel(sku, styles));
     if (!step.ok) return `${t.number}: ${step.error}`;
     steps.push({ t, step });
   }

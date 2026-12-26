@@ -357,8 +357,30 @@ describe("saveCartons (AC 3)", () => {
     c[0]!.lines[0]!.qty -= 1;
     expect(await saveCartons(t.id, c)).toBeUndefined();
     const before = await snapshot();
-    expect(await dispatchBatch({ batchId: b.id, user: WH })).toBe(`TR-000005: Put every picked piece of ${t.lines[0]!.skuId} into a carton before dispatch.`);
+    expect(await dispatchBatch({ batchId: b.id, user: WH })).toBe(`TR-000005: Put every picked piece of ${await label(t.lines[0]!.skuId)} into a carton before dispatch.`);
     expect(await snapshot()).toBe(before);
+  });
+
+  it("a lost reservation on one of two styles is refused by that item's name, with no code (E38.10)", async () => {
+    const J = "sku-flex-jogger-charcoal-l";
+    await transferRepo.update("tr-seed-4", { lines: [{ skuId: "sku-pace-tee-charcoal-m", qty: 5 }, { skuId: J, qty: 4 }] });
+    const b = await pickedBatch(["tr-seed-4"]);
+    const t = await transfer("tr-seed-4");
+    expect(t.lines.map((l) => l.pickedQty)).toEqual([5, 4]);
+    await transferRepo.update(t.id, { lines: t.lines.map((l) => (l.skuId === J ? { ...l, qty: 5, pickedQty: 5 } : l)) });
+    await packAll([t.id]);
+    const before = await snapshot();
+    expect(await dispatchBatch({ batchId: b.id, user: WH })).toBe("TR-000004: The picked pieces of Flex Jogger · Charcoal · L are not all held for this transfer.");
+    expect(await snapshot()).toBe(before);
+  });
+
+  it("an item whose style was removed after the pick still gives a whole sentence, with its code (E38.10)", async () => {
+    const b = await pickedBatch(["tr-seed-4"]);
+    const c = fullCartons(await transfer("tr-seed-4"));
+    c[0]!.lines[0]!.qty -= 1;
+    expect(await saveCartons("tr-seed-4", c)).toBeUndefined();
+    await styleRepo.remove("sty-pace-tee");
+    expect(await dispatchBatch({ batchId: b.id, user: WH })).toBe("TR-000004: Put every picked piece of sku-pace-tee-charcoal-m into a carton before dispatch.");
   });
 
   it("a duplicate carton code is refused at save; nothing saved or moved, dispatch still asks to pack", async () => {

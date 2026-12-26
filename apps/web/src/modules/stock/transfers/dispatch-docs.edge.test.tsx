@@ -10,7 +10,7 @@ import { BatchDetail } from "../../warehouse/transfer-batches/batch-detail";
 import { confirmBatchPicked, saveCartons, transferBatchRepo } from "../../warehouse/transfer-batches/data";
 import { makeTransferDoc, saveEwb, transferDocRepo } from "../../warehouse/transfer-docs/data";
 import { ledgerRepo } from "../ledger/data";
-import { styleRepo } from "../styles/data";
+import { skuLabel, styleRepo } from "../styles/data";
 import { transferRepo } from "./data";
 import { TransferDetail } from "./transfer-detail";
 
@@ -91,7 +91,7 @@ describe("transfer detail: rule (d) and the maker", () => {
 
     renderAs(<TransferDetail id="tr-seed-5" />, "usr-rajesh");
     fireEvent.click(await screen.findByRole("button", { name: "Dispatch" }));
-    expect((await screen.findByRole("alert")).textContent).toBe(`Put every picked piece of ${first!.skuId} into a carton before dispatch.`);
+    expect((await screen.findByRole("alert")).textContent).toBe(`Put every picked piece of ${skuLabel(first!.skuId, (await styleRepo.list(ALLM)).items)} into a carton before dispatch.`);
     expect(await status("tr-seed-5")).toBe("picked");
     const kept = await docs();
     expect(kept.map((d) => [d.transferId, d.number])).toEqual([["tr-seed-5", "ST27-000001"]]);

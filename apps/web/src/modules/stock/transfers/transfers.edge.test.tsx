@@ -12,6 +12,7 @@ import { buildAttention } from "@/src/modules/attention/engine";
 import { NeedsAttention } from "@/src/modules/attention/needs-attention";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { ledgerRepo } from "../ledger/data";
+import { styleRepo } from "../styles/data";
 import { transferRepo } from "./data";
 import { TransferDetail } from "./transfer-detail";
 import { TransferForm } from "./transfer-form";
@@ -123,7 +124,7 @@ describe("TransferDetail edges", () => {
     await transferRepo.update("tr-seed-4", { lines: t.lines.map((l) => (l.skuId === L ? { ...l, qty: 11, pickedQty: 11 } : l)) });
     const before = (await ledger()).length;
     fireEvent.click(await screen.findByRole("button", { name: "Dispatch" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(`The picked pieces of ${L} are not all held for this transfer.`);
+    expect(await screen.findByRole("alert")).toHaveTextContent("The picked pieces of Pace Tee · Charcoal · L are not all held for this transfer.");
     expect(await status("tr-seed-4")).toBe("picked");
     expect((await ledger()).length).toBe(before);
     expect(await qty(M, BH, "reserved")).toBe(15);
@@ -239,9 +240,38 @@ describe("TransferDetail edges", () => {
     fireEvent.change(screen.getByLabelText("Pace Tee · Charcoal · M"), { target: { value: "5" } });
     fireEvent.change(screen.getByLabelText(/Why fewer Pace Tee · Charcoal · M/), { target: { value: "   " } });
     fireEvent.click(screen.getByRole("button", { name: "Pick" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(`Say why fewer than 15 pieces of ${M} were picked.`);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Say why fewer than 15 pieces of Pace Tee · Charcoal · M were picked.");
     expect(await status("tr-seed-4")).toBe("requested");
     expect((await ledger()).length).toBe(before);
+  });
+
+  it("a count above the asked qty is refused by the item's name, with no code on the page's alert (E38.10)", async () => {
+    renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    fireEvent.change(await screen.findByLabelText("Pace Tee · Charcoal · M"), { target: { value: "16" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pick" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Pick between 0 and 15 pieces of Pace Tee · Charcoal · M.");
+    expect(alert.textContent).not.toContain("sku-");
+    expect(await status("tr-seed-4")).toBe("requested");
+  });
+
+  it("two items of different styles: the sentence names the one that is short, not the other (E38.10)", async () => {
+    await transferRepo.update("tr-seed-4", { lines: [{ skuId: M, qty: 5 }, { skuId: "sku-flex-jogger-charcoal-l", qty: 4 }] });
+    renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    fireEvent.change(await screen.findByLabelText("Flex Jogger · Charcoal · L"), { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pick" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Say why fewer than 4 pieces of Flex Jogger · Charcoal · L were picked.");
+    expect(alert.textContent).not.toMatch(/sku-|Pace Tee/);
+  });
+
+  it("an item whose style no longer exists still gives a whole sentence, with its code (E38.10)", async () => {
+    await styleRepo.remove("sty-pace-tee");
+    renderAs(<TransferDetail id="tr-seed-4" />, "usr-rajesh");
+    fireEvent.change(await screen.findByLabelText(M), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pick" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(`Say why fewer than 15 pieces of ${M} were picked.`);
+    expect(await status("tr-seed-4")).toBe("requested");
   });
 
   it("a count above the ready stock is never recorded as a smaller pick", async () => {

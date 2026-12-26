@@ -153,6 +153,11 @@ describe("pick reserves bin by bin; dispatch takes this transfer's reservation",
 });
 
 describe("short picks and cartons", () => {
+  it("names the item in the pick sentence when given a name function", () => {
+    const s = pickTransfer(base, [{ skuId: "s1", qty: 1 }], wh, {}, (id) => `Item ${id}`);
+    expect(s).toMatchObject({ error: expect.stringMatching(/^Say why fewer than \d+ pieces of Item s1 were picked\./) });
+  });
+
   const mv0 = () => ledger(20, 8);
   it("a short line needs a reason, which is kept", () => {
     const rows = [{ skuId: "s1", qty: 10 }, { skuId: "s2", qty: 3 }];
@@ -169,6 +174,7 @@ describe("short picks and cartons", () => {
     const { t, mv } = pickedWith(mv0());
     const full = [{ code: "TR-000001-C1", lines: [{ skuId: "s1", qty: 10 }] }, { code: "TR-000001-C2", lines: [{ skuId: "s2", qty: 5 }] }];
     expect(dispatchTransfer({ ...t, cartons: full.slice(0, 1) }, wh, mv).ok).toBe(false);
+    expect(dispatchTransfer({ ...t, cartons: full.slice(0, 1) }, wh, mv, (id) => `Item ${id}`)).toMatchObject({ error: expect.stringMatching(/^Put every picked piece of Item s\d into a carton/) });
     expect(dispatchTransfer({ ...t, cartons: full }, wh, mv).ok).toBe(true);
     expect(dispatchTransfer(t, wh, mv).ok).toBe(true);
   });

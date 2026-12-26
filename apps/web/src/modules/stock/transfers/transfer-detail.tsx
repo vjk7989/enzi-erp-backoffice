@@ -145,14 +145,14 @@ export function TransferDetail({ id }: { id: string }) {
                     const { rows, unfilled } = transferPickRows(l.lines.map((x) => ({ skuId: x.skuId, qty: want[x.skuId] ?? 0 })).filter((x) => x.qty > 0), stock, l.fromLocationId, l.ownerId);
                     const lack = unfilled[0];
                     if (lack) return { ok: false, error: `Only ${(want[lack.skuId] ?? 0) - lack.qty} of ${skuName(lack.skuId)} are ready in the bins.` };
-                    return pickTransfer(l, rows, ctx(), reasons);
+                    return pickTransfer(l, rows, ctx(), reasons, skuName);
                   }, `${t.number} is picked.`)
                 }>
                 Pick
               </Button>
             )}
             {t.status === "picked" && mayDispatch && (
-              <Button loading={busy} onClick={() => run((l, stock) => dispatchTransfer(l, ctx(), stock), `${t.number} is on its way.`, prepareDocs)}>
+              <Button loading={busy} onClick={() => run((l, stock) => dispatchTransfer(l, ctx(), stock, skuName), `${t.number} is on its way.`, prepareDocs)}>
                 Dispatch
               </Button>
             )}

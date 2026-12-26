@@ -144,17 +144,18 @@ function reservedBy(t: Pick<Transfer, "id" | "fromLocationId" | "ownerId">, stoc
 /**
  * `rows`: where each piece is taken from (see transferPickRows). Each row moves ready -> reserved at its bin, so the pieces are held for this transfer.
  * A line picked short needs a reason in `reasons[skuId]`.
+ * `nameOf` gives the item's name for the sentences; without it the code is shown.
  */
-export function pickTransfer(t: Transfer, rows: readonly { skuId: string; binId?: string; lotId?: string; qty: number }[], ctx: TransferCtx, reasons: Readonly<Record<string, string>> = {}): Step {
+export function pickTransfer(t: Transfer, rows: readonly { skuId: string; binId?: string; lotId?: string; qty: number }[], ctx: TransferCtx, reasons: Readonly<Record<string, string>> = {}, nameOf: (skuId: string) => string = (id) => id): Step {
   if (!can(ctx.user, "transfer.dispatch")) return fail("Only the warehouse or the founder can pick a transfer.");
   if (t.status !== "requested") return fail("Only a requested transfer can be picked.");
   if (rows.some((r) => !t.lines.some((l) => l.skuId === r.skuId) || !Number.isFinite(r.qty) || r.qty <= 0)) return fail("Every picked row needs an item on this transfer and a quantity above zero.");
   const lines = t.lines.map((l) => ({ ...l, pickedQty: r3(rows.filter((r) => r.skuId === l.skuId).reduce((s, r) => s + r.qty, 0)) }));
   const bad = lines.find((l) => l.pickedQty > l.qty);
-  if (bad) return fail(`Pick between 0 and ${bad.qty} pieces of ${bad.skuId}.`);
+  if (bad) return fail(`Pick between 0 and ${bad.qty} pieces of ${nameOf(bad.skuId)}.`);
   if (lines.every((l) => l.pickedQty === 0)) return fail("Nothing was picked. Cancel the transfer instead.");
   const noReason = lines.find((l) => l.pickedQty < l.qty && !(Object.hasOwn(reasons, l.skuId) ? reasons[l.skuId]! : "").trim());
-  if (noReason) return fail(`Say why fewer than ${noReason.qty} pieces of ${noReason.skuId} were picked.`);
+  if (noReason) return fail(`Say why fewer than ${noReason.qty} pieces of ${nameOf(noReason.skuId)} were picked.`);
   const movements = rows.flatMap((r) =>
     stateChange({ skuId: r.skuId, locationId: t.fromLocationId, ...(r.binId ? { binId: r.binId } : {}), ...(r.lotId ? { lotId: r.lotId } : {}), ownerId: t.ownerId, at: ctx.at, by: ctx.user.name, refType: "transfer", refId: t.id, from: "ready", to: "reserved", qty: r.qty }),
   );
@@ -166,8 +167,9 @@ export function pickTransfer(t: Transfer, rows: readonly { skuId: string; binId?
 /**
  * Takes this transfer's reserved pieces, bin by bin: out of reserved here, on-the-way at the other place.
  * Once any carton exists, the cartons must hold every picked piece.
+ * `nameOf` gives the item's name for the sentences; without it the code is shown.
  */
-export function dispatchTransfer(t: Transfer, ctx: TransferCtx, stock: readonly Movement[]): Step {
+export function dispatchTransfer(t: Transfer, ctx: TransferCtx, stock: readonly Movement[], nameOf: (skuId: string) => string = (id) => id): Step {
   if (!can(ctx.user, "transfer.dispatch")) return fail("Only the warehouse or the founder can dispatch a transfer.");
   if (t.status !== "picked") return fail("Only a picked transfer can be dispatched.");
   if (t.cartons?.length) {
@@ -177,14 +179,14 @@ export function dispatchTransfer(t: Transfer, ctx: TransferCtx, stock: readonly 
     if (t.cartons.some((c) => c.lines.every((x) => x.qty <= 0))) return fail("A carton is empty.");
     if (t.cartons.some((c) => c.lines.some((x) => !t.lines.some((l) => l.skuId === x.skuId)))) return fail("A carton holds an item that is not on this transfer.");
     const short = t.lines.find((l) => r3(t.cartons!.reduce((s, c) => s + c.lines.filter((x) => x.skuId === l.skuId).reduce((n, x) => n + x.qty, 0), 0)) !== picked(l));
-    if (short) return fail(`Put every picked piece of ${short.skuId} into a carton before dispatch.`);
+    if (short) return fail(`Put every picked piece of ${nameOf(short.skuId)} into a carton before dispatch.`);
   }
   const reserved = reservedBy(t, stock);
   const c = { ownerId: t.ownerId, at: ctx.at, by: ctx.user.name, refType: "transfer", refId: t.id };
   const movements: NewMovement[] = [];
   for (const l of t.lines.filter((x) => picked(x) > 0)) {
     const mine = reserved.filter((r) => r.skuId === l.skuId);
-    if (r3(mine.reduce((s, r) => s + r.qty, 0)) !== picked(l)) return fail(`The picked pieces of ${l.skuId} are not all held for this transfer.`);
+    if (r3(mine.reduce((s, r) => s + r.qty, 0)) !== picked(l)) return fail(`The picked pieces of ${nameOf(l.skuId)} are not all held for this transfer.`);
     for (const r of mine) {
       movements.push(transferOut({ ...c, skuId: l.skuId, locationId: t.fromLocationId, qty: r.qty, state: "reserved", ...(r.binId ? { binId: r.binId } : {}), ...(r.lotId ? { lotId: r.lotId } : {}) }));
     }

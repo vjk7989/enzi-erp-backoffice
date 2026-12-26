@@ -766,3 +766,20 @@ describe("bin move edges", () => {
     expect(validateMovementBatch(mv, r.movements)[0]).toMatch(/bin A-01-01/);
   });
 });
+
+describe("the item's name in the pick and dispatch sentences (E38.10)", () => {
+  const picked: Transfer = { ...base, status: "picked", lines: [{ skuId: "s1", qty: 10, pickedQty: 10 }, { skuId: "s2", qty: 5, pickedQty: 5 }] };
+  const noS2: Carton[] = [{ code: "TR-000009-C1", lines: [{ skuId: "s1", qty: 10 }] }];
+  type NameOf = (skuId: string) => string;
+  const cases: [string, (nameOf?: NameOf) => Step, (item: string) => string][] = [
+    ["picked above the asked qty", (n) => pickTransfer(base, [{ skuId: "s1", qty: 10 }, { skuId: "s2", qty: 6 }], wh, {}, n), (i) => `Pick between 0 and 5 pieces of ${i}.`],
+    ["picked short with no reason", (n) => pickTransfer(base, [{ skuId: "s1", qty: 10 }, { skuId: "s2", qty: 4 }], wh, {}, n), (i) => `Say why fewer than 5 pieces of ${i} were picked.`],
+    ["not in a carton", (n) => dispatchTransfer({ ...picked, cartons: noS2 }, wh, [], n), (i) => `Put every picked piece of ${i} into a carton before dispatch.`],
+    ["not held", (n) => dispatchTransfer(picked, wh, [put("s1", 10, { state: "reserved" })].map((m) => ({ ...m, refType: "transfer", refId: base.id }) as Movement), n), (i) => `The picked pieces of ${i} are not all held for this transfer.`],
+  ];
+
+  it.each(cases)("%s: the code without a name function, the name of that item with one", (_, go, sentence) => {
+    expect(go()).toEqual({ ok: false, error: sentence("s2") });
+    expect(go((id) => ({ s1: "Pace Tee · Ember · M", s2: "Flex Jogger · Sage · L" })[id]!)).toEqual({ ok: false, error: sentence("Flex Jogger · Sage · L") });
+  });
+});
