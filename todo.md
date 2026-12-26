@@ -37,7 +37,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E32.4 Fabric score (after .2) | C | [x] d06d692d |
 | E32.5 Corrective actions | D | [.] built; green, merging |
 | E32.6 Send rejected goods back (after .2) | B | [x] 81972fe6 |
-| E32.7 Defect report (after .2, .3, .5) | D | [.] building |
+| E32.7 Defect report (after .2, .3, .5) | D | [.] built; edge tests |
 | E32.8 E2e and gate | C | [.] building |
 
 ### Kanban — main: E36 Policies the founder can change (docs/bmad/epics/e36-policies.md)
