@@ -22,7 +22,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.5 MRP cut respects bundles | D | [.] edge tests |
 | E38.6 Defect types in two tabs | A | [ ] |
 | E38.3 Table cells not rebuilt | B | [.] building |
-| E38.9 Store split counts like Replenishment | C | [.] edge tests |
+| E38.9 Store split counts like Replenishment | C | [x] 479e2313 |
 | E38.7 Remove Membership rules page | C | [ ] |
 | E38.11 Reasons: both holds, customer returns | A | [ ] |
 | E38.12 Find corrective actions | B | [ ] |
@@ -120,7 +120,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - E32 small notes: customer returns, adjustments and counts can hold or reject goods with no reason; corrective actions are not in global search, nor listed on their inspection; the queue shows only the latest reason when one size is held twice; the Inspection subtitle names only garments though rolls appear. [ ]
 - Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Fixed in E31.12 (531a8ec2) [x]
 - Inspection: one batch deciding two items of the same SKU from bins is refused whole (backToReceiving works each item out from the same start); fix before adding a "decide all" button (found in E31.7) ; not built: no screen can send such a batch (E38 FQ7) [x]
-- Store split counts any owner's transfers, and the requested quantity of a transfer picked short, so it can differ from replenishment (found in E31.4) [ ]
+- Store split counts any owner's transfers, and the requested quantity of a transfer picked short, so it can differ from replenishment (found in E31.4) 479e2313 [x]
 - ENZI-ERP-V1 review 3 (docs/benchmark/census/enzi-erp-v1-review-3.md): lead time days + MOQ on the price-list row, so the E11 due date (D2, 21 days) and an MOQ round-up come from data ; lead days exist, the MOQ round-up is in E34 [x]
 - Supplier scorecard rules from ENZI-ERP-V1 RULE-B1-34 (OTIF, QC pass rate, claim rate, lead-time variance) for the buying report and E11 supplier choice ; already in supplier-performance.ts [x]
 - Late PO milestone attention item (ENZI-ERP-V1 RULE-B1-21) ; already the late-po item [x]
