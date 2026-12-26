@@ -17,7 +17,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E34.1 Smallest order quantity | A | [.] fixing |
-| E34.4 New finish date for production | B | [.] edge tests |
+| E34.4 New finish date for production | B | [x] 467469d6 |
 | E34.7 Leftover at factories | D | [.] building |
 | E34.2 Smallest order on screens | A | [ ] |
 | E34.5 Close and write off by roll | B | [.] building on .4 |
