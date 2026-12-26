@@ -35,7 +35,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E35.3 Goodwill credit: rule and posting | E | [x] 4657d32e |
 | E35.5 Points wait for the return window | C | [x] bf730ef7 |
 | E35.4 Customer page, till and order form | H | [.] edge tests |
-| E35.8 E2e and gate | J | [.] writing the browser test |
+| E35.8 E2e and gate | J | [.] test green; merges after E35.4, then the full run |
 
 ### Kanban — main: E38 Leftover fixes (docs/bmad/epics/e38-leftovers.md, also the build spec)
 | Story | Dev | Status |
