@@ -3,12 +3,15 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-26 · **Building:** see below; E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-26 · **Planning:** E38 leftover fixes, E33, E34, E35, E25+E26 (founder 2026-12-26: "finish all the remaining tasks"); E29 and Phase 7 after; E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
+| Planner 1 (Opus) | spec E38 leftover fixes | open follow-ups | read-only | [.] |
+| Planner 2 (Opus) | specs E33, E34 | shipments; buying and making top-up | read-only | [.] |
+| Planner 3 (Opus) | specs E35, E25+E26 | store and sales top-up; B2B | read-only | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
 
@@ -416,15 +419,15 @@ Thread A — founder's test thread (order → stock → buy → make → deliver
   - E16.3 Domain: production order follows its stage list [x] 96c271e
   - E16.4 Domain: make-to-order / make-to-stock [x] 55bc7d4
   - E16.5 Domain: cost sheet + consumption plan use explode [x] 0fd53b4
-  - E16.6 Seed: printed panel, ink, hoodie BOM, Pace Tee alternate list [.] (full run)
+  - E16.6 Seed: printed panel, ink, hoodie BOM, Pace Tee alternate list [x] (epic approved 2026-12-19)
   - E16.7 Tech pack: shrinkage, semi-finished lines, exploded cost sheet [x] b28ab03
-  - E16.8 Material form: semi-finished items [.] (building)
-  - E16.9 Style detail: stage lists [.] (building)
-  - E16.10 Production screens follow the order's stages [.] (full run queued)
-  - E16.11 Plan production: stage list, made to order or stock [ ]
-  - E16.12 Order detail: raw materials, Made for [ ]
-  - E16.13 Close-out uses exploded materials [ ]
-  - E16.14 E2E and publish [ ]
+  - E16.8 Material form: semi-finished items [x] (epic approved 2026-12-19)
+  - E16.9 Style detail: stage lists [x] (epic approved 2026-12-19)
+  - E16.10 Production screens follow the order's stages [x] (epic approved 2026-12-19)
+  - E16.11 Plan production: stage list, made to order or stock [x] (epic approved 2026-12-19)
+  - E16.12 Order detail: raw materials, Made for [x] (epic approved 2026-12-19)
+  - E16.13 Close-out uses exploded materials [x] (epic approved 2026-12-19)
+  - E16.14 E2E and publish [x] (epic approved 2026-12-19)
 - E17 BOM shortage feeds Suggested buys built and merged 2026-12-19 (epic gate green) [x] approved 2026-12-19
 - E18 Production order with stage board per jobber, job-work challan, jobber bill (S6D.3–S6D.5) built and merged 2026-12-19 (epic gate green) [x] approved 2026-12-19
 - E19 WIP value, stuck-WIP clearance, cost sheet to MRP (S6D.6–S6D.8): plan docs/bmad/epics/e19-wip-cost-sheet.md (5 stories, 12 pts, no new account), FQ1-FQ11 with the founder: plan approved with defaults FQ1-FQ11 2026-12-19; all 5 stories merged 2026-12-20 (main 3171a966); epic gate green 2026-12-21 (domain 10,250; web 13,360 in 6 chunks; lint; typecheck; e2e 20/20) [x] approved 2026-12-21
