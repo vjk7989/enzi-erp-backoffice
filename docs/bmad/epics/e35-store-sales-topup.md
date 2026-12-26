@@ -1,6 +1,6 @@
 # Epic E35: Store and sales top-up
 
-Status: **draft 2026-12-26, waiting for founder approval (FQ1-FQ7).** 8 stories, 14 points. This file is also the build spec (ADR-242).
+Status: **approved by the founder 2026-12-27 with the default answers.** 8 stories, 14 points. This file is also the build spec (ADR-242).
 
 **Goal.** The till explains every rupee that goes in or out, we can see which styles and stores really make money, each store has a monthly target, new points cannot be spent before the goods could still come back, and customer service can say sorry with a small, limited store credit.
 

@@ -1,6 +1,6 @@
 # Epic E33: Incoming shipments
 
-Status: **draft, waiting for founder approval.** 11 stories, 22 points (S=1, M=2, L=3). This file is also the build spec (ADR-242).
+Status: **approved by the founder 2026-12-27 with the default answers.** 11 stories, 22 points (S=1, M=2, L=3). This file is also the build spec (ADR-242).
 
 **Goal.** See what is on its way, when it should arrive and which papers are missing. When goods or a customer's parcel are lost or damaged, record the claim, its value and the money that came back.
 

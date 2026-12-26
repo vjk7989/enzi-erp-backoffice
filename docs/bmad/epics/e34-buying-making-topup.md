@@ -1,6 +1,6 @@
 # Epic E34: Buying and making top-up
 
-Status: **draft, waiting for founder approval.** 8 stories, 14 points (S=1, M=2, L=3). This file is also the build spec (ADR-242).
+Status: **approved by the founder 2026-12-27 with the default answers.** 8 stories, 14 points (S=1, M=2, L=3). This file is also the build spec (ADR-242).
 
 **Goal.** Order at least what the supplier sells, know why an order changed, know the factory's new finish date, see how much fabric each roll wasted, and bring leftover material home.
 

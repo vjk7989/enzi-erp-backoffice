@@ -1,6 +1,6 @@
 # Epic E29: Basic customer-facing ENZI website
 
-Status: **draft 2026-12-27, waiting for founder approval (FQ1-FQ10).** 9 stories, 17 points. This file is also the build spec (ADR-242).
+Status: **approved by the founder 2026-12-27 with the default answers.** 9 stories, 17 points. This file is also the build spec (ADR-242).
 
 **Goal.** A visitor opens a simple ENZI shop on a phone, finds a product, picks a size, puts it in the bag and places a demo order. The back office sees that order at once, with the stock set aside, and the visitor can follow it.
 

@@ -12,7 +12,7 @@
 
 ## In flight
 - E38 leftover fixes: all 16 stories merged 2026-12-26, code 7f743dda, tests 84375ddc. **Approved and published 2026-12-27.** Full run on 80086b36: domain 11,533, ui 538, web 15,351 of 15,352, lint, typecheck, both builds, e2e 234 of 235, pages 2. The two failures held old wording (Jobber bill in the payment run, Inspection subtitle); updated, those files pass (19 and 3, plus the 5 of e38-leftovers). The pages build of this code is in `enzi-erp-backoffice.e24-3-rights/apps/web/out`.
-- Plans waiting for founder approval: E34, E33, E35, E25+E26, E39 (staff and payroll), E29 (customer website). Build order: E34, E33; E35, E25+E26 (these pairs share files inside, so not side by side); then E39 (adds accounts after E25+E26); E29 last.
+- All six plans approved 2026-12-27 with default answers. Building E34 beside E35; then E33 beside E25+E26 (E33 shares files with E34, E25+E26 with E35); then E39 (adds accounts after E25+E26); E29 last.
 - E32 and E31.12 gate green 2026-12-26 (code 5b93427c, test fix 818062b3): domain 11,437, ui 490, web 15,159, lint, typecheck, e2e 230, pages 2. Two web files timed out under load and passed alone; one e2e was updated for the Late actions column. The pages build is ready in `enzi-erp-backoffice.e24-3-rights/apps/web/out`. Approved and published 2026-12-26.
 - Leftover work folders (merged stories stay on disk): founder runs `cleanup-old-worktrees.ps1 -Delete`. A build needs about 0.5 GB.
 - By hand still (founder): one real Excel round trip for E5.

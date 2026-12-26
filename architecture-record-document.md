@@ -1237,3 +1237,31 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 ## Founder approval of the built E38 — 2026-12-27 — Accepted
 - The founder approved the 16 leftover fixes as built and their publishing ("Approve and publish"). ADR-246 to ADR-249 stand as built; the rounding in ADR-249 still waits for the accountant.
 - The plans E34, E33, E35, E25+E26, E39 and E29 were not part of this approval and still wait.
+
+## Founder approval of six plans — 2026-12-27 — Accepted
+- The founder approved the plans E34, E33, E35, E25+E26, E39 and E29 with the suggested answers ("Approve all six"). Build order: E34 beside E35, then E33 beside E25+E26, then E39, then E29. Each built epic still goes to the founder before it is published.
+- Questions marked for the accountant or adviser keep their default until answered. The decisions of an epic get their ADR numbers when its build starts.
+
+## ADR-250 The smallest order lives on the price list — 2026-12-27 — Accepted (E34.1, E34.2)
+- It raises suggested quantities and only warns on orders: someone may order less.
+
+## ADR-251 The first finish date of a production order is never overwritten — 2026-12-27 — Accepted (E34.4)
+- Revisions with a reason decide what is late; the scorecard keeps the first date.
+
+## ADR-252 Close-out and write-off work per roll — 2026-12-27 — Accepted (E34.5, E34.6; cutting waste to be confirmed by the accountant)
+- Fabric issued by roll is closed and written off by roll. Normal waste stays in the cost of the garments.
+
+## ADR-253 Leftover fabric comes back by a direct movement — 2026-12-27 — Accepted (E34.7)
+- It is ready at once, without a new inspection, and only within the country. Until then it stays ours at the factory.
+
+## ADR-254 Till cash movements live on the session — 2026-12-27 — Accepted (E35.1, E35.2)
+- They post inside the till-close journal. Petty expenses have their own system account 6210 and take no GST credit.
+
+## ADR-255 Goodwill credit is an expense when given — 2026-12-27 — Accepted (E35.3, E35.4; to be confirmed by the adviser)
+- Account 6010, limited per customer over 30 days by a policy, with no approval path above the limit.
+
+## ADR-256 Waiting points are worked out, not stored — 2026-12-27 — Accepted (E35.5)
+- They follow from the return window each time. The liability is booked on the day they are earned, as today.
+
+## ADR-257 The margin report uses the posting cost — 2026-12-27 — Accepted (E35.7)
+- Cost comes from the same function per movement as the journals, so the report agrees with the books and not with the standard cost.

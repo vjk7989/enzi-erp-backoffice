@@ -3,15 +3,39 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-27 · E38 leftover fixes approved and published 2026-12-27 · **Planned, waiting for approval:** E34, E33, E35, E25+E26, E29, E39 staff and payroll (founder 2026-12-26: "finish all the remaining tasks"); E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-27 · **Building:** E34 and E35 side by side · **Approved, next:** E33 with E25+E26, then E39, then E29 (founder 2026-12-27: "Approve all six") · E38 approved and published 2026-12-27 (founder 2026-12-26: "finish all the remaining tasks"); E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Planners (Opus) | write plans | E29 and E39 plans done | read only | [x] |
+| Developers A-D (Sonnet) | build E34 and E35 | E34.1, E34.4, E35.1, E35.7 | e34-1, e34-4, e35-1, e35-7 | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
+
+### Kanban — main: E34 Buying and making top-up (docs/bmad/epics/e34-buying-making-topup.md)
+| Story | Dev | Status |
+|---|---|---|
+| E34.1 Smallest order quantity | A | [.] building |
+| E34.4 New finish date for production | B | [.] building |
+| E34.7 Leftover at factories | C | [ ] |
+| E34.2 Smallest order on screens | A | [ ] |
+| E34.5 Close and write off by roll | B | [ ] |
+| E34.3 A reason on every order change | A | [ ] |
+| E34.6 Close-out screen by roll | B | [ ] |
+| E34.8 E2e and gate | C | [ ] |
+
+### Kanban — main: E35 Store and sales top-up (docs/bmad/epics/e35-store-sales-topup.md)
+| Story | Dev | Status |
+|---|---|---|
+| E35.1 Cash in and out: rule and posting | C | [.] building |
+| E35.6 Monthly sales targets | B | [ ] |
+| E35.7 Margin report | D | [.] building |
+| E35.2 Cash in and out: screens | C | [ ] |
+| E35.3 Goodwill credit: rule and posting | D | [ ] |
+| E35.5 Points wait for the return window | C | [ ] |
+| E35.4 Customer page, till and order form | D | [ ] |
+| E35.8 E2e and gate | D | [ ] |
 
 ### Kanban — main: E38 Leftover fixes (docs/bmad/epics/e38-leftovers.md, also the build spec)
 | Story | Dev | Status |

@@ -1,6 +1,6 @@
 # Epic E39 (Phase 7): Staff and payroll
 
-Status: **draft, waiting for founder approval.** 10 stories, 22 points (S=1, M=2, L=3). This file is also the build spec (ADR-242).
+Status: **approved by the founder 2026-12-27 with the default answers.** 10 stories, 22 points (S=1, M=2, L=3). This file is also the build spec (ADR-242).
 
 **Goal.** Keep the staff list, mark who worked, and once a month work out the pay, approve it, put it in the books and print payslips. Only the founder and HR see anyone's salary.
 
