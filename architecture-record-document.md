@@ -1276,3 +1276,7 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 - A session with cash movements posts also when the counted cash is below the float: the part missing from the float is taken from the cash on its way to the bank, the difference goes to 6200. Example: float 5,000, sales 1,000, 1,000 to the bank, counted 4,990 gives Dr 1110 990, Dr 6200 10 / Cr 1120 1,000.
 - A session without movements is refused as before.
 - Accepted limit: sessions whose cash for the bank adds up to exactly zero wait for another session before they can be deposited.
+
+## ADR-258 addendum — Written-off fabric comes back loose — 2026-12-27 — Accepted (E34.5)
+- Fabric that returns when an order is written off has no roll number, as before E34.5, so it can be issued again. Only a leftover return (ADR-253) keeps the roll.
+- A leftover whose roll still has stock at one of our places can only come back to that place, so a roll is never in two of our places. If that place is switched off, it has to be switched on first.

@@ -18,9 +18,9 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E34.1 Smallest order quantity | A | [x] 5a8f95f1 |
 | E34.4 New finish date for production | B | [x] 467469d6 |
-| E34.7 Leftover at factories | D | [.] edge tests on .5 |
+| E34.7 Leftover at factories | D | [.] green; merges after E34.5 |
 | E34.2 Smallest order on screens | F | [.] edge tests |
-| E34.5 Close and write off by roll | B | [.] edge tests |
+| E34.5 Close and write off by roll | B | [.] edge tests; fixing: write-off return |
 | E34.3 A reason on every order change | A | [x] e08196eb |
 | E34.6 Close-out screen by roll | G | [.] fixing: older roll issues |
 | E34.8 E2e and gate | C | [ ] |
