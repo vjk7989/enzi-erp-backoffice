@@ -93,6 +93,8 @@ test("till day at Bandra: open, enrol, sell with points + card, counter return, 
   const firstSaleUrl = page.url();
 
   // 3b. Second sale paid with all those points plus card.
+  // E35.5: points wait until the 15-day return window has ended, so this sale is made 16 days on.
+  await page.clock.setSystemTime(Date.now() + 16 * 86_400_000);
   await page.goto("/selling/till");
   await findCustomer(page, NEW_PHONE, new RegExp(`Member · ${earned} points`));
   await main.getByLabel("SKU code").fill("sku-pace-tee-ember-l");
@@ -112,6 +114,9 @@ test("till day at Bandra: open, enrol, sell with points + card, counter return, 
   await expect(main.getByText(`Points: ${money(earned)}`)).toBeVisible();
   await expect(main.getByText(`Card: ${money(2299 - earned)} · Approved (demo)`)).toBeVisible();
   await expect(main.getByRole("region", { name: "Payment" })).toContainText(/Tax invoice: ?MH-BD-\d{4}-\d+$/);
+
+  // Back to today: the first sale is returned inside its window.
+  await page.clock.setSystemTime(new Date());
 
   // 4. A counter return of the first sale: refunded as store credit with a credit note.
   await page.goto(firstSaleUrl);
