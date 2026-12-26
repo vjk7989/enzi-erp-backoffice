@@ -28,9 +28,9 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.12 Find corrective actions | C | [x] b8617cdd |
 | E38.13 PO notes, tile link, demo statement | D | [.] building |
 | E38.10 Dispatch names the item | C | [x] 6abb6340 |
-| E38.8 Two membership policies | C | [.] building |
+| E38.8 Two membership policies | C | [.] edge tests |
 | E38.15 Later events of one order also reach the books | D | [.] edge tests |
-| E38.16 Points given back reach the books once | D | [.] edge tests |
+| E38.16 Points given back reach the books once | D | [.] tested, waits for .15 |
 | E38.14 E2e and gate | C | [.] spec being written |
 
 ### Kanban — main: E31 Stock and money fixes (docs/bmad/epics/e31-stock-money-fixes.md; logic: docs/bmad/specs/e31-build-spec.md)
