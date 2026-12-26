@@ -20,7 +20,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.2 Dialogs give the focus back | B | [.] waits for E38.3 (row buttons), menu case being added |
 | E38.4 Jobber bills when paying and late | C | [x] 5b5a891c |
 | E38.5 MRP cut respects bundles | D | [x] a62b5824 |
-| E38.6 Defect types in two tabs | A | [.] edge tests |
+| E38.6 Defect types in two tabs | A | [x] a58253c3 |
 | E38.3 Table cells not rebuilt | B | [.] fixing: rows tracked by record id |
 | E38.9 Store split counts like Replenishment | C | [x] 479e2313 |
 | E38.7 Remove Membership rules page | C | [.] edge tests |
