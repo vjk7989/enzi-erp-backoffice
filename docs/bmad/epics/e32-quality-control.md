@@ -94,6 +94,8 @@ export function fabricScore(points: number, lengthM: number, widthCm: number): {
 ```ts
 // number CA-000001, supplierId, problem, ownerId, dueOn, source? { type: "inspection" | "receipt" | "roll"; id }, status "open" | "done" | "closed", fix?, history
 export function openAction(input, ctx, all): Result<NewCorrectiveAction>   // due date today or later, active owner
+export const canOwnAction = (u): boolean                                   // active and has inspection.manage: an owner must be able to mark it done
+export function changeAction(a, to: { ownerId: string; dueOn: string }, ctx, users): Result<Patch>  // open only; new date today or later, an unchanged late date may stay
 export function markDone(a, fix: string, ctx): Result<Patch>               // open only; says what was fixed
 export function checkAction(a, fixed: boolean, ctx, newDueOn?: string): Result<Patch>  // done only; not fixed -> open again with a new due date
 export const isLate = (a, today: string): boolean                          // open and due before today
@@ -101,7 +103,7 @@ export const isLate = (a, today: string): boolean                          // op
 - "Open corrective action" on a failed inspection, a held or rejected receipt line and a roll, with supplier, problem and link filled in.
 - Late ones appear on Needs attention for their owner and for quality; done ones ask quality to check.
 
-**AC:** 1. Steps out of order are refused with a sentence. 2. A second click never creates a second action. 3. Late means due yesterday or earlier. 4. The attention item goes when the action is done.
+**AC:** 1. Steps out of order are refused with a sentence. 2. A second click never creates a second action. 3. Late means due yesterday or earlier. 4. The attention item goes when the action is done. 5. Owner and due date can be changed while it is open; the history says from what to what.
 
 ### E32.6 Send rejected goods back (S, 2)
 **Files:** `procurement/return-note.ts`, `buying/returns/return-form.tsx`, `stock/inspection/inspection-queue.tsx`, `buying/receipts/receipt-detail.tsx`.
