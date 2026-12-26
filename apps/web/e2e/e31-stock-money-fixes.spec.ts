@@ -33,6 +33,10 @@ async function rejectAndReturn(page: Page) {
   const reject = main.getByRole("button", { name: `Reject ${XS} Awaiting inspection` });
   await expect(reject).toBeVisible();
   await reject.click();
+  const reason = page.getByRole("dialog");
+  await pick(page, reason.getByRole("combobox", { name: "Defect type" }), "Stain or dirt mark");
+  await reason.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(reason).toBeHidden();
   await expect(reject).toHaveCount(0);
 
   await switchTo(page, "Sujith");

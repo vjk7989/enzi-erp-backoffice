@@ -51,6 +51,8 @@ export const MovementSchema = z.object({
     .refine((n) => Math.abs(round3(n) - n) < 1e-9, "Use at most 3 decimals"),
   kind: z.enum(MOVEMENT_KINDS),
   reason: z.string().optional(),
+  /** The defect type a hold or reject was made for; `reason` then holds the note. */
+  defectTypeId: z.string().min(1).optional(),
   refType: z.string().optional(),
   refId: z.string().optional(),
   by: z.string().min(1),
@@ -170,6 +172,7 @@ interface Common {
   at: string;
   by: string;
   reason?: string;
+  defectTypeId?: string;
   refType?: string;
   refId: string;
 }
@@ -183,6 +186,7 @@ const base = (c: Common, kind: MovementKind) => ({
   ownerId: c.ownerId,
   kind,
   ...(c.reason !== undefined ? { reason: c.reason } : {}),
+  ...(c.defectTypeId !== undefined ? { defectTypeId: c.defectTypeId } : {}),
   ...(c.refType !== undefined ? { refType: c.refType } : {}),
   refId: c.refId,
   by: c.by,

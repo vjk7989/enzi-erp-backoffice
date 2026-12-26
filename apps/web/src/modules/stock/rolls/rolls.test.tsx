@@ -11,6 +11,7 @@ import { buildTasks } from "@/src/modules/warehouse/tasks/build";
 import { ledgerRepo } from "../ledger/data";
 import { RollDetail } from "./roll-detail";
 import { RollsPage } from "./rolls-page";
+import { giveReason } from "../inspection/test-utils";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
@@ -96,7 +97,8 @@ describe("Fabric rolls list", () => {
     // roll 01 is passed elsewhere while this screen still shows it waiting
     await ledgerRepo.append(rollDecision({ code: R1, materialId: MAT, receiptId: "x", locationId: "loc-bhiwandi" }, "ready", { role: "qc", name: "Test" }, "2026-12-18T10:00:00.000Z", (await ledgerRepo.list(ALL)).items));
     fireEvent.click(screen.getByRole("button", { name: "Hold 2 rolls" }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Roll GRN-000020-01 is ready, so it cannot be put on hold."));
+    await giveReason();
+    expect(await screen.findByText("Roll GRN-000020-01 is ready, so it cannot be put on hold.")).toBeTruthy();
     const rows = balances((await ledgerRepo.list(ALL)).items, { skuId: MAT, lotId: R3 });
     expect(rows.filter((r) => r.qty > 0).map((r) => r.state)).toEqual(["awaiting-inspection"]);
   });
@@ -123,6 +125,8 @@ describe("Roll detail", () => {
     const history = within(screen.getByRole("table", { name: "Roll history" }));
     expect(history.getAllByRole("row")).toHaveLength(2); // header + the receipt row
     fireEvent.click(screen.getByRole("button", { name: "Hold" }));
+    await giveReason("Shade difference");
+    expect(await screen.findByText(/^On hold: Shade difference, since /)).toBeTruthy();
     await waitFor(async () => expect(await qcOf(receipt.id)).toBe("held"));
     expect(toast).toHaveBeenCalledWith("1 roll put on hold.");
     expect((await receiptRepo.get(receipt.id))!.history[0].text).toBe("Inspection · 1 roll put on hold");

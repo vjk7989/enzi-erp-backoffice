@@ -28,7 +28,7 @@ async function plant() {
   const materials = (await materialRepo.list({ pageSize: 10_000 })).items;
   await ledgerRepo.append(receiptMovements(receipt, "co-in", materials as never, "Test", "2026-12-18T09:00:00.000Z"));
   for (const [code, to] of [[R1, "ready"], [R3, "ready"], [R2, "held"]] as const) {
-    await ledgerRepo.append(rollDecision({ code, materialId: MAT, receiptId: receipt.id, locationId: "loc-bhiwandi" }, to, qc, "2026-12-18T10:00:00.000Z", (await ledgerRepo.list(ALL)).items));
+    await ledgerRepo.append(rollDecision({ code, materialId: MAT, receiptId: receipt.id, locationId: "loc-bhiwandi" }, to, qc, "2026-12-18T10:00:00.000Z", (await ledgerRepo.list(ALL)).items, { defectTypeId: "def-shade-difference" }));
   }
 }
 

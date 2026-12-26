@@ -42,7 +42,7 @@ async function receive(number: string, locationId: string, materialId: string, r
   for (const [i, to] of decide.entries()) {
     if (to === "waiting") continue;
     const code = `${number}-0${i + 1}`;
-    await ledgerRepo.append(rollDecision({ code, materialId, receiptId: receipt.id, locationId }, to, qc, T, (await ledgerRepo.list(ALL)).items));
+    await ledgerRepo.append(rollDecision({ code, materialId, receiptId: receipt.id, locationId }, to, qc, T, (await ledgerRepo.list(ALL)).items, { defectTypeId: "def-shade-difference" }));
   }
   return receipt;
 }

@@ -5,6 +5,7 @@ import { receiptRepo } from "@/src/modules/buying/receipts/data";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { ledgerRepo } from "../ledger/data";
 import { InspectionQueue } from "./inspection-queue";
+import { giveReason } from "./test-utils";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
@@ -20,6 +21,7 @@ describe("QC release of stock that sits in a bin", () => {
     renderAs(<InspectionQueue />, "usr-meera");
     const table = within(await screen.findByRole("table", { name: /GRN-000018/ }));
     fireEvent.click(within(table.getByRole("rowheader", { name: /Charcoal · XL$/ }).closest("tr")!).getByRole("button", { name: /^Reject / }));
+    await giveReason();
     await waitFor(async () => {
       const rows = balances((await ledgerRepo.list(ALL)).items, { skuId: XL, locationId: "loc-bhiwandi" });
       expect(rows.find((r) => r.state === "rejected")).toMatchObject({ qty: 40 });

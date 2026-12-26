@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Actor, PoLine, PurchaseOrder } from "../procurement/purchase-order";
 import { claimTotals, receiptProblems, setClaim, shortQty, type Receipt } from "../procurement/receipt";
 import { balances, type Movement, type NewMovement } from "./ledger";
-import { customsOwnerChange, lineQcFromStock, lineSkuIds, receiptMovements, receiptStock, releaseStock, skuIdFor } from "./receipt-stock";
+import { customsOwnerChange, lineQcFromStock, lineSkuIds, reasonFor, receiptMovements, receiptStock, releaseStock, skuIdFor } from "./receipt-stock";
 
 const actor = (role: Actor["role"]): Actor => ({ id: `u-${role}`, name: role, role });
 const tee = { id: "mat-gar", name: "Pace Tee", kind: "garment" as const, styleCode: "pace-tee", colourCode: "ember" };
@@ -89,7 +89,7 @@ describe("releaseStock", () => {
 
   it("allows held to ready or rejected, but not held to held or back to awaiting", () => {
     expect(() => releaseStock({ ...base, from: "held", to: "ready", qty: 1, by: actor("founder") })).not.toThrow();
-    expect(() => releaseStock({ ...base, from: "held", to: "rejected", qty: 1, by: actor("founder") })).not.toThrow();
+    expect(() => releaseStock({ ...base, from: "held", to: "rejected", defectTypeId: "d", qty: 1, by: actor("founder") })).not.toThrow();
     expect(() => releaseStock({ ...base, from: "held", to: "held", qty: 1, by: actor("qc") })).toThrow();
   });
 
@@ -103,7 +103,7 @@ describe("releaseStock", () => {
     const l = ledger(
       received,
       releaseStock({ ...base, from: "awaiting-inspection", to: "ready", qty: 6, by: actor("qc") }),
-      releaseStock({ ...base, from: "awaiting-inspection", to: "held", qty: 4, by: actor("qc") }),
+      releaseStock({ ...base, from: "awaiting-inspection", to: "held", defectTypeId: "d", qty: 4, by: actor("qc") }),
     );
     expect(receiptStock(l, "rcp-1").filter((r) => r.skuId === base.skuId).map((r) => [r.state, r.qty]).sort()).toEqual([["held", 4], ["ready", 6]]);
     const l2 = [...l, ...ledger(releaseStock({ ...base, from: "held", to: "ready", qty: 4, by: actor("qc") })).map((m, i) => ({ ...m, id: `n${i}` }))];
@@ -207,7 +207,24 @@ describe("round 1 rules", () => {
 
 describe("releaseStock of a transfer", () => {
   it("writes the decision against the transfer", () => {
-    const moves = releaseStock({ source: { type: "transfer", id: "tr-1" }, skuId: "s", locationId: "l", ownerId: "co-in", from: "awaiting-inspection", to: "rejected", qty: 2, at: "2026-12-11T00:00:00.000Z", by: actor("qc") });
+    const moves = releaseStock({ source: { type: "transfer", id: "tr-1" }, skuId: "s", locationId: "l", ownerId: "co-in", from: "awaiting-inspection", to: "rejected", defectTypeId: "d", qty: 2, at: "2026-12-11T00:00:00.000Z", by: actor("qc") });
     expect(moves.map((m) => [m.refType, m.refId, m.state, m.qty])).toEqual([["transfer", "tr-1", "awaiting-inspection", -2], ["transfer", "tr-1", "rejected", 2]]);
+  });
+});
+
+describe("reason on hold and reject", () => {
+  const base = { source: { type: "receipt" as const, id: "rcp-1" }, skuId: "s", locationId: "l", ownerId: "co-in", from: "awaiting-inspection" as const, qty: 2, at: "2026-12-12T00:00:00.000Z", by: actor("qc") };
+
+  it("refuses a hold without a type, keeps the reason on both rows and finds it again", () => {
+    expect(() => releaseStock({ ...base, to: "held" })).toThrow("Choose what is wrong before you hold or reject.");
+    const moves = releaseStock({ ...base, to: "held", defectTypeId: "def-stain", note: " oil " });
+    expect(moves.map((m) => [m.defectTypeId, m.reason])).toEqual([["def-stain", "oil"], ["def-stain", "oil"]]);
+    const rows = moves.map((m, i) => ({ ...m, id: `m${i}`, createdAt: m.at, updatedAt: m.at }));
+    expect(reasonFor(rows, { source: base.source, skuId: "s", state: "held" })).toEqual({ defectTypeId: "def-stain", note: "oil", at: base.at, by: rows[1]!.by });
+    expect(reasonFor(rows, { source: base.source, skuId: "s", state: "rejected" })).toBeUndefined();
+  });
+
+  it("keeps none on a pass", () => {
+    expect(releaseStock({ ...base, to: "ready", defectTypeId: "def-stain", note: "x" })[0]).not.toHaveProperty("defectTypeId");
   });
 });

@@ -71,7 +71,7 @@ describe("roll quality check and view", () => {
     const rows = () => rollRows({ receipts: [receipt()], ledger, pos: [] });
     const decide = (code: string, to: "ready" | "held" | "rejected", role: Actor["role"] = "qc") => {
       const row = rows().find((r) => r.code === code)!;
-      ledger = ledgerOf(ledger, rollDecision(row, to, actor(role), AT, ledger));
+      ledger = ledgerOf(ledger, rollDecision(row, to, actor(role), AT, ledger, { defectTypeId: "def-stain" }));
     };
     const qc = () => lineQcFromStock(receiptStock(ledger, "rcp-20"), ["mat-fab"]);
     decide("GRN-000020-01", "ready");

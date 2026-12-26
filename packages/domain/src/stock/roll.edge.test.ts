@@ -187,9 +187,9 @@ describe("R3 roll quality check", () => {
 
   it("follows the targets: waiting to held, held to rejected; the founder may decide", () => {
     let ledger = ledgerOf(post());
-    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-02"), "held", actor("qc"), AT, ledger));
+    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-02"), "held", actor("qc"), AT, ledger, { defectTypeId: "def-stain" }));
     expect(rowOf(ledger, "GRN-000020-02").state).toBe("held");
-    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-02"), "rejected", actor("founder"), AT, ledger));
+    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-02"), "rejected", actor("founder"), AT, ledger, { defectTypeId: "def-stain" }));
     expect(rowOf(ledger, "GRN-000020-02")).toMatchObject({ state: "rejected", left: 100 });
   });
 
@@ -212,8 +212,8 @@ describe("R3 roll quality check", () => {
     let ledger = ledgerOf(post());
     const qc = actor("qc");
     ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-01"), "ready", qc, AT, ledger));
-    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-02"), "held", qc, AT, ledger));
-    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-03"), "rejected", qc, AT, ledger));
+    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-02"), "held", qc, AT, ledger, { defectTypeId: "def-stain" }));
+    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-03"), "rejected", qc, AT, ledger, { defectTypeId: "def-stain" }));
     const say = (code: string, to: "ready" | "held" | "rejected") => () => rollDecision(rowOf(ledger, code), to, qc, AT, ledger);
     expect(say("GRN-000020-01", "ready")).toThrow("Roll GRN-000020-01 is ready, so it cannot be passed.");
     expect(say("GRN-000020-01", "held")).toThrow("Roll GRN-000020-01 is ready, so it cannot be put on hold.");
@@ -227,7 +227,7 @@ describe("R4 issue by roll", () => {
   const readyLedger = () => {
     let ledger = ledgerOf(post());
     ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-01"), "ready", actor("qc"), AT, ledger));
-    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-02"), "held", actor("qc"), AT, ledger));
+    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-02"), "held", actor("qc"), AT, ledger, { defectTypeId: "def-stain" }));
     ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-03"), "ready", actor("qc"), AT, ledger));
     return ledger;
   };
@@ -294,8 +294,8 @@ describe("R4 issue by roll", () => {
 describe("R5 roll state shown", () => {
   it("shows waiting, ready, on hold and rejected rows with left and the owner; drafts are not listed", () => {
     let ledger = ledgerOf(post());
-    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-02"), "held", actor("qc"), AT, ledger));
-    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-03"), "rejected", actor("qc"), AT, ledger));
+    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-02"), "held", actor("qc"), AT, ledger, { defectTypeId: "def-stain" }));
+    ledger = ledgerOf(ledger, rollDecision(rowOf(ledger, "GRN-000020-03"), "rejected", actor("qc"), AT, ledger, { defectTypeId: "def-stain" }));
     const rows = rollRows({ receipts: [receipt()], ledger, pos: [] });
     expect(rows.map((r) => [r.code, r.state, r.left, r.ownerId, r.received, r.dyeLot, r.shade, r.receiptNumber, r.poId])).toEqual([
       ["GRN-000020-01", "awaiting-inspection", 100, "co-in", 100, "DL-118", "A", "GRN-000020", "po-218"],

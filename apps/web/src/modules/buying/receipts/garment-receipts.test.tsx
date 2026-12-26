@@ -7,6 +7,7 @@ import { toast } from "@enzi/ui";
 import { poRepo } from "../purchase-orders/data";
 import { renderAs } from "../purchase-orders/test-utils";
 import { InspectionQueue } from "../../stock/inspection/inspection-queue";
+import { giveReason } from "../../stock/inspection/test-utils";
 import { ledgerRepo } from "../../stock/ledger/data";
 import { SkuDetail } from "../../stock/sku/sku-detail";
 import { receiptMovements } from "@enzi/domain/stock/receipt-stock";
@@ -126,6 +127,7 @@ describe("QC from the Buying receipt", () => {
   it("hold, then held to ready, then the ledger and the line agree at each step", async () => {
     const rc = await posted(4);
     fireEvent.click(await screen.findByRole("button", { name: /^Hold / }));
+    await giveReason();
     await waitFor(async () => expect(await qcOf(rc.id)).toBe("held"));
     expect(await stock(rc.id)).toEqual(["m:held:co-in:20", "s:held:co-in:10"]);
     await waitFor(() => expect(screen.getByRole("button", { name: /^Hold / })).toBeDisabled());
@@ -137,6 +139,7 @@ describe("QC from the Buying receipt", () => {
   it("reject moves the pieces to rejected", async () => {
     const rc = await posted(5);
     fireEvent.click(await screen.findByRole("button", { name: /^Reject / }));
+    await giveReason();
     await waitFor(async () => expect(await qcOf(rc.id)).toBe("rejected"));
     expect(await stock(rc.id)).toEqual(["m:rejected:co-in:20", "s:rejected:co-in:10"]);
   });
@@ -200,6 +203,7 @@ describe("Stock inspection queue", () => {
     const rc = await posted();
     renderAs(<InspectionQueue />, QC);
     fireEvent.click(within(await rowOf(/Charcoal · XL$/)).getByRole("button", { name: /^Hold / }));
+    await giveReason();
     await waitFor(async () => expect(await stock(rc.id)).toContain("xl:held:co-in:40"));
     const row = await waitFor(async () => {
       const r = await rowOf(/Charcoal · XL$/);
@@ -215,6 +219,7 @@ describe("Stock inspection queue", () => {
     const rc = await posted();
     renderAs(<InspectionQueue />, QC);
     fireEvent.click(within(await rowOf(/Charcoal · XL$/)).getByRole("button", { name: /^Hold / }));
+    await giveReason();
     await waitFor(async () => expect(await stock(rc.id)).toContain("xl:held:co-in:40"));
     for (const size of ["S", "M", "L"]) {
       fireEvent.click(within(await rowOf(new RegExp(`Charcoal · ${size}$`))).getByRole("button", { name: /^Pass / }));

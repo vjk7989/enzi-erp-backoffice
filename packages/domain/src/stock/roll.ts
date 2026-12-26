@@ -1,7 +1,7 @@
 import type { Actor, PurchaseOrder } from "../procurement/purchase-order";
 import type { Receipt } from "../procurement/receipt";
 import { balances, stateChange, type Movement, type NewMovement } from "./ledger";
-import { canRelease, RELEASE_TARGETS, type ReleaseTo } from "./receipt-stock";
+import { canRelease, decisionProblem, reasonFields, RELEASE_TARGETS, type DecisionReason, type ReleaseTo } from "./receipt-stock";
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
 
@@ -118,14 +118,17 @@ export function rollRows(i: {
 
 const VERBS: Record<ReleaseTo, string> = { ready: "passed", held: "put on hold", rejected: "rejected" };
 
-/** Passes, holds or rejects the whole roll (its full balance in its current state). Throws the refusal sentence. */
-export function rollDecision(row: Pick<RollRow, "code" | "materialId" | "receiptId" | "locationId">, to: ReleaseTo, user: Pick<Actor, "role" | "name">, at: string, ledger: readonly Movement[]): NewMovement[] {
+/** Passes, holds or rejects the whole roll (its full balance in its current state). A hold or reject needs `why`. Throws the refusal sentence. */
+export function rollDecision(row: Pick<RollRow, "code" | "materialId" | "receiptId" | "locationId">, to: ReleaseTo, user: Pick<Actor, "role" | "name">, at: string, ledger: readonly Movement[], why: DecisionReason = {}): NewMovement[] {
   if (!canRelease(user)) throw new Error("Only quality control or the founder can pass, hold or reject a roll.");
   const bal = balances(ledger, { skuId: row.materialId, locationId: row.locationId, lotId: row.code }).find((b) => b.qty > 0 && ROLL_STATES.includes(b.state));
   if (!bal) throw new Error(`Roll ${row.code} has no stock left.`);
   const targets = (RELEASE_TARGETS as Record<string, readonly ReleaseTo[] | undefined>)[bal.state];
   if (!targets?.includes(to)) throw new Error(`Roll ${row.code} is ${stateWords(bal.state as RollState)}, so it cannot be ${VERBS[to]}.`);
+  const problem = decisionProblem(to, why.defectTypeId);
+  if (problem) throw new Error(problem);
   return stateChange({
+    ...reasonFields(to, why),
     skuId: row.materialId,
     locationId: row.locationId,
     lotId: row.code,

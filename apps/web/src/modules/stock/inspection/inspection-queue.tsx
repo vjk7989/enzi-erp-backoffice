@@ -1,11 +1,11 @@
 "use client";
 
 import { STATE_LABEL } from "../overview/views";
-import { canRelease, receiptStock, RELEASE_TARGETS, type ReleaseInput, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import { canRelease, receiptStock, RELEASE_TARGETS, type DecisionReason, type ReleaseInput, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import { balances, isMaterialSku, onHand, type BalanceRow, type Movement } from "@enzi/domain/stock/ledger";
 import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, formatDate, Input, Skeleton, toast } from "@enzi/ui";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSession } from "@/src/data/session";
 import { receiptHooks } from "../../buying/receipts/data";
 import { useMasters } from "@/src/modules/buying/masters";
@@ -15,6 +15,7 @@ import { useMovements } from "../ledger/data";
 import { ALL as ALL_STYLES, skuLabel, stylesHooks } from "../styles/data";
 import { transferHooks } from "../transfers/data";
 import { useRelease } from "./data";
+import { DefectDialog, ReasonLine } from "./defect-dialog";
 
 const ACTIONS: { to: ReleaseTo; label: string }[] = [
   { to: "ready", label: "Pass" },
@@ -22,17 +23,20 @@ const ACTIONS: { to: ReleaseTo; label: string }[] = [
   { to: "rejected", label: "Reject" },
 ];
 
-function Row({ source, row, skuName, place, owner }: { source: ReleaseInput["source"]; row: BalanceRow; skuName: string; place: string; owner: string }) {
+function Row({ source, row, skuName, place, owner, why }: { source: ReleaseInput["source"]; row: BalanceRow; skuName: string; place: string; owner: string; why?: ReactNode }) {
   const { user } = useSession();
   const release = useRelease();
   const [qty, setQty] = useState(String(row.qty));
   const [busy, setBusy] = useState(false);
+  /** The hold or reject waiting for its reason. */
+  const [asking, setAsking] = useState<ReleaseTo>();
   const from = row.state as "awaiting-inspection" | "held";
   const n = Number(qty);
   const valid = Number.isInteger(n) && n > 0 && n <= row.qty;
-  const run = async (to: ReleaseTo) => {
+  const save = (to: ReleaseTo, reason?: DecisionReason) => release([{ source, skuId: row.skuId, locationId: row.locationId, ownerId: row.ownerId, from, to, qty: n, ...reason }]);
+  const pass = async () => {
     setBusy(true);
-    const err = await release([{ source, skuId: row.skuId, locationId: row.locationId, ownerId: row.ownerId, from, to, qty: n }]);
+    const err = await save("ready");
     setBusy(false);
     if (err) toast(err);
   };
@@ -41,14 +45,17 @@ function Row({ source, row, skuName, place, owner }: { source: ReleaseInput["sou
       <th scope="row" className="text-left font-medium">{skuName}</th>
       <td>{place}</td>
       <td>{owner}</td>
-      <td>{STATE_LABEL[row.state]}</td>
+      <td>
+        {STATE_LABEL[row.state]}
+        {why}
+      </td>
       <td className="text-right">{row.qty}</td>
       <td>
         {canRelease(user) ? (
           <span className="flex items-center gap-2">
             <Input aria-label={`Pieces to release, ${skuName} ${STATE_LABEL[row.state]}`} className="w-20" inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} />
             {ACTIONS.filter((a) => RELEASE_TARGETS[from].includes(a.to)).map((a) => (
-              <Button key={a.to} size="sm" variant="outline" loading={busy} disabled={!valid} aria-label={`${a.label} ${skuName} ${STATE_LABEL[row.state]}`} onClick={() => void run(a.to)}>
+              <Button key={a.to} size="sm" variant="outline" loading={busy} disabled={!valid} aria-label={`${a.label} ${skuName} ${STATE_LABEL[row.state]}`} onClick={() => (a.to === "ready" ? void pass() : setAsking(a.to))}>
                 {a.label}
               </Button>
             ))}
@@ -56,6 +63,7 @@ function Row({ source, row, skuName, place, owner }: { source: ReleaseInput["sou
         ) : (
           <span className="text-muted-foreground">View only</span>
         )}
+        {asking && <DefectDialog title={`${asking === "held" ? "Hold" : "Reject"} ${n} × ${skuName}`} onSave={(reason) => save(asking, reason)} onClose={() => setAsking(undefined)} />}
       </td>
     </tr>
   );
@@ -137,6 +145,7 @@ export function InspectionQueue() {
                       key={`${row.skuId}|${row.locationId}|${row.state}|${row.ownerId}|${row.qty}`}
                       source={source}
                       row={row}
+                      why={row.state === "held" && <ReasonLine movements={movements ?? []} source={source} skuId={row.skuId} lotId={row.lotId} state={row.state} />}
                       skuName={skuLabel(row.skuId, styles?.items ?? [])}
                       place={m.location(row.locationId)?.name ?? row.locationId}
                       owner={m.companies.find((c) => c.id === row.ownerId)?.name ?? row.ownerId}

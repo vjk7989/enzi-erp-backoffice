@@ -9,6 +9,7 @@ import { poRepo } from "@/src/modules/buying/purchase-orders/data";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { receiptRepo } from "@/src/modules/buying/receipts/data";
 import { buildTasks, type TaskData } from "@/src/modules/warehouse/tasks/build";
+import { giveReason } from "../inspection/test-utils";
 import { ledgerRepo } from "../ledger/data";
 import { RollDetail } from "./roll-detail";
 import { RollsPage } from "./rolls-page";
@@ -59,7 +60,7 @@ async function plant() {
 /** Decides a roll straight through the domain (as another screen would). */
 async function decideNow(receiptId: string, code: string, to: "ready" | "held" | "rejected") {
   const ledger = (await ledgerRepo.list(ALL)).items;
-  await ledgerRepo.append(rollDecision({ code, materialId: MAT, receiptId, locationId: AT }, to, QC, "2026-12-18T10:00:00.000Z", ledger));
+  await ledgerRepo.append(rollDecision({ code, materialId: MAT, receiptId, locationId: AT }, to, QC, "2026-12-18T10:00:00.000Z", ledger, { defectTypeId: "def-stain" }));
 }
 
 /** Takes a ready roll's whole length out of the warehouse, so it reads "Used up". */
@@ -170,6 +171,7 @@ describe("Fabric rolls list (§4.4)", () => {
     await openList();
     fireEvent.click(box(R2));
     fireEvent.click(screen.getByRole("button", { name: "Hold 1 roll" }));
+    await giveReason();
     await waitFor(() => expect(toast).toHaveBeenCalledWith("1 roll put on hold."));
     await waitFor(() => expect(within(rowOf(R2)).getByText("On hold")).toBeTruthy());
     expect((await line(r.id)).qc).toBe("held");
@@ -183,6 +185,7 @@ describe("Fabric rolls list (§4.4)", () => {
     await openList();
     for (const c of [R1, R2, R3]) fireEvent.click(box(c));
     fireEvent.click(screen.getByRole("button", { name: "Reject 3 rolls" }));
+    await giveReason();
     await waitFor(() => expect(toast).toHaveBeenCalledWith("3 rolls rejected."));
     expect((await line(r.id)).qc).toBe("rejected");
     expect((await receiptRepo.get(r.id))!.history.map((h) => h.text)).toEqual(["Inspection · 3 rolls rejected"]);
@@ -210,6 +213,7 @@ describe("Fabric rolls list (§4.4)", () => {
     expect((await line(r.id)).qc).toBe("held"); // R3 still held
     fireEvent.click(box(R3));
     fireEvent.click(screen.getByRole("button", { name: "Reject 1 roll" }));
+    await giveReason();
     await waitFor(() => expect(toast).toHaveBeenCalledWith("1 roll rejected."));
     await waitFor(async () => expect((await line(r.id)).qc).toBe("passed"));
     expect((await receiptRepo.get(r.id))!.history.map((h) => h.text)).toEqual(["Inspection · 1 roll rejected", "Inspection · 2 rolls passed"]);
@@ -271,6 +275,7 @@ describe("Roll detail (§4.5)", () => {
     await screen.findByRole("heading", { name: `Roll ${R1}` });
     expect(screen.getAllByRole("button", { name: /^(Pass|Hold|Reject)$/ }).map((b) => b.textContent)).toEqual(["Pass", "Reject"]);
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    await giveReason();
     await waitFor(() => expect(toast).toHaveBeenCalledWith("1 roll rejected."));
     await waitFor(async () => expect((await line(r.id)).qc).toBe("passed"));
     expect((await receiptRepo.get(r.id))!.history.map((h) => h.text)).toEqual(["Inspection · 1 roll rejected"]);

@@ -1,7 +1,7 @@
 "use client";
 
 import { type RollRow, type RollState, ROLL_STATE_LABELS } from "@enzi/domain/stock/roll";
-import type { ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import type { DecisionReason, ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import { Button, DataTable, EmptyState, FieldError, FilterChips, Skeleton, StatusPill, formatDate, formatQty, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
@@ -9,6 +9,7 @@ import { useSession } from "@/src/data/session";
 import { useMasters } from "@/src/modules/buying/masters";
 import { recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
+import { DefectDialog, ReasonLine } from "../inspection/defect-dialog";
 import { rollHref, rollsText, useRollDecision, useRolls } from "./data";
 
 const STATE_TONE: Record<RollState, "neutral" | "green" | "amber" | "red"> = {
@@ -49,25 +50,34 @@ const decidable = (r: RollRow) => r.state === "awaiting-inspection" || r.state =
 export function RollsPage() {
   const { can } = useSession();
   const m = useMasters();
-  const { rows, loading } = useRolls();
+  const { rows, ledger, loading } = useRolls();
   const decide = useRollDecision();
   const [filter, setFilter] = useState("stock");
   const [picked, setPicked] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  /** The hold or reject waiting for its reason. */
+  const [asking, setAsking] = useState<ReleaseTo>();
   const mayRelease = can("stock.release");
 
   const shown = rows.filter((r) => (filter === "all" ? true : filter === "stock" ? r.state === "awaiting-inspection" || r.state === "ready" || r.state === "held" : r.state === filter));
   const chosen = rows.filter((r) => picked.includes(r.code));
   const n = chosen.length;
-  const run = async (to: ReleaseTo) => {
+  const save = async (to: ReleaseTo, why?: DecisionReason) => {
+    const problem = await decide(chosen, to, why);
+    if (!problem) {
+      setError("");
+      setPicked([]);
+      toast(`${rollsText(n, to)}.`);
+    }
+    return problem;
+  };
+  const pass = async () => {
     setBusy(true);
-    const problem = await decide(chosen, to);
+    const problem = await save("ready");
     setBusy(false);
     setError(problem ?? "");
-    if (problem) return toast(problem);
-    setPicked([]);
-    toast(`${rollsText(n, to)}.`);
+    if (problem) toast(problem);
   };
 
   const columns: ComponentProps<typeof DataTable<RollRow>>["columns"] = [
@@ -86,7 +96,13 @@ export function RollsPage() {
     { id: "shade", header: "Shade", accessorFn: (r) => r.shade ?? "Not set" },
     { id: "left", header: "Left", meta: { numeric: true }, accessorFn: (r) => r.left, cell: ({ row: { original: r } }) => formatQty(r.left, r.uom) },
     { id: "received", header: "Received", meta: { numeric: true }, accessorFn: (r) => r.received, cell: ({ row: { original: r } }) => formatQty(r.received, r.uom) },
-    { id: "state", header: "State", accessorFn: (r) => ROLL_STATE_LABELS[r.state], cell: ({ row: { original: r } }) => <RollStatePill state={r.state} /> },
+    { id: "state", header: "State", accessorFn: (r) => ROLL_STATE_LABELS[r.state], cell: ({ row: { original: r } }) => (
+        <span className="flex flex-col items-start gap-1">
+          <RollStatePill state={r.state} />
+          {(r.state === "held" || r.state === "rejected") && <ReasonLine movements={ledger} source={{ type: "receipt", id: r.receiptId }} skuId={r.materialId} lotId={r.code} state={r.state} />}
+        </span>
+      ),
+    },
     { id: "place", header: "Place", accessorFn: (r) => m.location(r.locationId)?.name ?? r.locationId },
     {
       id: "receipt",
@@ -115,12 +131,13 @@ export function RollsPage() {
       {mayRelease && n > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {ACTIONS.map((a) => (
-            <Button key={a.to} variant="outline" loading={busy} onClick={() => void run(a.to)}>
+            <Button key={a.to} variant="outline" loading={busy} onClick={() => (a.to === "ready" ? void pass() : setAsking(a.to))}>
               {`${a.label} ${n} ${n === 1 ? "roll" : "rolls"}`}
             </Button>
           ))}
         </div>
       )}
+      {asking && <DefectDialog title={`${asking === "held" ? "Hold" : "Reject"} ${n} ${n === 1 ? "roll" : "rolls"}`} onSave={(why) => save(asking, why)} onClose={() => setAsking(undefined)} />}
       {error && <FieldError>{error}</FieldError>}
       {rows.length === 0 ? (
         <EmptyState title="No fabric rolls yet. Record rolls on a fabric receipt line." />

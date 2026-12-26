@@ -9,6 +9,7 @@ import { locationRepo } from "@/src/modules/buying/masters";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { Receive } from "../../handheld/receive/receive";
 import { InspectionQueue } from "../inspection/inspection-queue";
+import { giveReason } from "../inspection/test-utils";
 import { ledgerRepo } from "../ledger/data";
 import { transferRepo } from "./data";
 import { TransferDetail } from "./transfer-detail";
@@ -99,6 +100,7 @@ describe("edge: a store return in the inspection queue", () => {
     const c = await card();
     fireEvent.change(c.getByRole("textbox", { name: /Sage · M Awaiting inspection$/ }), { target: { value: String(qty) } });
     fireEvent.click(c.getByRole("button", { name: new RegExp(`^${action} .*Sage · M Awaiting inspection$`) }));
+    if (action !== "Pass") await giveReason();
   };
   /** Pieces of M with no bin that putaway offers, and pieces a new transfer could pick. */
   const usable = async () => {

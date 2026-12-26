@@ -1,6 +1,6 @@
 "use client";
 
-import { RELEASE_TARGETS, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import { RELEASE_TARGETS, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import type { Movement } from "@enzi/domain/stock/ledger";
 import type { RollIssue } from "@enzi/domain/stock/roll";
 import { Button, DataTable, DetailPanel, EmptyState, Skeleton, formatDate, formatDateTime, formatQty, toast } from "@enzi/ui";
@@ -10,6 +10,7 @@ import { useSession } from "@/src/data/session";
 import { useMasters } from "@/src/modules/buying/masters";
 import { recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
+import { DefectDialog, ReasonLine } from "../inspection/defect-dialog";
 import { STATE_LABEL } from "../overview/views";
 import { rollsText, useRollDecision, useRolls } from "./data";
 import { R6_SENTENCE, RollStatePill } from "./rolls-page";
@@ -29,6 +30,8 @@ export function RollDetail({ id }: { id: string }) {
   const { rows, ledger, pos, loading } = useRolls();
   const decide = useRollDecision();
   const [busy, setBusy] = useState(false);
+  /** The hold or reject waiting for its reason. */
+  const [asking, setAsking] = useState<ReleaseTo>();
 
   if (loading || m.loading) return <Skeleton className="h-64 w-full" aria-busy />;
   const roll = rows.find((r) => r.code === id);
@@ -48,11 +51,16 @@ export function RollDetail({ id }: { id: string }) {
   const material = `${m.material(roll.materialId)?.code ?? roll.materialId} · ${m.materialLabel(roll.materialId)}`;
   const targets = can("stock.release") ? ((RELEASE_TARGETS as Record<string, readonly ReleaseTo[] | undefined>)[roll.state] ?? []) : [];
   const history = ledger.filter((x) => x.lotId === roll.code);
-  const run = async (to: ReleaseTo) => {
+  const save = async (to: ReleaseTo, why?: DecisionReason) => {
+    const problem = await decide([roll], to, why);
+    if (!problem) toast(`${rollsText(1, to)}.`);
+    return problem;
+  };
+  const pass = async () => {
     setBusy(true);
-    const problem = await decide([roll], to);
+    const problem = await save("ready");
     setBusy(false);
-    toast(problem ?? `${rollsText(1, to)}.`);
+    if (problem) toast(problem);
   };
 
   const issueColumns: ComponentProps<typeof DataTable<RollIssue>>["columns"] = [
@@ -89,7 +97,7 @@ export function RollDetail({ id }: { id: string }) {
           targets.length > 0 && (
             <div className="flex gap-2">
               {ACTIONS.filter((a) => targets.includes(a.to)).map((a) => (
-                <Button key={a.to} variant="outline" loading={busy} onClick={() => void run(a.to)}>
+                <Button key={a.to} variant="outline" loading={busy} onClick={() => (a.to === "ready" ? void pass() : setAsking(a.to))}>
                   {a.label}
                 </Button>
               ))}
@@ -97,10 +105,14 @@ export function RollDetail({ id }: { id: string }) {
           )
         }
       />
+      {asking && <DefectDialog title={`${asking === "held" ? "Hold" : "Reject"} roll ${roll.code}`} onSave={(why) => save(asking, why)} onClose={() => setAsking(undefined)} />}
       {!can("stock.release") && <p className="text-sm text-muted-foreground">{R6_SENTENCE}</p>}
       <DetailPanel
         items={[
           { label: "State", value: <RollStatePill state={roll.state} /> },
+          ...(roll.state === "held" || roll.state === "rejected"
+            ? [{ label: "Reason", value: <ReasonLine movements={ledger} source={{ type: "receipt", id: roll.receiptId }} skuId={roll.materialId} lotId={roll.code} state={roll.state} /> }]
+            : []),
           { label: "Left", value: formatQty(roll.left, roll.uom) },
           { label: "Received", value: formatQty(roll.received, roll.uom) },
           { label: "Dye lot", value: roll.dyeLot },

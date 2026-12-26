@@ -194,6 +194,10 @@ test("a garment delivery on a work order is split by size; Meera passes some, ho
   await expect(row("M").getByRole("cell").nth(3)).toHaveText("15");
   // Hold all 30 L.
   await queue.getByRole("button", { name: "Hold Flex Jogger · Charcoal · L Awaiting inspection" }).click();
+  const reason = page.getByRole("dialog");
+  await pick(page, reason.getByRole("combobox", { name: "Defect type" }), "Uneven hem");
+  await reason.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(reason).toBeHidden();
   await expect(row("L", "Held").getByRole("cell").nth(3)).toHaveText("30");
   await expect(row("L")).toHaveCount(0);
   // S untouched.

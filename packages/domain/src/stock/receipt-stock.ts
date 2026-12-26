@@ -86,7 +86,37 @@ export const RELEASE_TARGETS: Record<"awaiting-inspection" | "held", readonly Re
   held: ["ready", "rejected"],
 };
 
-export interface ReleaseInput {
+/** What is wrong with goods that are held or rejected: the defect type, and a note if there is one. */
+export interface DecisionReason {
+  defectTypeId?: string;
+  note?: string;
+}
+
+/** Why a hold or reject cannot be saved, or undefined. One rule for garments and rolls (R1). */
+export function decisionProblem(to: ReleaseTo, defectTypeId: string | undefined): string | undefined {
+  if (to !== "ready" && !defectTypeId) return "Choose what is wrong before you hold or reject.";
+}
+
+/** The reason as the movements keep it; passing keeps none. */
+export const reasonFields = (to: ReleaseTo, why: DecisionReason) =>
+  to === "ready" ? {} : { defectTypeId: why.defectTypeId, ...(why.note?.trim() ? { reason: why.note.trim() } : {}) };
+
+/** Latest reason for goods still held or rejected, from the ledger; undefined for rows from before E32. */
+export function reasonFor(
+  movements: readonly Movement[],
+  key: { source: ReleaseInput["source"]; skuId: string; lotId?: string; state: StockState },
+): { defectTypeId?: string; note?: string; at: string; by: string } | undefined {
+  let last: Movement | undefined;
+  for (const m of movements) {
+    if (m.kind !== "state-change" || m.qty <= 0 || m.state !== key.state || m.skuId !== key.skuId) continue;
+    if (m.refType !== key.source.type || m.refId !== key.source.id || (m.lotId ?? undefined) !== key.lotId) continue;
+    if (!last || m.at > last.at) last = m;
+  }
+  if (!last?.defectTypeId) return undefined;
+  return { defectTypeId: last.defectTypeId, ...(last.reason ? { note: last.reason } : {}), at: last.at, by: last.by };
+}
+
+export interface ReleaseInput extends DecisionReason {
   /** The document the pieces came in on; the decision is written against it. */
   source: { type: "receipt" | "transfer"; id: string };
   skuId: string;
@@ -104,7 +134,10 @@ export function releaseStock(i: ReleaseInput): [NewMovement, NewMovement] {
   if (!canRelease(i.by)) throw new Error("Only quality control or the founder can release stock.");
   if (!Number.isInteger(i.qty)) throw new Error("Release whole pieces.");
   if (!RELEASE_TARGETS[i.from]?.includes(i.to)) throw new Error(`Stock that is ${i.from.replace("-", " ")} cannot go to ${i.to}.`);
+  const problem = decisionProblem(i.to, i.defectTypeId);
+  if (problem) throw new Error(problem);
   return stateChange({
+    ...reasonFields(i.to, i),
     skuId: i.skuId,
     locationId: i.locationId,
     ownerId: i.ownerId,

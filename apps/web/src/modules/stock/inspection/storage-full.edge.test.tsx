@@ -10,6 +10,7 @@ import { ReceiptDetail } from "@/src/modules/buying/receipts/receipt-detail";
 import { ledgerRepo } from "../ledger/data";
 import { transferRepo } from "../transfers/data";
 import { InspectionQueue } from "./inspection-queue";
+import { giveReason } from "./test-utils";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
@@ -65,8 +66,8 @@ describe("storage full on a stock screen", () => {
     const table = within(await screen.findByRole("table", { name: /TR-009999/ }));
     fill(STORE);
     fireEvent.click(table.getByRole("button", { name: /^Reject / }));
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    expect(toast).toHaveBeenCalledWith(FULL);
+    await giveReason();
+    expect(await within(screen.getByRole("dialog")).findByText(FULL)).toBeInTheDocument();
     expect((await ledgerRepo.list(ALL)).items).toEqual(stock);
     expect((await transferRepo.get(t.id))!.history).toEqual([]);
   });

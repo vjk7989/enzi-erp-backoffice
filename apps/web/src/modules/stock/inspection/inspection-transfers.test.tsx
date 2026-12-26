@@ -6,6 +6,7 @@ import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { ledgerRepo } from "../ledger/data";
 import { transferRepo } from "../transfers/data";
 import { InspectionQueue } from "./inspection-queue";
+import { giveReason } from "./test-utils";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
@@ -33,6 +34,7 @@ describe("inspection of transferred pieces", () => {
     renderAs(<InspectionQueue />, "usr-meera");
     const table = within(await screen.findByRole("table", { name: /TR-009999/ }));
     fireEvent.click(table.getByRole("button", { name: /^Reject / }));
+    await giveReason();
 
     await waitFor(async () => expect((await transferRepo.get(t.id))!.history.at(-1)?.text).toBe("Inspection · 3 to rejected"));
     const rows = balances((await ledgerRepo.list(ALL)).items, { skuId: sku, locationId: "loc-test" });

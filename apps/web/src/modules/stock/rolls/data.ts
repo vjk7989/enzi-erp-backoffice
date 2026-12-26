@@ -1,7 +1,7 @@
 "use client";
 
 import { ValidationError } from "@enzi/domain";
-import { lineQcFromStock, receiptStock, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import { lineQcFromStock, receiptStock, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import { rollDecision, rollRows, type RollRow } from "@enzi/domain/stock/roll";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -37,11 +37,11 @@ export const rollsText = (n: number, to: ReleaseTo) => `${n} ${n === 1 ? "roll" 
 export function useRollDecision() {
   const qc = useQueryClient();
   const { user } = useSession();
-  return async (rolls: readonly Pick<RollRow, "code" | "materialId" | "receiptId" | "locationId">[], to: ReleaseTo): Promise<string | undefined> => {
+  return async (rolls: readonly Pick<RollRow, "code" | "materialId" | "receiptId" | "locationId">[], to: ReleaseTo, why?: DecisionReason): Promise<string | undefined> => {
     const at = new Date().toISOString();
     try {
       const ledger = (await ledgerRepo.list(ALL)).items;
-      await ledgerRepo.append(rolls.flatMap((r) => rollDecision(r, to, user, at, ledger)));
+      await ledgerRepo.append(rolls.flatMap((r) => rollDecision(r, to, user, at, ledger, why)));
     } catch (e) {
       if (e instanceof ValidationError) return Object.values(e.fieldErrors).flat()[0] ?? "The rolls could not be updated.";
       return e instanceof Error ? e.message : "The rolls could not be updated.";

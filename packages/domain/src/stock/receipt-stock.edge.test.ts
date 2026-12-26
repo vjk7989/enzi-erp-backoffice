@@ -168,8 +168,8 @@ describe("edge: releaseStock", () => {
   });
 
   it("held stock may be rejected; held stock cannot be held again or go back to awaiting", () => {
-    let l = append(received(), releaseStock({ ...base, from: "awaiting-inspection", to: "held", qty: 20, by: actor("qc") }));
-    l = append(l, releaseStock({ ...base, from: "held", to: "rejected", qty: 20, by: actor("qc") }));
+    let l = append(received(), releaseStock({ ...base, from: "awaiting-inspection", to: "held", defectTypeId: "def-stain", qty: 20, by: actor("qc") }));
+    l = append(l, releaseStock({ ...base, from: "held", to: "rejected", defectTypeId: "def-stain", qty: 20, by: actor("qc") }));
     expect(receiptStock(l, "rcp-1").filter((r) => r.skuId === base.skuId && r.qty !== 0).map((r) => [r.state, r.qty])).toEqual([["rejected", 20]]);
     expect(() => releaseStock({ ...base, from: "held", to: "held", qty: 1, by: actor("qc") })).toThrow();
     expect(() => releaseStock({ ...base, from: "held", to: "awaiting-inspection" as never, qty: 1, by: actor("qc") })).toThrow();
@@ -239,9 +239,9 @@ describe("edge: the line's QC state for every mix of states", () => {
     const b = { source: { type: "receipt" as const, id: "rcp-1" }, locationId: "loc-bhiwandi", ownerId: "co-in", at: AT, by: actor("qc") };
     let l = received();
     expect(lineQcFromStock(receiptStock(l, "rcp-1"), skus)).toBe("awaiting-inspection");
-    l = append(l, releaseStock({ ...b, skuId: skus[0], from: "awaiting-inspection", to: "held", qty: 10 }));
+    l = append(l, releaseStock({ ...b, skuId: skus[0], from: "awaiting-inspection", to: "held", defectTypeId: "def-stain", qty: 10 }));
     expect(lineQcFromStock(receiptStock(l, "rcp-1"), skus)).toBe("awaiting-inspection");
-    l = append(l, releaseStock({ ...b, skuId: skus[1], from: "awaiting-inspection", to: "rejected", qty: 20 }));
+    l = append(l, releaseStock({ ...b, skuId: skus[1], from: "awaiting-inspection", to: "rejected", defectTypeId: "def-stain", qty: 20 }));
     expect(lineQcFromStock(receiptStock(l, "rcp-1"), skus)).toBe("held");
     l = append(l, releaseStock({ ...b, skuId: skus[0], from: "held", to: "ready", qty: 10 }));
     expect(lineQcFromStock(receiptStock(l, "rcp-1"), skus)).toBe("passed");

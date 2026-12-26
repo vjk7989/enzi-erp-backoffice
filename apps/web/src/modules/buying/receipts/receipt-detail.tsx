@@ -34,8 +34,9 @@ import { receiptHooks, usePostReceipt, useSetClaim } from "./data";
 import { canRaiseReturn } from "@enzi/domain/procurement/return-note";
 import { canPostReceipt, canSetClaim, claimTotals, NEXT_CLAIMS, receiptProblems, shortQty, type ClaimStatus, type ReceiptLine } from "@enzi/domain/procurement/receipt";
 import { receiptRolls } from "@enzi/domain/stock/roll";
-import { canRelease, lineSkuIds, receiptStock, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import { canRelease, lineSkuIds, receiptStock, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import { releaseItemsFor, useRelease } from "../../stock/inspection/data";
+import { DefectDialog } from "../../stock/inspection/defect-dialog";
 import { useMovements } from "../../stock/ledger/data";
 import { STATE_LABEL } from "../../stock/overview/views";
 import { QC_LABEL, QC_TONE, ReceiptStatusPill } from "./ui";
@@ -55,6 +56,8 @@ export function ReceiptDetail({ id }: { id: string }) {
   const release = useRelease();
   const { data: movements } = useMovements();
   const [confirm, setConfirm] = useState<"post" | "delete" | null>(null);
+  /** The hold or reject waiting for its reason. */
+  const [asking, setAsking] = useState<{ line: ReceiptLine; to: ReleaseTo } | null>(null);
   const back = { label: "Buying · Receipts", href: "/buying/receipts" };
 
   if (isLoading || m.loading) {
@@ -94,9 +97,14 @@ export function ReceiptDetail({ id }: { id: string }) {
   };
   const stock = receipt ? receiptStock(movements ?? [], receipt.id) : [];
   const skusOf = (l: ReceiptLine) => lineSkuIds(l, m.material(l.materialId));
-  const decide = async (l: ReceiptLine, to: ReleaseTo) => {
-    const err = await release(releaseItemsFor(stock, skusOf(l), receipt.id, to));
-    toast(err ?? `${materialLabel(m.material(l.materialId))}: ${to === "ready" ? "passed" : to === "held" ? "held" : "rejected"}.`);
+  const decide = async (l: ReceiptLine, to: ReleaseTo, why?: DecisionReason) => {
+    const err = await release(releaseItemsFor(stock, skusOf(l), receipt.id, to).map((i) => ({ ...i, ...why })));
+    if (!err) toast(`${materialLabel(m.material(l.materialId))}: ${to === "ready" ? "passed" : to === "held" ? "held" : "rejected"}.`);
+    return err;
+  };
+  const pass = async (l: ReceiptLine) => {
+    const err = await decide(l, "ready");
+    if (err) toast(err);
   };
   const claim = async (to: ClaimStatus) => {
     try {
@@ -182,7 +190,7 @@ export function ReceiptDetail({ id }: { id: string }) {
               return (
                 <span className="flex gap-2">
                   {([["ready", "Pass"], ["held", "Hold"], ["rejected", "Reject"]] as const).map(([to, text]) => (
-                    <Button key={to} size="sm" variant="outline" aria-label={`${text} ${label}`} disabled={releaseItemsFor(stock, skusOf(l), receipt.id, to).length === 0} onClick={() => void decide(l, to)}>
+                    <Button key={to} size="sm" variant="outline" aria-label={`${text} ${label}`} disabled={releaseItemsFor(stock, skusOf(l), receipt.id, to).length === 0} onClick={() => (to === "ready" ? void pass(l) : setAsking({ line: l, to }))}>
                       {text}
                     </Button>
                   ))}
@@ -331,6 +339,13 @@ export function ReceiptDetail({ id }: { id: string }) {
           <HistoryTimeline entries={receipt.history.map((h) => ({ at: formatDateTime(h.at), text: `${h.text} · ${h.by}` }))} />
         </div>
       </div>
+      {asking && (
+        <DefectDialog
+          title={`${asking.to === "held" ? "Hold" : "Reject"} ${materialLabel(m.material(asking.line.materialId))}`}
+          onSave={(why) => decide(asking.line, asking.to, why)}
+          onClose={() => setAsking(null)}
+        />
+      )}
       <ConfirmDialog
         open={confirm !== null}
         onOpenChange={(open) => {

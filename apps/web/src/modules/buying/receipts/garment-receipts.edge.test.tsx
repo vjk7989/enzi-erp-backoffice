@@ -10,6 +10,7 @@ import { AppProviders } from "@/src/data/providers";
 import { SESSION_KEY } from "@/src/data/session";
 import { InspectionQueue } from "../../stock/inspection/inspection-queue";
 import { useRelease, type ReleaseItem } from "../../stock/inspection/data";
+import { giveReason } from "../../stock/inspection/test-utils";
 import { ledgerRepo } from "../../stock/ledger/data";
 import { SkuDetail } from "../../stock/sku/sku-detail";
 import { materialRepo } from "../materials/data";
@@ -94,6 +95,7 @@ const item = (receiptId: string, size: string, from: ReleaseItem["from"], to: Re
   ownerId: "co-in",
   from,
   to,
+  defectTypeId: "def-stain",
   qty,
 });
 
@@ -324,6 +326,7 @@ describe("edge: Pass / Hold / Reject on a receipt line", () => {
     const rc = await withHeld();
     renderAs(<ReceiptDetail id={rc.id} />, QC);
     fireEvent.click(await screen.findByRole("button", { name: /^Reject / }));
+    await giveReason();
     await waitFor(async () => expect(await stock(rc.id)).toEqual(["m:rejected:co-in:20", "s:rejected:co-in:10"]));
     expect((await receiptRepo.get(rc.id))!.lines[0].qc).toBe("rejected");
   });
@@ -332,6 +335,7 @@ describe("edge: Pass / Hold / Reject on a receipt line", () => {
     const rc = await withHeld();
     renderAs(<ReceiptDetail id={rc.id} />, QC);
     fireEvent.click(await screen.findByRole("button", { name: /^Hold / }));
+    await giveReason();
     await waitFor(async () => expect(await stock(rc.id)).toEqual(["m:held:co-in:20", "s:held:co-in:10"]));
     await waitFor(() => expect(screen.getByRole("button", { name: /^Hold / })).toBeDisabled());
     expect(screen.getByRole("button", { name: /^Pass / })).toBeEnabled();
@@ -439,6 +443,7 @@ describe("edge: the inspection queue on the seeded GRN-000018", () => {
   it("rejects held stock from the queue and records it on the receipt", async () => {
     renderAs(<InspectionQueue />, QC);
     fireEvent.click(within(await rowOf("XL")).getByRole("button", { name: /^Reject / }));
+    await giveReason();
     await waitFor(async () => expect(await stock(GRN18)).toContain("xl:rejected:co-in:40"));
     expect((await receiptRepo.get(GRN18))!.history[0].text).toBe("Inspection · 40 to rejected");
     expect((await receiptRepo.get(GRN18))!.lines[0].qc).toBe("awaiting-inspection");

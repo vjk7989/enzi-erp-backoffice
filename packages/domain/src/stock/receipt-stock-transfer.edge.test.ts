@@ -18,7 +18,7 @@ describe("edge: releaseStock with a transfer source", () => {
   it("differs from a receipt decision only in the document it is written against", () => {
     const strip = (i: ReleaseInput) => releaseStock(i).map((m) => ({ ...m, refType: "", refId: "" }));
     expect(strip(base)).toEqual(strip({ ...base, source: { type: "receipt", id: "rcp-1" } }));
-    expect(releaseStock({ ...base, from: "held", to: "rejected" }).map((m) => [m.refType, m.refId, m.state, m.qty])).toEqual([
+    expect(releaseStock({ ...base, from: "held", to: "rejected", defectTypeId: "def-stain" }).map((m) => [m.refType, m.refId, m.state, m.qty])).toEqual([
       ["transfer", "tr-1", "held", -3],
       ["transfer", "tr-1", "rejected", 3],
     ]);

@@ -11,6 +11,7 @@ import { ledgerRepo } from "../ledger/data";
 import { transferRepo } from "../transfers/data";
 import { useRelease, type ReleaseItem } from "./data";
 import { InspectionQueue } from "./inspection-queue";
+import { giveReason } from "./test-utils";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
@@ -70,10 +71,11 @@ const decide = async (number: string, action: "Pass" | "Hold" | "Reject", qty?: 
   if (qty !== undefined) fireEvent.change(await c.findByRole("textbox", { name: new RegExp(`${LABEL[from]}$`) }), { target: { value: String(qty) } });
   const button = await c.findByRole("button", { name: new RegExp(`^${action} .*${LABEL[from]}$`) });
   fireEvent.click(button);
+  if (action !== "Pass") await giveReason();
   return button;
 };
 const item = (id: string, skuId: string, to: ReleaseItem["to"], qty: number, from: ReleaseItem["from"] = "awaiting-inspection"): ReleaseItem => ({
-  source: { type: "transfer", id }, skuId, locationId: PLACE, ownerId: "co-in", from, to, qty,
+  source: { type: "transfer", id }, skuId, locationId: PLACE, ownerId: "co-in", from, to, defectTypeId: "def-stain", qty,
 });
 const releaser = async (user = QC) => {
   localStorage.setItem(SESSION_KEY, user);
@@ -106,6 +108,7 @@ describe("edge: deciding a transfer from its card", () => {
     const t = await arrived("TR-009001", { [A]: 5 });
     renderAs(<InspectionQueue />, QC);
     const button = await decide("TR-009001", "Reject", 1);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
     fireEvent.click(button);
     await waitFor(async () => expect((await card("TR-009001")).getByRole("textbox")).toHaveValue("4"));
     expect(await ofDoc(t.id)).toEqual(["A:awaiting-inspection:4", "A:rejected:1"]);

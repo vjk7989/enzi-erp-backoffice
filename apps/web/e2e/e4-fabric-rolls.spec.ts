@@ -1,4 +1,4 @@
-import { currentStep, expect, signInAs, switchTo, test, viewUrl } from "./flow";
+import { currentStep, expect, pick, signInAs, switchTo, test, viewUrl } from "./flow";
 
 // E4.4 (ADR-135..): fabric rolls from the receipt to the work order. Three rolls of Ember jersey arrive on PO-IN-000218,
 // QC passes two and holds one, then the warehouse issues rolls to work order PO-IN-000222. Only passed rolls are offered,
@@ -50,6 +50,9 @@ test("rolls: receive, pass and hold, then issue whole and part rolls to a work o
   await expect(main.getByRole("row").filter({ hasText: r1 })).toContainText("Ready");
   await main.getByRole("checkbox", { name: `Select roll ${r2}` }).check();
   await main.getByRole("button", { name: "Hold 1 roll" }).click();
+  await pick(page, dialog.getByRole("combobox", { name: "Defect type" }), "Shade difference");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
   await expect(main.getByRole("row").filter({ hasText: r2 })).toContainText("On hold");
 
   // 3. Warehouse issues to PO-IN-000222: roll 02 (on hold) is not offered; 01 whole and 03 in part carry two shades.

@@ -56,7 +56,7 @@ function sent() {
     },
     receive: (counts: Record<string, number>, kinds: Kinds) => s.step(receiveTransfer(s.t, counts, founder, kinds)),
     release: (skuId: string, to: ReleaseTo, qty: number) =>
-      s.write(releaseStock({ source: { type: "transfer", id: s.t.id }, skuId, locationId: TO, ownerId: IN, from: "awaiting-inspection", to, qty, at: AT, by: { id: "q", name: "QC", role: "qc" } })),
+      s.write(releaseStock({ source: { type: "transfer", id: s.t.id }, skuId, locationId: TO, ownerId: IN, from: "awaiting-inspection", to, defectTypeId: "def-stain", qty, at: AT, by: { id: "q", name: "QC", role: "qc" } })),
     /** What lies at the destination: "state:qty" for one SKU. */
     at: (skuId: string) => balances(s.mv, { skuId, locationId: TO }).map((r) => `${r.state}:${r.qty}`).sort(),
   };
