@@ -10,7 +10,7 @@ import { loadPostingData, pendingPostings, type PostingData } from "./posting";
 
 const SKU = "sku-pace-tee-ember-s";
 const row = (id: string, day: string, kind: Movement["kind"], qty: number, refType?: string) =>
-  ({ id, at: `${day}T06:00:00.000Z`, skuId: SKU, locationId: "loc-bhiwandi", state: "ready", ownerId: "co-in", qty, kind, refType, refId: id }) as unknown as Movement;
+  ({ id, at: `${day}T06:00:00.000Z`, createdAt: `${day}T06:00:00.000Z`, skuId: SKU, locationId: "loc-bhiwandi", state: "ready", ownerId: "co-in", qty, kind, refType, refId: id }) as unknown as Movement;
 
 beforeEach(() => localStorage.clear());
 
@@ -40,7 +40,7 @@ it("expenses the share of pieces already sold, and stock value then agrees with 
 it("counts a sale of the posting day as gone only once it is in the books", async () => {
   const d = await world([row("so-1", "2026-12-05", "sale", -30, "sales-order")]);
   expect(landed(d)).toEqual([["1300", 100_000, 0], ["2150", 0, 100_000]]);
-  const posted = { companyId: "co-in", date: "2026-12-05", lines: [], source: { type: "cogs", id: "so-1", key: "cogs:so-1:co-in" } };
+  const posted = { companyId: "co-in", date: "2026-12-05", lines: [], source: { type: "cogs", id: "so-1", key: "cogs:so-1:co-in" }, at: "2026-12-05T12:00:00.000Z" };
   expect(landed({ ...d, journals: [posted] as unknown as PostingData["journals"] })).toEqual([["1300", 70_000, 0], ["5000", 30_000, 0], ["2150", 0, 100_000]]);
 });
 

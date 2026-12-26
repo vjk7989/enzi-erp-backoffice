@@ -7,6 +7,7 @@ import type { Material } from "@enzi/domain";
 import { allocate, LandedCostSchema, postLandedCostRecord, type LandedCharge, type LandedCost, type LandedCostAllocation, type ReceiptLine as LcLine } from "@enzi/domain/finance/landed-cost";
 import { customsPairs, postCustomsTransfer } from "@enzi/domain/finance/intercompany";
 import { conversionCostEvents } from "@enzi/domain/finance/post-conversion";
+import { openSales } from "@enzi/domain/finance/posted-events";
 import type { Conversion } from "@enzi/domain/stock/conversion";
 import { findBySource, sourceKey, type Journal } from "@enzi/domain/finance/journal";
 import { allocateUnits, convertUnits, rateOn, toMinor, type RateRow } from "@enzi/domain/finance/money";
@@ -159,11 +160,10 @@ export function costEvents(i: ValuationInputs, left: readonly CostEvent[] = quan
 /** Rows that take stock away or bring it back; the rest only move it about or bring it in. */
 const GATED: readonly Movement["kind"][] = ["sale", "sale-return", "adjustment", "count-correction", "conversion", "supplier-return", "owner-change"];
 
-/** The key of the journal posting writes for this row (less any book step); undefined when the row posts nothing of its own. */
+/** The key of the journal posting writes for this row (less any book step); undefined when the row posts nothing of its own. Sales are answered by `openSales`. */
 function movementKey(m: Movement, steps: ReadonlyMap<object, string>): string | undefined {
   const id = m.refId;
   if (id === undefined) return undefined;
-  if (m.kind === "sale" && (m.refType === "pos-sale" || m.refType === "sales-order")) return sourceKey("cogs", id, m.ownerId);
   if (m.kind === "sale-return" && m.refType === "customer-return") return sourceKey("cogs-return", id, m.ownerId);
   if (m.kind === "adjustment" && m.refType === "adjustment") return sourceKey("stock-adjustment", id, m.ownerId);
   if (m.kind === "count-correction" && m.refType === "count") return sourceKey("stock-count", id, m.ownerId);
@@ -194,10 +194,12 @@ export function landedSplit(i: ValuationInputs, events: readonly CostEvent[], lc
   const steps = new Map<object, string>(customsPairs(i.movements).map(({ pair, step }) => [pair[0], step]));
   const keys = i.journals.flatMap((j) => (j.source === "manual" || !j.source?.key ? [] : [j.source.key]));
   const posted = (key: string) => keys.some((k) => k === key || k.startsWith(`${key}:`));
+  const unbooked = new Set(openSales(i.movements, i.journals).flatMap((s) => s.rows));
   const counts = (m: Movement) => {
     const day = dayOf(m.at);
     const arrival = !GATED.includes(m.kind) || (m.qty > 0 && (m.kind === "owner-change" || m.kind === "conversion"));
     if (day !== date || arrival) return day <= date;
+    if (m.kind === "sale") return !unbooked.has(m);
     const key = movementKey(m, steps);
     return key === undefined || posted(key);
   };

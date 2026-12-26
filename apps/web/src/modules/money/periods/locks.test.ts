@@ -24,12 +24,13 @@ beforeEach(() => localStorage.clear());
 
 it("has a module for every source type the posting run names", async () => {
   const src = readFileSync(join(process.cwd(), "src/modules/money/posting.ts"), "utf8");
-  const named = [...src.matchAll(/(?:\badd\(|sources\.push\(\{ type: )"([a-z-]+)"/g)].map((m) => m[1]!);
+  const named = [...src.matchAll(/(?:\badd\(|\baddEntries\(|sources\.push\(\{ type: )"([a-z-]+)"/g)].map((m) => m[1]!);
   const built = [...src.matchAll(/const type = kind === .*;/g)].flatMap((m) => [...m[0].matchAll(/[?:] "([a-z-]+)"/g)].map((x) => x[1]!));
   const run = pendingPostings(await loadPostingData());
   const seen = [...run.drafts.map((d) => d.source.type), ...run.exceptions.map((e) => e.sourceType)];
   expect(named.length).toBeGreaterThan(10);
-  expect(built).toHaveLength(5);
+  expect(named).toEqual(expect.arrayContaining(["cogs", "credit-issue", "points"]));
+  expect(built).toHaveLength(4);
   for (const type of [...named, ...built, ...seen]) expect(MODULE_BY_SOURCE).toHaveProperty([type]);
 });
 

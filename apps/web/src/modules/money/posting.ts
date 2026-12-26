@@ -10,6 +10,7 @@ import type { Period } from "@enzi/domain/finance/calendar";
 import type { ChartAccount } from "@enzi/domain/finance/books";
 import { chartFrom } from "@enzi/domain/finance/chart";
 import { tagStore } from "@enzi/domain/finance/statements";
+import { coversOne, forEvent, openEvents, openSales } from "@enzi/domain/finance/posted-events";
 import { sourceKey, validateJournal, type Journal, type NewJournal } from "@enzi/domain/finance/journal";
 import type { LandedCost } from "@enzi/domain/finance/landed-cost";
 import type { RateRow } from "@enzi/domain/finance/money";
@@ -96,8 +97,8 @@ export type PostingData = {
   sales: readonly SaleRow[];
   orders: readonly Order[];
   creditNotes: readonly StoredCreditNote[];
-  creditEntries: readonly CreditEntry[];
-  pointEntries: readonly PointEntry[];
+  creditEntries: readonly (CreditEntry & { id: string })[];
+  pointEntries: readonly (PointEntry & { id: string })[];
   returns: readonly ReturnRow[];
   sessions: readonly SessionRow[];
   movements: readonly Movement[];
@@ -286,13 +287,29 @@ export function pendingPostings(data: PostingData): Pending {
       return tagged(data, fromPosting(postCreditNote(note, issued, restored)), ret?.locationId);
     });
   }
+  // Store credit and points can happen several times to one order: one event per entry, under its own key (E38.15).
+  const addEntries = <T extends { id: string; at: string; ref: string }>(type: string, entries: readonly T[], groupOf: (e: T) => string, post: (e: T) => Posting | undefined, label: (e: T) => string) => {
+    type Event = { id: string; entry: T; out: Posting | undefined; draft: NewJournal | undefined };
+    const groups = new Map<string, Event[]>();
+    for (const entry of entries) {
+      const group = groupOf(entry);
+      const events = groups.get(group) ?? [];
+      groups.set(group, events);
+      const out = post(entry);
+      events.push({ id: entry.id, entry, out, draft: out && "draft" in out ? out.draft : undefined });
+    }
+    for (const [group, events] of groups) {
+      const open = openEvents(sourceKey(type, group), events, data.journals, (old, left) =>
+        coversOne(old, left.filter((e): e is Event & { draft: NewJournal } => e.draft !== undefined)),
+      );
+      for (const { id, entry, out, draft } of open) {
+        sources.push({ type, id: `${group}:${id}`, label: label(entry), date: dayOf(entry.at), companyId: IN, out: fromPosting(draft ? { draft: forEvent(draft, id) } : out) });
+      }
+    }
+  };
   const noted = new Set(data.returns.filter((r) => r.creditNoteId).map((r) => r.id));
-  for (const entry of data.creditEntries.filter((e) => e.kind === "issue" && !noted.has(e.ref))) {
-    add("credit-issue", entry.ref, `Store credit issued ${entry.ref}`, dayOf(entry.at), IN, () => fromPosting(postCreditIssueWithoutNote(entry)));
-  }
-  for (const entry of data.pointEntries.filter((e) => e.kind === "earn" || e.kind === "reverse")) {
-    add("points", `${entry.ref}:${entry.kind}`, `Points ${entry.kind} ${entry.ref}`, dayOf(entry.at), IN, () => fromPosting(postPoints(entry)));
-  }
+  addEntries("credit-issue", data.creditEntries.filter((e) => e.kind === "issue" && !noted.has(e.ref)), (e) => e.ref, postCreditIssueWithoutNote, (e) => `Store credit issued ${e.ref}`);
+  addEntries("points", data.pointEntries.filter((e) => e.kind === "earn" || e.kind === "reverse"), (e) => `${e.ref}:${e.kind}`, postPoints, (e) => `Points ${e.kind} ${e.ref}`);
   for (const session of data.sessions.filter((s) => s.status !== "open")) {
     add("till-close", session.id, `Till close ${session.id}`, session.closedAt ? dayOf(session.closedAt) : dayOf(session.openedAt), IN, () => tagged(data, fromPosting(postTillClose(session)), session.storeId));
   }
@@ -307,11 +324,28 @@ export function pendingPostings(data: PostingData): Pending {
     });
   }
 
+  // Cost of sales: one journal per order, owner and shipping action, so a later shipment is not lost (E38.15).
+  const actions = new Map<string, Set<string>>();
+  for (const m of data.movements) {
+    if (m.kind !== "sale" || m.refType !== "sales-order") continue;
+    const k = `${m.ownerId}|${m.refId}`;
+    actions.set(k, (actions.get(k) ?? new Set()).add(m.at));
+  }
+  for (const { id: at, refId, ownerId, rows } of openSales(data.movements, data.journals)) {
+    const out = postCogs(rows, events, data.styles);
+    const places = new Set(rows.map((m) => m.locationId));
+    const place = places.size === 1 && rows.every((m) => m.refType === "pos-sale") ? rows[0]!.locationId : undefined;
+    const several = (actions.get(`${ownerId}|${refId}`)?.size ?? 0) > 1;
+    const label = several ? `COGS ${refId}, ${new Date(at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}` : `COGS ${refId}`;
+    const stamped: StockPosting = "refusal" in out ? out : { drafts: out.drafts.map((d) => forEvent(d, at)) };
+    sources.push({ type: "cogs", id: `${refId}:${at}`, label, date: rows.map((m) => dayOf(m.at)).sort().pop()!, companyId: ownerId, out: tagged(data, fromStock(stamped), place) });
+  }
+
   // Stock: one call per reference and owner, so one missing cost does not hide the others.
   const groups = new Map<string, Movement[]>();
   for (const m of data.movements) {
     if (m.refId === undefined || m.refType === undefined) continue;
-    if (m.kind !== "sale" && m.kind !== "sale-return" && m.kind !== "consumption" && !(m.kind === "adjustment" && m.refType === "adjustment") && !(m.kind === "count-correction" && m.refType === "count")) continue;
+    if (m.kind !== "sale-return" && m.kind !== "consumption" && !(m.kind === "adjustment" && m.refType === "adjustment") && !(m.kind === "count-correction" && m.refType === "count")) continue;
     const k = `${m.kind}|${m.ownerId}|${m.refId}`;
     groups.set(k, [...(groups.get(k) ?? []), m]);
   }
@@ -326,13 +360,12 @@ export function pendingPostings(data: PostingData): Pending {
       continue;
     }
     const shrink = kind === "adjustment" || kind === "count-correction";
-    const type = kind === "sale" ? "cogs" : kind === "sale-return" ? "cogs-return" : kind === "adjustment" ? "stock-adjustment" : kind === "count-correction" ? "stock-count" : "capitalisation";
+    const type = kind === "sale-return" ? "cogs-return" : kind === "adjustment" ? "stock-adjustment" : kind === "count-correction" ? "stock-count" : "capitalisation";
     if (keys.includes(sourceKey(type, refId, owner))) continue;
-    const label = kind === "consumption" ? `Capitalisation ${refId}` : kind === "sale" ? `COGS ${refId}` : kind === "adjustment" ? `Stock adjustment ${refId}` : kind === "count-correction" ? `Stock count ${refId}` : `COGS return ${refId}`;
+    const label = kind === "consumption" ? `Capitalisation ${refId}` : kind === "adjustment" ? `Stock adjustment ${refId}` : kind === "count-correction" ? `Stock count ${refId}` : `COGS return ${refId}`;
     const out = kind === "consumption" ? postCapitalisation(rows, events) : shrink ? postShrinkage(rows, events, data.styles, type as "stock-adjustment" | "stock-count") : postCogs(rows, events, data.styles);
     const at = new Set(rows.map((m) => m.locationId));
-    const refType = kind === "sale" ? "pos-sale" : "customer-return";
-    const place = kind !== "consumption" && at.size === 1 && (shrink || rows.every((m) => m.refType === refType)) ? rows[0]!.locationId : undefined;
+    const place = kind !== "consumption" && at.size === 1 && (shrink || rows.every((m) => m.refType === "customer-return")) ? rows[0]!.locationId : undefined;
     sources.push({ type, id: refId, label, date: rows.map((m) => dayOf(m.at)).sort().pop()!, companyId: owner, out: tagged(data, fromStock(out), place) });
   }
 
@@ -387,6 +420,12 @@ export function goLiveOf(periods: readonly Period[], companyId: string, journals
 export type PostRun = { posted: number; exceptions: PostingException[]; /** Set when nothing was tried, e.g. the user may not post. */ refusal?: string };
 const NOT_ALLOWED = "Only finance or the founder can post.";
 
+/** The id an exception shows; for the events that repeat on one order it names the event, as the pending list does (E38.15). */
+const exceptionId = ({ source, companyId }: PendingDraft): string => {
+  if (source.type === "cogs") return `${source.id}:${source.key.slice(sourceKey("cogs", source.id, companyId).length + 1)}`;
+  return source.type === "credit-issue" || source.type === "points" ? source.key.slice(source.type.length + 1) : source.id;
+};
+
 /** Posts the pending drafts company by company in date order, one batch each. A refused draft becomes an exception and the rest still post. */
 export function postDrafts(pending: Pending, ctx: Ctx): Promise<PostRun> {
   return (async () => {
@@ -405,7 +444,7 @@ export function postDrafts(pending: Pending, ctx: Ctx): Promise<PostRun> {
         const bad = new Set(r.refusals.map((x) => x.index));
         for (const x of r.refusals) {
           const d = batch[x.index];
-          if (d) exceptions.push({ sourceType: d.source.type, sourceId: d.source.id, label: d.memo, reason: x.error, href: sourceHref(d.source.type, d.source.id) });
+          if (d) exceptions.push({ sourceType: d.source.type, sourceId: exceptionId(d), label: d.memo, reason: x.error, href: sourceHref(d.source.type, d.source.id) });
         }
         batch = batch.filter((_, i) => !bad.has(i));
       }
