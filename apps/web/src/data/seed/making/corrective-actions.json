@@ -1,0 +1,69 @@
+[
+  {
+    "id": "ca-000001",
+    "number": "CA-000001",
+    "supplierId": "sup-kavya",
+    "problem": "INS-000004 failed. Broken needle fragment found in a garment",
+    "ownerId": "usr-aditi",
+    "dueOn": "2027-06-30",
+    "source": {
+      "type": "inspection",
+      "id": "ins-000004"
+    },
+    "status": "open",
+    "history": [
+      {
+        "at": "2026-12-11T12:00:00.000Z",
+        "by": "Meera Iyer",
+        "text": "Meera Iyer opened the action."
+      }
+    ]
+  },
+  {
+    "id": "ca-000002",
+    "number": "CA-000002",
+    "supplierId": "sup-kavya",
+    "problem": "INS-000002 failed. Waistband stitching skipped",
+    "ownerId": "usr-aditi",
+    "dueOn": "2027-07-15",
+    "source": {
+      "type": "inspection",
+      "id": "ins-000002"
+    },
+    "status": "open",
+    "history": [
+      {
+        "at": "2026-12-02T12:00:00.000Z",
+        "by": "Meera Iyer",
+        "text": "Meera Iyer opened the action."
+      }
+    ]
+  },
+  {
+    "id": "ca-000003",
+    "number": "CA-000003",
+    "supplierId": "sup-lanka",
+    "problem": "Uneven hem on the last lot",
+    "ownerId": "usr-meera",
+    "dueOn": "2026-11-30",
+    "status": "closed",
+    "fix": "Hem guide replaced.",
+    "history": [
+      {
+        "at": "2026-11-10T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao opened the action."
+      },
+      {
+        "at": "2026-11-20T09:00:00.000Z",
+        "by": "Meera Iyer",
+        "text": "Meera Iyer marked it done: Hem guide replaced."
+      },
+      {
+        "at": "2026-11-25T09:00:00.000Z",
+        "by": "Meera Iyer",
+        "text": "Meera Iyer checked it and closed the action."
+      }
+    ]
+  }
+]

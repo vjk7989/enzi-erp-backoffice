@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { useSession } from "@/src/data/session";
-import { recordHref } from "@/src/shell/links";
+import { newActionHref, recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
 
 import { Attachments } from "../../buying/attachments";
@@ -243,6 +243,20 @@ export function InspectionDetail({ id }: { id: string }) {
               <CardContent className="flex flex-col gap-3 pt-6">
                 <h2 className="font-display text-base font-semibold">What happens next</h2>
                 <p className="text-sm">{insp.outcome ? OUTCOME_LABELS[insp.outcome] : "No outcome was recorded."}.</p>
+                {can("inspection.manage") ? (
+                  <Button asChild variant="outline" className="self-start">
+                    <Link
+                      href={newActionHref({
+                        supplier: po.data?.supplierId,
+                        problem: `${insp.number} failed. ${insp.defects.map((d) => d.description).join("; ")}`.trim(),
+                        type: "inspection",
+                        source: insp.id,
+                      })}
+                    >
+                      Open corrective action
+                    </Link>
+                  </Button>
+                ) : null}
                 {next ? (
                   <p className="text-sm">
                     Inspected again as{" "}

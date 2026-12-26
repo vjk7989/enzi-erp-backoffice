@@ -34,6 +34,7 @@ export type RecordKind =
   | "tech-packs"
   | "production-orders"
   | "inspections"
+  | "actions"
   | "journals"
   | "payment-runs"
   | "landed-costs"
@@ -47,13 +48,16 @@ const withId = (path: string, id: string) => `${path}?id=${encodeURIComponent(id
 const STOCK_KINDS: readonly RecordKind[] = ["styles", "locations", "transfers", "adjustments", "counts"];
 const SELLING_KINDS: readonly RecordKind[] = ["orders", "shipments", "customer-returns", "customers", "cases", "sales", "till-sessions", "tax-invoices", "credit-notes", "promotions"];
 const WAREHOUSE_KINDS: readonly RecordKind[] = ["arrivals", "transfer-batches", "manifests"];
-const MAKING_KINDS: readonly RecordKind[] = ["tech-packs", "production-orders", "inspections"];
+const MAKING_KINDS: readonly RecordKind[] = ["tech-packs", "production-orders", "inspections", "actions"];
 const MONEY_KINDS: readonly RecordKind[] = ["journals", "payment-runs", "landed-costs", "books", "periods"];
 const base = (kind: RecordKind) =>
   STOCK_KINDS.includes(kind) ? "/stock" : SELLING_KINDS.includes(kind) ? "/selling" : WAREHOUSE_KINDS.includes(kind) ? "/warehouse" : MAKING_KINDS.includes(kind) ? "/making" : MONEY_KINDS.includes(kind) ? "/money" : "/buying";
 
 export const recordHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/${kind}/view`, id);
 export const editHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/${kind}/edit`, id);
+/** The new corrective action form, filled in from where the problem was found. */
+export const newActionHref = (from: { supplier?: string; problem: string; type: "inspection" | "receipt" | "roll"; source: string }) =>
+  `/making/actions/new?${new URLSearchParams(Object.entries(from).filter((e): e is [string, string] => !!e[1])).toString()}`;
 export const openingHref = (id: string) => withId("/stock/locations/opening", id);
 export const compareHref = (id: string) => withId("/buying/quotes/compare", id);
 export const taxInvoicePrintHref = (id: string) => withId("/selling/tax-invoices/print", id);

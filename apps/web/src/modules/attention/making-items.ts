@@ -1,6 +1,7 @@
 import { LATE_REASON_LABELS } from "@enzi/domain/procurement/purchase-order";
 import { lateStages, type ProductionOrder } from "@enzi/domain/production/order";
 import { stageLabel } from "@enzi/domain/production/stages";
+import { isLate, type CorrectiveAction } from "@enzi/domain/production/corrective-action";
 import type { Inspection } from "@enzi/domain/production/inspection";
 import type { TechPack } from "@enzi/domain/production/tech-pack";
 import { recordHref } from "@/src/shell/links";
@@ -10,6 +11,7 @@ export interface MakingData {
   techPacks?: TechPack[];
   productionOrders?: ProductionOrder[];
   inspections?: Inspection[];
+  actions?: CorrectiveAction[];
 }
 
 const KIND_LABELS: Record<Inspection["kind"], string> = { mill: "Mill", incoming: "Incoming", inline: "In-line", final: "Final", warehouse: "Warehouse" };
@@ -143,9 +145,42 @@ function reinspectionItems(d: AttentionData, today: string): Attention[] {
     });
 }
 
+/** A late corrective action goes to its owner and to quality; one marked done asks quality to check it. */
+function actionItems(d: AttentionData & MakingData, today: string): Attention[] {
+  return (d.actions ?? []).flatMap((a) => {
+    const late = isLate(a, today);
+    if (!late && a.status !== "done") return [];
+    const active = d.users.some((u) => u.id === a.ownerId && u.status !== "inactive");
+    const owners = new Set([...(late && active ? [a.ownerId] : []), ...qcUsers(d.users)]);
+    const href = recordHref("actions", a.id);
+    const supplier = d.supplierName(a.supplierId);
+    return [...owners].map((ownerId) =>
+      make(
+        {
+          id: `action-${a.id}-${late ? "late" : "check"}-${ownerId}`,
+          kind: late ? "action-late" : "action-check",
+          title: late ? `${a.number} is past its due date: ${supplier}` : `${a.number} is done: check it`,
+          detail: `${supplier} · ${a.problem}`,
+          recordHref: href,
+          ownerId,
+          dueAt: late ? a.dueOn : today,
+          severity: "warning",
+          pill: late ? "Action late" : "Action to check",
+          recordId: a.id,
+          ref: a.number,
+          body: late ? `${a.problem} Fix it and mark the action done.` : `Marked done: ${a.fix ?? ""} Check it, then close it or send it back.`,
+          actions: [{ label: "Open the action", variant: "primary", href }],
+        },
+        today,
+      ),
+    );
+  });
+}
+
 export const makingItems = (d: AttentionData & MakingData, today: string): Attention[] => [
   ...techPackItems(d, today),
   ...productionLateItems(d, today),
   ...inspectionDueItems(d, today),
   ...reinspectionItems(d, today),
+  ...actionItems(d, today),
 ];

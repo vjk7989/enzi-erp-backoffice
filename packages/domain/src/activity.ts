@@ -60,6 +60,8 @@ export const ATTENTION_KINDS = [
   "posting-exception",
   "bank-unverified",
   "settlement-unmatched",
+  "action-late",
+  "action-check",
 ] as const;
 export const ATTENTION_SEVERITIES = ["info", "warning", "critical"] as const;
 

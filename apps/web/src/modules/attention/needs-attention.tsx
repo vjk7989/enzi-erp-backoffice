@@ -52,6 +52,8 @@ const KIND_LABEL: Record<(typeof ATTENTION_KINDS)[number], string> = {
   "posting-exception": "Postings to fix",
   "bank-unverified": "Bank details to verify",
   "settlement-unmatched": "Settlements to match",
+  "action-late": "Corrective actions running late",
+  "action-check": "Corrective actions to check",
 };
 const SEVERITY_LABEL = { critical: "Urgent", warning: "Soon", info: "Routine" } as const;
 
