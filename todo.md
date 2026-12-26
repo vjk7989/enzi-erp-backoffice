@@ -23,7 +23,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E34.5 Close and write off by roll | B | [x] cd3da412 |
 | E34.3 A reason on every order change | A | [x] e08196eb |
 | E34.6 Close-out screen by roll | G | [x] 017962d0 |
-| E34.8 E2e and gate | I | [.] full run done; one test date fixed, last re-run |
+| E34.8 E2e and gate | I | [x] 6fca4e38 |
 
 ### Kanban — main: E35 Store and sales top-up (docs/bmad/epics/e35-store-sales-topup.md)
 | Story | Dev | Status |
@@ -35,7 +35,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E35.3 Goodwill credit: rule and posting | E | [x] 4657d32e |
 | E35.5 Points wait for the return window | C | [x] bf730ef7 |
 | E35.4 Customer page, till and order form | H | [x] e123be13 |
-| E35.8 E2e and gate | J | [.] full run done; one test date fixed, last re-run |
+| E35.8 E2e and gate | J | [x] 02c79f6b, 79bf0a56 |
 
 ### Kanban — main: E38 Leftover fixes (docs/bmad/epics/e38-leftovers.md, also the build spec)
 | Story | Dev | Status |
