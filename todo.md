@@ -27,7 +27,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.11 Reasons: both holds, customer returns | A | [ ] |
 | E38.12 Find corrective actions | B | [ ] |
 | E38.13 PO notes, tile link, demo statement | B | [ ] |
-| E38.10 Dispatch names the item | C | [.] edge tests |
+| E38.10 Dispatch names the item | C | [x] 6abb6340 |
 | E38.8 Two membership policies | C | [ ] |
 | E38.15 Later events of one order also reach the books | D | [.] building |
 | E38.16 Points given back reach the books once | D | [ ] |
@@ -136,7 +136,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - Web unit tests time out at the 5 s default under full-run load (they pass alone, every gate); raise vitest testTimeout for apps/web or split the run 25fcf31 81fef1d [x]
 - "Orders not shipped" tile (Today, Selling overview) counts all time but its report link defaults to the last 30 days; make the link open the same range [ ]
 - Promotion dates and style launchOn accept impossible dates (format-only check, promotion.ts:10, style.ts); validate real calendar dates 6bb4504 [x]
-- Domain `dispatchTransfer` refusal ("Put every picked piece of <sku>…") still names the raw SKU id; use the item label like other sentences [ ]
+- Domain `dispatchTransfer` refusal ("Put every picked piece of <sku>…") still names the raw SKU id; use the item label like other sentences 6abb6340 [x]
 - Bump actions to Node-24 majors (v4 runs forced onto Node 24; deprecation warning) — needs user OK per R7 [ ]
 
 ## Phase 1 — Research and plan (orchestrator)
