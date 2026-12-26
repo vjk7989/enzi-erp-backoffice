@@ -1,6 +1,7 @@
 import { localToday } from "@enzi/domain/dates";
 import { RETURN_REASONS, RETURN_TYPES, type CustomerReturn, type ReturnReason, type ReturnType } from "@enzi/domain/sales/customer-return";
 import { waitingQty, type Order } from "@enzi/domain/sales/order";
+import { CHANNELS } from "@enzi/domain/sales/target";
 import { TENDER_METHODS } from "@enzi/domain/sales/till";
 
 /** The local calendar day of a timestamp. */
@@ -17,13 +18,7 @@ export const daysBetween = (from: string, to: string) => Math.round((Date.parse(
 /** Both ends included; an empty end is open. */
 export const inRange = (day: string, from: string, to: string) => (from === "" || day >= from) && (to === "" || day <= to);
 
-export const CHANNELS = [
-  { key: "W", label: "Web" },
-  { key: "BD", label: "Bandra" },
-  { key: "KM", label: "Khan Market" },
-  { key: "IN", label: "Indiranagar" },
-  { key: "JH", label: "Jubilee Hills" },
-] as const;
+export { CHANNELS };
 /** "MH-BD-2627-00001" is a Bandra till invoice: the series is the second part. A credit note's own series is CN, so its channel is read from the invoice it credits. */
 export const seriesOf = (number: string) => number.split("-")[1] ?? "";
 

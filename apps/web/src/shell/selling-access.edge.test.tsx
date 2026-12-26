@@ -67,6 +67,7 @@ const SELLING_CHILDREN: [string, string][] = [
   ["Promotions", "/selling/promotions"],
   ["Customer cases", "/selling/cases"],
   ["Tax invoices", "/selling/tax-invoices"],
+  ["Sales targets", "/selling/targets"],
   ["Sales reports", "/selling/reports"],
 ];
 const selling = () => nav.find((i) => i.area === "selling")!;
