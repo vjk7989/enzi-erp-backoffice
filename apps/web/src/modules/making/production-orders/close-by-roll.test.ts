@@ -30,7 +30,15 @@ beforeEach(() => localStorage.clear());
 describe("fabric issued by roll, through the real ledger check", () => {
   it("closes, taking the roll first and then loose material", async () => {
     await issueRoll("po-in-000225", "mat-try-charcoal", 30);
-    const r = await closeOutOrder("prd-000003", { "mat-try-charcoal": 100 }, ctx);
+    const terry = "mat-try-charcoal";
+    const rows = [
+      { materialId: terry, lotId: "R-1", consumed: 30, wasted: 2 },
+      { materialId: terry, consumed: 70 },
+      { materialId: "mat-els-25", consumed: 0 },
+      { materialId: "mat-drw-cot-140", consumed: 300 },
+      { materialId: "mat-lbl-care", consumed: 0 },
+    ];
+    const r = await closeOutOrder("prd-000003", rows, ctx);
     expect(r.ok ? "ok" : r.error).toBe("ok");
     expect(await atFactory("mat-try-charcoal")).toEqual([expect.objectContaining({ qty: 400 })]);
   });

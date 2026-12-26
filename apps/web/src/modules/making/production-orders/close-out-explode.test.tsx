@@ -61,7 +61,7 @@ describe("close-out with a multi-level BOM", () => {
     await semi(undefined);
     await usePanel();
     const before = (await ledgerRepo.list({ pageSize: 100000 })).total;
-    const r = await closeOutOrder("prd-000003", {}, ctx);
+    const r = await closeOutOrder("prd-000003", [], ctx);
     if (r.ok) throw new Error("expected a refusal");
     expect(r.error).toMatch(/no materials list/);
     expect((await ledgerRepo.list({ pageSize: 100000 })).total).toBe(before);

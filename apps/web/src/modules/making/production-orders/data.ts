@@ -7,7 +7,7 @@ import { issuedQty } from "@enzi/domain/procurement/work-order";
 import { applyTransition } from "@enzi/domain/procurement/purchase-order";
 import type { Ctx, Result } from "@enzi/domain/procurement/requisition";
 import { explodeBom } from "@enzi/domain/production/bom";
-import { closeOut, consumptionPlan, orderStock, takeFrom, type FactoryStock } from "@enzi/domain/production/close-out";
+import { closeOut, consumptionPlan, orderStock, type CloseOutInput, type FactoryStock } from "@enzi/domain/production/close-out";
 import { finalPassedQty } from "@enzi/domain/production/inspection";
 import { balances, type Movement } from "@enzi/domain/stock/ledger";
 import {
@@ -198,9 +198,9 @@ const ALL = { pageSize: Number.MAX_SAFE_INTEGER };
 /**
  * Closes an order once. Everything is re-read inside the queue, so a second click or tab sees the order already closed.
  * The consumption movements go into the ledger first; only when it accepts them is the order patched. A refusal writes nothing.
- * `consumed` holds the quantities the user typed; a material left out defaults as in `consumptionPlan`.
+ * `rows` are the screen's, one per roll or loose material; `consumed` is used plus wasted.
  */
-export function closeOutOrder(orderId: string, consumed: Record<string, number>, ctx: Ctx): Promise<Result<ProductionOrder>> {
+export function closeOutOrder(orderId: string, rows: CloseOutInput["rows"], ctx: Ctx): Promise<Result<ProductionOrder>> {
   return serial(async () => {
     const order = await productionOrderRepo.get(orderId);
     if (!order) return { ok: false as const, error: "That production order is no longer there." };
@@ -220,25 +220,16 @@ export function closeOutOrder(orderId: string, consumed: Record<string, number>,
       issuedByMaterial: Object.fromEntries(po.components?.map((c) => [c.materialId, issuedQty(po, c.materialId)]) ?? []),
       fabricBy: order.fabricBy,
       fabricIds: materials.filter((x) => x.kind === "fabric").map((x) => x.id),
-      consumedByMaterial: consumed,
     });
     const inspections = (await inspectionRepo.list(ALL)).items;
     const stock = factoryStock((await ledgerRepo.list(ALL)).items, factoryLocationId, po.companyId);
-    // One figure per material: it is taken from the order's rolls first. More than they hold stays one row, so closeOut refuses it.
-    const enzi = plan.filter((p) => p.supplier === "enzi").map((p) => {
-      const held = orderStock(po, stock, p.materialId);
-      const taken = p.consumed > 0 ? takeFrom(held, p.consumed) : undefined;
-      return taken
-        ? { held, rows: taken.map((t) => ({ materialId: t.materialId, lotId: t.lotId, consumed: t.qty })) }
-        : { held: [{ materialId: p.materialId, qty: held.reduce((t, s) => t + s.qty, 0) }], rows: [{ materialId: p.materialId, consumed: p.consumed }] };
-    });
     const r = closeOut({
       order,
       plan,
-      rows: enzi.flatMap((e) => e.rows),
+      rows,
       finalPassedQty: finalPassedQty(order.id, inspections),
       receivedGood,
-      onHandAtFactory: enzi.flatMap((e) => e.held),
+      onHandAtFactory: plan.filter((p) => p.supplier === "enzi").flatMap((p) => orderStock(po, stock, p.materialId)),
       factoryLocationId,
       ownerId: po.companyId,
       ctx,

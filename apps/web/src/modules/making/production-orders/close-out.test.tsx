@@ -10,6 +10,13 @@ import { closeOutOrder, productionOrderRepo } from "./data";
 import { ProductionOrderDetail } from "./detail";
 
 const ctx = { user: { id: "usr-aditi", name: "Aditi Rao", role: "sourcing" as const }, at: "2026-12-13T10:00:00.000Z" };
+/** What the screen sends for prd-000003 when nothing is typed. */
+const ROWS = [
+  { materialId: "mat-try-charcoal", consumed: 165 },
+  { materialId: "mat-els-25", consumed: 0 },
+  { materialId: "mat-drw-cot-140", consumed: 300 },
+  { materialId: "mat-lbl-care", consumed: 0 },
+];
 const as = (userId: string, id: string) => {
   localStorage.setItem(SESSION_KEY, userId);
   return render(<ProductionOrderDetail id={id} />, { wrapper: AppProviders });
@@ -46,13 +53,13 @@ describe("close-out", () => {
   });
 
   it("closes once even when asked twice", async () => {
-    const [a, b] = await Promise.all([closeOutOrder("prd-000003", {}, ctx), closeOutOrder("prd-000003", {}, ctx)]);
+    const [a, b] = await Promise.all([closeOutOrder("prd-000003", ROWS, ctx), closeOutOrder("prd-000003", ROWS, ctx)]);
     expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
     expect((await productionOrderRepo.get("prd-000003"))?.status).toBe("closed");
   });
 
   it("shows a closed order's saved close-out read-only", async () => {
-    await closeOutOrder("prd-000003", {}, ctx);
+    await closeOutOrder("prd-000003", ROWS, ctx);
     as("usr-aditi", "prd-000003");
     expect(await screen.findByRole("table", { name: "Saved close-out" })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Close out" })).toBeNull());
@@ -61,7 +68,7 @@ describe("close-out", () => {
   it("names the material, not its id, when consumption is more than the stock at the factory", async () => {
     const order = (await productionOrderRepo.get("prd-000003"))!;
     const pack = (await techPackRepo.get(order.techPackId))!;
-    const huge = Object.fromEntries(bomFor(pack, order.colourCode).map((b) => [b.materialId, 999999]));
+    const huge = bomFor(pack, order.colourCode).map((b) => ({ materialId: b.materialId, consumed: 999999 }));
     const r = await closeOutOrder("prd-000003", huge, ctx);
     if (r.ok) throw new Error("expected a refusal");
     expect(r.error).toMatch(/more than the/);

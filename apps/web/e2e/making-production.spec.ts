@@ -199,7 +199,7 @@ test("closing out PRD-000003 refuses more than the factory holds, then writes co
   const before = await qtyOf(terry.getByRole("cell").nth(4));
   expect(before).toBeGreaterThan(150);
 
-  const consumed = closeOut.getByRole("textbox", { name: "Consumed French terry 280 gsm · Charcoal" });
+  const consumed = closeOut.getByRole("textbox", { name: "Used French terry 280 gsm · Charcoal" });
   await consumed.fill("99999");
   await closeOut.getByRole("button", { name: "Close out" }).click();
   await expect(closeOut.getByRole("alert")).toHaveText(/^French terry 280 gsm: 99999 consumed is more than the [\d.]+ at the factory\.$/);
