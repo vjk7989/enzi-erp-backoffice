@@ -6,6 +6,7 @@ import type { Sale } from "../sales/pos-sale";
 import type { TillSession } from "../sales/till";
 import type { Book } from "./books";
 import { validateJournal } from "./journal";
+import { tagStore } from "./statements";
 import {
   postCreditIssueWithoutNote,
   postCreditNote,
@@ -140,6 +141,18 @@ describe("till and deposit", () => {
   it("zero difference has no 6200", () => {
     const d = draftOf(postTillClose(ses({ cash: 6000 }, { cash: 6000 })));
     expect(amounts(d)).toEqual(["1110:4000", "1120:-4000"]);
+  });
+  const moves = (...list: [("expense" | "to-bank" | "change" | "expense-returned"), number][]) => list.map(([reason, amount]) => ({ at: "t", by: "A", reason, amount, note: "n" }));
+  it("posts the worked example with its movements", () => {
+    // float 2000: sales 12600, change in 1000, courier 350, to bank 8000; expected 7250, counted 7240
+    const s = { ...ses({ cash: 7240 }, { cash: 7250 }), cashMoves: moves(["change", 1000], ["expense", 350], ["to-bank", 8000]) };
+    const d = draftOf(postTillClose(s));
+    expect(amounts(d)).toEqual(["1110:12240", "6210:350", "6200:10", "1120:-12600"]);
+    expect(tagStore(d, "st").lines.find((l) => l.account === "6210")?.locationId).toBe("st");
+  });
+  it("credits 1110 when more change was brought in than is left", () => {
+    const s = { ...ses({ cash: 2200 }, { cash: 2200 }), cashMoves: moves(["change", 1000], ["expense", 800]) };
+    expect(amounts(draftOf(postTillClose(s)))).toEqual(["6210:800", "1110:-800"]);
   });
   it("float-only session has nothing to post", () => {
     expect(postTillClose(ses({ cash: 2000 }, { cash: 2000 }))).toBeUndefined();

@@ -60,15 +60,15 @@ describe("expenseTotals", () => {
 
 describe("account lists", () => {
   const chart = chartFrom(seed);
-  it("expenseAccounts is the nine operating expenses, no headings", () =>
-    expect(codes(expenseAccounts(chart))).toEqual(["6000", "6100", "6200", "6310", "6320", "6330", "6410", "6420", "6500"]));
+  it("expenseAccounts is the eleven operating expenses, no headings", () =>
+    expect(codes(expenseAccounts(chart))).toEqual(["6000", "6010", "6100", "6200", "6210", "6310", "6320", "6330", "6410", "6420", "6500"]));
   it("paidFromAccounts is the bank only; a founder cash account joins, a retired one leaves", () => {
     expect(codes(paidFromAccounts(chart))).toEqual(["1100"]);
     expect(codes(paidFromAccounts(chartFrom([...seed, acc("1150", "Petty cash", "cash")])))).toEqual(["1100", "1150"]);
     expect(codes(paidFromAccounts(chartFrom([...seed, acc("1150", "Petty cash", "cash", { status: "retired" })])))).toEqual(["1100"]);
   });
   it("the starter chart alone has the same lists", () => {
-    expect(codes(expenseAccounts(STARTER_CHART))).toEqual(["6000", "6100", "6200"]);
+    expect(codes(expenseAccounts(STARTER_CHART))).toEqual(["6000", "6100", "6200", "6010", "6210"]);
     expect(codes(paidFromAccounts(STARTER_CHART))).toEqual(["1100"]);
   });
 });

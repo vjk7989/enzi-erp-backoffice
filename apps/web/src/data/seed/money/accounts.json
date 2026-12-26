@@ -288,6 +288,14 @@
     "status": "active"
   },
   {
+    "id": "acc-6010",
+    "code": "6010",
+    "name": "Goodwill to customers",
+    "type": "expense",
+    "subType": "operating-expense",
+    "status": "active"
+  },
+  {
     "id": "acc-6100",
     "code": "6100",
     "name": "Gateway fees",
@@ -299,6 +307,14 @@
     "id": "acc-6200",
     "code": "6200",
     "name": "Cash over/short",
+    "type": "expense",
+    "subType": "operating-expense",
+    "status": "active"
+  },
+  {
+    "id": "acc-6210",
+    "code": "6210",
+    "name": "Store petty expenses",
     "type": "expense",
     "subType": "operating-expense",
     "status": "active"

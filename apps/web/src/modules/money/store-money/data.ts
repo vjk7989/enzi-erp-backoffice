@@ -9,6 +9,7 @@ import { toMinor } from "@enzi/domain/finance/money";
 import { postDeposit, postSettlementRow, type Deposit } from "@enzi/domain/finance/post-selling";
 import { matchRows, parseSettlementCsv, type MatchedRow } from "@enzi/domain/finance/settlement";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
+import { cashForBank } from "@enzi/domain/sales/till";
 import { z } from "zod";
 
 import { serial } from "../../making/tech-packs/data";
@@ -44,8 +45,8 @@ export const settlementHooks = createEntityHooks("money-settlements", settlement
 
 export type Outcome<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
-/** The cash a closed session adds to the till beyond its float, in paise. */
-const cashMinor = (s: Pick<SessionRow, "counted" | "float">) => toMinor(s.counted?.cash ?? 0, "INR") - toMinor(s.float, "INR");
+/** The cash a closed session has on the way to the bank, in paise; negative when more change was brought in than is left over. */
+const cashMinor = (s: Pick<SessionRow, "counted" | "float" | "cashMoves">) => toMinor(cashForBank(s), "INR");
 
 export type DayCloseRow = {
   session: SessionRow;
@@ -54,7 +55,7 @@ export type DayCloseRow = {
   deposit?: string;
   /** Counted minus expected, per method, in rupees. */
   difference: { cash: number; card: number; upi: number };
-  /** Counted cash above the float, in paise. */
+  /** Cash on the way to the bank (`cashForBank`), in paise; may be negative. */
   cash: number;
   inTransit: boolean;
 };
@@ -75,7 +76,7 @@ export function dayClose(sessions: readonly SessionRow[], journals: readonly Jou
         deposit,
         difference: { cash: diff("cash"), card: diff("card"), upi: diff("upi") },
         cash: cashMinor(session),
-        inTransit: posted && !deposit && cashMinor(session) > 0,
+        inTransit: posted && !deposit && cashMinor(session) !== 0, // a negative one is deposited together with others
       };
     })
     .sort((a, b) => b.day.localeCompare(a.day) || a.session.storeId.localeCompare(b.session.storeId));

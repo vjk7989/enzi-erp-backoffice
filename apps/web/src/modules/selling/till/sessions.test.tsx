@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppProviders } from "@/src/data/providers";
 import { SESSION_KEY } from "@/src/data/session";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
-import { ALL, hasDifference, sessionRepo, useCloseSession, useReviewSession } from "./data";
+import { ALL, hasDifference, sessionRepo, useCashMove, useCloseSession, useReviewSession } from "./data";
 import { CloseDialog } from "./close-dialog";
 import { SessionsList, sessionMatches } from "./sessions-list";
 import { SessionView } from "./session-view";
@@ -33,6 +33,27 @@ describe("seed", () => {
     expect(khan.counted!.cash).toBe(khan.float - 200);
     expect(await sessionRepo.get(BANDRA_OPEN)).toMatchObject({ storeId: "loc-store-bandra", status: "open", openedAt: "2026-12-11T04:30:00.000Z" });
     expect((await sessionRepo.list(ALL)).items).toHaveLength(14);
+  });
+});
+
+describe("useCashMove", () => {
+  const tea = { reason: "change" as const, amount: 500, note: "Tea money" };
+
+  it("records one movement on a double click and closes with it in the expected cash", async () => {
+    const move = hook(PRIYA, useCashMove);
+    const [a, b] = await Promise.all([move(BANDRA_OPEN, tea), move(BANDRA_OPEN, tea)]);
+    expect(a.ok && b.ok).toBe(true);
+    expect((await sessionRepo.get(BANDRA_OPEN))!.cashMoves).toMatchObject([{ ...tea, by: "Priya Nair" }]);
+    expect((await hook(PRIYA, useCloseSession)(BANDRA_OPEN, { ...zero, cash: 2500 })).ok).toBe(true);
+    expect((await sessionRepo.get(BANDRA_OPEN))!.expected!.cash).toBe(2500);
+  });
+
+  it("refuses more than the cash above the float, another store and finance", async () => {
+    expect(await hook(PRIYA, useCashMove)(BANDRA_OPEN, { ...tea, reason: "expense", amount: 1 })).toEqual({ ok: false, error: "Only ₹0.00 can be taken out; the float stays in the till." });
+    await sessionRepo.update(KHAN_SHORT, { status: "open" });
+    expect((await hook(PRIYA, useCashMove)(KHAN_SHORT, tea)).ok).toBe(false);
+    expect((await hook(FARAH, useCashMove)(BANDRA_OPEN, tea)).ok).toBe(false);
+    expect((await sessionRepo.get(BANDRA_OPEN))!.cashMoves).toBeUndefined();
   });
 });
 

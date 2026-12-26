@@ -2,6 +2,14 @@ export const TENDER_METHODS = ["cash", "card", "upi", "store-credit", "points"] 
 export type TenderMethod = (typeof TENDER_METHODS)[number];
 export type Amounts = Record<TenderMethod, number>;
 
+export const TILL_CASH_REASONS = {
+  expense: { way: "out", label: "Small store expense", account: "6210" },
+  "to-bank": { way: "out", label: "Sent to the bank", account: "1110" },
+  change: { way: "in", label: "Change brought in", account: "1110" },
+  "expense-returned": { way: "in", label: "Unspent money returned", account: "6210" },
+} as const;
+export type CashMove = { at: string; by: string; reason: keyof typeof TILL_CASH_REASONS; amount: number; note: string };
+
 export type TillSession = {
   id: string;
   storeId: string;
@@ -16,6 +24,7 @@ export type TillSession = {
   differenceReason?: string;
   reviewNote?: string;
   reviewedBy?: string;
+  cashMoves?: CashMove[];
 };
 
 export type TillResult<T> = ({ ok: true } & T) | { ok: false; error: string };
@@ -35,14 +44,50 @@ export function openSession(
   return { ok: true, session: { id: i.id, storeId: i.storeId, openedAt: i.at, openedBy: i.by, float: i.float, status: "open" } };
 }
 
-/** Cash = float + cash tenders - change; card and UPI = their tenders; credit and points are non-cash totals. */
-export function expectedAmounts(session: Pick<TillSession, "id" | "float">, sales: readonly SessionSale[]): Amounts {
+/** One cash movement on an open session. Refuses: till not open; amount not above zero in rupees and paise; no note; out above the
+ *  free cash (R3); more returned than this session's expenses so far. */
+export function addCashMove(session: TillSession, sales: readonly SessionSale[], move: CashMove): TillResult<{ session: TillSession }> {
+  if (session.status !== "open") return { ok: false, error: "Cash can move only while the till is open" };
+  if (!Number.isFinite(move.amount) || move.amount <= 0 || r2(move.amount) !== move.amount) return { ok: false, error: "Enter the amount in rupees and paise, above zero" };
+  const note = move.note.trim();
+  if (!note) return { ok: false, error: "Write a note" };
+  if (TILL_CASH_REASONS[move.reason].way === "out") {
+    const free = Math.max(0, r2(expectedAmounts(session, sales).cash - session.float));
+    if (move.amount > free) {
+      const text = free.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return { ok: false, error: `Only ₹${text} can be taken out; the float stays in the till.` };
+    }
+  }
+  const totals = cashMoveTotals(session);
+  if (move.reason === "expense-returned" && move.amount > r2(totals.expense - totals["expense-returned"])) {
+    return { ok: false, error: "More than this session's expenses cannot come back" };
+  }
+  return { ok: true, session: { ...session, cashMoves: [...(session.cashMoves ?? []), { ...move, note }] } };
+}
+
+/** Net rupees per reason; all zero for a session without movements. */
+export function cashMoveTotals(session: Pick<TillSession, "cashMoves">): Record<keyof typeof TILL_CASH_REASONS, number> {
+  const out = { expense: 0, "to-bank": 0, change: 0, "expense-returned": 0 };
+  for (const x of session.cashMoves ?? []) out[x.reason] = r2(out[x.reason] + x.amount);
+  return out;
+}
+
+/** Cash of this session that ends up on the way to the bank, in rupees: counted - float + to-bank - change. May be negative. One rule for the
+ *  till-close journal and the deposit, so 1110 always clears. */
+export function cashForBank(session: Pick<TillSession, "counted" | "float" | "cashMoves">): number {
+  const t = cashMoveTotals(session);
+  return r2((session.counted?.cash ?? 0) - session.float + t["to-bank"] - t.change);
+}
+
+/** Cash = float + cash tenders - change + cash in - cash out; card and UPI = their tenders; credit and points are non-cash totals. */
+export function expectedAmounts(session: Pick<TillSession, "id" | "float" | "cashMoves">, sales: readonly SessionSale[]): Amounts {
   const out = zero();
   out.cash = session.float;
   for (const s of sales.filter((x) => x.sessionId === session.id)) {
     for (const t of s.tenders) out[t.method] += t.amount;
     out.cash -= s.changeGiven;
   }
+  for (const x of session.cashMoves ?? []) out.cash += TILL_CASH_REASONS[x.reason].way === "in" ? x.amount : -x.amount;
   for (const m of TENDER_METHODS) out[m] = r2(out[m]);
   return out;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeSession, expectedAmounts, openSession, reviewSession } from "./till";
+import { addCashMove, cashForBank, cashMoveTotals, closeSession, expectedAmounts, openSession, reviewSession, type CashMove } from "./till";
 
 const open = (r: ReturnType<typeof openSession>) => {
   if (!r.ok) throw new Error(r.error);
@@ -39,5 +39,29 @@ describe("till session", () => {
     expect(reviewSession(s, "ok", "F").ok).toBe(false);
     const r = reviewSession(c.session, "fine", "F");
     expect(r.ok && r.session.status).toBe("reviewed");
+  });
+});
+
+describe("cash in and out", () => {
+  const till = open(openSession([], { id: "c1", storeId: "st1", at: "t", by: "A", float: 5000 }));
+  const cash = [{ sessionId: "c1", tenders: [{ method: "cash" as const, amount: 300 }], changeGiven: 0 }];
+  const move = (reason: CashMove["reason"], amount: number, note = "n"): CashMove => ({ at: "t", by: "A", reason, amount, note });
+  const error = (r: ReturnType<typeof addCashMove>) => (r.ok ? undefined : r.error);
+
+  it("keeps the float in the till", () => {
+    expect(error(addCashMove(till, cash, move("expense", 301)))).toBe("Only ₹300.00 can be taken out; the float stays in the till.");
+    expect(addCashMove(till, cash, move("to-bank", 300)).ok).toBe(true);
+  });
+  it("refuses a closed till, a bad amount, no note and more coming back than was spent", () => {
+    expect(addCashMove({ ...till, status: "closed" }, cash, move("change", 1)).ok).toBe(false);
+    for (const n of [0, -1, 1.005, Number.NaN]) expect(addCashMove(till, cash, move("change", n)).ok).toBe(false);
+    expect(addCashMove(till, cash, move("change", 1, "  ")).ok).toBe(false);
+    expect(addCashMove(till, cash, move("expense-returned", 1)).ok).toBe(false);
+  });
+  it("puts the movements in the expected cash and in the cash for the bank", () => {
+    const s2 = { ...till, cashMoves: [move("change", 1000), move("expense", 350), move("to-bank", 800), move("expense-returned", 50)] };
+    expect(expectedAmounts(s2, cash).cash).toBe(5200); // 5000 + 300 + 1000 - 350 - 800 + 50
+    expect(cashMoveTotals(s2)).toEqual({ expense: 350, "to-bank": 800, change: 1000, "expense-returned": 50 });
+    expect(cashForBank({ ...s2, counted: { cash: 5200, card: 0, upi: 0, "store-credit": 0, points: 0 } })).toBe(0); // 200 + 800 - 1000
   });
 });

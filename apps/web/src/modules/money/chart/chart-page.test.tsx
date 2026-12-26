@@ -86,7 +86,7 @@ describe("Chart of accounts page", () => {
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rent again" } });
     fireEvent.click(screen.getByRole("button", { name: "Add account" }));
     expect(await screen.findByText("Code 6310 is already in the chart.")).toBeInTheDocument();
-    expect((await accountRepo.list({ pageSize: 100 })).total).toBe(48);
+    expect((await accountRepo.list({ pageSize: 100 })).total).toBe(50);
   });
 
   it("shows system code, type and sub-type read-only and lets the name change", async () => {
@@ -176,7 +176,7 @@ describe("books links to the chart", () => {
     const { unmount } = as("usr-farah", <BookDetail id="co-in" />);
     expect(await screen.findByRole("link", { name: "Edit chart" })).toHaveAttribute("href", "/money/books/chart");
     expect(screen.getAllByText("Cash and bank").length).toBeGreaterThan(0);
-    expect(screen.getByText(/of 49/)).toBeInTheDocument();
+    expect(screen.getByText(/of 51/)).toBeInTheDocument();
     unmount();
     as("usr-anil", <BookDetail id="co-in" />);
     await screen.findByRole("heading", { level: 1, name: "ENZI India" });

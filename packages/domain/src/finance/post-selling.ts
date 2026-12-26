@@ -5,7 +5,7 @@ import type { PointEntry } from "../sales/loyalty";
 import type { CreditEntry } from "../sales/store-credit";
 import { WEB_OWNER_ID, type Order } from "../sales/order";
 import { STORE_OWNER_ID, type Sale } from "../sales/pos-sale";
-import type { TillSession } from "../sales/till";
+import { cashForBank, cashMoveTotals, type TillSession } from "../sales/till";
 import { toMinor } from "./money";
 import { sourceKey, type JournalLine, type NewJournal } from "./journal";
 
@@ -154,7 +154,11 @@ export function postPoints(entry: PointEntry): Posting | undefined {
   );
 }
 
-/** Till close: counted vs expected per method, the float stays in the till; differences go to 6200. A float-only session has nothing to post (undefined). */
+/**
+ * Till close: counted vs expected per method, the float stays in the till; differences go to 6200. The session's cash movements post
+ * here too (ADR-254): cash from sales leaves 1120, the cash on the way to the bank is 1110, net petty expenses are 6210.
+ * A session with nothing to move has nothing to post (undefined).
+ */
 export function postTillClose(session: TillSession): Posting | undefined {
   const memo = `Till close ${session.id}`;
   if (session.status === "open" || !session.counted || !session.expected || !session.closedAt) return { refusal: `${memo}: the session is not closed.` };
@@ -162,8 +166,13 @@ export function postTillClose(session: TillSession): Posting | undefined {
   const counted = m(session.counted.cash) - float;
   const expected = m(session.expected.cash) - float;
   if (counted < 0 || expected < 0) return { refusal: `${memo}: cash is below the float.` };
-  const dr: Side[] = [["1110", counted]];
-  const cr: Side[] = [["1120", expected]];
+  const moved = cashMoveTotals(session);
+  const petty = m(moved.expense) - m(moved["expense-returned"]);
+  /** What the sales alone left above the float: the movements are not in 1120. */
+  const fromSales = expected - m(moved.change) - m(moved["expense-returned"]) + m(moved["to-bank"]) + m(moved.expense);
+  const bank = m(cashForBank(session));
+  const dr: Side[] = [["1110", Math.max(0, bank)], ["6210", petty]];
+  const cr: Side[] = [["1120", fromSales], ["1110", Math.max(0, -bank)]];
   let over = counted - expected;
   for (const k of ["card", "upi"] as const) {
     const d = m(session.counted[k]) - m(session.expected[k]);

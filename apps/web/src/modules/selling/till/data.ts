@@ -6,7 +6,7 @@ import { skusOf, type Style } from "@enzi/domain/product/style";
 import type { Customer } from "@enzi/domain/sales/customer";
 import { registrationFor } from "@enzi/domain/sales/gst";
 import { planSale, POS_REF } from "@enzi/domain/sales/pos-sale";
-import { closeSession, openSession, reviewSession, TENDER_METHODS, type Amounts, type TenderMethod } from "@enzi/domain/sales/till";
+import { addCashMove, closeSession, openSession, reviewSession, TENDER_METHODS, TILL_CASH_REASONS, type Amounts, type CashMove, type TenderMethod } from "@enzi/domain/sales/till";
 import type { MessageCtx } from "@enzi/domain/sales/message";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
@@ -46,6 +46,13 @@ const SaleRowSchema = z.object({
 export type SaleRow = z.infer<typeof SaleRowSchema>;
 
 const amounts = z.object({ cash: money, card: money, upi: money.default(0), "store-credit": money, points: money });
+const cashMove = z.object({
+  at: z.string(),
+  by: z.string(),
+  reason: z.enum(Object.keys(TILL_CASH_REASONS) as [CashMove["reason"], ...CashMove["reason"][]]),
+  amount: z.number().positive(),
+  note: z.string().min(1),
+});
 const SessionRowSchema = z.object({
   id: z.string(),
   ...stamp,
@@ -61,6 +68,7 @@ const SessionRowSchema = z.object({
   differenceReason: z.string().optional(),
   reviewNote: z.string().optional(),
   reviewedBy: z.string().optional(),
+  cashMoves: z.array(cashMove).optional(),
 });
 export type SessionRow = z.infer<typeof SessionRowSchema>;
 
@@ -230,6 +238,27 @@ export function useCloseSession() {
         if (!canSellAt(user, can, row.storeId)) return { ok: false, error: "You can close only your own store's till" };
         const sales = (await saleRepo.list(ALL)).items;
         const res = closeSession(row, sales, { counted, at: new Date().toISOString(), by: user.name, ...(reason ? { reason } : {}) });
+        if (!res.ok) return res;
+        const { id: _id, ...patch } = res.session;
+        return { ok: true, session: await sessionRepo.update(sessionId, patch) };
+      },
+      () => void qc.invalidateQueries(),
+    );
+}
+
+/** Cash in or out of an open till; a store user only at their own store. A double click records one movement. */
+export function useCashMove() {
+  const qc = useQueryClient();
+  const { user, can } = useSession();
+  return (sessionId: string, i: Pick<CashMove, "reason" | "amount" | "note">): Promise<SessionOutcome> =>
+    serialised(
+      JSON.stringify(["cash", sessionId, i.reason, i.amount, i.note]),
+      async (): Promise<SessionOutcome> => {
+        const row = await sessionRepo.get(sessionId);
+        if (!row) return { ok: false, error: NO_SESSION };
+        if (!canSellAt(user, can, row.storeId)) return { ok: false, error: "You can move cash only in your own store's till" };
+        const sales = (await saleRepo.list(ALL)).items;
+        const res = addCashMove(row, sales, { ...i, at: new Date().toISOString(), by: user.name });
         if (!res.ok) return res;
         const { id: _id, ...patch } = res.session;
         return { ok: true, session: await sessionRepo.update(sessionId, patch) };

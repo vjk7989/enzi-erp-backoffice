@@ -59,6 +59,17 @@ describe("deposit", () => {
     expect((await journalRepo.list(ALL)).items.filter((j) => j.source !== "manual" && j.source.type === "deposit")).toHaveLength(1);
   });
 
+  it("nets a session that brought in more change than it has left", async () => {
+    const counted = { cash: 2200, card: 0, upi: 0, "store-credit": 0, points: 0 };
+    const move = (reason: "change" | "expense", amount: number) => ({ at: "2026-12-14T06:00:00.000Z", by: "Sujith", reason, amount, note: "n" });
+    await sessionRepo.update("ses-seed-06", { counted, expected: counted, cashMoves: [move("change", 1000), move("expense", 800)] });
+    await postClose("ses-seed-05");
+    await postClose("ses-seed-06");
+    const rows = dayClose((await sessionRepo.list(ALL)).items, (await journalRepo.list(ALL)).items, []);
+    expect(rows.find((r) => r.session.id === "ses-seed-06")).toMatchObject({ inTransit: true, cash: -80000 });
+    expect(await recordDeposit({ sessionIds: ["ses-seed-05", "ses-seed-06"], on: "2026-12-14" }, finance)).toMatchObject({ ok: true, deposit: { amount: 9597 } }); // 10397 - 800
+  });
+
   it("is refused for a user without money.post and for two stores", async () => {
     await postClose("ses-seed-05");
     await postClose("ses-seed-08");
