@@ -16,7 +16,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E34 Buying and making top-up (docs/bmad/epics/e34-buying-making-topup.md)
 | Story | Dev | Status |
 |---|---|---|
-| E34.1 Smallest order quantity | A | [.] edge tests |
+| E34.1 Smallest order quantity | A | [.] fixing |
 | E34.4 New finish date for production | B | [.] edge tests |
 | E34.7 Leftover at factories | D | [.] building |
 | E34.2 Smallest order on screens | A | [ ] |
@@ -30,7 +30,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E35.1 Cash in and out: rule and posting | C | [.] building |
 | E35.6 Monthly sales targets | B | [ ] |
-| E35.7 Margin report | D | [.] edge tests |
+| E35.7 Margin report | D | [.] fixing |
 | E35.2 Cash in and out: screens | C | [ ] |
 | E35.3 Goodwill credit: rule and posting | D | [ ] |
 | E35.5 Points wait for the return window | C | [ ] |
