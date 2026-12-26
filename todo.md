@@ -24,7 +24,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.3 Table cells not rebuilt | B | [.] fixing: rows tracked by record id |
 | E38.9 Store split counts like Replenishment | C | [x] 479e2313 |
 | E38.7 Remove Membership rules page | C | [x] 17fb263d |
-| E38.11 Reasons: both holds, customer returns | A | [.] edge tests |
+| E38.11 Reasons: both holds, customer returns | A | [x] d7fce40b |
 | E38.12 Find corrective actions | C | [x] b8617cdd |
 | E38.13 PO notes, tile link, demo statement | D | [.] building |
 | E38.10 Dispatch names the item | C | [x] 6abb6340 |
@@ -117,7 +117,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - For the accountant, with E31 FQ8: late freight on fabric stays wholly in inventory even when part was used (buy 100 m at Rs 100, use 40 m, then Rs 1,000 freight: Rs 400 has no stock behind it); import IGST that cannot be recovered is posted to inventory but left out of the average cost (found in E31.10) [ ]
 - A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, bank import, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2): done in E38.1 [x]
 - Founder question: a goods return lowers what we owe in the books (2000/2500) but is not on the supplier statement, aging or open credits (ADR-217, "not money off"). Either the supplier credits every return and all of them show it, or only a credit or debit note lowers the balance; also check a return plus a debit note for the same goods does not count twice (found in E31.3) [ ]
-- E32 small notes: customer returns, adjustments and counts can hold or reject goods with no reason; corrective actions are not in global search, nor listed on their inspection; the queue shows only the latest reason when one size is held twice; the Inspection subtitle names only garments though rolls appear. [ ]
+- E32 small notes: customer returns, adjustments and counts can hold or reject goods with no reason; corrective actions are not in global search, nor listed on their inspection; the queue shows only the latest reason when one size is held twice; the Inspection subtitle names only garments though rolls appear.: done in E38.11 and E38.12 (adjustments and counts already ask for a reason) [.]
 - Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Fixed in E31.12 (531a8ec2) [x]
 - Inspection: one batch deciding two items of the same SKU from bins is refused whole (backToReceiving works each item out from the same start); fix before adding a "decide all" button (found in E31.7) ; not built: no screen can send such a batch (E38 FQ7) [x]
 - Store split counts any owner's transfers, and the requested quantity of a transfer picked short, so it can differ from replenishment (found in E31.4) 479e2313 [x]
