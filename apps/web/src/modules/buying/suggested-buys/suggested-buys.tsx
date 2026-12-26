@@ -2,6 +2,7 @@
 
 import { nextNumber } from "@enzi/domain";
 import { localToday } from "@enzi/domain/dates";
+import { belowMoqText, buyingMoq } from "@enzi/domain/procurement/price-list";
 import type { SuggestedBuy } from "@enzi/domain/procurement/suggested-buy";
 import { salesVelocity, sizeCurve, sizeSplitText, splitBySizes } from "@enzi/domain/procurement/size-curve";
 import { draftPos, type PickedBuy } from "@enzi/domain/procurement/suggested-po";
@@ -72,6 +73,11 @@ export function SuggestedBuys() {
     const q = qtyOf(l);
     if (!Number.isInteger(q) || q <= 0) return "";
     return sizeSplitText(splitBySizes(q, sizeCurve(x.styleCode, x.colourCode, velocities)));
+  };
+  /** The warning for the supplier now chosen and the Buy qty now typed. */
+  const belowOf = (l: SuggestedBuy) => {
+    const id = supplierOf(l);
+    return id ? belowMoqText(qtyOf(l), buyingMoq(priceLists.data?.items ?? [], id, l.materialId, l.uom, localToday()), l.uom) : undefined;
   };
   const ticked = lines.filter((l) => picked.includes(l.id));
 
@@ -198,6 +204,11 @@ export function SuggestedBuys() {
         <span className="flex min-w-48 flex-col gap-2">
           <span>{l.why}</span>
           {sizesOf(l) && <span className="text-muted-foreground">{sizesOf(l)}</span>}
+          {belowOf(l) && (
+            <span role="status" className="text-status-amber-foreground">
+              {belowOf(l)}
+            </span>
+          )}
           {canRaise && changed(l) && (
             <Input aria-label={`Why change ${code(l)}`} placeholder="Why change this?" value={reasons[l.id] ?? ""} onChange={(e) => setReasons({ ...reasons, [l.id]: e.target.value })} />
           )}

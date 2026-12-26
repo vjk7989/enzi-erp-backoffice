@@ -6,6 +6,7 @@ import { renderAs } from "../purchase-orders/test-utils";
 import { poRepo } from "../purchase-orders/data";
 import { supplierRepo } from "../suppliers/data";
 import { materialRepo } from "../materials/data";
+import { priceListRepo } from "../price-lists/data";
 import { reorderLevelRepo } from "./data";
 import { SuggestedBuys } from "./suggested-buys";
 
@@ -21,6 +22,8 @@ const ready = async (user = SOURCING) => {
 };
 
 beforeEach(() => {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.scrollIntoView ??= () => {};
   resetAll();
   vi.mocked(toast).mockClear();
 });
@@ -110,5 +113,17 @@ describe("Suggested buys screen", () => {
     for (const l of (await reorderLevelRepo.list({ pageSize: 1000 })).items) await reorderLevelRepo.remove(l.id);
     renderAs(<SuggestedBuys />, SOURCING);
     expect(await screen.findByText("Nothing to buy right now.")).toBeTruthy();
+  });
+
+  it("warns when the typed quantity is below the chosen supplier's smallest order", async () => {
+    await priceListRepo.update("pl-shree-jer-ember", { moq: 2000 });
+    await ready();
+    const hint = "Below the supplier's smallest order of 2,000 kg";
+    expect(screen.queryByText(hint)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Buy quantity for FAB-JER-EMB"), { target: { value: "1000" } });
+    expect(await screen.findByText(hint)).toBeTruthy();
+    fireEvent.pointerDown(screen.getByRole("combobox", { name: "Supplier for FAB-JER-EMB" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("option", { name: /Metro/ }));
+    expect(screen.queryByText(hint)).toBeNull();
   });
 });

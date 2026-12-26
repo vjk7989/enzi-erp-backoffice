@@ -49,6 +49,17 @@ export function supplierMoq(lists: readonly PriceListEntry[], supplierId: string
   return all.length ? Math.max(...all) : undefined;
 }
 
+/** `supplierMoq` as it is bought: pieces are counted whole. */
+export function buyingMoq(lists: readonly PriceListEntry[], supplierId: string, materialId: string, uom: string, date: string): number | undefined {
+  const moq = supplierMoq(lists, supplierId, materialId, date);
+  return moq !== undefined && uom === "pcs" ? Math.ceil(moq) : moq;
+}
+
+/** The warning for a quantity below the smallest order; undefined when it is not below (R3: a warning, never a block). */
+export function belowMoqText(qty: number, moq: number | undefined, uom: string): string | undefined {
+  return moq !== undefined && qty > 0 && qty < moq ? `Below the supplier's smallest order of ${moq.toLocaleString("en-IN")} ${uom}` : undefined;
+}
+
 /** An existing entry for the same supplier, material and minimum quantity whose dates overlap the candidate's; none when it is clear. */
 export function findOverlap(lists: readonly PriceListEntry[], candidate: Key & { id?: string }): PriceListEntry | undefined {
   return lists.find(

@@ -143,3 +143,41 @@ describe("agreed rate in the PO form", () => {
     await waitFor(() => expect(screen.getByText("Agreed rate ₹298")).toBeInTheDocument());
   });
 });
+
+describe("smallest order in the PO form", () => {
+  const start = async () => {
+    renderAs(<PurchaseOrderForm />);
+    await screen.findByLabelText("Rate, line 1");
+    await pick("Supplier", /PackCraft/i);
+    await pick("Material, line 1", /PKG-CTN-5PLY/);
+    fireEvent.change(screen.getByLabelText("Quantity, line 1"), { target: { value: "100" } });
+  };
+  const HINT = "Below the supplier's smallest order of 500 pcs";
+
+  it("warns, and the button fills the quantity and an empty rate", async () => {
+    await start();
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Rate, line 1"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Order 500" }));
+    expect(screen.getByLabelText("Quantity, line 1")).toHaveValue("500");
+    expect(screen.getByLabelText("Rate, line 1")).toHaveValue("38");
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  });
+
+  it("keeps a typed rate", async () => {
+    await start();
+    fireEvent.change(screen.getByLabelText("Rate, line 1"), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: "Order 500" }));
+    expect(screen.getByLabelText("Rate, line 1")).toHaveValue("40");
+  });
+
+  it("follows the supplier and says nothing in another unit", async () => {
+    await start();
+    await pick("Unit, line 1", /^m$/);
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    await pick("Unit, line 1", /^pcs$/);
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+    await pick("Supplier", /Shree/);
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  });
+});

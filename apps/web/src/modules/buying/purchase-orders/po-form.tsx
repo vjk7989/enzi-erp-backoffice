@@ -38,7 +38,7 @@ import { useActor } from "../requisitions/ctx";
 import { requisitionHooks } from "../requisitions/data";
 import { transitionRequisition, type Requisition } from "@enzi/domain/procurement/requisition";
 import { isTemplateUsable } from "@enzi/domain/procurement/po-template";
-import { agreedRate, type PriceListEntry } from "@enzi/domain/procurement/price-list";
+import { agreedRate, belowMoqText, buyingMoq, type PriceListEntry } from "@enzi/domain/procurement/price-list";
 import { templateHooks } from "../templates/data";
 import { priceListHooks } from "../price-lists/data";
 import { prefillFromQuote, prefillFromRequisition, prefillFromTemplate, type PoPrefill } from "./prefill";
@@ -591,6 +591,12 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
                 const agreed = findAgreed(prices, f.supplierId, l.materialId, f.orderDate, qty, f.currency);
                 const typed = num(l.rate);
                 const above = agreed && Number.isFinite(typed) && typed > agreed.rate ? Math.round((typed - agreed.rate) * 100) / 100 : 0;
+                const moq = !jobWork && !service && f.supplierId && mat?.uom === l.uom ? buyingMoq(prices, f.supplierId, mat.id, l.uom, f.orderDate) : undefined;
+                const below = belowMoqText(qty, moq, l.uom);
+                const orderMoq = () => {
+                  const row = l.rate.trim() === "" ? findAgreed(prices, f.supplierId, l.materialId, f.orderDate, moq!, f.currency) : null;
+                  setLine(i, { qty: String(moq), ...(row ? { rate: String(row.rate) } : {}) });
+                };
                 const hints = mat && Number.isFinite(qty)
                   ? (["m", "kg", "roll"] as const)
                       .filter((u) => u !== l.uom)
@@ -618,6 +624,16 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
                       <div>
                         <Input aria-label={`Quantity, line ${i + 1}`} placeholder="Quantity" inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
                         {err(`lines.${i}.qty`) ? <FieldError>{err(`lines.${i}.qty`)}</FieldError> : null}
+                        {below ? (
+                          <div className="mt-1 flex flex-col items-start gap-1">
+                            <p role="status" className="m-0 text-xs text-status-amber-foreground">
+                              {below}
+                            </p>
+                            <Button type="button" variant="outline" size="sm" onClick={orderMoq}>
+                              Order {moq!.toLocaleString("en-IN")}
+                            </Button>
+                          </div>
+                        ) : null}
                       </div>
                       <Select value={l.uom} onValueChange={(v) => setLine(i, { uom: v as Uom })}>
                         <SelectTrigger aria-label={`Unit, line ${i + 1}`}>

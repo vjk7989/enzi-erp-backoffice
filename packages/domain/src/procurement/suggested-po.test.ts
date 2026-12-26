@@ -124,3 +124,14 @@ describe("draftPos", () => {
     }
   });
 });
+
+describe("draftPos below the smallest order", () => {
+  const notes = (over: Partial<PickedBuy>) => {
+    const priceLists = [{ supplierId: "s1", materialId: "m1", rate: 10, currency: "INR", validFrom: "2026-01-01", moq: 500.5 } as PriceListEntry];
+    const r = draftPos([pick(over)], ctx({ priceLists }));
+    return r.ok ? r.orders[0].notes : r.error;
+  };
+  it("says so in the note", () => expect(notes({ qty: 300, overrideReason: "Trial" })).toContain(": Trial. Below the supplier's smallest order of 500.5 kg."));
+  it("counts pieces whole", () => expect(notes({ uom: "pcs", qty: 500, suggestedQty: 500 })).toContain("smallest order of 501 pcs."));
+  it("says nothing at or above it", () => expect(notes({ qty: 760 })).not.toContain("Below the supplier"));
+});

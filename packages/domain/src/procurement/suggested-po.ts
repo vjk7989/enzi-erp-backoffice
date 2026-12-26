@@ -1,5 +1,5 @@
 import type { FxRate, Supplier } from "../masters";
-import { agreedRate, type PriceListEntry } from "./price-list";
+import { agreedRate, belowMoqText, buyingMoq, type PriceListEntry } from "./price-list";
 import { latestRateToInr, type PurchaseOrder } from "./purchase-order";
 
 /** One ticked suggestion line, with what the buyer chose. */
@@ -95,6 +95,8 @@ export function draftPos(picked: readonly PickedBuy[], ctx: Ctx): { ok: true; or
         if (supplierChanged(p)) parts.push(`${parts.length ? "supplier" : "Supplier"} changed from ${name(p.defaultSupplierId)} to ${s.name}`);
         text += ` ${parts.join(" and ")}: ${p.overrideReason!.trim()}.`;
       }
+      const below = belowMoqText(p.qty, buyingMoq(priceLists, s.id, p.materialId, p.uom, today), p.uom);
+      if (below) text += ` ${below}.`;
       if (rate === 0) text += " No agreed price; set it on the PO.";
       return { text, rate, p, leadDays: row?.leadDays ?? ctx.leadDays ?? 21 };
     });

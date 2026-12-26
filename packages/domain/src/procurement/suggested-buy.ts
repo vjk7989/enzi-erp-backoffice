@@ -5,7 +5,7 @@ import { parseSkuId, STYLE_SIZES } from "../product/style";
 import type { MaterialNeed } from "../production/material-need";
 import { orderStatus, waitingQty, WEB_LOCATION_ID, type Order } from "../sales/order";
 import { isMaterialSku, onHand, type Movement, type StockState } from "../stock/ledger";
-import { agreedRate, supplierMoq, type PriceListEntry } from "./price-list";
+import { agreedRate, buyingMoq, type PriceListEntry } from "./price-list";
 import { lineRemaining, type PurchaseOrder } from "./purchase-order";
 import { recordFields } from "./requisition";
 
@@ -194,9 +194,7 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
     const lastSupplier = known(latest(live)?.supplierId);
     const supplierId = preferred ?? lastSupplier;
     const supplierFrom: SuggestedBuy["supplierFrom"] = preferred ? "preferred" : lastSupplier ? "last-po" : "none";
-    const smallest = supplierId ? supplierMoq(i.priceLists, supplierId, m.id, i.today) : undefined;
-    // pieces are counted whole
-    const moq = smallest !== undefined && m.uom === "pcs" ? Math.ceil(smallest) : smallest;
+    const moq = supplierId ? buyingMoq(i.priceLists, supplierId, m.id, m.uom, i.today) : undefined;
     const qty = Math.max(needed, moq ?? 0);
     let rate = 0;
     let rateFrom: SuggestedBuy["rateFrom"] = "none";
