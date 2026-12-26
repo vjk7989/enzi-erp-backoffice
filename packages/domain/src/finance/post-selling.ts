@@ -132,11 +132,14 @@ export function postCancelledPoints(entry: PointEntry): Posting {
   return build(WEB_OWNER_ID, day(entry.at), { type: "points", id: entry.ref, step: entry.kind }, `Points restore ${entry.ref}`, [["2300", n]], [["2410", n]]);
 }
 
-/** Store credit issued with no credit note (pre-dispatch cancel or RTO): the advance becomes store credit. */
+/**
+ * Store credit issued with no credit note: on a pre-dispatch cancel or RTO the advance becomes store credit (Dr 2300);
+ * goodwill is an expense on the day it is given, with no GST (Dr 6010, ADR-255).
+ */
 export function postCreditIssueWithoutNote(entry: CreditEntry): Posting {
   if (entry.kind !== "issue") return { refusal: `Store credit ${entry.ref}: only an issue is posted here.` };
   const n = m(entry.amount);
-  return build(WEB_OWNER_ID, day(entry.at), { type: "credit-issue", id: entry.ref }, `Store credit issued ${entry.ref}`, [["2300", n]], [["2400", n]]);
+  return build(WEB_OWNER_ID, day(entry.at), { type: "credit-issue", id: entry.ref }, `Store credit issued ${entry.ref}`, [[entry.goodwill ? "6010" : "2300", n]], [["2400", n]]);
 }
 
 /** Points earn and reverse only; redeem posts through tenders and restore through credit notes (no draft). */

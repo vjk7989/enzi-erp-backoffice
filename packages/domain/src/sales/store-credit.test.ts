@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { creditBalance, issue, reverse, spend, type CreditEntry } from "./store-credit";
+import { setPolicySource } from "../policy";
+import { creditBalance, goodwillLeft, issue, issueGoodwill, nextGoodwillNumber, reverse, spend, type CreditEntry } from "./store-credit";
 
 const iss = (amount: number, ref = "CN-1"): CreditEntry => ({ at: "2026-12-11", customerId: "c1", kind: "issue", amount, ref });
 
@@ -40,5 +41,42 @@ describe("store credit, other customers and bad numbers", () => {
       expect(issue("c1", a, "CN-3", "2026-12-12").ok).toBe(false);
       expect(spend([iss(100)], "c1", a, "o", "2026-12-12").ok).toBe(false);
     }
+  });
+});
+
+describe("goodwill credit", () => {
+  const gw = (at: string, amount: number, ref: string): CreditEntry => ({ at, customerId: "c1", kind: "issue", amount, ref, goodwill: { reason: "Late", by: "Asha" } });
+  const two = [gw("2026-12-01", 600, "GW-000001"), gw("2026-12-20", 300, "GW-000002")];
+  const founder = { role: "founder", name: "Sujith" } as const;
+  const give = (amount: number, reason = "Sorry", user: Parameters<typeof issueGoodwill>[2] = founder) =>
+    issueGoodwill(two, { customerId: "c1", amount, reason, number: "GW-000003", today: "2026-12-26" }, user);
+
+  it("counts 30 days, today included, and never credit from returns", () => {
+    const all = [...two, iss(5000)];
+    expect(goodwillLeft(all, "c1", "2026-12-26")).toBe(100);
+    expect(goodwillLeft(all, "c1", "2026-12-30")).toBe(100);
+    expect(goodwillLeft(all, "c1", "2026-12-31")).toBe(700);
+    expect(goodwillLeft(all, "c2", "2026-12-26")).toBe(1000);
+  });
+  it("follows the policy at once and never goes below zero", () => {
+    setPolicySource(() => ({ "selling.goodwillCap": 500 }));
+    expect(goodwillLeft(two, "c1", "2026-12-26")).toBe(0);
+    setPolicySource(() => ({}));
+  });
+  it("issues up to what is left", () => {
+    expect(give(100, " Late parcel ")).toEqual({
+      ok: true,
+      entry: { at: "2026-12-26", customerId: "c1", kind: "issue", amount: 100, ref: "GW-000003", goodwill: { reason: "Late parcel", by: "Sujith" } },
+    });
+  });
+  it("refuses with a sentence", () => {
+    expect(give(100.01)).toEqual({ ok: false, error: "Only ₹100.00 goodwill can still be given to this customer in 30 days." });
+    expect(give(50, "  ").ok).toBe(false);
+    expect(give(0).ok).toBe(false);
+    expect(give(50, "Sorry", { ...founder, role: "store" }).ok).toBe(false);
+  });
+  it("numbers after the highest GW reference", () => {
+    expect(nextGoodwillNumber([iss(1)])).toBe("GW-000001");
+    expect(nextGoodwillNumber([...two, iss(1)])).toBe("GW-000003");
   });
 });

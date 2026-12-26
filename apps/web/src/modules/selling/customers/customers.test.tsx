@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { messageRepo } from "../messages/data";
 import { AppProviders } from "@/src/data/providers";
-import { ALL, creditRepo, customerRepo, pointsRepo, useEnrol } from "./data";
+import { SESSION_KEY } from "@/src/data/session";
+import { ALL, creditRepo, customerRepo, pointsRepo, useEnrol, useGiveGoodwill } from "./data";
 import { CustomerDetail } from "./customer-detail";
 import { CustomerList } from "./customer-list";
 
@@ -225,5 +226,28 @@ describe("round 1", () => {
     await expect(pointsRepo.create({ at: "2025-12-32", customerId: "cus-001", kind: "earn", points: 1, ref: "x" })).rejects.toThrow();
     await expect(creditRepo.create({ at: "2026-02-30", customerId: "cus-001", kind: "issue", amount: 1, ref: "x" })).rejects.toThrow();
     await expect(pointsRepo.create({ at: "2026-12-11", customerId: "cus-001", kind: "earn", points: 1, ref: "x" })).resolves.toBeTruthy();
+  });
+});
+
+describe("useGiveGoodwill", () => {
+  const give = () => renderHook(() => useGiveGoodwill(), { wrapper: AppProviders }).result;
+  const goodwill = async () => (await creditRepo.list(ALL)).items.filter((e) => e.goodwill);
+
+  it("gives one credit for a double click, keeps it on reload, and writes nothing above the limit", async () => {
+    localStorage.setItem(SESSION_KEY, FOUNDER);
+    const hook = give();
+    const input = { customerId: "cus-033", amount: 900, reason: "Late parcel" };
+    const [a, b] = await Promise.all([hook.current(input), hook.current(input)]);
+    expect(a).toBe(b);
+    expect(await goodwill()).toMatchObject([{ ref: "GW-000001", amount: 900, kind: "issue", at: "2026-12-11", goodwill: { reason: "Late parcel" } }]);
+    expect(await hook.current({ ...input, amount: 100.01 })).toMatchObject({ ok: false });
+    expect(await goodwill()).toHaveLength(1);
+  });
+  it("lets only one of two different requests through when both do not fit", async () => {
+    localStorage.setItem(SESSION_KEY, FOUNDER);
+    const hook = give();
+    const [a, b] = await Promise.all(["One", "Two"].map((reason) => hook.current({ customerId: "cus-033", amount: 600, reason })));
+    expect([a.ok, b.ok]).toEqual([true, false]);
+    expect(await goodwill()).toHaveLength(1);
   });
 });

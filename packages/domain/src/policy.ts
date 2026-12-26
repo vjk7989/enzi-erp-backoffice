@@ -15,6 +15,7 @@ export const POLICIES = {
   "selling.rupeesPerPoint": { label: "Rupees spent for one loyalty point", hint: "Spend that earns a customer one point.", unit: "₹", default: 100, min: 1, max: 100000 },
   "selling.foundingPointsTimes": { label: "Founding members earn points times", hint: "2 means twice the points of other members.", unit: "times", default: 2, min: 1, max: 10 },
   "selling.foundingMembers": { label: "Founding members at launch", hint: "The first members who join get the Founding tier.", unit: "members", default: 500, min: 0, max: 100000 },
+  "selling.goodwillCap": { label: "Goodwill credit per customer in 30 days (₹)", hint: "Store credit given as an apology, today included.", unit: "₹", default: 1000, min: 0, max: 100000 },
   "money.overdueCriticalDays": { label: "Overdue bill turns critical after (days)", hint: "Days past due before a bill is marked critical.", unit: "days", default: 30, min: 1, max: 365 },
   "quality.fabricPointsLimit": { label: "Fabric points allowed per 100 m²", hint: "A roll scoring more is advised for rejection.", unit: "points", default: 40, min: 1, max: 200 },
 } as const satisfies Record<string, Def>;

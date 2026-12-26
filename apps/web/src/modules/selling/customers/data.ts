@@ -2,12 +2,14 @@
 
 import { CustomerSchema, enrol, findOrCreateByPhone, type Customer, type EnrolInput } from "@enzi/domain/sales/customer";
 import { ReviewSchema, type Review } from "@enzi/domain/sales/review";
-import type { CreditEntry } from "@enzi/domain/sales/store-credit";
+import { localToday } from "@enzi/domain/dates";
+import { issueGoodwill, nextGoodwillNumber, type CreditEntry, type CreditResult } from "@enzi/domain/sales/store-credit";
 import type { PointEntry } from "@enzi/domain/sales/loyalty";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
+import { useSession } from "@/src/data/session";
 import creditSeed from "@/src/data/seed/selling/credit-entries.json";
 import customerSeed from "@/src/data/seed/selling/customers.json";
 import loyaltySeed from "@/src/data/seed/selling/loyalty-entries.json";
@@ -59,6 +61,7 @@ const CreditRowSchema = z.object({
   kind: z.enum(["issue", "spend", "reverse"]),
   amount: z.number().positive(),
   ref: z.string(),
+  goodwill: z.object({ reason: z.string().min(1), by: z.string() }).optional(),
 });
 export const creditRepo = createLocalRepository<Row<CreditEntry>>({
   name: "credit-entries",
@@ -82,7 +85,7 @@ export const isMember = (c: Customer) => c.member !== undefined;
 
 export type EnrolOutcome = { ok: true; customer: Customer } | { ok: false; error: string };
 
-let queue: Promise<unknown> = Promise.resolve(); // one enrolment at a time, so two calls for one phone cannot both pass
+let queue: Promise<unknown> = Promise.resolve(); // one write at a time, so two calls cannot both pass one check (phone, goodwill limit)
 
 /** Finds or creates the guest for this phone, checks the demo code, and saves the member. */
 export function useEnrol() {
@@ -102,5 +105,31 @@ export function useEnrol() {
     const next = queue.then(() => run(phone, otp, input));
     queue = next.catch(() => undefined);
     return next;
+  };
+}
+
+const giving = new Map<string, Promise<CreditResult>>(); // a double click joins the first request
+
+/** Gives goodwill store credit: checks and writes inside the queue, on fresh reads. */
+export function useGiveGoodwill() {
+  const qc = useQueryClient();
+  const { user } = useSession();
+  return (i: { customerId: string; amount: number; reason: string }): Promise<CreditResult> => {
+    const key = JSON.stringify([user.id, i.customerId, i.amount, i.reason]);
+    const running = giving.get(key);
+    if (running) return running;
+    const next = queue.then(async (): Promise<CreditResult> => {
+      const entries = (await creditRepo.list(ALL)).items;
+      const res = issueGoodwill(entries, { ...i, number: nextGoodwillNumber(entries), today: localToday() }, user);
+      if (res.ok) await creditRepo.create(res.entry);
+      return res;
+    });
+    queue = next.catch(() => undefined);
+    const guarded = next.finally(() => {
+      giving.delete(key);
+      void qc.invalidateQueries();
+    });
+    giving.set(key, guarded);
+    return guarded;
   };
 }

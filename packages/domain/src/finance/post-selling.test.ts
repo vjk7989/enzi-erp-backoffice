@@ -91,6 +91,10 @@ describe("web", () => {
     expect(amounts(d)).toEqual(["2300:500", "2400:-500"]);
     expect(refusal(postCreditIssueWithoutNote({ at: "2026-11-06", customerId: "c", kind: "spend", amount: 5, ref: "x" }))).toMatch(/only an issue/);
   });
+  it("goodwill is an expense, not the advance", () => {
+    const d = draftOf(postCreditIssueWithoutNote({ at: "2026-12-26", customerId: "c", kind: "issue", amount: 500, ref: "GW-000001", goodwill: { reason: "Late", by: "Asha" } }));
+    expect(amounts(d)).toEqual(["6010:500", "2400:-500"]);
+  });
 });
 
 describe("postCreditNote", () => {
