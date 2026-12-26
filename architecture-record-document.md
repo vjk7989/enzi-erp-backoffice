@@ -1222,3 +1222,8 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 ## ADR-247 Membership: the rules page goes, two numbers become policies — 2026-12-26 — Accepted (E38.7, E38.8; default of FQ1 and FQ2)
 - The page saved numbers nothing read. The founding multiplier and the number of founding members move to Policies and start to work.
 - The value of a point and the 12-month expiry stay fixed, because posted entries and points already given read them again.
+
+## ADR-248 A journal key names the event, not only its order — 2026-12-26 — Accepted (E38.15)
+- One order can ship twice, or be cancelled or returned in parts. The key named only the order, so later events never reached the books.
+- New journals for cost of sales, store credit without a note, and points carry the event in the key. A key without an event is an old journal; what it covers is worked out from its date, its time and its lines.
+- No stored record changes. An event missed in a closed month stays an exception until the month is reopened. ADR-243 stays for customs.

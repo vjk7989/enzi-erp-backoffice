@@ -1,6 +1,6 @@
 # Epic E38: Leftover fixes
 
-Status: **building 2026-12-26 on the founder's "finish all the remaining tasks", with the defaults of FQ1-FQ7; the built epic still goes to the founder for approval.** 14 stories, 19 points (S = 1, M = 2). This file is also the build spec (ADR-242).
+Status: **building 2026-12-26 on the founder's "finish all the remaining tasks", with the defaults of FQ1-FQ7; the built epic still goes to the founder for approval.** 16 stories, 24 points (S = 1, M = 2, L = 3). This file is also the build spec (ADR-242).
 
 **Goal.** Close the open lines under "Phase 0 — Follow-ups" in `todo.md`. Each was checked against today's code first: 14 stories fix what is still wrong, section 5 lists what is already done or not worth building, and section 6 lists what needs a decision from you or the accountant.
 
@@ -26,7 +26,7 @@ Short paths: `D/` = `packages/domain/src/`, `W/` = `apps/web/src/`, `UI/` = `pac
 | R4 | A policy may only hold a number read when something happens. A number read again for old records stays fixed: the value of a point (old journals) and the 12-month expiry (old points) | E36 "Safe on purpose"; ADR-240 |
 | R5 | Asked for = transfers of the same owner; once picked, the picked quantity counts | E31.4 (`D/stock/levels.ts:107-109`) |
 | R6 | Saving a change writes only the fields the person changed | E32 follow-up |
-| R7 | Nothing here adds a posting, a right or a dependency | orchestrator |
+| R7 | Nothing here adds a posting, a right or a dependency, except .15 and .16, which post what was missed | orchestrator |
 
 **Real risk today** (the rest is comfort): **money/legal** E38.5 (a sale above MRP is not allowed), **money** E38.4 (a late jobber bill goes unseen; the MSME pay-by date is part of its due date), **stock** E38.9 (a store gets too little or too much), **stock and money** E38.1 (a person repeats a sale that failed without a word).
 
@@ -218,14 +218,120 @@ export function reasonsFor(movements, key): { defectTypeId?: string; note?: stri
 One new file, `apps/web/e2e/e38-leftovers.spec.ts`: 1. finance sees an overdue jobber bill on Needs attention and pays it as "Jobber bill"; 2. an MRP cut below the Run kit is refused, one rupee higher is saved; 3. the founder sets the founding multiplier to 3 and the next till sale earns three times the points; 4. with storage writes refused, a till sale shows the message; 5. Escape in a dialog of the chart of accounts returns to its button.
 **Verify:** `pnpm --filter web exec playwright test e38-leftovers selling-roles e32-quality-control e36-policies`, then the epic gate.
 
+### E38.15 Later events of one order also reach the books (L, 3) — money risk
+**Today:** the posting key names only the order, so once the first event is posted, a later one is never offered (`W/modules/money/posting.ts`).
+
+| Event | Key today | Can it happen twice? | Two unposted | First posted, then a second |
+|---|---|---|---|---|
+| COGS of a web order | `cogs:<order id>:<owner>` (:330) | **Yes.** Selling > Shipments, or a manifest: each shipment writes sale rows with the order's id (`D/sales/shipment.ts:194`) | One journal, dated on the last shipment. With a month end between, all of it lands in the later month | **Lost** |
+| Store credit without a credit note | `credit-issue:<ref>` (:291) | **Yes.** Selling > Orders, cancel some lines twice (`W/modules/selling/orders/data.ts:255`) | **Second lost now**: `finish` drops the same key without a word (:361), and it stays lost | **Lost** |
+| Points taken back | `points:<order number>:reverse` (:294) | **Yes.** A second partial cancel or return, in the web shop or the till | **Second lost now**, as above | **Lost** |
+| Points earned | `points:<ref>:earn` | No, once per order or sale. It uses the same code, so it follows the same rule | | |
+| COGS return | `cogs-return:<return id>:<owner>` | No. Every return has its own id and is received once | | |
+
+**Checked, no fault, no change:** receipt, supplier invoice, jobber bill, advance, landed cost, POS and web invoice, credit note, till close, conversion, stock adjustment and count each have a record of their own that posts once. Web payment: one per order. Debit note: sent or acknowledged once. Settlement and refund: refused once the credit is used (`D/finance/vendor-credit.ts:16,62`). Capitalisation and WIP write-off: only closing the order writes these rows, and a closed order is refused (`D/production/close-out.ts:84`, `write-off.ts:32`). WIP clearance: per order and bill. Customs: ADR-243.
+
+#### Is ADR-243 enough? No
+"First keeps today's key, later get #2, #3" needs today's key to mean "the first event". Here it does not:
+- an old COGS journal may cover several shipments; counting would post the second one again;
+- when the first cancel is refused (closed or locked month) or lies before the ledger start, today's key can belong to the **second** one; counting would post that again and never post the first.
+
+So what an old journal covers is worked out from the journal itself. New journals never need this.
+
+#### The rule
+1. **Every new journal of these types carries its event:** today's key plus `:` and the event. For COGS the event is the time of the sale rows (`at`; one shipping action gives all its rows one time). For credit and points it is the entry's id. So a key means one event, for good, whatever the order of posting.
+2. **An event is in the books when its own key is posted.**
+3. **Today's key without an event is an old journal**, and is never written again. What it covers:
+   - **COGS:** all sale rows of that order and owner recorded no later than the journal was made (`createdAt <= journal.at`) and dated no later than its date. The old code always posted the whole group or nothing.
+   - **Credit and points:** exactly one entry, the first without its own key that has the same date and the same lines. The old code always posted one entry under the key. Two equal entries: one is covered, the other is offered; it does not matter which.
+4. Everything else is offered, each event with its own date.
+
+Why it is right: rule 2 is exact for all new journals. Rule 3 repeats what the old code did, from facts that never change (journals, ledger and entries are append-only). Posting changes only which keys exist, so a second run finds nothing. No stored data changes, so there is no migration.
+
+#### Worked examples (average cost ₹800 a piece, one point = ₹1)
+| Case | Result |
+|---|---|
+| **Both unposted.** 2 pieces ship on 30 Dec, 1 on 2 Jan | Two journals: 30 Dec Dr 5000 / Cr 1300 ₹1,600 and 2 Jan ₹800. Today: one of ₹2,400 on 2 Jan |
+| **First posted under the old key**, 5 Dec 11:00, ₹1,600. The third piece ships on 8 Dec | One new journal, 8 Dec, ₹800 |
+| **Same day.** Old journal made 5 Dec 11:00; the third piece ships 5 Dec 15:00 | Recorded after 11:00, so one new journal, 5 Dec, ₹800 |
+| **Old combined journal** of ₹2,400, dated 8 Dec, made 9 Dec, for shipments on 5 and 8 Dec | Both covered; nothing is offered |
+| **Two cancels of one order**, ₹1,000 and ₹500, both unposted | Two journals Dr 2300 / Cr 2400, ₹1,000 and ₹500. Today only ₹1,000 |
+| **The same, but the ₹500 was posted under the old key**, because the month of the ₹1,000 was closed | The ₹500 is matched. The ₹1,000 is offered: still refused while its month is closed, posted once it is open |
+| **Two returns on one day**, 30 and 30 points; one old journal of ₹30 | One new journal, Dr 2410 / Cr 6000 ₹30 |
+| **Run again** after any of these | Nothing |
+
+**Files (3, plus tests):** `D/finance/posted-events.ts` (new; `./finance/*` already exports it), `W/modules/money/posting.ts`, `W/modules/money/landed-costs/data.ts`.
+```ts
+// posted-events.ts
+/**
+ * The events that have no journal yet. The one rule for everything that can happen several times to one order.
+ * `base` is the key from before E38.15, without an event: a journal with exactly that key is an old one, and `covers` says
+ * which of the events still left it was made for. New journals always use `eventKey`, so they never need `covers`.
+ */
+export function openEvents<E extends { id: string }>(
+  base: string, events: readonly E[], journals: readonly Journal[], covers: (old: Journal, left: readonly E[]) => readonly E[],
+): E[]
+// 1. drop events whose eventKey(base, e.id) is posted  2. if a journal has key === base, drop covers(old, left)  3. return the rest, in order
+
+export const eventKey = (base: string, eventId: string): string => `${base}:${eventId}`;
+/** The same draft under its event's key. source.id stays the order, so links and labels keep working. */
+export function forEvent<D extends NewJournal>(draft: D, eventId: string): D
+
+/** Old credit-issue and points journals: the first entry with the same date and lines, or none. */
+export const coversOne = <E extends { draft: NewJournal }>(old: Journal, left: readonly E[]): readonly E[]
+
+/**
+ * Sale rows not yet in cost of sales, one item per order, owner and shipping action (rows with the same `at`), as openEvents gives them.
+ * Used by posting AND by the landed-cost split, so both always agree on what is in the books.
+ * Only rows with refType pos-sale or sales-order; old journals cover the rows recorded and dated up to them.
+ */
+export function openSales(movements: readonly Movement[], journals: readonly Journal[]): { id: string /* at */; refId: string; ownerId: string; rows: Movement[] }[]
+```
+- `posting.ts`: sale rows leave the stock groups loop and go through `openSales`, then `postCogs` and `forEvent`, with the store tag as today. Credit and points go through `openEvents`, not `add`; an entry whose posting is refused stays an exception. `creditEntries` and `pointEntries` are typed with their `id` (the stores already have it). Source and exception ids name the event (`<ref>:<event>`), so two waiting events of one order do not share a list key or an attention item. Label the COGS of a web order with its time when it has several.
+- `landed-costs/data.ts:163-203`: `movementKey` no longer answers for sales; a sale of the posting day counts as gone when it is not in `openSales`. Build that set once per call.
+- Do **not** change the posting rules or their keys in `D/finance/{post-stock,post-selling}.ts`; the event is added after them.
+
+**Effect on other readers**
+| Reader | Effect |
+|---|---|
+| Month close, module locks (`periods/{data,locks}.ts`) | No code change. They count pending drafts by date, so an event that was silently missing now shows as "not posted" in its own month |
+| Months already closed | A missed event there is an exception until the month is reopened, or its amount is entered by hand; it does not stop other months. Post it once only |
+| Ledger start | Each shipment is judged by its own date. A shipment before the start is opening history, also when a later one follows |
+| Links, source labels, export | `source.type` and `source.id` do not change; the exported key is longer |
+| Stock against the books, stored credit and points checks (`D/finance/liabilities.ts`) | Differences caused by missed events disappear after posting |
+| Reversal | A reversal is a manual journal. The original keeps its key, so a reversed event is not offered again, as today. An old combined journal still covers all its shipments after a reversal |
+| Late landed cost | Same-day sales are judged per shipment instead of per order |
+
+**AC**
+1. Every row of the examples table holds exactly: amount, date and number of journals.
+2. Each of the three types: both unposted; first posted, then a second; two on one day, the second after the first was posted; run again gives nothing. Once with an old journal and once with only new ones.
+3. An old combined COGS journal covers all its shipments, and a third shipment later that day is still offered.
+4. A first event that is refused never hides or repeats the second.
+5. Several sale rows of one shipment give one journal; two owners give two; two shipments of one order in one manifest give one.
+6. Total posted COGS equals the sum of all sale rows at their own day's average.
+7. Landed cost: the same-day sale rule holds for each shipment on its own, for old and new keys.
+8. The seed, never posted, gives the same total per account as before. Only orders with several events have more journals.
+9. No stored record is changed and no schema version moves.
+
+**Existing tests:** fixtures of old journals need `at`, which every real journal has (`landed-split.test.ts:43`); entry fixtures need `id`; expectations of web-level keys or journal counts change only for these types. No amount may be weakened.
+**Verify:** `pnpm --filter @enzi/domain exec vitest run src/finance && pnpm --filter web exec vitest run src/modules/money src/modules/attention src/modules/selling/orders src/modules/selling/shipments && pnpm --filter web typecheck`
+
+**Wave 2, Dev D, right after .5.** No other story touches these files. Then .7 moves to wave 3 and .8 to wave 4, and .14 closes in wave 5. Points: A 5, B 5, C 5, D 7. **New totals: 15 stories, 22 points.**
+**ADR candidate:** "A journal key names the event, not only its order"; it adds to ADR-243, which stays for customs.
+
+**Found beside it, not in this story (propose E38.16, M, 2; it changes what posts):**
+1. A web order paid partly with points and then cancelled before dispatch gives the points back, but only "earn" and "reverse" entries are posted (`posting.ts:293`). Nothing moves the value from 2300 to 2410.
+2. Two returns of one order on one day: each credit note counts **all** points restored that day (`posting.ts:283`), so neither balances and both show as exceptions. This one is visible, not silent.
+
 ## 4. Order
 | Wave | Dev A | Dev B | Dev C | Dev D |
 |---|---|---|---|---|
 | 1 | .1 (2) | .2 (2) | .4 (2) | .5 (2) |
-| 2 | .6 (1) | .3 (1) | .9 (1) | .7 (1) |
-| 3 | .11 (2) | .12 (1), .13 (1) | .10 (1) | .8 (1) |
-| 4 | | | .14 (1) | |
-| Points | 5 | 5 | 5 | 4 |
+| 2 | .6 (1) | .3 (1) | .9 (1) | .15 (3) |
+| 3 | .11 (2) | .12 (1), .13 (1) | .10 (1) | .7 (1), .16 |
+| 4 | | | | .8 (1) |
+| 5 | | | .14 (1) | |
+| Points | 5 | 5 | 5 | 7 + .16 |
 
 Dependencies: .8 after .7 (the page's store is built from the numbers .8 removes); .14 after all. No two stories in one wave touch the same file. .2 and .3 stay with one developer because both change `packages/ui`. About 5 to 10 edge tests for a 1-point story and 10 to 20 for a 2-point story.
 
