@@ -1,9 +1,9 @@
 import type { Material } from "../masters";
 import { STYLE_SIZES, parseSkuId } from "../product/style";
 import { onHand, type Movement } from "../stock/ledger";
-import type { StockLevel } from "../stock/levels";
+import { openTransfers, type StockLevel } from "../stock/levels";
 import { skuIdFor } from "../stock/receipt-stock";
-import { availableToSend, takenFrom, type Transfer } from "../stock/transfer";
+import { freeToSend, takenFrom, type Transfer } from "../stock/transfer";
 import type { Receipt } from "./receipt";
 
 type GarmentMaterial = Pick<Material, "id" | "kind" | "styleCode" | "colourCode">;
@@ -58,7 +58,7 @@ export function splittable(receipt: Pick<Receipt, "status" | "locationId" | "lin
 
 /**
  * Where the pieces of a warehouse receipt should go. Per SKU: pieces to split = min(received, free at the warehouse), where free is
- * the ready stock of `ownerId` minus what requested transfers already take. Each store with a level is filled up to its maximum,
+ * the ready stock of `ownerId` minus what its requested transfers already take. Asked for counts as in `openTransfers`. Each store with a level is filled up to its maximum,
  * fastest seller first (rate = units per in-stock day), then the larger need, then the lower place code.
  */
 export function storeSplit(i: {
@@ -66,7 +66,7 @@ export function storeSplit(i: {
   materials: readonly GarmentMaterial[];
   levels: readonly Pick<StockLevel, "skuId" | "locationId" | "max">[];
   ledger: readonly Placed[];
-  transfers: readonly Pick<Transfer, "status" | "fromLocationId" | "toLocationId" | "lines">[];
+  transfers: readonly Transfer[];
   sold: readonly SplitSold[];
   ownerId: string;
 }): { received: number; toStores: number; stores: number; sizes: SplitSize[]; lines: SplitLine[] } {
@@ -79,17 +79,18 @@ export function storeSplit(i: {
       if (ids[k] !== undefined) received.set(ids[k], (received.get(ids[k]) ?? 0) + s.qty);
     });
   }
+  const open = openTransfers(i.transfers, i.ownerId);
   const sizes: SplitSize[] = [];
   const lines: SplitLine[] = [];
   for (const [skuId, got] of [...received].sort((a, b) => sizeNo(a[0]) - sizeNo(b[0]))) {
-    const free = Math.max(0, availableToSend(i.ledger, skuId, wh, i.ownerId) - takenFrom(i.transfers, skuId, wh, ["requested"]));
+    const free = freeToSend(i.ledger, i.transfers, skuId, wh, i.ownerId);
     const toSplit = Math.min(got, free);
     const rows = i.levels
       .filter((l) => l.skuId === skuId && l.locationId !== wh)
       .map((l) => {
         const ready = onHand(i.ledger, { skuId, locationId: l.locationId, state: "ready" });
         const onTheWay = onHand(i.ledger, { skuId, locationId: l.locationId, state: "on-the-way" });
-        const asked = takenFrom(i.transfers, skuId, wh, ["requested", "picked"], l.locationId);
+        const asked = takenFrom(open, skuId, wh, ["requested", "picked"], l.locationId);
         const sold = i.sold.find((s) => s.skuId === skuId && s.locationId === l.locationId);
         return { l, ready, onTheWay, asked, need: l.max - ready - Math.max(0, onTheWay) - asked, sold };
       })

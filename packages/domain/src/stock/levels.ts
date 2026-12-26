@@ -97,6 +97,13 @@ function similarTo(skuId: string, ledger: readonly Placed[], warehouseId: string
   return undefined;
 }
 
+/** The owner's transfers with the quantity that still counts: asked, or picked once picked (R5). */
+export function openTransfers(transfers: readonly Transfer[], ownerId: string): Transfer[] {
+  return transfers
+    .filter((t) => t.ownerId === ownerId)
+    .map((t) => (t.status === "picked" ? { ...t, lines: t.lines.map((l) => ({ ...l, qty: l.pickedQty ?? 0 })) } : t));
+}
+
 /**
  * What to send from the warehouse to each store that is below its minimum.
  * Need = max - (ready + on the way to that store + already asked for). Asked for = requested quantity, or picked quantity once picked, on transfers from the warehouse.
@@ -104,9 +111,7 @@ function similarTo(skuId: string, ledger: readonly Placed[], warehouseId: string
  * store, the store with the most sales in 4 weeks is served first. A tie goes to the store that comes first in `levels`.
  */
 export function suggestions(levels: readonly StockLevel[], ledger: readonly Placed[], sales4w: readonly Sales4w[], warehouseId: string, ownerId: string, transfers: readonly Transfer[] = []): Suggestion[] {
-  const open = transfers
-    .filter((t) => t.ownerId === ownerId)
-    .map((t) => (t.status === "picked" ? { ...t, lines: t.lines.map((l) => ({ ...l, qty: l.pickedQty ?? 0 })) } : t));
+  const open = openTransfers(transfers, ownerId);
   const free = (skuId: string) => freeToSend(ledger, transfers, skuId, warehouseId, ownerId);
   const units = (skuId: string, locationId: string) => sales4w.filter((s) => s.skuId === skuId && s.locationId === locationId).reduce((n, s) => n + s.units, 0);
   const stores = [...new Set(levels.map((l) => l.locationId))].filter((id) => id !== warehouseId);

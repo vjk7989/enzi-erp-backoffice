@@ -17,7 +17,11 @@ const receipt = (...lines: ReturnType<typeof line>[]) => ({ number: "GRN-X", loc
 const mv = (locationId: string, state: Movement["state"], qty: number, skuId = M, ownerId = OWNER) => ({ skuId, locationId, state, ownerId, qty });
 const lv = (locationId: string, max: number, skuId = M) => ({ skuId, locationId, max });
 const sale = (locationId: string, units: number, inStockDays: number, skuId = M): SplitSold => ({ locationId, skuId, units, inStockDays });
-const tr = (status: Transfer["status"], from: string, to: string, qty: number, skuId = M) => ({ status, fromLocationId: from, toLocationId: to, lines: [{ skuId, qty }] });
+/** An own transfer; once picked it was picked in full. */
+const tr = (status: Transfer["status"], from: string, to: string, qty: number, skuId = M): Transfer => ({
+  id: "t", number: "TR-1", requestedBy: "u", requestedAt: "", history: [], createdAt: "", updatedAt: "", ownerId: OWNER,
+  status, fromLocationId: from, toLocationId: to, lines: [{ skuId, qty, ...(status === "requested" || status === "cancelled" ? {} : { pickedQty: qty }) }],
+});
 const run = (o: Partial<Parameters<typeof storeSplit>[0]> = {}) =>
   storeSplit({ receipt: receipt(line([{ size: "M", qty: 10 }])), materials: mat, levels: [], ledger: [], transfers: [], sold: [], ownerId: OWNER, ...o });
 const qtys = (r: ReturnType<typeof storeSplit>) => r.lines.map((l) => [l.locationId, l.qty]);

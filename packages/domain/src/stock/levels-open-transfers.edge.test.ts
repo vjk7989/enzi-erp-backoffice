@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { storeSplit } from "../procurement/store-split";
 import type { Movement, NewMovement } from "./ledger";
-import { suggestions, transfersFromSuggestions, type StockLevel } from "./levels";
+import { openTransfers, suggestions, transfersFromSuggestions, type StockLevel } from "./levels";
 import { cancelTransfer, dispatchTransfer, freeToSend, pickTransfer, receiveTransfer, resolveTransfer, type Step, type Transfer, type TransferCtx } from "./transfer";
 
 const W = "loc-w";
@@ -37,6 +37,7 @@ function flow() {
       s.t = { ...s.t, ...r.patch };
     },
     row: () => run([lv(A)], s.ledger, [s.t])[0],
+    split: () => split([lv(A)], s.ledger, [s.t]),
     free: () => freeToSend(s.ledger, [s.t], M, W, IN),
   };
 }
@@ -123,18 +124,95 @@ describe("E31.4 AC2: create twice", () => {
   });
 });
 
-describe("E31.4: the store split keeps its own arithmetic", () => {
-  it("still counts any owner's requests and the asked quantity of a transfer picked short", () => {
-    const split = storeSplit({
-      receipt: { number: "GRN-1", locationId: W, lines: [{ poLineId: "p", materialId: "g", uom: "pcs", qty: 10, qc: "passed", sizes: [{ size: "M", qty: 10 }] }] },
-      materials: [{ id: "g", kind: "garment", styleCode: "pace-tee", colourCode: "ember" }],
-      levels: [lv(A)],
-      ledger: [mv(M, W, 10)],
-      transfers: [tr(4, { ownerId: SG, toLocationId: B }), tr(5, { status: "picked", lines: [{ skuId: M, qty: 5, pickedQty: 3 }] })],
-      sold: [],
-      ownerId: IN,
-    });
-    expect(split.sizes[0].ready).toBe(6);
-    expect(split.lines[0]).toMatchObject({ asked: 5, need: 5, qty: 5 });
+// E38.9 (R5): asked for = transfers of the same owner; once picked, the picked quantity counts. The store split and Replenishment agree.
+/** The store split of a receipt of `got` pieces of M, on the same data as `run`. */
+const split = (levels: StockLevel[], ledger: Movement[], transfers: Transfer[], got = 10) =>
+  storeSplit({
+    receipt: { number: "GRN-1", locationId: W, lines: [{ poLineId: "p", materialId: "g", uom: "pcs", qty: got, qc: "passed", sizes: [{ size: "M", qty: got }] }] },
+    materials: [{ id: "g", kind: "garment", styleCode: "pace-tee", colourCode: "ember" }],
+    levels, ledger, transfers, sold: [], ownerId: IN,
+  });
+const pickedTr = (qty: number, pickedQty: number | undefined, o: Partial<Transfer> = {}) => tr(qty, { status: "picked", lines: [{ skuId: M, qty, pickedQty }], ...o });
+
+describe("E38.9: the store split counts transfers like Replenishment", () => {
+  it("leaves out another owner's request and counts the picked quantity of a transfer picked short", () => {
+    const r = split([lv(A)], [mv(M, W, 10)], [tr(4, { ownerId: SG, toLocationId: B }), pickedTr(5, 3)]);
+    expect(r.sizes[0].ready).toBe(10);
+    expect(r.lines[0]).toMatchObject({ asked: 3, need: 7, qty: 7 });
+  });
+
+  it("AC1: the spec example needs 5 on both pages, and both sentences say 3 already asked for", () => {
+    const ledger = [mv(M, W, 50), mv(M, A, 2)];
+    const transfers = [pickedTr(6, 3), tr(5, { ownerId: SG })];
+    const r = split([lv(A)], ledger, transfers);
+    expect(r.sizes[0].ready).toBe(50);
+    expect(r.lines[0]).toMatchObject({ ready: 2, asked: 3, need: 5, qty: 5, reason: "Needs 5 to reach 10: 2 ready, 3 already asked for. No sales in 28 days." });
+    expect(run([lv(A)], ledger, transfers)).toEqual([
+      { id: `${A}|${M}`, locationId: A, skuId: M, ready: 2, onTheWay: 0, asked: 3, min: 4, max: 10, need: 5, qty: 5, reason: "Below minimum: 2 ready and 3 already asked for, minimum 4, maximum 10." },
+    ]);
+  });
+
+  // The store wants 1000 and the receipt has 1000, so the quantity given is the free stock of the warehouse, on both pages.
+  it.each<[string, Transfer[], number, number]>([
+    ["no transfers", [], 0, 20],
+    ["requested counts in full", [tr(6)], 6, 14],
+    ["requested exactly the stock", [tr(20)], 20, 0],
+    ["requested above the stock", [tr(25)], 25, 0],
+    ["requested for another store", [tr(7, { toLocationId: B })], 0, 13],
+    ["the SKU on two lines", [tr(5, { lines: [{ skuId: M, qty: 2 }, { skuId: L, qty: 9 }, { skuId: M, qty: 3 }] })], 5, 15],
+    ["picked short", [pickedTr(6, 3)], 3, 20],
+    ["picked zero", [pickedTr(6, 0)], 0, 20],
+    ["picked without a picked quantity", [pickedTr(6, undefined)], 0, 20],
+    ["cancelled, before and after picking", [tr(6, { status: "cancelled" }), pickedTr(5, 4, { status: "cancelled" })], 0, 20],
+    ["dispatched, received, received short", [pickedTr(6, 6, { status: "dispatched" }), pickedTr(5, 5, { status: "received" }), pickedTr(4, 4, { status: "received-short" })], 0, 20],
+    ["another owner's, requested and picked", [tr(5, { ownerId: SG }), pickedTr(4, 4, { ownerId: SG })], 0, 20],
+    ["all together", [tr(6), pickedTr(5, 2), tr(5, { ownerId: SG }), tr(4, { status: "cancelled" })], 8, 14],
+  ])("AC2, AC3: same asked quantity and free stock on both pages: %s", (_, transfers, asked, free) => {
+    const levels = [lv(A, 4, 1000)];
+    const ledger = [mv(M, W, 20), mv(M, W, 30, "ready", SG)];
+    const r = split(levels, ledger, transfers, 1000);
+    const want = { asked, need: 1000 - asked, qty: free };
+    expect(r.sizes[0].ready).toBe(free);
+    expect(r.lines[0]).toMatchObject(want);
+    expect(run(levels, ledger, transfers)[0]).toMatchObject(want);
+  });
+
+  it("AC2: both pages agree at each real step: requested, picked short, dispatched, received", () => {
+    const f = flow();
+    const check = (want: { asked: number; onTheWay: number; ready: number; need: number }, free: number) => {
+      const r = f.split();
+      expect(r.lines[0]).toMatchObject(want);
+      expect(f.row()).toMatchObject(want);
+      expect([r.sizes[0].ready, f.free()]).toEqual([free, free]);
+    };
+    check({ asked: 6, onTheWay: 0, ready: 0, need: 4 }, 14);
+    f.step(pick(3));
+    check({ asked: 3, onTheWay: 0, ready: 0, need: 7 }, 17);
+    f.step((t, stock) => dispatchTransfer(t, ctx, stock));
+    check({ asked: 0, onTheWay: 3, ready: 0, need: 7 }, 17);
+    f.step((t) => receiveTransfer(t, { [M]: 3 }, ctx, KINDS));
+    check({ asked: 0, onTheWay: 0, ready: 3, need: 7 }, 17);
+  });
+
+  it("the picked quantity decides at the maximum: one short gives a row of 1, exactly full gives none", () => {
+    const ledger = [mv(M, W, 50), mv(M, A, 2)];
+    for (const list of [split([lv(A)], ledger, [pickedTr(9, 7)]).lines, run([lv(A)], ledger, [pickedTr(9, 7)])]) expect(list.map((l) => [l.asked, l.need, l.qty])).toEqual([[7, 1, 1]]);
+    for (const list of [split([lv(A)], ledger, [pickedTr(9, 8)]).lines, run([lv(A)], ledger, [pickedTr(9, 8)])]) expect(list).toEqual([]);
+  });
+
+  it("only another owner's stock at the warehouse: nothing is free on either page", () => {
+    const ledger = [mv(M, W, 30, "ready", SG)];
+    const r = split([lv(A)], ledger, []);
+    expect(r.sizes[0].ready).toBe(0);
+    expect(r.lines[0]).toMatchObject({ need: 10, qty: 0 });
+    expect(run([lv(A)], ledger, [])[0]).toMatchObject({ need: 10, qty: 0 });
+  });
+
+  it("openTransfers: empty list, only the owner's, and the given transfers are not changed", () => {
+    const given = [pickedTr(6, 3), tr(4), tr(5, { ownerId: SG })];
+    const before = structuredClone(given);
+    expect(openTransfers([], IN)).toEqual([]);
+    expect(openTransfers(given, IN).map((t) => [t.id, t.lines[0].qty])).toEqual([[given[0].id, 3], [given[1].id, 4]]);
+    expect(given).toEqual(before);
   });
 });

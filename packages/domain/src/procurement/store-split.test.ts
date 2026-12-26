@@ -112,7 +112,8 @@ describe("storeSplit rules on a small ledger", () => {
   const receipt = { number: "GRN-X", locationId: WH, lines: [{ poLineId: "p", materialId: "m1", uom: "pcs" as const, qty: 10, qc: "passed" as const, sizes: [{ size: "M" as const, qty: 10 }] }] };
   const lv = (loc: string, max: number) => ({ skuId: sku, locationId: loc, max });
   const base = { receipt, materials: mat, ownerId: OWNER, transfers: [] as Transfer[], sold: [] as SplitSold[] };
-  const tr = (status: Transfer["status"], from: string, to: string, qty: number) => ({ status, fromLocationId: from, toLocationId: to, lines: [{ skuId: sku, qty }] });
+  const tr = (status: Transfer["status"], from: string, to: string, qty: number, pickedQty = status === "picked" ? qty : undefined, ownerId = OWNER) =>
+    ({ status, fromLocationId: from, toLocationId: to, ownerId, lines: [{ skuId: sku, qty, pickedQty }] }) as Transfer;
   const qtys = (r: ReturnType<typeof storeSplit>) => Object.fromEntries(r.lines.map((l) => [l.locationId, l.qty]));
 
   it("never sends more than received or than is free", () => {
@@ -133,6 +134,11 @@ describe("storeSplit rules on a small ledger", () => {
     const d = storeSplit({ ...base, ledger: [...l, mv("a", "on-the-way", 6)], levels: [lv("a", 8)], transfers: [tr("dispatched", WH, "a", 6)] });
     expect(d.lines[0]).toMatchObject({ need: 2, asked: 0, onTheWay: 6 });
     expect(d.lines[0].reason).toBe("Needs 2 to reach 8: 0 ready, 6 on the way. No sales in 28 days. Gets 2: faster stores came first.".replace(" Gets 2: faster stores came first.", ""));
+  });
+  it("counts only the owner's transfers, and the picked quantity once picked (R5)", () => {
+    const r = storeSplit({ ...base, ledger: [mv(WH, "ready", 50), mv("a", "ready", 2)], levels: [lv("a", 10)], transfers: [tr("picked", WH, "a", 6, 3), tr("requested", WH, "a", 5, undefined, "co-sg")] });
+    expect(r.lines[0]).toMatchObject({ ready: 2, asked: 3, need: 5 });
+    expect(r.sizes[0].ready).toBe(50);
   });
   it("skips a store without a level, the warehouse level, and need at or below zero", () => {
     const r = storeSplit({ ...base, ledger: [mv(WH, "ready", 50), mv("full", "ready", 8)], levels: [lv(WH, 20), lv("full", 8), lv("a", 4)] });
