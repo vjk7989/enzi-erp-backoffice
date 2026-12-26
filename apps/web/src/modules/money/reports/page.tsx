@@ -10,12 +10,14 @@ import { CashFlowReport } from "./cash-flow";
 import { CompareReport } from "./compare";
 import { GstSummaryReport } from "./gst-summary";
 import { LiabilitiesReport } from "./liabilities";
+import { MarginReport } from "./margin";
 import { PnlReport } from "./pnl";
 import { StorePnlReport } from "./store-pnl";
 
 const REPORTS = [
   { id: "pnl", label: "Profit and loss" },
   { id: "store-pnl", label: "Store P&L" },
+  { id: "margin", label: "Margin" },
   { id: "balance-sheet", label: "Balance sheet" },
   { id: "liabilities", label: "Liabilities and export" },
   { id: "compare", label: "Compare periods" },
@@ -36,7 +38,7 @@ export function MoneyReports() {
           </Link>
         ))}
       </nav>
-      <div className="mt-6">{report.id === "pnl" ? <PnlReport /> : report.id === "store-pnl" ? <StorePnlReport /> : report.id === "balance-sheet" ? <BalanceSheetReport /> : report.id === "compare" ? <CompareReport /> : report.id === "cash-flow" ? <CashFlowReport /> : report.id === "gst" ? <GstSummaryReport /> : <LiabilitiesReport />}</div>
+      <div className="mt-6">{report.id === "pnl" ? <PnlReport /> : report.id === "store-pnl" ? <StorePnlReport /> : report.id === "margin" ? <MarginReport /> : report.id === "balance-sheet" ? <BalanceSheetReport /> : report.id === "compare" ? <CompareReport /> : report.id === "cash-flow" ? <CashFlowReport /> : report.id === "gst" ? <GstSummaryReport /> : <LiabilitiesReport />}</div>
     </>
   );
 }

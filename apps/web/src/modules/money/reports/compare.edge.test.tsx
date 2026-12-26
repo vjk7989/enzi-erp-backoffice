@@ -76,11 +76,11 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("Compare periods tab (AC 6)", () => {
-  it("adds the tab and keeps the P&L, Store P&L, Balance sheet and Liabilities tabs", async () => {
+  it("adds the tab and keeps the P&L, Store P&L, Margin, Balance sheet and Liabilities tabs", async () => {
     nav.params = new URLSearchParams("report=compare");
     render(<MoneyReports />, { wrapper: AppProviders });
     const tabs = within(screen.getByRole("navigation", { name: "Report" })).getAllByRole("link").map((a) => a.textContent);
-    expect(tabs).toEqual(["Profit and loss", "Store P&L", "Balance sheet", "Liabilities and export", "Compare periods", "Cash flow", "GST summary"]);
+    expect(tabs).toEqual(["Profit and loss", "Store P&L", "Margin", "Balance sheet", "Liabilities and export", "Compare periods", "Cash flow", "GST summary"]);
     expect(screen.getByRole("link", { name: "Compare periods" })).toHaveAttribute("aria-current", "page");
     expect(await screen.findByLabelText("Compare periods SG")).toBeInTheDocument();
   });
