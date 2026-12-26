@@ -3,13 +3,13 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-26 · **Waiting for approval to publish:** E38 leftover fixes (16 of 16 merged, full run green) · **Planned, waiting for approval:** E34, E33, E35, E25+E26, E29 (founder 2026-12-26: "finish all the remaining tasks"); E29 and Phase 7 after; E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-26 · **Waiting for approval to publish:** E38 leftover fixes (16 of 16 merged, full run green) · **Planned, waiting for approval:** E34, E33, E35, E25+E26, E29, E39 staff and payroll (founder 2026-12-26: "finish all the remaining tasks"); E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Planners (Opus) | write plans | E29 planned; Phase 7 staff and payroll | read only | [.] |
+| Planners (Opus) | write plans | E29 and E39 plans done | read only | [x] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
 
@@ -482,4 +482,4 @@ Thread D — B2B (founder: in scope)
 - E27 Franchise and marketplace sales — N/R (founder: own website and stores only) [x]
 
 ## Phase 7 — HR and payroll (user decision 2026-12-12, ADR-036 addendum 1)
-- Plan Phase 7 tasks [ ]
+- E39 Staff and payroll (planned: docs/bmad/epics/e39-staff-and-payroll.md, 10 stories, 22 points; waits for approval; build after E25+E26) [ ]

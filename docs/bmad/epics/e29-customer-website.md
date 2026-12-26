@@ -276,7 +276,7 @@ A 8, B 9 = 17. Two developers are enough: a third would wait for the frame and t
 | FQ6 | Adviser: refund as store credit only, also for faulty goods? | Show today's rule as demo text; decide before launch |
 | FQ7 | Customer care phone and email, grievance officer, maker or importer, country of origin? | "To be added by ENZI" until you send them |
 | FQ8 | Photos, home picture and logo? | Drawings and colour squares until you send them |
-| FQ9 | Fonts and colours: ENZI-ERP-V1 names Sora for headings, our design system uses Bricolage Grotesque | Keep the back office's fonts and colours |
+| FQ9 | Fonts and colours: the older system names Sora for headings, our design system uses Bricolage Grotesque | Keep the back office's fonts and colours |
 | FQ10 | Mention the group company on the shop? | No, only the seller's legal name |
 
 FQ6 and FQ7 must be settled before a real launch. Nothing else here is costly to change later.
