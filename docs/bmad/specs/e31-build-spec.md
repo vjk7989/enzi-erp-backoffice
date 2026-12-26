@@ -210,7 +210,7 @@ As in the epic plan. Pin dates the way `e2e/money-stock-ic.spec.ts` does.
 Buy 10 at ₹100, 5 leave, buy 10 at ₹130: the books hold ₹1,800, but stock is valued at 15 × ₹115 = ₹1,725. Right: 15 × ₹120.
 
 **Rules**
-1. On one day, order is: arrivals with a cost, then late landed cost, then everything else (rule 2). So goods leaving on a day are costed at that day's average, arrivals included, as today.
+1. On one day, order is: arrivals with a cost (receipts, customs transfers, conversions), then late landed cost, then everything else (rule 2). So goods leaving on a day are costed at that day's average, arrivals included, as today.
 2. Every movement row counts except cost arrivals: `receipt`, and `owner-change` / `conversion` rows with qty above zero. The rest is netted per owner, SKU and local day. Moves inside one owner net to zero and make no event.
 3. Net below zero is an `issue`. Net above zero is a `stock-in` (customer return, stock found, opening stock): it joins at the average and does not change it.
 4. Stock that came in before the SKU had any cost is *uncosted*. It leaves first and never changes the average. This matches "held" in E31.10.
