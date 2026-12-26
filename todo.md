@@ -26,7 +26,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.7 Remove Membership rules page | C | [x] 17fb263d |
 | E38.11 Reasons: both holds, customer returns | A | [x] d7fce40b |
 | E38.12 Find corrective actions | C | [x] b8617cdd |
-| E38.13 PO notes, tile link, demo statement | D | [.] building |
+| E38.13 PO notes, tile link, demo statement | D | [.] edge tests |
 | E38.10 Dispatch names the item | C | [x] 6abb6340 |
 | E38.8 Two membership policies | C | [.] edge tests |
 | E38.15 Later events of one order also reach the books | D | [x] c03ce31b |
