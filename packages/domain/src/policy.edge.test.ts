@@ -17,6 +17,7 @@ const SPEC: Record<PolicyKey, [label: string, value: number]> = {
   "selling.shipWithinDays": ["Ship a paid order within (days)", 2],
   "selling.rupeesPerPoint": ["Rupees spent for one loyalty point", 100],
   "money.overdueCriticalDays": ["Overdue bill turns critical after (days)", 30],
+  "quality.fabricPointsLimit": ["Fabric points allowed per 100 m²", 40],
 };
 const KEYS = Object.keys(SPEC) as PolicyKey[];
 const PCT: PolicyKey = "invoice.tolerancePct";

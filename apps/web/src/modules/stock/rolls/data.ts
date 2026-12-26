@@ -2,7 +2,8 @@
 
 import { ValidationError } from "@enzi/domain";
 import { lineQcFromStock, receiptStock, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
-import { rollDecision, rollRows, type RollRow } from "@enzi/domain/stock/roll";
+import type { RollCheck } from "@enzi/domain/procurement/receipt";
+import { receiptRolls, recordRollCheck, rollDecision, rollRows, type RollRow } from "@enzi/domain/stock/roll";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useSession } from "@/src/data/session";
@@ -41,8 +42,16 @@ export function useRollDecision() {
     const at = new Date().toISOString();
     try {
       const ledger = (await ledgerRepo.list(ALL)).items;
-      await ledgerRepo.append(rolls.flatMap((r) => rollDecision(r, to, user, at, ledger, why)));
+      // the note rule judges the stored check, not the one this screen last read
+      const stored = await Promise.all(
+        rolls.map(async (r) => {
+          const receipt = await receiptRepo.get(r.receiptId);
+          return { ...r, check: receipt && receiptRolls(receipt).find((x) => x.code === r.code)?.check };
+        }),
+      );
+      await ledgerRepo.append(stored.flatMap((r) => rollDecision(r, to, user, at, ledger, why)));
     } catch (e) {
+      void qc.invalidateQueries({ queryKey: ["receipts"] });
       if (e instanceof ValidationError) return Object.values(e.fieldErrors).flat()[0] ?? "The rolls could not be updated.";
       return e instanceof Error ? e.message : "The rolls could not be updated.";
     }
@@ -59,6 +68,25 @@ export function useRollDecision() {
       await receiptRepo.update(id, { lines, history: [{ at, by: user.name, text }, ...receipt.history] });
     }
     await Promise.all([qc.invalidateQueries({ queryKey: ["receipts"] }), qc.invalidateQueries({ queryKey: [MOVEMENTS_KEY] })]);
+    return undefined;
+  };
+}
+
+/** Saves the 4-point check on a roll, judged against the stored receipt and ledger. Returns a sentence when nothing was saved. */
+export function useRollCheck() {
+  const qc = useQueryClient();
+  const { user } = useSession();
+  return async (roll: Pick<RollRow, "code" | "receiptId">, input: Pick<RollCheck, "points" | "lengthM" | "widthCm">): Promise<string | undefined> => {
+    try {
+      const receipt = await receiptRepo.get(roll.receiptId);
+      if (!receipt) return `Roll ${roll.code} is no longer there.`;
+      const lines = recordRollCheck(receipt, roll.code, input, user, new Date().toISOString(), (await ledgerRepo.list(ALL)).items);
+      await receiptRepo.update(receipt.id, { lines });
+    } catch (e) {
+      if (e instanceof ValidationError) return Object.values(e.fieldErrors).flat()[0] ?? "The check could not be saved.";
+      return (e as { message?: string }).message || "The check could not be saved.";
+    }
+    await qc.invalidateQueries({ queryKey: ["receipts"] });
     return undefined;
   };
 }

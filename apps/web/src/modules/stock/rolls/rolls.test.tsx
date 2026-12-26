@@ -153,3 +153,50 @@ describe("Warehouse task for rolls", () => {
     expect(tasks.find((t) => t.id === "qc")?.count).toBe(garments.find((t) => t.id === "qc")?.count); // roll metres add nothing
   });
 });
+
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe("Fabric score (E32.4)", () => {
+  it("shows the advice while typing, saves the check once, and asks for a note to pass over the limit", async () => {
+    const receipt = await plant();
+    renderAs(<RollDetail id={R1} />, "usr-meera");
+    await screen.findByRole("heading", { name: `Roll ${R1}` });
+    expect(screen.getByLabelText("Length (m)")).toHaveProperty("value", "100");
+    type("Points", "72");
+    type("Width (cm)", "150");
+    expect(screen.getByText("48.00 points per 100 m². Over the limit of 40: reject is suggested.")).toBeTruthy();
+    const update = vi.spyOn(receiptRepo, "update");
+    fireEvent.click(screen.getByRole("button", { name: "Save check" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save check" }));
+    expect(await screen.findByText(/^48\.00 points per 100 m² \(72 points/)).toBeTruthy();
+    expect(update).toHaveBeenCalledTimes(1);
+    update.mockRestore();
+
+    fireEvent.click(screen.getByRole("button", { name: "Pass" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "Pass" }));
+    expect(await dialog.findByText(`Roll ${R1} scores 48.00, over the limit. Add a note to pass it.`)).toBeTruthy();
+    fireEvent.change(dialog.getByLabelText("Note"), { target: { value: "Used for linings" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Pass" }));
+    await waitFor(async () => expect(await qcOf(receipt.id)).toBe("awaiting-inspection"));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("1 roll passed."));
+    const passed = (await ledgerRepo.list(ALL)).items.filter((x) => x.lotId === R1 && x.state === "ready");
+    expect(passed.map((x) => x.reason)).toEqual(["Used for linings"]);
+  });
+
+  it("says which of several ticked rolls needs a note, and the list shows its score", async () => {
+    const receipt = await plant();
+    const [line] = receipt.lines;
+    const check = { points: 72, lengthM: 100, widthCm: 150, score: 48, at: "2026-12-26T09:00:00.000Z", by: "Meera Iyer" };
+    await receiptRepo.update(receipt.id, { lines: [{ ...line!, rolls: line!.rolls!.map((r, i) => (i === 0 ? { ...r, check } : r)) }] });
+    renderAs(<RollsPage />, "usr-meera");
+    await screen.findByRole("table", { name: "Fabric rolls" });
+    expect(within(rowOf(R1)).getByText("48.00")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: `Select roll ${R1}` }));
+    fireEvent.click(screen.getByRole("checkbox", { name: `Select roll ${R2}` }));
+    fireEvent.click(screen.getByRole("button", { name: "Pass 2 rolls" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain(`roll ${R1} (48.00)`);
+    expect(dialog.textContent).not.toContain(R2);
+  });
+});

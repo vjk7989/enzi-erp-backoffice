@@ -45,11 +45,11 @@ beforeEach(() => {
 });
 
 describe("reading the page", () => {
-  it("lists the 12 policies in order with their hint, the number alone and Default", () => {
+  it("lists the 13 policies in order with their hint, the number alone and Default", () => {
     show("founder");
     const names = screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0].textContent);
     expect(names).toEqual(KEYS.map((k) => POLICIES[k].label + POLICIES[k].hint));
-    expect(KEYS.map((k) => cells(k)[1])).toEqual(["0.5", "500", "5", "60", "3", "2", "2", "15", "3", "2", "100", "30"]);
+    expect(KEYS.map((k) => cells(k)[1])).toEqual(["0.5", "500", "5", "60", "3", "2", "2", "15", "3", "2", "100", "30", "40"]);
     expect(KEYS.map((k) => cells(k)[2])).toEqual(KEYS.map(() => "Default"));
   });
 
@@ -57,7 +57,7 @@ describe("reading the page", () => {
     await savePolicy(DAYS, 20, founder);
     for (const { id } of ROLES.filter((r) => r.id !== "founder")) {
       const view = show(id);
-      expect(screen.getAllByRole("row"), id).toHaveLength(13);
+      expect(screen.getAllByRole("row"), id).toHaveLength(14);
       expect(cells(DAYS).slice(1, 3), id).toEqual(["20", "Changed"]);
       expect(screen.queryByRole("button", { name: /edit/i }), id).toBeNull();
       expect(screen.queryByRole("columnheader", { name: "Actions" }), id).toBeNull();

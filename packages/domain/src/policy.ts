@@ -1,4 +1,4 @@
-type Def = { label: string; hint: string; unit: "%" | "days" | "₹" | "pieces" | "attempts"; default: number; min: number; max: number; decimals?: number };
+type Def = { label: string; hint: string; unit: "%" | "days" | "₹" | "pieces" | "attempts" | "points"; default: number; min: number; max: number; decimals?: number };
 
 /** Every business limit the founder can change. Add a row only when a screen or rule reads it. */
 export const POLICIES = {
@@ -14,6 +14,7 @@ export const POLICIES = {
   "selling.shipWithinDays": { label: "Ship a paid order within (days)", hint: "When a paid order counts as late.", unit: "days", default: 2, min: 1, max: 30 },
   "selling.rupeesPerPoint": { label: "Rupees spent for one loyalty point", hint: "Spend that earns a customer one point.", unit: "₹", default: 100, min: 1, max: 100000 },
   "money.overdueCriticalDays": { label: "Overdue bill turns critical after (days)", hint: "Days past due before a bill is marked critical.", unit: "days", default: 30, min: 1, max: 365 },
+  "quality.fabricPointsLimit": { label: "Fabric points allowed per 100 m²", hint: "A roll scoring more is advised for rejection.", unit: "points", default: 40, min: 1, max: 200 },
 } as const satisfies Record<string, Def>;
 export type PolicyKey = keyof typeof POLICIES;
 

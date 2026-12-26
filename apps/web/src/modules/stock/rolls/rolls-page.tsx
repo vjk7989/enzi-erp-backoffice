@@ -1,16 +1,19 @@
 "use client";
 
 import { type RollRow, type RollState, ROLL_STATE_LABELS } from "@enzi/domain/stock/roll";
+import { overFabricLimit } from "@enzi/domain/stock/fabric-score";
 import type { DecisionReason, ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import { Button, DataTable, EmptyState, FieldError, FilterChips, Skeleton, StatusPill, formatDate, formatQty, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
+import { usePolicies } from "@/src/data/policies";
 import { useSession } from "@/src/data/session";
 import { useMasters } from "@/src/modules/buying/masters";
 import { recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
 import { DefectDialog, ReasonLine } from "../inspection/defect-dialog";
 import { rollHref, rollsText, useRollDecision, useRolls } from "./data";
+import { PassNoteDialog } from "./fabric-check";
 
 const STATE_TONE: Record<RollState, "neutral" | "green" | "amber" | "red"> = {
   "awaiting-inspection": "neutral",
@@ -49,6 +52,7 @@ const decidable = (r: RollRow) => r.state === "awaiting-inspection" || r.state =
 
 export function RollsPage() {
   const { can } = useSession();
+  usePolicies(); // the note rule follows the limit
   const m = useMasters();
   const { rows, ledger, loading } = useRolls();
   const decide = useRollDecision();
@@ -58,11 +62,14 @@ export function RollsPage() {
   const [busy, setBusy] = useState(false);
   /** The hold or reject waiting for its reason. */
   const [asking, setAsking] = useState<ReleaseTo>();
+  /** A pass over the fabric limit waiting for its note. */
+  const [noting, setNoting] = useState(false);
   const mayRelease = can("stock.release");
 
   const shown = rows.filter((r) => (filter === "all" ? true : filter === "stock" ? r.state === "awaiting-inspection" || r.state === "ready" || r.state === "held" : r.state === filter));
   const chosen = rows.filter((r) => picked.includes(r.code));
   const n = chosen.length;
+  const over = chosen.filter((r) => overFabricLimit(r.check));
   const save = async (to: ReleaseTo, why?: DecisionReason) => {
     const problem = await decide(chosen, to, why);
     if (!problem) {
@@ -103,6 +110,7 @@ export function RollsPage() {
         </span>
       ),
     },
+    { id: "score", header: "Score", meta: { numeric: true }, accessorFn: (r) => r.check?.score.toFixed(2) ?? "—" },
     { id: "place", header: "Place", accessorFn: (r) => m.location(r.locationId)?.name ?? r.locationId },
     {
       id: "receipt",
@@ -131,13 +139,14 @@ export function RollsPage() {
       {mayRelease && n > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {ACTIONS.map((a) => (
-            <Button key={a.to} variant="outline" loading={busy} onClick={() => (a.to === "ready" ? void pass() : setAsking(a.to))}>
+            <Button key={a.to} variant="outline" loading={busy} onClick={() => (a.to !== "ready" ? setAsking(a.to) : over.length > 0 ? setNoting(true) : void pass())}>
               {`${a.label} ${n} ${n === 1 ? "roll" : "rolls"}`}
             </Button>
           ))}
         </div>
       )}
       {asking && <DefectDialog title={`${asking === "held" ? "Hold" : "Reject"} ${n} ${n === 1 ? "roll" : "rolls"}`} onSave={(why) => save(asking, why)} onClose={() => setAsking(undefined)} />}
+      {noting && <PassNoteDialog title={`Pass ${n} ${n === 1 ? "roll" : "rolls"}`} rolls={over} onSave={(note) => save("ready", { note })} onClose={() => setNoting(false)} />}
       {error && <FieldError>{error}</FieldError>}
       {rows.length === 0 ? (
         <EmptyState title="No fabric rolls yet. Record rolls on a fabric receipt line." />

@@ -1,11 +1,13 @@
 "use client";
 
 import { RELEASE_TARGETS, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import { overFabricLimit } from "@enzi/domain/stock/fabric-score";
 import type { Movement } from "@enzi/domain/stock/ledger";
 import type { RollIssue } from "@enzi/domain/stock/roll";
 import { Button, DataTable, DetailPanel, EmptyState, Skeleton, formatDate, formatDateTime, formatQty, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
+import { usePolicies } from "@/src/data/policies";
 import { useSession } from "@/src/data/session";
 import { useMasters } from "@/src/modules/buying/masters";
 import { recordHref } from "@/src/shell/links";
@@ -13,6 +15,7 @@ import { PageHeader } from "@/src/shell/page-header";
 import { DefectDialog, ReasonLine } from "../inspection/defect-dialog";
 import { STATE_LABEL } from "../overview/views";
 import { rollsText, useRollDecision, useRolls } from "./data";
+import { FabricCheck, PassNoteDialog } from "./fabric-check";
 import { R6_SENTENCE, RollStatePill } from "./rolls-page";
 
 const ACTIONS: { to: ReleaseTo; label: string }[] = [
@@ -26,12 +29,15 @@ const back = { label: "Fabric rolls", href: "/stock/rolls" };
 
 export function RollDetail({ id }: { id: string }) {
   const { can } = useSession();
+  usePolicies(); // the advice follows the limit
   const m = useMasters();
   const { rows, ledger, pos, loading } = useRolls();
   const decide = useRollDecision();
   const [busy, setBusy] = useState(false);
   /** The hold or reject waiting for its reason. */
   const [asking, setAsking] = useState<ReleaseTo>();
+  /** A pass over the fabric limit waiting for its note. */
+  const [noting, setNoting] = useState(false);
 
   if (loading || m.loading) return <Skeleton className="h-64 w-full" aria-busy />;
   const roll = rows.find((r) => r.code === id);
@@ -84,6 +90,7 @@ export function RollDetail({ id }: { id: string }) {
     { id: "state", header: "State", accessorFn: (x) => STATE_LABEL[x.state] },
     { id: "qty", header: "Quantity", meta: { numeric: true }, accessorFn: (x) => x.qty, cell: ({ row: { original: x } }) => formatQty(x.qty, roll.uom) },
     { id: "by", header: "By", accessorFn: (x) => x.by },
+    { id: "note", header: "Note", accessorFn: (x) => x.reason ?? "" },
   ];
 
   return (
@@ -97,7 +104,7 @@ export function RollDetail({ id }: { id: string }) {
           targets.length > 0 && (
             <div className="flex gap-2">
               {ACTIONS.filter((a) => targets.includes(a.to)).map((a) => (
-                <Button key={a.to} variant="outline" loading={busy} onClick={() => (a.to === "ready" ? void pass() : setAsking(a.to))}>
+                <Button key={a.to} variant="outline" loading={busy} onClick={() => (a.to !== "ready" ? setAsking(a.to) : overFabricLimit(roll.check) ? setNoting(true) : void pass())}>
                   {a.label}
                 </Button>
               ))}
@@ -106,12 +113,16 @@ export function RollDetail({ id }: { id: string }) {
         }
       />
       {asking && <DefectDialog title={`${asking === "held" ? "Hold" : "Reject"} roll ${roll.code}`} onSave={(why) => save(asking, why)} onClose={() => setAsking(undefined)} />}
+      {noting && <PassNoteDialog title={`Pass roll ${roll.code}`} rolls={[roll]} onSave={(note) => save("ready", { note })} onClose={() => setNoting(false)} />}
       {!can("stock.release") && <p className="text-sm text-muted-foreground">{R6_SENTENCE}</p>}
       <DetailPanel
         items={[
           { label: "State", value: <RollStatePill state={roll.state} /> },
           ...(roll.state === "held" || roll.state === "rejected"
             ? [{ label: "Reason", value: <ReasonLine movements={ledger} source={{ type: "receipt", id: roll.receiptId }} skuId={roll.materialId} lotId={roll.code} state={roll.state} /> }]
+            : []),
+          ...(roll.check
+            ? [{ label: "Fabric score", value: `${roll.check.score.toFixed(2)} points per 100 m² (${roll.check.points} points, ${roll.check.lengthM} m × ${roll.check.widthCm} cm), ${roll.check.by}` }]
             : []),
           { label: "Left", value: formatQty(roll.left, roll.uom) },
           { label: "Received", value: formatQty(roll.received, roll.uom) },
@@ -137,6 +148,7 @@ export function RollDetail({ id }: { id: string }) {
           { label: "Received on", value: formatDate(roll.receivedOn) },
         ]}
       />
+      {targets.length > 0 && <FabricCheck key={roll.code} roll={roll} />}
       <DataTable data={roll.issuedTo} columns={issueColumns} caption="Issued to work orders" emptyText="Not issued yet." />
       <DataTable data={history} columns={historyColumns} caption="Roll history" emptyText="No movements yet." />
     </div>

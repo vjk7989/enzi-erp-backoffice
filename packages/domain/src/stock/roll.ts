@@ -1,5 +1,6 @@
 import type { Actor, PurchaseOrder } from "../procurement/purchase-order";
-import type { Receipt } from "../procurement/receipt";
+import type { Receipt, RollCheck } from "../procurement/receipt";
+import { fabricScore, overFabricLimit } from "./fabric-score";
 import { balances, stateChange, type Movement, type NewMovement } from "./ledger";
 import { canRelease, decisionProblem, reasonFields, RELEASE_TARGETS, type DecisionReason, type ReleaseTo } from "./receipt-stock";
 
@@ -28,6 +29,7 @@ export interface ReceiptRollInfo {
   qty: number;
   dyeLot: string;
   shade?: string;
+  check?: RollCheck;
 }
 
 /** The rolls of a receipt, numbered across its lines in order, then roll order. */
@@ -44,6 +46,7 @@ export function receiptRolls(receipt: Pick<Receipt, "id" | "lines"> & { number?:
         qty: r.qty,
         dyeLot: r.dyeLot.trim(),
         ...(r.shade?.trim() ? { shade: r.shade.trim() } : {}),
+        ...(r.check ? { check: r.check } : {}),
       });
     }
   }
@@ -70,6 +73,7 @@ export interface RollRow {
   uom: ReceiptRollInfo["uom"];
   dyeLot: string;
   shade?: string;
+  check?: RollCheck;
   state: RollState;
   left: number;
   ownerId?: string;
@@ -107,6 +111,7 @@ export function rollRows(i: {
           uom: roll.uom,
           dyeLot: roll.dyeLot,
           ...(roll.shade ? { shade: roll.shade } : {}),
+          ...(roll.check ? { check: roll.check } : {}),
           state: mine[0] ? (mine[0].state as RollState) : "used-up",
           left,
           ...(mine[0] ? { ownerId: mine[0].ownerId } : {}),
@@ -118,8 +123,11 @@ export function rollRows(i: {
 
 const VERBS: Record<ReleaseTo, string> = { ready: "passed", held: "put on hold", rejected: "rejected" };
 
-/** Passes, holds or rejects the whole roll (its full balance in its current state). A hold or reject needs `why`. Throws the refusal sentence. */
-export function rollDecision(row: Pick<RollRow, "code" | "materialId" | "receiptId" | "locationId">, to: ReleaseTo, user: Pick<Actor, "role" | "name">, at: string, ledger: readonly Movement[], why: DecisionReason = {}): NewMovement[] {
+/**
+ * Passes, holds or rejects the whole roll (its full balance in its current state). A hold or reject needs `why`; so does a
+ * pass over the fabric points limit, whose note the ledger keeps (R5). Throws the refusal sentence.
+ */
+export function rollDecision(row: Pick<RollRow, "code" | "materialId" | "receiptId" | "locationId" | "check">, to: ReleaseTo, user: Pick<Actor, "role" | "name">, at: string, ledger: readonly Movement[], why: DecisionReason = {}): NewMovement[] {
   if (!canRelease(user)) throw new Error("Only quality control or the founder can pass, hold or reject a roll.");
   const bal = balances(ledger, { skuId: row.materialId, locationId: row.locationId, lotId: row.code }).find((b) => b.qty > 0 && ROLL_STATES.includes(b.state));
   if (!bal) throw new Error(`Roll ${row.code} has no stock left.`);
@@ -127,8 +135,10 @@ export function rollDecision(row: Pick<RollRow, "code" | "materialId" | "receipt
   if (!targets?.includes(to)) throw new Error(`Roll ${row.code} is ${stateWords(bal.state as RollState)}, so it cannot be ${VERBS[to]}.`);
   const problem = decisionProblem(to, why.defectTypeId);
   if (problem) throw new Error(problem);
+  const overPass = to === "ready" && overFabricLimit(row.check);
+  if (overPass && !why.note?.trim()) throw new Error(`Roll ${row.code} scores ${row.check!.score.toFixed(2)}, over the limit. Add a note to pass it.`);
   return stateChange({
-    ...reasonFields(to, why),
+    ...(overPass ? { reason: why.note!.trim() } : reasonFields(to, why)),
     skuId: row.materialId,
     locationId: row.locationId,
     lotId: row.code,
@@ -141,6 +151,30 @@ export function rollDecision(row: Pick<RollRow, "code" | "materialId" | "receipt
     refType: "receipt",
     refId: row.receiptId,
   });
+}
+
+/**
+ * The receipt's lines with this check on the roll `code`, replacing any earlier one. Only someone who may decide the roll,
+ * and only while it still waits for a decision. Throws the refusal sentence.
+ */
+export function recordRollCheck(
+  receipt: Pick<Receipt, "id" | "number" | "status" | "locationId" | "lines">,
+  code: string,
+  input: Pick<RollCheck, "points" | "lengthM" | "widthCm">,
+  user: Pick<Actor, "role" | "name">,
+  at: string,
+  ledger: readonly Movement[],
+): Receipt["lines"] {
+  if (!canRelease(user)) throw new Error("Only quality control or the founder can record a fabric check.");
+  const roll = receipt.status === "posted" ? receiptRolls(receipt).find((r) => r.code === code) : undefined;
+  if (!roll) throw new Error(`Roll ${code} is no longer there.`);
+  const waiting = balances(ledger, { skuId: roll.materialId, locationId: receipt.locationId, lotId: code }).some((b) => b.qty > 0 && b.state in RELEASE_TARGETS);
+  if (!waiting) throw new Error(`Roll ${code} is already decided.`);
+  const result = fabricScore(input.points, input.lengthM, input.widthCm);
+  if ("error" in result) throw new Error(result.error);
+  const check: RollCheck = { points: input.points, lengthM: input.lengthM, widthCm: input.widthCm, score: result.score, at, by: user.name };
+  let n = 0;
+  return receipt.lines.map((l) => (l.rolls ? { ...l, rolls: l.rolls.map((r) => (rollCode(receipt.number, ++n) === code ? { ...r, check } : r)) } : l));
 }
 
 /** Why `qty` cannot be issued from this roll, or null. */

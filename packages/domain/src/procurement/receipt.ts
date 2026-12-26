@@ -27,11 +27,23 @@ export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 export const SizeQtySchema = z.object({ size: z.enum(STYLE_SIZES), qty: z.number().int().positive() });
 export type SizeQty = z.infer<typeof SizeQtySchema>;
 
+/** The 4-point check of one roll; the last check replaces the one before. `score` is per 100 m² (E32.4). */
+export const RollCheckSchema = z.object({
+  points: z.number().min(0),
+  lengthM: z.number().positive(),
+  widthCm: z.number().positive(),
+  score: z.number().min(0),
+  at: z.string(),
+  by: z.string(),
+});
+export type RollCheck = z.infer<typeof RollCheckSchema>;
+
 /** One roll of a fabric line: its length or weight, the dye lot printed on it and an optional shade. */
 export const ReceiptRollSchema = z.object({
   qty: z.number().positive(),
   dyeLot: z.string().min(1).max(20),
   shade: z.string().max(10).optional(),
+  check: RollCheckSchema.optional(),
 });
 export type ReceiptRoll = z.infer<typeof ReceiptRollSchema>;
 
