@@ -16,7 +16,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E38 Leftover fixes (docs/bmad/epics/e38-leftovers.md, also the build spec)
 | Story | Dev | Status |
 |---|---|---|
-| E38.1 Failed save shown once | A | [.] final run on main |
+| E38.1 Failed save shown once | A | [x] 78e05dbd |
 | E38.2 Dialogs give the focus back | B | [.] waits for E38.3 (row buttons), menu case being added |
 | E38.4 Jobber bills when paying and late | C | [x] 5b5a891c |
 | E38.5 MRP cut respects bundles | D | [x] a62b5824 |
@@ -26,7 +26,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.7 Remove Membership rules page | C | [.] edge tests |
 | E38.11 Reasons: both holds, customer returns | A | [.] building |
 | E38.12 Find corrective actions | C | [.] edge tests |
-| E38.13 PO notes, tile link, demo statement | B | [ ] |
+| E38.13 PO notes, tile link, demo statement | D | [.] building |
 | E38.10 Dispatch names the item | C | [x] 6abb6340 |
 | E38.8 Two membership policies | C | [ ] |
 | E38.15 Later events of one order also reach the books | D | [.] edge tests |
