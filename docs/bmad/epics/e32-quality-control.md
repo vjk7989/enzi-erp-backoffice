@@ -1,6 +1,6 @@
 # Epic E32: Quality control
 
-Status: **planned 2026-12-26, waiting for founder approval.** 8 stories, 19 points. This file is also the build spec (ADR-242).
+Status: **approved with defaults 2026-12-26 (FQ1-FQ5), building.** 8 stories, 19 points. This file is also the build spec (ADR-242).
 
 **Goal.** When goods are held or rejected, we know why, someone is responsible for fixing it, the goods go back to the supplier in a few clicks, and a report shows which defects and suppliers keep coming back.
 
@@ -136,7 +136,7 @@ E32.1 -> E32.2 -> E32.6
      \-> E32.3 -> E32.7 (also after .2 and .5)     E32.5 any time     E32.4 after .2 (same roll files)
 all -> E32.8
 ```
-Three developers: A .1 .2 .6 · B .5 .7 · C .3 .4 .8. Edge tests about 10 to 20 per story.
+Three developers: B .1 .2 .6 · D .5 .7 · C .3 .4 .8. Edge tests about 10 to 20 per story.
 
 ## 6. Questions for the founder (the default is used unless you say otherwise)
 | # | Question | Default |

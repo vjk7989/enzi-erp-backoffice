@@ -1208,3 +1208,6 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 - One editable defect list serves inspections, holds, rejects and the report. The type is an optional field on the stock movement, so the reason lives with the decision and needs no second store.
 - Corrective actions are simple records opened by a person: open, done, closed after a check. V1 opens one for every hold, rework and reject; that is too much for a small team.
 - The fabric score (4-point) only advises; its limit is a policy (ADR-240). AQL rules (ADR-049) do not change, no new rights, nothing new posts to the books.
+
+## Founder approval of the E32 plan — 2026-12-26 — Accepted
+- The founder approved the plan with every default ("Approve with defaults"). ADR-245 is accepted. FQ2: 40 points per 100 m² is the starting limit, changeable on the Policies page.
