@@ -1271,3 +1271,8 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 - Fabric issued before this change stays loose at the factory. Close-out and write-off take the order's own rolls first, then loose material.
 - Of a roll, an order can take at most what it was issued, so another order's share stays.
 - Correction: the E34 plan said that orders issued by roll could not be closed or written off. That was wrong; they could, because the fabric arrived loose. The change adds tracking per roll, it does not repair a fault.
+
+## ADR-254 addendum — A shortage does not block the till close — 2026-12-27 — Accepted (E35.1)
+- A session with cash movements posts also when the counted cash is below the float: the part missing from the float is taken from the cash on its way to the bank, the difference goes to 6200. Example: float 5,000, sales 1,000, 1,000 to the bank, counted 4,990 gives Dr 1110 990, Dr 6200 10 / Cr 1120 1,000.
+- A session without movements is refused as before.
+- Accepted limit: sessions whose cash for the bank adds up to exactly zero wait for another session before they can be deposited.

@@ -28,7 +28,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E35 Store and sales top-up (docs/bmad/epics/e35-store-sales-topup.md)
 | Story | Dev | Status |
 |---|---|---|
-| E35.1 Cash in and out: rule and posting | C | [.] edge tests |
+| E35.1 Cash in and out: rule and posting | C | [.] fixing: small shortage |
 | E35.6 Monthly sales targets | A | [x] c5cb95ac |
 | E35.7 Margin report | D | [x] 03430d57 |
 | E35.2 Cash in and out: screens | C | [.] edge tests |
