@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addCashMove, cashForBank, cashMoveTotals, closeSession, expectedAmounts, openSession, reviewSession, type CashMove } from "./till";
+import { addCashMove, cashForBank, cashMoveTotals, closeSession, expectedAmounts, freeCash, openSession, reviewSession, type CashMove } from "./till";
 
 const open = (r: ReturnType<typeof openSession>) => {
   if (!r.ok) throw new Error(r.error);
@@ -49,6 +49,8 @@ describe("cash in and out", () => {
   const error = (r: ReturnType<typeof addCashMove>) => (r.ok ? undefined : r.error);
 
   it("keeps the float in the till", () => {
+    expect(freeCash(till, cash)).toBe(300);
+    expect(freeCash(till, [])).toBe(0);
     expect(error(addCashMove(till, cash, move("expense", 301)))).toBe("Only ₹300.00 can be taken out; the float stays in the till.");
     expect(addCashMove(till, cash, move("to-bank", 300)).ok).toBe(true);
   });

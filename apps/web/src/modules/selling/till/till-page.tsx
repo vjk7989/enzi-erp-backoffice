@@ -25,6 +25,7 @@ import { ItemImage } from "@/src/modules/stock/images/item-image";
 import { skuLabel, stylesHooks, ALL as STYLES } from "@/src/modules/stock/styles/data";
 import { creditHooks, customerHooks, pointsHooks, ALL as PEOPLE } from "../customers/data";
 import { EnrolDialog } from "../customers/enrol-dialog";
+import { CashDialog } from "./cash-dialog";
 import { CloseDialog } from "./close-dialog";
 import { ALL as ALL_PROMOS, promotionHooks } from "../promotions/data";
 import { ALL, canSellAt, sessionHooks, useOpenSession, useSell } from "./data";
@@ -63,17 +64,22 @@ export function TillPage() {
 function Till({ storeId }: { storeId: string }) {
   const { data: sessions } = sessionHooks.useList(ALL);
   const [closing, setClosing] = useState(false);
+  const [moving, setMoving] = useState(false);
   if (!sessions) return <Skeleton className="h-40 w-full" />;
   const open = sessions.items.find((s) => s.storeId === storeId && s.status === "open");
   if (!open) return <OpenTill storeId={storeId} />;
   return (
     <>
-      <div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => setMoving(true)}>
+          Cash in or out
+        </Button>
         <Button variant="outline" onClick={() => setClosing(true)}>
           Close the till
         </Button>
       </div>
       <Counter storeId={storeId} />
+      {moving && <CashDialog session={open} onOpenChange={setMoving} />}
       {closing && <CloseDialog session={open} onOpenChange={setClosing} />}
     </>
   );

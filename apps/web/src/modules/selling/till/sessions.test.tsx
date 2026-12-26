@@ -57,6 +57,47 @@ describe("useCashMove", () => {
   });
 });
 
+describe("cash screens", () => {
+  const move = { at: "2026-12-11T06:00:00.000Z", by: "Priya Nair", reason: "change" as const, amount: 500, note: "From the bank" };
+
+  it("saves a movement from the till and shows the refusal without saving", async () => {
+    Element.prototype.scrollIntoView = vi.fn(); // jsdom lacks what Radix Select calls when it opens
+    Element.prototype.hasPointerCapture = vi.fn(() => false);
+    renderAs(<TillPage />, PRIYA);
+    fireEvent.click(await screen.findByRole("button", { name: "Cash in or out" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(await dialog.findByText("Up to ₹0.00 can be taken out; the float stays in the till.")).toBeInTheDocument();
+    fireEvent.change(dialog.getByLabelText("Amount (₹)"), { target: { value: "1" } });
+    fireEvent.change(dialog.getByLabelText("Note"), { target: { value: "Tea" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+    expect(await dialog.findByRole("alert")).toHaveTextContent("Only ₹0.00 can be taken out; the float stays in the till.");
+    expect((await sessionRepo.get(BANDRA_OPEN))!.cashMoves).toBeUndefined();
+    fireEvent.keyDown(dialog.getByRole("combobox", { name: "Reason" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: "Change brought in (cash in)" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect((await sessionRepo.get(BANDRA_OPEN))!.cashMoves).toMatchObject([{ reason: "change", amount: 1, note: "Tea", by: "Priya Nair" }]);
+  });
+
+  it("counts the movements in the close dialog's expected cash and lists them", async () => {
+    await sessionRepo.update(BANDRA_OPEN, { cashMoves: [move] });
+    renderAs(<CloseDialog session={(await sessionRepo.get(BANDRA_OPEN))!} onOpenChange={() => {}} />, PRIYA);
+    expect(await screen.findByText("₹2,500.00")).toBeInTheDocument(); // float 2,000 + 500 in
+    expect(screen.getByRole("list", { name: "Cash in and out" })).toHaveTextContent(/Change brought in · in ₹500\.00 · From the bank · .*by Priya Nair/);
+  });
+
+  it("shows them to the auditor on the session page, and nothing for a session without any", async () => {
+    await sessionRepo.update(KHAN_SHORT, { cashMoves: [move] });
+    const { unmount } = renderAs(<SessionView id={KHAN_SHORT} />, ANIL);
+    expect(await screen.findByRole("list", { name: "Cash in and out" })).toHaveTextContent("From the bank");
+    expect(screen.queryByRole("button", { name: /Cash in or out|Save|Review/ })).not.toBeInTheDocument();
+    unmount();
+    renderAs(<SessionView id="ses-seed-01" />, ANIL);
+    await screen.findAllByRole("link", { name: /^BD-R-/ });
+    expect(screen.queryByText("Cash in and out")).not.toBeInTheDocument();
+  });
+});
+
 describe("useCloseSession", () => {
   it("closes with no difference and no reason", async () => {
     const res = await hook(PRIYA, useCloseSession)(BANDRA_OPEN, { ...zero, cash: 2000 });

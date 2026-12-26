@@ -8,6 +8,7 @@ import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import { recordHref } from "@/src/shell/links";
 import { locationHooks } from "@/src/modules/stock/locations/data";
+import { CashMoves } from "./cash-dialog";
 import { ALL, METHOD_LABEL, saleHooks, sessionHooks, useReviewSession } from "./data";
 
 const money = (n: number) => `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -72,6 +73,7 @@ export function SessionView({ id }: { id: string }) {
         </tbody>
       </table>
       <p className="text-sm">Float {money(session.float)}</p>
+      <CashMoves moves={session.cashMoves} />
       {session.differenceReason && <p className="text-sm">Reason for the difference: {session.differenceReason}</p>}
       {session.reviewNote && (
         <p className="text-sm">

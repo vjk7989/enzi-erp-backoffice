@@ -44,6 +44,11 @@ export function openSession(
   return { ok: true, session: { id: i.id, storeId: i.storeId, openedAt: i.at, openedBy: i.by, float: i.float, status: "open" } };
 }
 
+/** The cash that may be taken out now: what is expected above the float (R3). */
+export function freeCash(session: Pick<TillSession, "id" | "float" | "cashMoves">, sales: readonly SessionSale[]): number {
+  return Math.max(0, r2(expectedAmounts(session, sales).cash - session.float));
+}
+
 /** One cash movement on an open session. Refuses: till not open; amount not above zero in rupees and paise; no note; out above the
  *  free cash (R3); more returned than this session's expenses so far. */
 export function addCashMove(session: TillSession, sales: readonly SessionSale[], move: CashMove): TillResult<{ session: TillSession }> {
@@ -52,7 +57,7 @@ export function addCashMove(session: TillSession, sales: readonly SessionSale[],
   const note = move.note.trim();
   if (!note) return { ok: false, error: "Write a note" };
   if (TILL_CASH_REASONS[move.reason].way === "out") {
-    const free = Math.max(0, r2(expectedAmounts(session, sales).cash - session.float));
+    const free = freeCash(session, sales);
     if (move.amount > free) {
       const text = free.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       return { ok: false, error: `Only ₹${text} can be taken out; the float stays in the till.` };

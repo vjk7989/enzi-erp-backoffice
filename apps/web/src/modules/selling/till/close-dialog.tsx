@@ -3,6 +3,7 @@
 import { expectedAmounts, TENDER_METHODS, type Amounts } from "@enzi/domain/sales/till";
 import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Field, Input } from "@enzi/ui";
 import { useState } from "react";
+import { CashMoves } from "./cash-dialog";
 import { ALL, METHOD_LABEL, saleHooks, useCloseSession, type SessionRow } from "./data";
 
 const money = (n: number) => `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -65,6 +66,7 @@ export function CloseDialog({ session, onOpenChange, onClosed }: { session: Sess
             ))}
           </tbody>
         </table>
+        <CashMoves moves={session.cashMoves} />
         {off && (
           <Field label="Reason for the difference" htmlFor="close-reason">
             <Input id="close-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
