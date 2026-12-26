@@ -10,6 +10,7 @@ import {
   prefillLines,
   returnProblems,
   penaltyLine,
+  rejectedLines,
   returnTotals,
   sendReturn,
   sendRows,
@@ -160,5 +161,33 @@ describe("sending a goods return", () => {
     expect(sendReturn(grt, [{ ...row, qty: 41 }], at, ctx()).ok).toBe(false);
     expect(acknowledgeReturn(grt, ctx()).ok).toBe(false);
     expect(acknowledgeReturn({ ...grt, status: "sent" }, ctx()).ok).toBe(true);
+  });
+});
+
+describe("rejected goods still here", () => {
+  const at = "2026-12-10T09:00:00.000Z";
+  const move = (state: "rejected" | "ready", qty: number, o: object = {}) =>
+    ({ id: "m", at, createdAt: at, updatedAt: at, by: "x", skuId: "mat-fab", lotId: "R-1", locationId: "wh", ownerId: "co-in", state, qty, kind: "state-change" as const, refType: "receipt", refId: "rcp", ...o });
+  const rc = { id: "rcp", lines: [{ poLineId: "l1", materialId: "mat-fab", uom: "m", qty: 10, qc: "passed" }] } as unknown as Receipt;
+  const fabric = [{ id: "mat-fab", name: "Jersey", kind: "fabric" as const }];
+  const grt = (status: "raised" | "sent", qty: number) => ({ id: "g1", type: "goods-return" as const, status, receiptId: "rcp", lines: [line({ qty })] });
+  const lines = (moves: ReturnType<typeof move>[], others: Parameters<typeof rejectedLines>[3] = []) => rejectedLines(rc, moves, fabric, others);
+
+  it("offers what is rejected, less an unsent return", () => {
+    expect(lines([move("rejected", 3)])).toEqual([{ poLineId: "l1", qty: 3 }]);
+    expect(lines([move("rejected", 3)], [grt("raised", 2)])).toEqual([{ poLineId: "l1", qty: 1 }]);
+    expect(lines([move("rejected", 3)], [grt("raised", 3)])).toEqual([]);
+  });
+
+  it("takes a sent return off once, even while other rejected stock is at the place", () => {
+    const gone = move("rejected", -2, { kind: "supplier-return", refType: "return-note", refId: "g1" });
+    const other = move("rejected", 5, { refType: "customer-return", refId: "cr" });
+    expect(lines([move("rejected", 3), other, gone], [grt("sent", 2)])).toEqual([{ poLineId: "l1", qty: 1 }]);
+  });
+
+  it("counts binned pieces and never more than the place holds rejected", () => {
+    const binned = [move("rejected", -3, { kind: "bin-move", refType: "bin-move" }), move("rejected", 3, { kind: "bin-move", refType: "bin-move", binId: "B1" })];
+    expect(lines([move("rejected", 3), ...binned])).toEqual([{ poLineId: "l1", qty: 3 }]);
+    expect(lines([move("rejected", 3), move("rejected", -1, { kind: "adjustment", refType: undefined })])).toEqual([{ poLineId: "l1", qty: 2 }]);
   });
 });

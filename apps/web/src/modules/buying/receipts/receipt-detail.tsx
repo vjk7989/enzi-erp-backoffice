@@ -31,13 +31,14 @@ import { materialLabel } from "../purchase-orders/format";
 import { useMasters } from "../masters";
 import { swatchOf, type Columns } from "../purchase-orders/ui";
 import { receiptHooks, usePostReceipt, useSetClaim } from "./data";
-import { canRaiseReturn } from "@enzi/domain/procurement/return-note";
+import { canRaiseReturn, rejectedLines } from "@enzi/domain/procurement/return-note";
 import { canPostReceipt, canSetClaim, claimTotals, NEXT_CLAIMS, receiptProblems, shortQty, type ClaimStatus, type ReceiptLine } from "@enzi/domain/procurement/receipt";
 import { receiptRolls } from "@enzi/domain/stock/roll";
 import { canRelease, lineSkuIds, receiptStock, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import { releaseItemsFor, useRelease } from "../../stock/inspection/data";
 import { DefectDialog } from "../../stock/inspection/defect-dialog";
 import { useMovements } from "../../stock/ledger/data";
+import { returnHooks, ALL_ROWS as RETURN_ROWS } from "../returns/data";
 import { STATE_LABEL } from "../../stock/overview/views";
 import { QC_LABEL, QC_TONE, ReceiptStatusPill } from "./ui";
 import { recordHref } from "@/src/shell/links";
@@ -55,6 +56,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   const setClaim = useSetClaim();
   const release = useRelease();
   const { data: movements } = useMovements();
+  const { data: returns } = returnHooks.useList(RETURN_ROWS);
   const [confirm, setConfirm] = useState<"post" | "delete" | null>(null);
   /** The hold or reject waiting for its reason. */
   const [asking, setAsking] = useState<{ line: ReceiptLine; to: ReleaseTo } | null>(null);
@@ -96,6 +98,7 @@ export function ReceiptDetail({ id }: { id: string }) {
     }
   };
   const stock = receipt ? receiptStock(movements ?? [], receipt.id) : [];
+  const rejected = !!returns && rejectedLines(receipt, movements ?? [], m.materials, returns.items).length > 0;
   const skusOf = (l: ReceiptLine) => lineSkuIds(l, m.material(l.materialId));
   const decide = async (l: ReceiptLine, to: ReleaseTo, why?: DecisionReason) => {
     const err = await release(releaseItemsFor(stock, skusOf(l), receipt.id, to).map((i) => ({ ...i, ...why })));
@@ -247,6 +250,11 @@ export function ReceiptDetail({ id }: { id: string }) {
             {receipt.status === "posted" && canRaiseReturn(user) ? (
               <Button variant="outline" asChild>
                 <Link href={`/buying/returns/new?receipt=${receipt.id}`}>Send goods back</Link>
+              </Button>
+            ) : null}
+            {rejected && canRaiseReturn(user) ? (
+              <Button variant="outline" asChild>
+                <Link href={`/buying/returns/new?receipt=${receipt.id}&kind=rejected`}>Send rejected goods back</Link>
               </Button>
             ) : null}
             {po ? (

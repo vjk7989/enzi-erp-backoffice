@@ -9,6 +9,8 @@ import {
   nextReturnNumber,
   prefillLines,
   raisedHistory,
+  rejectedLines,
+  rejectedStock,
   returnProblems,
   returnTotals,
   type ReturnLine,
@@ -45,13 +47,20 @@ import { materialLabel } from "../purchase-orders/format";
 import { useMasters } from "../masters";
 import { receiptHooks } from "../receipts/data";
 import type { Receipt } from "@enzi/domain/procurement/receipt";
-import { ALL_ROWS, returnHooks } from "./data";
+import { ALL_ROWS, returnHooks, returnRepo } from "./data";
+import { ALL as ALL_TYPES, defectTypeHooks } from "../../making/defects/data";
+import { ledgerRepo, useMovements } from "../../stock/ledger/data";
+import type { DefectType } from "@enzi/domain/production/defect-type";
+import type { Movement } from "@enzi/domain/stock/ledger";
 import { recordHref } from "@/src/shell/links";
 
 const InputSchema = ReturnNoteSchema.omit({ id: true, createdAt: true, updatedAt: true });
 const back = { label: "Buying · Returns and notes", href: "/buying/returns" };
 
-/** `?po=<id>&kind=short` (credit note request for the shortfall) or `?receipt=<id>` (goods return); with neither, pick an order. */
+/**
+ * `?po=<id>&kind=short` (credit note request for the shortfall) or `?receipt=<id>` (goods return; with `&kind=rejected`, of the
+ * rejected goods still here); with neither, pick an order.
+ */
 export function ReturnForm() {
   const params = useSearchParams();
   const { user } = useSession();
@@ -121,21 +130,36 @@ export function ReturnForm() {
   return <FormBody key={`${po.id}-${receipt?.id ?? ""}`} po={po} receipt={receipt} initialType={initial} />;
 }
 
-/** Waits for the existing notes, so the starting quantities already take them into account. */
+/** Waits for the existing notes (and the stock and names), so the starting quantities already take them into account. */
 function FormBody(props: { po: PurchaseOrder; receipt?: Receipt; initialType: ReturnType }) {
   const { data: existing, isLoading } = returnHooks.useList(ALL_ROWS);
-  if (isLoading) return <Skeleton className="h-64 w-full" aria-busy />;
-  return <FormFields {...props} others={existing?.items ?? []} />;
+  const { data: movements, isLoading: loadingMoves } = useMovements();
+  const { data: types, isLoading: loadingTypes } = defectTypeHooks.useList(ALL_TYPES);
+  const { loading } = useMasters();
+  if (isLoading || loadingMoves || loadingTypes || loading) return <Skeleton className="h-64 w-full" aria-busy />;
+  return <FormFields {...props} others={existing?.items ?? []} movements={movements ?? []} types={types?.items ?? []} />;
 }
 
-function FormFields({ po, receipt, initialType, others }: { po: PurchaseOrder; receipt?: Receipt; initialType: ReturnType; others: ReturnNote[] }) {
+function FormFields({ po, receipt, initialType, others, movements, types }: { po: PurchaseOrder; receipt?: Receipt; initialType: ReturnType; others: ReturnNote[]; movements: Movement[]; types: DefectType[] }) {
   const router = useRouter();
   const params = useSearchParams();
   const { user } = useSession();
   const m = useMasters();
   const create = returnHooks.useCreate();
   const describe = (id: string) => materialLabel(m.material(id));
-  const startingLines = (t: ReturnType) => prefillLines(t, po, receipt, others, describe);
+  const fromRejects = receipt && params.get("kind") === "rejected" ? receipt : undefined;
+  const rejected = fromRejects ? rejectedLines(fromRejects, movements, m.materials, others) : [];
+  const startingLines = (t: ReturnType) => {
+    const all = prefillLines(t, po, receipt, others, describe);
+    if (t !== "goods-return" || !fromRejects) return all;
+    return all.flatMap((l) => {
+      const r = rejected.find((x) => x.poLineId === l.poLineId);
+      return r ? [{ ...l, qty: Math.min(l.qty, r.qty) }] : [];
+    });
+  };
+  const defects = fromRejects
+    ? [...new Set(rejectedStock({ type: "receipt", id: fromRejects.id }, movements, others).flatMap((r) => r.defectTypeIds))].flatMap((id) => types.find((t) => t.id === id)?.name ?? [])
+    : [];
 
   const [type, setType] = useState<ReturnType>(initialType);
   const [qtys, setQtys] = useState<Record<string, string>>(() =>
@@ -154,7 +178,9 @@ function FormFields({ po, receipt, initialType, others }: { po: PurchaseOrder; r
     .filter((l) => Number.isFinite(l.qty) && l.qty > 0);
   const suggested =
     type === "goods-return"
-      ? receipt
+      ? fromRejects
+        ? defects.join(", ")
+        : receipt
         ? `Returning goods received on ${receipt.number}.`
         : ""
       : params.get("kind") === "short"
@@ -204,6 +230,19 @@ function FormFields({ po, receipt, initialType, others }: { po: PurchaseOrder; r
     setProblems([]);
     setSaving(true);
     try {
+      if (fromRejects && type === "goods-return") {
+        // R9: only rejected pieces, judged on the stock and notes as they are now.
+        const [ledger, notes] = await Promise.all([ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), returnRepo.list(ALL_ROWS)]);
+        const limits = rejectedLines(fromRejects, ledger.items, m.materials, notes.items);
+        const over = lines.flatMap((l) => {
+          const max = limits.find((x) => x.poLineId === l.poLineId)?.qty ?? 0;
+          return l.qty > max ? [`${l.description}: at most ${max} ${l.uom} rejected can be returned, not ${l.qty}.`] : [];
+        });
+        if (over.length) {
+          setProblems(over);
+          return;
+        }
+      }
       const row = await create.mutateAsync(parsed.data);
       toast(`${row.number} is raised.`);
       router.push(recordHref("returns", row.id));

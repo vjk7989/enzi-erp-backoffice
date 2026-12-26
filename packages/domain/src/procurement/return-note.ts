@@ -2,8 +2,9 @@ import { z } from "zod";
 import { can } from "../access";
 import { isRealDate, localToday } from "../dates";
 import { advanceMoney } from "../finance/supplier-advance";
-import { nextNumber, UOMS } from "../masters";
-import { balances, isMaterialSku, round3, supplierReturnOut, type NewMovement } from "../stock/ledger";
+import { nextNumber, UOMS, type Material } from "../masters";
+import { balances, isMaterialSku, onHand, round3, supplierReturnOut, type Movement, type NewMovement } from "../stock/ledger";
+import { lineSkuIds, type ReleaseInput } from "../stock/receipt-stock";
 import type { PoLine, PurchaseOrder } from "./purchase-order";
 import type { Receipt } from "./receipt";
 import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Actor, type Ctx, type Result } from "./requisition";
@@ -169,6 +170,73 @@ export const raisedHistory = (ctx: Ctx, n: Pick<ReturnNote, "type" | "number">) 
   historyEntry(ctx, `${ctx.user.name} raised ${RETURN_TYPE_LABELS[n.type].toLowerCase()} ${n.number}.`);
 
 type Patch = Pick<ReturnNote, "status" | "history">;
+
+/* ---------- rejected goods ---------- */
+
+type Covering = readonly Pick<ReturnNote, "id" | "type" | "status" | "receiptId" | "lines">[];
+
+/**
+ * What one receipt or transfer brought in that is rejected and still here, per SKU and roll, with the defect types named on it.
+ * The document's own rejected balance (putaway moves do not change it), less what returns for this receipt have taken out,
+ * and never more than the place really holds rejected.
+ */
+export function rejectedStock(
+  source: ReleaseInput["source"],
+  movements: readonly Movement[],
+  others: Covering = [],
+): { skuId: string; lotId?: string; qty: number; defectTypeIds: string[] }[] {
+  const mine = movements.filter((m) => m.refType === source.type && m.refId === source.id);
+  const noteIds = new Set(others.filter((o) => source.type === "receipt" && o.receiptId === source.id).map((o) => o.id));
+  const sent = movements.filter((m) => m.kind === "supplier-return" && m.state === "rejected" && !!m.refId && noteIds.has(m.refId));
+  return balances(mine, { state: "rejected" }).flatMap((b) => {
+    const at = { skuId: b.skuId, locationId: b.locationId, ownerId: b.ownerId, ...(b.lotId ? { lotId: b.lotId } : {}) };
+    // `sent` rows are negative
+    const gone = onHand(sent, at);
+    const qty = round3(Math.min(b.qty + gone, onHand(movements, { ...at, state: "rejected" })));
+    if (qty <= 0) return [];
+    const defectTypeIds = mine.flatMap((m) =>
+      m.state === "rejected" && m.qty > 0 && m.skuId === b.skuId && (m.lotId ?? undefined) === b.lotId && m.defectTypeId ? [m.defectTypeId] : [],
+    );
+    return [{ skuId: b.skuId, ...(b.lotId ? { lotId: b.lotId } : {}), qty, defectTypeIds }];
+  });
+}
+
+/** Pieces or metres of each order line that are rejected and still here from this receipt, less what open goods returns already cover (R9). */
+export function rejectedLines(
+  receipt: Pick<Receipt, "id" | "lines">,
+  movements: readonly Movement[],
+  materials: readonly Pick<Material, "id" | "name" | "kind" | "styleCode" | "colourCode">[],
+  others: Covering,
+): { poLineId: string; qty: number }[] {
+  const pool = new Map<string, number>();
+  for (const r of rejectedStock({ type: "receipt", id: receipt.id }, movements, others)) pool.set(r.skuId, round3((pool.get(r.skuId) ?? 0) + r.qty));
+  // The SKUs each order line brought in; lines of one item share the pool.
+  const skusOf = new Map<string, string[]>();
+  for (const line of receipt.lines) {
+    const material = materials.find((m) => m.id === line.materialId);
+    const skuIds = material?.kind === "garment" ? lineSkuIds(line, material) : [line.materialId];
+    skusOf.set(line.poLineId, [...new Set([...(skusOf.get(line.poLineId) ?? []), ...skuIds])]);
+  }
+  /** Takes up to `want` of an order line's SKUs out of the pool and says how much it got. */
+  const take = (poLineId: string, want: number) => {
+    let need = want;
+    for (const skuId of skusOf.get(poLineId) ?? []) {
+      const n = Math.min(need, pool.get(skuId) ?? 0);
+      pool.set(skuId, round3((pool.get(skuId) ?? 0) - n));
+      need = round3(need - n);
+    }
+    return round3(want - need);
+  };
+  // A return whose stock has left is already off the pool; only one still to be sent covers pieces that are here.
+  const left = new Set(movements.filter((m) => m.kind === "supplier-return").map((m) => m.refId));
+  const unsent = others.filter((o) => o.type === "goods-return" && o.status === "raised" && !left.has(o.id) && (!o.receiptId || o.receiptId === receipt.id));
+  for (const l of unsent.flatMap((o) => o.lines)) if (l.poLineId) take(l.poLineId, l.qty);
+  return [...skusOf.keys()].flatMap((poLineId) => {
+    // no more than a goods return from this receipt may still claim
+    const qty = take(poLineId, availableQty("goods-return", { id: poLineId, qty: 0, receivedQty: 0 }, receipt, others));
+    return qty > 0 ? [{ poLineId, qty }] : [];
+  });
+}
 
 /* ---------- sending goods back ---------- */
 

@@ -2,8 +2,9 @@
 
 import { STATE_LABEL } from "../overview/views";
 import { canRelease, receiptStock, RELEASE_TARGETS, type DecisionReason, type ReleaseInput, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import { receiptRolls } from "@enzi/domain/stock/roll";
 import { balances, isMaterialSku, onHand, type BalanceRow, type Movement } from "@enzi/domain/stock/ledger";
-import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, formatDate, Input, Skeleton, toast } from "@enzi/ui";
+import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, formatDate, formatQty, Input, Skeleton, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useSession } from "@/src/data/session";
@@ -14,6 +15,9 @@ import { recordHref } from "@/src/shell/links";
 import { useMovements } from "../ledger/data";
 import { ALL as ALL_STYLES, skuLabel, stylesHooks } from "../styles/data";
 import { transferHooks } from "../transfers/data";
+import { canRaiseReturn, rejectedLines, rejectedStock } from "@enzi/domain/procurement/return-note";
+import { returnHooks, ALL_ROWS as RETURN_ROWS } from "../../buying/returns/data";
+import { ALL as ALL_TYPES, defectTypeHooks } from "../../making/defects/data";
 import { useRelease } from "./data";
 import { DefectDialog, ReasonLine } from "./defect-dialog";
 
@@ -87,8 +91,11 @@ export function InspectionQueue() {
   const { data: movements, isPending: loadingMoves } = useMovements();
   const { data: transfers, isPending: loadingTransfers } = transferHooks.useList({ pageSize: 10_000 });
   const { data: styles } = stylesHooks.useList(ALL_STYLES);
+  const { data: returns, isPending: loadingReturns } = returnHooks.useList(RETURN_ROWS);
+  const { data: types } = defectTypeHooks.useList(ALL_TYPES);
+  const { user } = useSession();
 
-  if (m.loading || isPending || loadingMoves || loadingTransfers) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (m.loading || isPending || loadingMoves || loadingTransfers || loadingReturns) return <Skeleton className="h-64 w-full" aria-busy />;
   const groups = [
     ...(receipts?.items ?? [])
       .filter((r) => r.status === "posted")
@@ -107,6 +114,33 @@ export function InspectionQueue() {
       rows: transferStock(movements ?? [], t.id),
     })),
   ].filter((g) => g.rows.length > 0);
+
+  // One row per document; only goods that came from a supplier can be sent back to one.
+  const rejected = [
+    ...(receipts?.items ?? [])
+      .filter((r) => r.status === "posted")
+      .map((r) => ({
+        number: r.number,
+        href: recordHref("receipts", r.id),
+        stock: rejectedStock({ type: "receipt", id: r.id }, movements ?? [], returns?.items ?? []).map((s) => ({
+          ...s,
+          // as the receipt counted it: the roll's line, else the item's line
+          uom: (receiptRolls(r).find((x) => x.code === s.lotId) ?? r.lines.find((l) => l.materialId === s.skuId))?.uom ?? m.material(s.skuId)?.uom ?? "pcs",
+        })),
+        send: canRaiseReturn(user) && rejectedLines(r, movements ?? [], m.materials, returns?.items ?? []).length > 0 ? `/buying/returns/new?receipt=${r.id}&kind=rejected` : undefined,
+      })),
+    ...(transfers?.items ?? []).map((t) => ({
+      number: t.number,
+      href: recordHref("transfers", t.id),
+      stock: rejectedStock({ type: "transfer", id: t.id }, movements ?? []).map((s) => ({ ...s, uom: m.material(s.skuId)?.uom ?? "pcs" })),
+      send: undefined,
+    })),
+  ].filter((g) => g.stock.length > 0);
+  /** One total per unit; different units are never added together. */
+  const amount = (stock: (typeof rejected)[number]["stock"]) =>
+    [...new Set(stock.map((s) => s.uom))].map((uom) => formatQty(stock.filter((s) => s.uom === uom).reduce((n, s) => n + s.qty, 0), uom)).join(", ");
+  const reason = (stock: (typeof rejected)[number]["stock"]) =>
+    [...new Set(stock.flatMap((s) => s.defectTypeIds))].flatMap((id) => types?.items.find((t) => t.id === id)?.name ?? []).join(", ") || "No reason recorded";
 
   return (
     <div className="flex flex-col gap-6">
@@ -156,6 +190,48 @@ export function InspectionQueue() {
             </CardContent>
           </Card>
         ))
+      )}
+      {rejected.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>Rejected, still here</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Rejected, still here</caption>
+              <thead>
+                <tr className="text-left">
+                  <th scope="col">From</th>
+                  <th scope="col" className="text-right">Quantity</th>
+                  <th scope="col">Reason</th>
+                  <th scope="col">Next</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rejected.map((g) => (
+                  <tr key={g.href}>
+                    <th scope="row" className="text-left">
+                      <Link href={g.href} className="font-mono text-primary-text underline">
+                        {g.number}
+                      </Link>
+                    </th>
+                    <td className="text-right">{amount(g.stock)}</td>
+                    <td>{reason(g.stock)}</td>
+                    <td>
+                      {g.send && (
+                        <Button asChild size="sm" variant="outline">
+                          <Link href={g.send} aria-label={`Send back ${g.number}`}>Send back</Link>
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
       )}
     </div>
   );
