@@ -3,7 +3,7 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-26 · **Waiting for approval to publish:** E38 leftover fixes (16 of 16 merged, full run green) · **Planned, waiting for approval:** E34, E33, E35, E25+E26, E29, E39 staff and payroll (founder 2026-12-26: "finish all the remaining tasks"); E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-27 · E38 leftover fixes approved and published 2026-12-27 · **Planned, waiting for approval:** E34, E33, E35, E25+E26, E29, E39 staff and payroll (founder 2026-12-26: "finish all the remaining tasks"); E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |

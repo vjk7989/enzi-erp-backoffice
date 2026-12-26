@@ -1233,3 +1233,7 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 - Each credit note takes only the points of its own return, matched by the times already stored; no new field.
 - Points are whole, money is not: a difference up to one point and one paisa goes to 6000. More than that is refused, as today.
 - Posted journals are not restated.
+
+## Founder approval of the built E38 — 2026-12-27 — Accepted
+- The founder approved the 16 leftover fixes as built and their publishing ("Approve and publish"). ADR-246 to ADR-249 stand as built; the rounding in ADR-249 still waits for the accountant.
+- The plans E34, E33, E35, E25+E26, E39 and E29 were not part of this approval and still wait.
