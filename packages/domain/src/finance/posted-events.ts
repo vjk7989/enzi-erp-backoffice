@@ -1,3 +1,5 @@
+import type { PointEntry } from "../sales/loyalty";
+import type { CreditEntry } from "../sales/store-credit";
 import type { Movement } from "../stock/ledger";
 import { sourceKey, type Journal, type NewJournal } from "./journal";
 import { dayOf } from "./post-stock";
@@ -66,4 +68,48 @@ export function openSales(
     for (const { id, row } of open) actions.set(id, [...(actions.get(id) ?? []), row]);
     return [...actions].map(([id, rows]) => ({ id, refId: rows[0]!.refId!, ownerId: rows[0]!.ownerId, rows }));
   });
+}
+
+type StoredPoint = PointEntry & { id: string; createdAt: string };
+type StoredCredit = CreditEntry & { createdAt: string };
+
+/**
+ * Splits an order's "restore" entries between its returns and its cancels, by the times they were written (E38.16 R3).
+ * Works for old rows. A return writes store credit, then points, then its credit note, so its entry is the last one written
+ * between its credit and its note. Equal times count as fitting, and the order of the list decides.
+ */
+export function splitRestores(i: {
+  restores: readonly StoredPoint[]; // PointEntry + id + createdAt, kind "restore"
+  credits: readonly StoredCredit[]; // CreditEntry + createdAt, kind "issue"
+  cancelledOrders: ReadonlySet<string>; // numbers of web orders with cancelled pieces
+  returns: readonly { id: string; orderNumber: string; customerId: string; creditNoteId?: string }[];
+  notes: readonly { id: string; date: string; createdAt: string }[];
+}): { byReturn: Map<string /* return id */, number /* points */>; cancels: StoredPoint[]; unfinished: StoredPoint[] } {
+  // stable sorts, so equal times keep the order of the list
+  const written = <T extends { createdAt: string }>(rows: readonly T[]) => [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const free = written(i.restores);
+  const credits = written(i.credits);
+  const byReturn = new Map<string, number>();
+  // 1. returns with a note, oldest note first: take the last free entry that fits
+  const noted = i.returns.flatMap((ret) => {
+    const note = i.notes.find((n) => n.id === ret.creditNoteId);
+    return note ? [{ ret, note, createdAt: note.createdAt }] : [];
+  });
+  for (const { ret, note } of written(noted)) {
+    const since = credits.find((c) => c.ref === ret.id)?.createdAt ?? "";
+    const fits = free
+      .filter((e) => e.ref === ret.orderNumber && e.customerId === ret.customerId && e.at === note.date && e.createdAt >= since && e.createdAt <= note.createdAt)
+      .pop();
+    if (fits) byReturn.set(ret.id, free.splice(free.indexOf(fits), 1)[0]!.points);
+  }
+  // 2. entries after a return's credit without a note, or not of an order with cancelled pieces -> unfinished; 3. the rest -> cancels
+  const cancels: StoredPoint[] = [];
+  const unfinished: StoredPoint[] = [];
+  for (const e of free) {
+    const own = i.returns.filter((r) => r.orderNumber === e.ref && r.customerId === e.customerId);
+    const last = credits.filter((c) => c.customerId === e.customerId && c.createdAt <= e.createdAt && (c.ref === e.ref || own.some((r) => r.id === c.ref))).pop();
+    const halfSaved = own.some((r) => r.id === last?.ref && !r.creditNoteId);
+    (halfSaved || !i.cancelledOrders.has(e.ref) ? unfinished : cancels).push(e);
+  }
+  return { byReturn, cancels, unfinished };
 }

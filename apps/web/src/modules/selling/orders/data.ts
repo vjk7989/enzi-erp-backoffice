@@ -19,6 +19,7 @@ import { useSession } from "@/src/data/session";
 import { ledgerRepo, MOVEMENTS_KEY } from "@/src/modules/stock/ledger/data";
 import { fullDate, styleRepo } from "@/src/modules/stock/styles/data";
 import { creditRepo, customerRepo, pointsRepo } from "../customers/data";
+import { customerReturnRepo } from "../customer-returns/data";
 import { promotionRepo } from "../promotions/data";
 import { useSendMessages } from "../messages/data";
 import { shipmentRepo } from "../shipments/repo";
@@ -233,6 +234,8 @@ export function useOrderAction() {
       op.kind === "cancel" ? cancelLines(order, op.cancels, stock, c, shipments) : op.kind === "change-size" ? changeSize(order, op.line, op.skuId, stock, c, shipments) : reserveWaiting(order, stock, c);
     if (!step.ok) return fail(step.error);
     if (op.kind === "reserve" && step.movements.length === 0) return fail("There is no stock to set aside yet.");
+    // What was already returned counts in the points share of a cancel; read before anything is written.
+    const returned = op.kind === "cancel" ? (await customerReturnRepo.list(EVERYTHING)).items.reduce((s, r) => s + (r.orderId === id && r.status === "refunded" ? (r.refund?.value ?? 0) : 0), 0) : 0;
     if (step.movements.length > 0) {
       try {
         await ledgerRepo.append(step.movements);
@@ -257,7 +260,7 @@ export function useOrderAction() {
         note = `₹${refund.toLocaleString("en-IN", { minimumFractionDigits: 2 })} refunded as store credit (client to confirm).`;
       }
       const entries = (await pointsRepo.list(EVERYTHING)).items;
-      for (const e of forReturn(entries, { customerId: order.customerId, orderRef: order.number, orderValue: total, returnedValue: after - before, previouslyReturnedValue: before, at: today })) {
+      for (const e of forReturn(entries, { customerId: order.customerId, orderRef: order.number, orderValue: total, returnedValue: after - before, previouslyReturnedValue: r2(before + returned), at: today })) {
         await pointsRepo.create(e);
       }
     }

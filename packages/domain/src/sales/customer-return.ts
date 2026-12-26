@@ -247,7 +247,9 @@ export function refund(
   const amount = r2(upTo(before + value) - upTo(before));
   const credit = amount > 0 ? issue(order.customerId, amount, ret.id, ctx.today) : null;
   if (credit && !credit.ok) return credit;
-  const pointEntries = forReturn(i.points, { customerId: order.customerId, orderRef: order.number, orderValue, returnedValue: value, previouslyReturnedValue: before, at: ctx.today });
+  // Points count what was cancelled too, or a return after a cancel gives back too few; the money share above does not (E38.16 R4).
+  const cancelled = order.lines.reduce((s, l) => s + l.cancelledQty * l.unitPrice, 0);
+  const pointEntries = forReturn(i.points, { customerId: order.customerId, orderRef: order.number, orderValue, returnedValue: value, previouslyReturnedValue: r2(before + cancelled), at: ctx.today });
   const m = amount > 0 ? buildMessage("refund-issued", i.customer, { at: ctx.at, refType: RETURN_REF, refId: ret.id, orderNumber: order.number, amount }) : null;
   return { ok: true, patch: { status: "refunded", refund: { value, amount } }, amount, creditNoteLines, creditEntry: credit?.ok ? credit.entry : null, pointEntries, messages: m ? [m] : [] };
 }

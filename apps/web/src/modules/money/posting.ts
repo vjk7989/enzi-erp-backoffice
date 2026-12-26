@@ -10,7 +10,7 @@ import type { Period } from "@enzi/domain/finance/calendar";
 import type { ChartAccount } from "@enzi/domain/finance/books";
 import { chartFrom } from "@enzi/domain/finance/chart";
 import { tagStore } from "@enzi/domain/finance/statements";
-import { coversOne, forEvent, openEvents, openSales } from "@enzi/domain/finance/posted-events";
+import { coversOne, forEvent, openEvents, openSales, splitRestores } from "@enzi/domain/finance/posted-events";
 import { sourceKey, validateJournal, type Journal, type NewJournal } from "@enzi/domain/finance/journal";
 import type { LandedCost } from "@enzi/domain/finance/landed-cost";
 import type { RateRow } from "@enzi/domain/finance/money";
@@ -18,6 +18,7 @@ import { postingRefusal } from "@enzi/domain/finance/periods";
 import { lockRefusal, type ModuleLock } from "@enzi/domain/finance/locks";
 import { postDebitNote, postJobberBill, postLandedCost, postReceipt, postSupplierInvoice, type JournalDraft } from "@enzi/domain/finance/post-buying";
 import {
+  postCancelledPoints,
   postCreditIssueWithoutNote,
   postCreditNote,
   postPoints,
@@ -97,8 +98,8 @@ export type PostingData = {
   sales: readonly SaleRow[];
   orders: readonly Order[];
   creditNotes: readonly StoredCreditNote[];
-  creditEntries: readonly (CreditEntry & { id: string })[];
-  pointEntries: readonly (PointEntry & { id: string })[];
+  creditEntries: readonly (CreditEntry & { id: string; createdAt: string })[];
+  pointEntries: readonly (PointEntry & { id: string; createdAt: string })[];
   returns: readonly ReturnRow[];
   sessions: readonly SessionRow[];
   movements: readonly Movement[];
@@ -277,14 +278,22 @@ export function pendingPostings(data: PostingData): Pending {
     add("web-payment", order.id, `Web payment ${order.number}`, dayOf(p.paidAt), IN, () => fromPosting(postWebPayment(order)));
   }
   const returnOfNote = (noteId: string) => data.returns.find((r) => r.creditNoteId === noteId);
+  // Which "restore" entry belongs to which return's credit note, and which were given back by a cancel (E38.16).
+  const restores = splitRestores({
+    restores: data.pointEntries.filter((e) => e.kind === "restore"),
+    credits: data.creditEntries.filter((e) => e.kind === "issue"),
+    cancelledOrders: new Set(data.orders.filter((o) => o.lines.some((l) => l.cancelledQty > 0)).map((o) => o.number)),
+    returns: data.returns,
+    notes: data.creditNotes,
+  });
+  const paidWithPoints = (number: string) =>
+    data.orders.some((o) => o.number === number && o.payment.points > 0) || data.sales.some((s) => s.number === number && s.tenders.some((t) => t.method === "points" && t.amount > 0));
   for (const note of data.creditNotes) {
     add("credit-note", note.id, `Credit note ${note.number}`, note.date, IN, () => {
       const ret = returnOfNote(note.id);
       const issued = ret ? data.creditEntries.filter((e) => e.kind === "issue" && e.ref === ret.id).reduce((s, e) => s + e.amount, 0) : 0;
-      const restored = ret
-        ? data.pointEntries.filter((e) => e.kind === "restore" && e.ref === ret.orderNumber && e.customerId === ret.customerId && e.at === note.date).reduce((s, e) => s + e.points, 0)
-        : 0;
-      return tagged(data, fromPosting(postCreditNote(note, issued, restored)), ret?.locationId);
+      const restored = ret ? (restores.byReturn.get(ret.id) ?? 0) : 0;
+      return tagged(data, fromPosting(postCreditNote(note, issued, restored, ret ? paidWithPoints(ret.orderNumber) : false)), ret?.locationId);
     });
   }
   // Store credit and points can happen several times to one order: one event per entry, under its own key (E38.15).
@@ -310,6 +319,15 @@ export function pendingPostings(data: PostingData): Pending {
   const noted = new Set(data.returns.filter((r) => r.creditNoteId).map((r) => r.id));
   addEntries("credit-issue", data.creditEntries.filter((e) => e.kind === "issue" && !noted.has(e.ref)), (e) => e.ref, postCreditIssueWithoutNote, (e) => `Store credit issued ${e.ref}`);
   addEntries("points", data.pointEntries.filter((e) => e.kind === "earn" || e.kind === "reverse"), (e) => `${e.ref}:${e.kind}`, postPoints, (e) => `Points ${e.kind} ${e.ref}`);
+  // Points a cancel gave back leave customer advances; an entry of a half-saved return waits as an exception.
+  const unfinished = new Set(restores.unfinished);
+  addEntries(
+    "points",
+    [...restores.cancels, ...restores.unfinished],
+    (e) => `${e.ref}:restore`,
+    (e) => (unfinished.has(e) ? { refusal: "The credit note of this return is missing." } : postCancelledPoints(e)),
+    (e) => `Points restore ${e.ref}`,
+  );
   for (const session of data.sessions.filter((s) => s.status !== "open")) {
     add("till-close", session.id, `Till close ${session.id}`, session.closedAt ? dayOf(session.closedAt) : dayOf(session.openedAt), IN, () => tagged(data, fromPosting(postTillClose(session)), session.storeId));
   }

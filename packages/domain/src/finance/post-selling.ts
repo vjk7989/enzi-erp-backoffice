@@ -110,16 +110,26 @@ export function postWebInvoice(invoice: TaxInvoice): Posting {
   );
 }
 
-/** Credit note: sales returns and GST output reversed against credit issued (rupees) and points restored (points). */
-export function postCreditNote(note: CreditNote, creditIssued: number, pointsRestored: number): Posting {
-  return build(
-    STORE_OWNER_ID,
-    note.date,
-    { type: "credit-note", id: note.id },
-    `Credit note ${note.number}`,
-    [["4050", m(note.totals.taxable)], ...gstSides(note.totals)],
-    [["2400", m(creditIssued)], ["2410", pointsValue(pointsRestored)]],
-  );
+const POINTS_ROUNDING_MINOR = 101; // one point (Rs 1) and one paisa
+
+/**
+ * Credit note: sales returns and GST output reversed against credit issued (rupees) and points restored (points).
+ * As today. With `paidWithPoints`, a difference up to POINTS_ROUNDING_MINOR goes to 6000, on the side that balances:
+ * points come back whole, money to the paisa (E38.16).
+ */
+export function postCreditNote(note: CreditNote, creditIssued: number, pointsRestored: number, paidWithPoints = false): Posting {
+  const dr: Side[] = [["4050", m(note.totals.taxable)], ...gstSides(note.totals)];
+  const cr: Side[] = [["2400", m(creditIssued)], ["2410", pointsValue(pointsRestored)]];
+  const short = [...dr, ...cr.map(([a, n]): Side => [a, -n])].reduce((s, [, n]) => s + n, 0);
+  if (paidWithPoints && Math.abs(short) <= POINTS_ROUNDING_MINOR) (short > 0 ? cr : dr).push(["6000", Math.abs(short)]);
+  return build(STORE_OWNER_ID, note.date, { type: "credit-note", id: note.id }, `Credit note ${note.number}`, dr, cr);
+}
+
+/** Points a cancel gave back: Dr 2300 / Cr 2410. postPoints still gives nothing for "restore" (a return's points post with its note). */
+export function postCancelledPoints(entry: PointEntry): Posting {
+  if (entry.kind !== "restore") return { refusal: `Points ${entry.ref}: only a restore is posted here.` };
+  const n = pointsValue(entry.points);
+  return build(WEB_OWNER_ID, day(entry.at), { type: "points", id: entry.ref, step: entry.kind }, `Points restore ${entry.ref}`, [["2300", n]], [["2410", n]]);
 }
 
 /** Store credit issued with no credit note (pre-dispatch cancel or RTO): the advance becomes store credit. */

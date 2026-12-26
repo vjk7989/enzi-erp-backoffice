@@ -27,8 +27,8 @@ const finance: Ctx = { user: { id: "usr-farah", name: "Farah Khan", role: "finan
 
 const row = (id: string, at: string, pieces: number, over: Partial<Movement> = {}) =>
   ({ id, at, createdAt: at, updatedAt: at, by: "u", skuId: SKU, locationId: "loc-bhiwandi", state: "ready", ownerId: "co-in", qty: -pieces, kind: "sale", refType: "sales-order", refId: "so-1", ...over }) as Movement;
-const credit = (id: string, at: string, amount: number, ref = "WEB-1") => ({ id, at, customerId: "cus-001", kind: "issue" as const, amount, ref });
-const point = (id: string, at: string, points: number, kind: "earn" | "reverse" = "reverse", ref = "WEB-1") => ({ id, at, customerId: "cus-001", kind, points, ref });
+const credit = (id: string, at: string, amount: number, ref = "WEB-1") => ({ id, at, createdAt: `${at}T06:00:00.000Z`, customerId: "cus-001", kind: "issue" as const, amount, ref });
+const point = (id: string, at: string, points: number, kind: "earn" | "reverse" = "reverse", ref = "WEB-1") => ({ id, at, createdAt: `${at}T06:00:00.000Z`, customerId: "cus-001", kind, points, ref });
 
 const buy = (id: string, on: string, qty: number, rate: number, companyId = "co-in", currency = "INR") => ({
   po: { id: `po-${id}`, number: `PO-${id}`, companyId, currency, lines: [{ id: `l-${id}`, materialId: "mat-gar-pace-tee", qty, uom: "pcs", rate, taxPct: 0, tolerancePct: 0 }] } as unknown as PurchaseOrder,

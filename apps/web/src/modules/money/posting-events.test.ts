@@ -10,8 +10,8 @@ import { loadPostingData, pendingPostings, type PostingData } from "./posting";
 const SKU = "sku-pace-tee-ember-s";
 const row = (id: string, at: string, pieces: number, over: Partial<Movement> = {}) =>
   ({ id, at, createdAt: at, skuId: SKU, locationId: "loc-bhiwandi", state: "ready", ownerId: "co-in", qty: -pieces, kind: "sale", refType: "sales-order", refId: "so-1", ...over }) as Movement;
-const credit = (id: string, at: string, amount: number) => ({ id, at, customerId: "cus-001", kind: "issue" as const, amount, ref: "WEB-1" });
-const point = (id: string, at: string, points: number, kind: "earn" | "reverse" = "reverse") => ({ id, at, customerId: "cus-001", kind, points, ref: "WEB-1" });
+const credit = (id: string, at: string, amount: number) => ({ id, at, createdAt: `${at}T06:00:00.000Z`, customerId: "cus-001", kind: "issue" as const, amount, ref: "WEB-1" });
+const point = (id: string, at: string, points: number, kind: "earn" | "reverse" = "reverse") => ({ id, at, createdAt: `${at}T06:00:00.000Z`, customerId: "cus-001", kind, points, ref: "WEB-1" });
 
 async function world(over: Partial<PostingData> = {}): Promise<PostingData> {
   const d = await loadPostingData();
