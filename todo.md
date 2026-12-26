@@ -22,7 +22,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E34.2 Smallest order on screens | F | [x] d30a75f2 |
 | E34.5 Close and write off by roll | B | [.] fixing: 1 paisa rounding by roll |
 | E34.3 A reason on every order change | A | [x] e08196eb |
-| E34.6 Close-out screen by roll | G | [.] fixing: refusal names the roll |
+| E34.6 Close-out screen by roll | G | [.] green; merges after E34.5 |
 | E34.8 E2e and gate | C | [ ] |
 
 ### Kanban — main: E35 Store and sales top-up (docs/bmad/epics/e35-store-sales-topup.md)
