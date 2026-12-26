@@ -92,7 +92,13 @@ export function rollRows(i: {
     .filter((r) => r.status === "posted")
     .flatMap((r) =>
       receiptRolls(r).map((roll): RollRow => {
-        const mine = balances(i.ledger, { skuId: roll.materialId, locationId: r.locationId, lotId: roll.code }).filter((b) => b.qty > 0 && ROLL_STATES.includes(b.state));
+        // a roll brought back from a factory is at the place of its last leftover return, not where it was received
+        const back = i.ledger
+          .filter((m) => m.refType === "leftover-return" && m.kind === "transfer-in" && m.skuId === roll.materialId && m.lotId === roll.code)
+          .sort((a, b) => a.at.localeCompare(b.at))
+          .pop();
+        const locationId = back?.locationId ?? r.locationId;
+        const mine = balances(i.ledger, { skuId: roll.materialId, locationId, lotId: roll.code }).filter((b) => b.qty > 0 && ROLL_STATES.includes(b.state));
         const left = Math.round(mine.reduce((t, b) => t + b.qty, 0) * 1000) / 1000;
         const issuedTo = i.pos.flatMap((po) =>
           (po.issues ?? []).flatMap((iss) =>
@@ -105,7 +111,7 @@ export function rollRows(i: {
           receiptId: r.id,
           receiptNumber: r.number,
           poId: r.poId,
-          locationId: r.locationId,
+          locationId,
           receivedOn: r.receivedOn,
           received: roll.qty,
           uom: roll.uom,

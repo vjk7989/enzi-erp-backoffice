@@ -120,6 +120,7 @@ export const nav: NavItem[] = [
       { label: "Production", href: "/making" },
       { label: "Job work", href: "/making/job-work" },
       { label: "Work in progress", href: "/making/wip" },
+      { label: "Leftover at factories", href: "/making/leftovers" },
       { label: "Tech packs", href: "/making/tech-packs" },
       { label: "Inspections", href: "/making/inspections" },
       { label: "Defect types", href: "/making/defects" },
