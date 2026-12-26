@@ -14,7 +14,7 @@ import { poHooks } from "../purchase-orders/data";
 import type { Columns } from "../purchase-orders/ui";
 import { receiptHooks } from "../receipts/data";
 import { useActor } from "../requisitions/ctx";
-import { clearedRefusal, sendReturnNow, skuIdsOfLines } from "./data";
+import { ALL_ROWS, clearedRefusal, returnHooks, sendReturnNow, skuIdsOfLines } from "./data";
 
 type Line = SendRow & { item: string; size: string; typed: string; label: string; set: (value: string) => void };
 
@@ -49,6 +49,7 @@ export function SendDialog({ note, onClose }: { note: ReturnNote; onClose: () =>
   const { data: po } = poHooks.useOne(note.poId);
   const { data: receipt, isLoading: loadingReceipt } = receiptHooks.useOne(note.receiptId);
   const { data: movements } = useMovements();
+  const { data: returns } = returnHooks.useList(ALL_ROWS);
   const { data: styles } = stylesHooks.useList(ALL_STYLES);
   const [chosen, setChosen] = useState("");
   const [typed, setTyped] = useState<Readonly<Record<string, string>>>({});
@@ -56,9 +57,9 @@ export function SendDialog({ note, onClose }: { note: ReturnNote; onClose: () =>
   const [sending, setSending] = useState(false);
   const skus = useMemo(() => new Map((styles?.items ?? []).flatMap((s) => skusOf(s).map((k) => [k.id, { item: `${s.name} · ${k.colour.name}`, size: k.size }] as const))), [styles]);
 
-  const ready = !m.loading && po && movements && styles && !loadingReceipt;
+  const ready = !m.loading && po && movements && returns && styles && !loadingReceipt;
   const skuIds = skuIdsOfLines(note.lines, m.materials);
-  const rowsAt = (locationId: string) => (ready ? sendRows(note, skuIds, movements, locationId, po.companyId) : []);
+  const rowsAt = (locationId: string) => (ready ? sendRows(note, skuIds, movements, locationId, po.companyId, returns.items) : []);
   const place = chosen || receipt?.locationId || m.locations.find((l) => rowsAt(l.id).length > 0)?.id || "";
   const name = (skuId: string) => skus.get(skuId) ?? { item: m.materialLabel(skuId), size: "" };
   // An earlier try took the stock but did not save the note: sending again only completes it.

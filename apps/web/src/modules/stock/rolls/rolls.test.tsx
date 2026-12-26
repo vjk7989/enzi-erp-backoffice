@@ -11,6 +11,9 @@ import { buildTasks } from "@/src/modules/warehouse/tasks/build";
 import { ledgerRepo } from "../ledger/data";
 import { RollDetail } from "./roll-detail";
 import { RollsPage } from "./rolls-page";
+import { poRepo } from "@/src/modules/buying/purchase-orders/data";
+import { sourceHref } from "@/src/modules/making/actions/data";
+import { newActionHref } from "@/src/shell/links";
 import { giveReason } from "../inspection/test-utils";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
@@ -198,5 +201,21 @@ describe("Fabric score (E32.4)", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain(`roll ${R1} (48.00)`);
     expect(dialog.textContent).not.toContain(R2);
+  });
+});
+
+describe("Open corrective action on a roll (E32.8)", () => {
+  it("is offered only once the roll is held or rejected, filled in, and the action leads back to it", async () => {
+    const receipt = await plant();
+    renderAs(<RollDetail id={R1} />, "usr-meera");
+    await screen.findByRole("heading", { name: `Roll ${R1}` });
+    expect(screen.queryByRole("link", { name: "Open corrective action" })).toBeNull();
+    cleanup();
+    await ledgerRepo.append(rollDecision({ code: R1, materialId: MAT, receiptId: receipt.id, locationId: "loc-bhiwandi" }, "rejected", { role: "qc", name: "Test" }, "2026-12-18T10:00:00.000Z", (await ledgerRepo.list(ALL)).items, { defectTypeId: "def-fabric-hole" }));
+    renderAs(<RollDetail id={R1} />, "usr-meera");
+    const link = await screen.findByRole("link", { name: "Open corrective action" });
+    const supplier = (await poRepo.get("po-in-000218"))!.supplierId;
+    await waitFor(() => expect(link.getAttribute("href")).toBe(newActionHref({ supplier, problem: `Roll ${R1}: Hole or tear`, type: "roll", source: R1 })));
+    expect(sourceHref({ type: "roll", id: R1 })).toBe(`/stock/rolls/view?id=${R1}`);
   });
 });

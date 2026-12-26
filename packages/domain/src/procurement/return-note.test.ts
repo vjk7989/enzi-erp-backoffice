@@ -146,6 +146,28 @@ describe("sending a goods return", () => {
     expect(rows.map((r) => [r.state, r.binId, r.qty])).toEqual([["rejected", undefined, 10], ["rejected", "b1", 5], ["held", undefined, 15], ["ready", undefined, 10]]);
   });
 
+  describe("a return for a receipt takes that receipt's rejects first (E32.8)", () => {
+    const rejected = (skuId: string, qty: number, refId: string, binId?: string) =>
+      ({ skuId, locationId: "wh", ownerId: "co-in", state: "rejected" as const, qty, kind: "state-change" as const, refType: "receipt" as const, refId, ...(binId ? { binId } : {}) });
+    const forReceipt = (qty: number) => ({ lines: [line({ qty })], receiptId: "r1" });
+    const filled = (n: { lines: ReturnLine[]; receiptId?: string }, ledger: ReturnType<typeof rejected>[]) =>
+      sendRows(n, [["xs", "m"]], ledger, "wh", "co-in").map((r) => [r.skuId, r.binId, r.qty]);
+    const ledger = [rejected("m", 3, "r0"), rejected("xs", 3, "r1")];
+
+    it("fills the receipt's size, not another rejected at the same place", () => {
+      expect(filled(forReceipt(3), ledger)).toEqual([["m", undefined, 0], ["xs", undefined, 3]]);
+    });
+    it("finds the receipt's rejects in a bin", () => {
+      expect(filled(forReceipt(3), [rejected("m", 3, "r0"), rejected("xs", 3, "r1", "b1")])).toEqual([["m", undefined, 0], ["xs", "b1", 3]]);
+    });
+    it("takes what is still needed in the usual order", () => {
+      expect(filled(forReceipt(5), ledger)).toEqual([["m", undefined, 2], ["xs", undefined, 3]]);
+    });
+    it("leaves a note without a receipt as before", () => {
+      expect(filled({ lines: [line({ qty: 3 })] }, ledger)).toEqual([["m", undefined, 3], ["xs", undefined, 0]]);
+    });
+  });
+
   it("sends short: the line drops, the history says so, the row goes out negative", () => {
     const r = sendReturn(grt, [{ skuId: "m1", state: "held", binId: "b1", have: 35, qty: 35 }], at, ctx());
     expect(r.ok).toBe(true);

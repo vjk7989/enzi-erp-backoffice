@@ -1,6 +1,6 @@
 "use client";
 
-import { RELEASE_TARGETS, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
+import { RELEASE_TARGETS, reasonFor, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import { overFabricLimit } from "@enzi/domain/stock/fabric-score";
 import type { Movement } from "@enzi/domain/stock/ledger";
 import type { RollIssue } from "@enzi/domain/stock/roll";
@@ -10,7 +10,8 @@ import { useState, type ComponentProps } from "react";
 import { usePolicies } from "@/src/data/policies";
 import { useSession } from "@/src/data/session";
 import { useMasters } from "@/src/modules/buying/masters";
-import { recordHref } from "@/src/shell/links";
+import { newActionHref, recordHref } from "@/src/shell/links";
+import { ALL as ALL_TYPES, defectTypeHooks } from "../../making/defects/data";
 import { PageHeader } from "@/src/shell/page-header";
 import { DefectDialog, ReasonLine } from "../inspection/defect-dialog";
 import { STATE_LABEL } from "../overview/views";
@@ -30,6 +31,7 @@ const back = { label: "Fabric rolls", href: "/stock/rolls" };
 export function RollDetail({ id }: { id: string }) {
   const { can } = useSession();
   usePolicies(); // the advice follows the limit
+  const { data: types } = defectTypeHooks.useList(ALL_TYPES);
   const m = useMasters();
   const { rows, ledger, pos, loading } = useRolls();
   const decide = useRollDecision();
@@ -56,6 +58,13 @@ export function RollDetail({ id }: { id: string }) {
 
   const material = `${m.material(roll.materialId)?.code ?? roll.materialId} · ${m.materialLabel(roll.materialId)}`;
   const targets = can("stock.release") ? ((RELEASE_TARGETS as Record<string, readonly ReleaseTo[] | undefined>)[roll.state] ?? []) : [];
+  /** Set for a held or rejected roll: where "Open corrective action" goes. */
+  let actionHref: string | undefined;
+  if ((roll.state === "held" || roll.state === "rejected") && types && can("inspection.manage")) {
+    const why = reasonFor(ledger, { source: { type: "receipt", id: roll.receiptId }, skuId: roll.materialId, lotId: roll.code, state: roll.state });
+    const defect = types.items.find((x) => x.id === why?.defectTypeId)?.name;
+    actionHref = newActionHref({ supplier: pos.find((p) => p.id === roll.poId)?.supplierId, problem: defect ? `Roll ${roll.code}: ${defect}` : `Roll ${roll.code}`, type: "roll", source: roll.code });
+  }
   const history = ledger.filter((x) => x.lotId === roll.code);
   const save = async (to: ReleaseTo, why?: DecisionReason) => {
     const problem = await decide([roll], to, why);
@@ -101,8 +110,13 @@ export function RollDetail({ id }: { id: string }) {
         subtitle={material}
         back={back}
         actions={
-          targets.length > 0 && (
+          (targets.length > 0 || actionHref) && (
             <div className="flex gap-2">
+              {actionHref && (
+                <Button asChild variant="outline">
+                  <Link href={actionHref}>Open corrective action</Link>
+                </Button>
+              )}
               {ACTIONS.filter((a) => targets.includes(a.to)).map((a) => (
                 <Button key={a.to} variant="outline" loading={busy} onClick={() => (a.to !== "ready" ? setAsking(a.to) : overFabricLimit(roll.check) ? setNoting(true) : void pass())}>
                   {a.label}

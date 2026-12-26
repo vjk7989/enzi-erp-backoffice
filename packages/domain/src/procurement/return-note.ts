@@ -176,28 +176,29 @@ type Patch = Pick<ReturnNote, "status" | "history">;
 type Covering = readonly Pick<ReturnNote, "id" | "type" | "status" | "receiptId" | "lines">[];
 
 /**
- * What one receipt or transfer brought in that is rejected and still here, per SKU and roll, with the defect types named on it.
- * The document's own rejected balance (putaway moves do not change it), less what returns for this receipt have taken out,
+ * What one receipt or transfer brought in that is rejected (or, asked for, held) and still here, per place, owner, SKU and roll,
+ * with the defect types named on it. The document's own balance in that state (putaway moves do not change it), less what returns for this receipt have taken out,
  * and never more than the place really holds rejected.
  */
 export function rejectedStock(
   source: ReleaseInput["source"],
   movements: readonly Movement[],
   others: Covering = [],
-): { skuId: string; lotId?: string; qty: number; defectTypeIds: string[] }[] {
+  state: "rejected" | "held" = "rejected",
+): { skuId: string; lotId?: string; locationId: string; ownerId: string; qty: number; defectTypeIds: string[] }[] {
   const mine = movements.filter((m) => m.refType === source.type && m.refId === source.id);
   const noteIds = new Set(others.filter((o) => source.type === "receipt" && o.receiptId === source.id).map((o) => o.id));
-  const sent = movements.filter((m) => m.kind === "supplier-return" && m.state === "rejected" && !!m.refId && noteIds.has(m.refId));
-  return balances(mine, { state: "rejected" }).flatMap((b) => {
+  const sent = movements.filter((m) => m.kind === "supplier-return" && m.state === state && !!m.refId && noteIds.has(m.refId));
+  return balances(mine, { state }).flatMap((b) => {
     const at = { skuId: b.skuId, locationId: b.locationId, ownerId: b.ownerId, ...(b.lotId ? { lotId: b.lotId } : {}) };
     // `sent` rows are negative
     const gone = onHand(sent, at);
-    const qty = round3(Math.min(b.qty + gone, onHand(movements, { ...at, state: "rejected" })));
+    const qty = round3(Math.min(b.qty + gone, onHand(movements, { ...at, state })));
     if (qty <= 0) return [];
     const defectTypeIds = mine.flatMap((m) =>
-      m.state === "rejected" && m.qty > 0 && m.skuId === b.skuId && (m.lotId ?? undefined) === b.lotId && m.defectTypeId ? [m.defectTypeId] : [],
+      m.state === state && m.qty > 0 && m.skuId === b.skuId && (m.lotId ?? undefined) === b.lotId && m.defectTypeId ? [m.defectTypeId] : [],
     );
-    return [{ skuId: b.skuId, ...(b.lotId ? { lotId: b.lotId } : {}), qty, defectTypeIds }];
+    return [{ skuId: b.skuId, ...(b.lotId ? { lotId: b.lotId } : {}), locationId: b.locationId, ownerId: b.ownerId, qty, defectTypeIds }];
   });
 }
 
@@ -250,13 +251,16 @@ export type SendRow = { skuId: string; state: (typeof SEND_STATES)[number]; binI
  * Rows the user can pick from, prefilled up to the quantity raised.
  * Order: rejected, held, ready; then no bin before a bin; then SKU, bin, roll by name.
  * Each note line is filled in turn: min(still needed, have) from each row. `skuIdsByLine` follows the note's lines.
+ * A note for a receipt first takes what that receipt brought in and is rejected still (`others`: the notes already raised),
+ * so another size or roll rejected at the same place is not sent in its stead.
  */
 export function sendRows(
-  note: Pick<ReturnNote, "lines">,
+  note: Pick<ReturnNote, "lines" | "receiptId">,
   skuIdsByLine: readonly (readonly string[])[],
   ledger: Parameters<typeof balances>[0],
   locationId: string,
   ownerId: string,
+  others: Covering = [],
 ): SendRow[] {
   const skuIds = new Set(skuIdsByLine.flat());
   const rows: SendRow[] = balances(ledger, { locationId, ownerId })
@@ -273,14 +277,26 @@ export function sendRows(
         (a.binId ?? "").localeCompare(b.binId ?? "") ||
         (a.lotId ?? "").localeCompare(b.lotId ?? ""),
     );
+  /** What is still to be taken of the receipt's own rejects, per SKU and roll. */
+  const mine = new Map<string, number>();
+  const key = (r: { skuId: string; lotId?: string | null }) => `${r.skuId}|${r.lotId ?? ""}`;
+  if (note.receiptId) {
+    // only what lies here and belongs to this owner: elsewhere the same goods may be another receipt's
+    for (const r of rejectedStock({ type: "receipt", id: note.receiptId }, ledger as readonly Movement[], others)) {
+      if (r.locationId === locationId && r.ownerId === ownerId) mine.set(key(r), round3((mine.get(key(r)) ?? 0) + r.qty));
+    }
+  }
   note.lines.forEach((line, i) => {
     let need = line.qty;
-    for (const row of rows) {
-      if (!skuIdsByLine[i]?.includes(row.skuId)) continue;
-      const take = Math.max(0, Math.min(need, round3(row.have - row.qty)));
+    const ofLine = rows.filter((row) => skuIdsByLine[i]?.includes(row.skuId));
+    const fill = (row: SendRow, max: number) => {
+      const take = Math.max(0, Math.min(need, round3(row.have - row.qty), max));
       row.qty = round3(row.qty + take);
       need = round3(need - take);
-    }
+      return take;
+    };
+    for (const row of ofLine.filter((r) => r.state === "rejected")) mine.set(key(row), round3((mine.get(key(row)) ?? 0) - fill(row, mine.get(key(row)) ?? 0)));
+    for (const row of ofLine) fill(row, Infinity);
   });
   return rows;
 }

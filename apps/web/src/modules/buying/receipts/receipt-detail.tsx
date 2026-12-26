@@ -31,7 +31,7 @@ import { materialLabel } from "../purchase-orders/format";
 import { useMasters } from "../masters";
 import { swatchOf, type Columns } from "../purchase-orders/ui";
 import { receiptHooks, usePostReceipt, useSetClaim } from "./data";
-import { canRaiseReturn, rejectedLines } from "@enzi/domain/procurement/return-note";
+import { canRaiseReturn, rejectedLines, rejectedStock } from "@enzi/domain/procurement/return-note";
 import { canPostReceipt, canSetClaim, claimTotals, NEXT_CLAIMS, receiptProblems, shortQty, type ClaimStatus, type ReceiptLine } from "@enzi/domain/procurement/receipt";
 import { receiptRolls } from "@enzi/domain/stock/roll";
 import { canRelease, lineSkuIds, receiptStock, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
@@ -41,11 +41,13 @@ import { useMovements } from "../../stock/ledger/data";
 import { returnHooks, ALL_ROWS as RETURN_ROWS } from "../returns/data";
 import { STATE_LABEL } from "../../stock/overview/views";
 import { QC_LABEL, QC_TONE, ReceiptStatusPill } from "./ui";
-import { recordHref } from "@/src/shell/links";
+import { newActionHref, recordHref } from "@/src/shell/links";
+import { ALL as ALL_TYPES, defectTypeHooks } from "../../making/defects/data";
 
 export function ReceiptDetail({ id }: { id: string }) {
   const router = useRouter();
-  const { user } = useSession();
+  const { user, can } = useSession();
+  const { data: types } = defectTypeHooks.useList(ALL_TYPES);
   const m = useMasters();
   const { data: receipt, isLoading } = receiptHooks.useOne(id);
   const { data: po } = poHooks.useOne(receipt?.poId);
@@ -99,6 +101,10 @@ export function ReceiptDetail({ id }: { id: string }) {
   };
   const stock = receipt ? receiptStock(movements ?? [], receipt.id) : [];
   const rejected = !!returns && rejectedLines(receipt, movements ?? [], m.materials, returns.items).length > 0;
+  // what is wrong with the goods still held or rejected, for a corrective action
+  const source = { type: "receipt" as const, id: receipt.id };
+  const here = (["held", "rejected"] as const).flatMap((state) => rejectedStock(source, movements ?? [], returns?.items ?? [], state));
+  const defectNames = [...new Set(here.flatMap((r) => r.defectTypeIds).flatMap((t) => types?.items.find((x) => x.id === t)?.name ?? []))].join(", ");
   const skusOf = (l: ReceiptLine) => lineSkuIds(l, m.material(l.materialId));
   const decide = async (l: ReceiptLine, to: ReleaseTo, why?: DecisionReason) => {
     const err = await release(releaseItemsFor(stock, skusOf(l), receipt.id, to).map((i) => ({ ...i, ...why })));
@@ -255,6 +261,11 @@ export function ReceiptDetail({ id }: { id: string }) {
             {rejected && canRaiseReturn(user) ? (
               <Button variant="outline" asChild>
                 <Link href={`/buying/returns/new?receipt=${receipt.id}&kind=rejected`}>Send rejected goods back</Link>
+              </Button>
+            ) : null}
+            {here.length > 0 && po && types && returns && can("inspection.manage") ? (
+              <Button variant="outline" asChild>
+                <Link href={newActionHref({ supplier: po.supplierId, problem: defectNames ? `${receipt.number}: ${defectNames}` : receipt.number, type: "receipt", source: receipt.id })}>Open corrective action</Link>
               </Button>
             ) : null}
             {po ? (
