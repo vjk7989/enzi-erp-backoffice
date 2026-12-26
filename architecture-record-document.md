@@ -1193,3 +1193,7 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 - Several customs transfers of one item can share a reference: one clearance drawn from two bins, or clearances without a receipt. They shared one journal key, so only the first reached the books, and with E31.9 later ones would have taken its value.
 - One function pairs the rows, oldest first, and names each pair. The first keeps today's key (the SKU); later ones get `SKU#2`, `SKU#3`. Posting, stock value and the intercompany screen all use it.
 - Journals already posted stay valid. Transfers missed before appear as new events to post.
+
+## Founder approval of E31, E36 and E37 — 2026-12-26 — Accepted
+- The founder approved all three built epics and their publishing ("Approve and publish"). ADR-238 to ADR-243 stand as built.
+- Known and still open: average cost ignores goods that left stock (proposed as E31.12), and whether a supplier return always lowers what we owe (ADR-217).

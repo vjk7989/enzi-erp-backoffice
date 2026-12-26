@@ -69,7 +69,7 @@ Repeat every row of section 1 and put before and after side by side here. Then t
 | Saving 200 rows onto 5,000 movements | 6.3 s | **11 ms** |
 | Movements that fit in browser storage | 11,578 to 15,339 | the same |
 
-The 528 KB in section 1 used another method; compare only the rows here. **Not improved:** the total download, the first read, and how much fits. The first needs a lighter Today count (logged in `todo.md`), the other two a real database (section 4). Live-page times: to be measured after publishing.
+The 528 KB in section 1 used another method; compare only the rows here. **Not improved:** the total download, the first read, and how much fits. The first needs a lighter Today count (logged in `todo.md`), the other two a real database (section 4). **Live pages (2026-12-26, built-in browser):** Stock loaded in 1.5 s on the first visit with nothing cached, and in under 0.1 s on three later visits, with no stall over 0.05 s seen. How the 0.7 s in section 1 was cached is not recorded, so do not read these as a before and after.
 
 ## 3. Out of scope
 A new cache library (TanStack Query already keeps screens' data for 30 seconds), IndexedDB, service workers, visual redesign.
