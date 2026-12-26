@@ -391,7 +391,7 @@ describe("AC6 / §4.3: the garment inspection queue leaves out fabric", () => {
     expect(within(table).getAllByRole("row").slice(1)).toHaveLength(1);
     expect(table).not.toHaveTextContent(/jersey|mat-jer-ember/i);
     expect(screen.getByRole("heading", { name: "Inspection" })).toBeInTheDocument();
-    expect(screen.getByText("Garments waiting for a quality check, or on hold. Passing moves them to ready to sell.")).toBeInTheDocument();
+    expect(screen.getByText("Garments waiting for a quality check or on hold, and rejected goods still here. Passing moves garments to ready to sell.")).toBeInTheDocument();
   });
 
   it("a receipt holding only waiting rolls (posted through the form) has no group, while seeded garment groups stay", async () => {

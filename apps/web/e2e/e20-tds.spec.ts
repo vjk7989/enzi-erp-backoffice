@@ -27,7 +27,7 @@ async function payInRun(page: Page, number: string, sentence: string, csvAmount:
   await page.goto("/money/payment-runs");
   const make = await openDialog(page, main.getByRole("button", { name: "Make a payment run" }), "Make a payment run");
   await make.getByRole("radio", { name: "INR" }).click();
-  const tick = make.getByRole("checkbox", { name: new RegExp(`^Invoice ${number} `) });
+  const tick = make.getByRole("checkbox", { name: new RegExp(`^${number.startsWith("JB-") ? "Jobber bill" : "Invoice"} ${number} `) });
   await expect(tick).toHaveAccessibleName(new RegExp(sentence.replace(/[.]/g, "\\.")));
   await tick.check();
   await make.getByRole("button", { name: "Save as draft" }).click();
