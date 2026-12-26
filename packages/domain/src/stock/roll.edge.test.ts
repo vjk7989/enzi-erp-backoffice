@@ -246,7 +246,7 @@ describe("R4 issue by roll", () => {
     expect(rollIssueProblem(row, "GRN-000020-03", 1234.501)).toBe("Roll GRN-000020-03 has 1,234.5 m left; issue at most that.");
   });
 
-  it("follows the worked example: out-leg carries the lot, factory in-leg does not; partial roll stays as that roll", () => {
+  it("follows the worked example: both legs carry the lot (ADR-258), loose has none; partial roll stays as that roll", () => {
     let ledger = readyLedger();
     const lines = [
       { materialId: "mat-fab", qty: 100, lotId: "GRN-000020-01" },
@@ -256,13 +256,13 @@ describe("R4 issue by roll", () => {
     const moves = issueMovements(WO(), lines, "loc-bhiwandi", "loc-factory", "R", AT);
     expect(moves.map((m) => [m.kind, m.locationId, m.state, m.qty, m.lotId])).toEqual([
       ["transfer-out", "loc-bhiwandi", "ready", -100, "GRN-000020-01"],
-      ["transfer-in", "loc-factory", "ready", 100, undefined],
+      ["transfer-in", "loc-factory", "ready", 100, "GRN-000020-01"],
       ["transfer-out", "loc-bhiwandi", "ready", -70, "GRN-000020-03"],
-      ["transfer-in", "loc-factory", "ready", 70, undefined],
+      ["transfer-in", "loc-factory", "ready", 70, "GRN-000020-03"],
       ["transfer-out", "loc-bhiwandi", "ready", -70, undefined],
       ["transfer-in", "loc-factory", "ready", 70, undefined],
     ]);
-    expect(moves.filter((m) => m.kind === "transfer-in").every((m) => !("lotId" in m))).toBe(true);
+    expect(moves.filter((m) => m.kind === "transfer-in").map((m) => "lotId" in m)).toEqual([true, true, false]);
     ledger = ledgerOf(ledger, moves.slice(0, 4));
     const row3 = rowOf(ledger, "GRN-000020-03");
     expect(row3).toMatchObject({ state: "ready", left: 30 });

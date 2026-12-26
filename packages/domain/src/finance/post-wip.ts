@@ -4,7 +4,7 @@ import { round2 } from "../procurement/purchase-order";
 import type { ProductionOrder } from "../production/order";
 import type { Book } from "./books";
 import { allocateUnits, convertUnits, rateOn, toMinor, type RateRow } from "./money";
-import { buildDraft, dayOf, postGroups, type StockMovement, type StockPosting } from "./post-stock";
+import { buildDraft, dayOf, perDay, postGroups, type StockMovement, type StockPosting } from "./post-stock";
 import type { CostEvent } from "./valuation";
 
 type Order = Pick<ProductionOrder, "id" | "number" | "closeOut" | "writeOff">;
@@ -40,5 +40,5 @@ export function postWipClearance(a: { rates: readonly RateRow[]; books: readonly
 /** A written-off order's consumption, valued at the average on the movement day: Dr 5300 / Cr 1310. */
 export function postWipWriteOff(rows: readonly StockMovement[], events: readonly CostEvent[], order: Pick<ProductionOrder, "id" | "number">): StockPosting {
   const mine = rows.filter((m) => m.kind === "consumption" && m.refId === order.id);
-  return postGroups(mine, events, undefined, "wip-write-off", () => `WIP write-off ${order.number}`, () => ["5300", "1310"]);
+  return postGroups(perDay(mine), events, undefined, "wip-write-off", () => `WIP write-off ${order.number}`, () => ["5300", "1310"]);
 }

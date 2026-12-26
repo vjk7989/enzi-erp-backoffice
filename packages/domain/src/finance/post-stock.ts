@@ -151,10 +151,22 @@ export function postCogs(movements: readonly StockMovement[], costEvents: readon
   return { drafts: [...a.drafts, ...b.drafts] };
 }
 
+/** One row per owner, reference, SKU, local day and direction. */
+export function perDay(rows: readonly StockMovement[]): StockMovement[] {
+  // Fabric moves one row per roll; costing them as one figure rounds once, as the stock value does (quantityEvents).
+  const sums = new Map<string, StockMovement>();
+  for (const m of rows) {
+    const key = JSON.stringify([m.ownerId, m.refId, m.skuId, dayOf(m.at), Math.sign(m.qty)]);
+    const sum = sums.get(key);
+    sums.set(key, sum ? { ...sum, qty: round3(sum.qty + m.qty) } : m);
+  }
+  return [...sums.values()];
+}
+
 /** Fabric used by production orders becomes the cost of the goods made: Dr 1300 (co-in) or 1320 (co-sg) / Cr 1310, at the material's average. */
 export function postCapitalisation(consumptionMovements: readonly StockMovement[], costEvents: readonly CostEvent[]): StockPosting {
   const rows = consumptionMovements.filter((m) => m.kind === "consumption");
-  return postGroups(rows, costEvents, undefined, "capitalisation", (g) => `Capitalisation ${g.refId}`, (owner) =>
+  return postGroups(perDay(rows), costEvents, undefined, "capitalisation", (g) => `Capitalisation ${g.refId}`, (owner) =>
     owner === "co-in" ? ["1300", "1310"] : owner === "co-sg" ? ["1320", "1310"] : `Capitalisation: no inventory account for owner ${owner}.`,
   );
 }

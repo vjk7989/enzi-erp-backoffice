@@ -63,7 +63,8 @@ export function writeOffOrder(order: ProductionOrder, input: WriteOffInput, c: W
     return [
       ...returned.flatMap((t) => [
         transferOut({ ...common, skuId: r.materialId, lotId: t.lotId, locationId: c.factoryLocationId, qty: t.qty }),
-        { ...transferIn({ ...common, skuId: r.materialId, lotId: t.lotId, locationId: place, qty: t.qty }), state: "ready" as const },
+        // Comes back loose, so it can be issued again; only a leftover return keeps the roll (ADR-258).
+        { ...transferIn({ ...common, skuId: r.materialId, locationId: place, qty: t.qty }), state: "ready" as const },
       ]),
       ...takeFrom(rest, r.written)!.map((t) => consumptionOut({ ...common, skuId: r.materialId, lotId: t.lotId, locationId: c.factoryLocationId, qty: t.qty, reason: `Written off ${order.number}` })),
     ];

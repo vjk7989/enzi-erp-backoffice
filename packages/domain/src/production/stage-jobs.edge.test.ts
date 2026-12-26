@@ -207,7 +207,7 @@ describe("close-out and jobsOut", () => {
   it("names both open challans; a received or closed-short job is not out", () => {
     let o = { ...sent(sent(sent(cut(make()), "th", 10), "kv", 20), "th", 30), status: "in-production" as const };
     o = apply(o, ok(recv(o, "job-2", 20, 0))) as typeof o;
-    const r = closeOut({ order: o, rows: [], finalPassedQty: 0, receivedGood: 0, plan: [], onHandAtFactory: {}, factoryLocationId: "l", ownerId: "o", ctx });
+    const r = closeOut({ order: o, rows: [], finalPassedQty: 0, receivedGood: 0, plan: [], onHandAtFactory: [], factoryLocationId: "l", ownerId: "o", ctx });
     expect(err(r)).toBe("Pieces are still out with jobbers on JWC-000001, JWC-000003: receive them or close the job short first.");
     o = apply(o, ok(closeJobShort(o, "job-1", "Lost", ctx, TODAY, TOL, jobbers))) as typeof o;
     expect(jobsOut(o).map((j) => j.challan)).toEqual(["JWC-000003"]);

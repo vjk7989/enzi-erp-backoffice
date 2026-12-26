@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import { USER_ROLES } from "../masters";
 import type { Actor, Ctx } from "../procurement/requisition";
 import { MovementSchema } from "../stock/ledger";
-import { closeOut, consumptionPlan, type CloseOutInput, type ConsumptionPlanInput } from "./close-out";
+import { closeOut, consumptionPlan, type CloseOutInput, type ConsumptionPlanInput, type FactoryStock } from "./close-out";
 import { defaultPlan, ProductionOrderSchema, type ProductionOrder } from "./order";
 
+/** Loose stock at the factory, from a quantity per material. */
+const stock = (qtys: Record<string, number>): FactoryStock[] => Object.entries(qtys).map(([materialId, qty]) => ({ materialId, qty }));
 const AT = "2026-12-10T10:00:00.000Z";
 const ctx = (role: Actor["role"] = "sourcing", status?: "active" | "inactive"): Ctx => ({
   user: { id: `u-${role}`, name: role, role, ...(status ? { status } : {}) } as Actor,
@@ -161,7 +163,7 @@ describe("closeOut edges (AC2)", () => {
     rows: full({ fab: 120, lin: 35 }),
     finalPassedQty: 100,
     receivedGood: 100,
-    onHandAtFactory: { fab: 125, lin: 40, btn: 400 },
+    onHandAtFactory: stock({ fab: 125, lin: 40, btn: 400 }),
     factoryLocationId: "loc-f",
     ownerId: "enzi",
     ctx: ctx(),
@@ -208,7 +210,7 @@ describe("closeOut edges (AC2)", () => {
   });
 
   it("a consumed value that rounds to 0 (0.0004) is recorded as 0 with no movement, even with nothing on hand", () => {
-    const r = ok(input({ rows: full({ fab: 0.0004 }), onHandAtFactory: {} }));
+    const r = ok(input({ rows: full({ fab: 0.0004 }), onHandAtFactory: stock({}) }));
     expect(r.movements).toEqual([]);
     expect(r.patch.closeOut?.rows[0]).toEqual({ materialId: "fab", consumed: 0 });
   });
@@ -233,7 +235,7 @@ describe("closeOut edges (AC2)", () => {
     const rowsSnap = structuredClone(rowsIn);
     const r = ok(input({ order: o, rows: rowsIn }));
     expect(r.patch.status).toBe("closed");
-    expect(r.patch.closeOut).toEqual({ rows: full({ fab: 1.235 }), closedBy: "sourcing", closedAt: AT });
+    expect(r.patch.closeOut).toEqual({ rows: full({ fab: 1.235 }), pieces: 100, closedBy: "sourcing", closedAt: AT });
     expect(r.patch.history).toHaveLength(2);
     expect(r.patch.history[0]).toEqual(before.history[0]);
     expect(r.patch.history[1]).toMatchObject({ at: AT, by: "sourcing" });
@@ -297,11 +299,11 @@ describe("closeOut edges (AC2)", () => {
   });
 
   it("a missing on-hand key counts as 0", () => {
-    expect(error(input({ rows: full({ lin: 0.001 }), onHandAtFactory: { fab: 125 } }))).toMatch(/more than the 0/);
+    expect(error(input({ rows: full({ lin: 0.001 }), onHandAtFactory: stock({ fab: 125 }) }))).toMatch(/more than the 0/);
   });
 
   it("refuses a material not in the plan, including another colour's BOM line", () => {
-    expect(error(input({ rows: full({}, [{ materialId: "zip", consumed: 1 }]), onHandAtFactory: { zip: 10 } }))).toMatch(/zip is not a material/);
+    expect(error(input({ rows: full({}, [{ materialId: "zip", consumed: 1 }]), onHandAtFactory: stock({ zip: 10 }) }))).toMatch(/zip is not a material/);
     expect(error(input({ rows: [{ materialId: "fab", consumed: 1 }], plan: [] }))).toMatch(/not a material/);
   });
 

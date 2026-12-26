@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Actor } from "../procurement/requisition";
+import type { FactoryStock } from "./close-out";
 import { defaultPlan, type ProductionOrder } from "./order";
 import { writeOffOrder, type WriteOffContext, type WriteOffInput } from "./write-off";
 
@@ -11,6 +12,8 @@ const order = (over: Partial<ProductionOrder> = {}): ProductionOrder => ({
   fabricBy: "enzi", sizeRatio: [{ size: "M", qty: 10 }], plan: defaultPlan("2026-12-30"), reports: [], lateReasons: {}, status: "in-production",
   history: [{ at: "2026-12-01T10:00:00.000Z", by: "a", text: "raised" }], ...over,
 });
+/** Loose stock at the factory, from a quantity per material. */
+const stock = (qtys: Record<string, number>): FactoryStock[] => Object.entries(qtys).map(([materialId, qty]) => ({ materialId, qty }));
 const NAMES: Record<string, string> = { jer: "Single jersey 180 gsm", lbl: "Woven main label" };
 const ctxOf = (over: Partial<WriteOffContext> = {}, role: Actor["role"] = "founder"): WriteOffContext => ({
   po: {
@@ -20,7 +23,7 @@ const ctxOf = (over: Partial<WriteOffContext> = {}, role: Actor["role"] = "found
     ],
     issues: [{ id: "i", lines: [{ materialId: "jer", qty: 100 }, { materialId: "lbl", qty: 500 }], by: "a", at: "2026-12-08T09:00:00.000Z" }],
   },
-  onHandAtFactory: { jer: 100, lbl: 500 },
+  onHandAtFactory: stock({ jer: 100, lbl: 500 }),
   factoryLocationId: "loc-fac",
   placeIds: ["loc-fac", "loc-bhi", "loc-blr"],
   ownerId: "co-in",
@@ -85,7 +88,7 @@ describe("R14 refusals and their order", () => {
   );
 
   it("back one step above the factory figure is refused with the exact sentence; the figure itself is fine", () => {
-    const c = ctxOf({ onHandAtFactory: { jer: 100, lbl: 500 } });
+    const c = ctxOf({ onHandAtFactory: stock({ jer: 100, lbl: 500 }) });
     expect(err(writeOffOrder(order(), input({ back: [{ materialId: "jer", qty: 100.001 }] }), c))).toBe(
       "Only 100 kg of Single jersey 180 gsm is at the factory for PRD-000007, so 100.001 kg cannot come back.",
     );
@@ -95,7 +98,7 @@ describe("R14 refusals and their order", () => {
   it("the too-much sentence uses en-IN grouping and the material's own unit", () => {
     const c = ctxOf({
       po: { components: [{ materialId: "lbl", qtyPerUnit: 1, uom: "pcs" }], issues: [{ id: "i", lines: [{ materialId: "lbl", qty: 150_000 }], by: "a", at: "t" }] },
-      onHandAtFactory: { lbl: 150_000 },
+      onHandAtFactory: stock({ lbl: 150_000 }),
     });
     expect(err(writeOffOrder(order(), input({ back: [{ materialId: "lbl", qty: 150_001 }] }), c))).toBe(
       "Only 1,50,000 pcs of Woven main label is at the factory for PRD-000007, so 1,50,001 pcs cannot come back.",
@@ -112,7 +115,7 @@ describe("R14 refusals and their order", () => {
 
 describe("R13 at the factory = min(issued, on hand)", () => {
   it("on hand below issued: the on-hand figure limits back and sets what is written off", () => {
-    const c = ctxOf({ onHandAtFactory: { jer: 70, lbl: 500 } });
+    const c = ctxOf({ onHandAtFactory: stock({ jer: 70, lbl: 500 }) });
     expect(err(writeOffOrder(order(), input({ back: [{ materialId: "jer", qty: 70.5 }] }), c))).toBe(
       "Only 70 kg of Single jersey 180 gsm is at the factory for PRD-000007, so 70.5 kg cannot come back.",
     );
@@ -124,7 +127,7 @@ describe("R13 at the factory = min(issued, on hand)", () => {
   });
 
   it("on hand above issued: the issued figure wins (other orders' stock at the factory is not touched)", () => {
-    const r = writeOffOrder(order(), input(), ctxOf({ onHandAtFactory: { jer: 1_000, lbl: 9_999 } }));
+    const r = writeOffOrder(order(), input(), ctxOf({ onHandAtFactory: stock({ jer: 1_000, lbl: 9_999 }) }));
     expect(moves(r)).toEqual([
       ["consumption", "jer", "loc-fac", -100],
       ["consumption", "lbl", "loc-fac", -500],
@@ -132,7 +135,7 @@ describe("R13 at the factory = min(issued, on hand)", () => {
   });
 
   it("nothing on hand (missing key): nothing to move, nothing written, and any back is refused", () => {
-    const c = ctxOf({ onHandAtFactory: {} });
+    const c = ctxOf({ onHandAtFactory: stock({}) });
     const r = writeOffOrder(order(), input(), c);
     expect(moves(r)).toEqual([]);
     expect(r.ok && r.patch.patch.writeOff!.written.map((w) => w.qty)).toEqual([0, 0]);
@@ -167,7 +170,7 @@ describe("R15 effect", () => {
   it("decimal issues that do not add up exactly in floating point still leave no consumption when all comes back", () => {
     const c = ctxOf({
       po: { components: [{ materialId: "jer", qtyPerUnit: 1, uom: "kg" }], issues: [{ id: "a", lines: [{ materialId: "jer", qty: 0.1 }], by: "a", at: "t" }, { id: "b", lines: [{ materialId: "jer", qty: 0.2 }], by: "a", at: "t" }] },
-      onHandAtFactory: { jer: 0.3 },
+      onHandAtFactory: stock({ jer: 0.3 }),
     });
     const r = writeOffOrder(order(), input({ back: [{ materialId: "jer", qty: 0.3 }] }), c);
     expect(moves(r).map((m) => m[0])).toEqual(["transfer-out", "transfer-in"]);

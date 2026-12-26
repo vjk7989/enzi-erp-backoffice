@@ -101,13 +101,13 @@ describe("writeOffOrder", () => {
 });
 
 describe("writeOffOrder by roll", () => {
-  it("brings back from the roll first, keeping its number, and writes off the rest", () => {
+  it("brings back from the roll first, loose at our place, and writes off the rest", () => {
     const onHandAtFactory = [{ materialId: "jer", lotId: "R1", qty: 70 }, { materialId: "jer", qty: 30 }];
     const r = writeOffOrder(order(), input({ back: [{ materialId: "jer", qty: 40 }] }), ctxOf("founder", { onHandAtFactory }));
     if (!r.ok) throw new Error(r.error);
     expect(r.patch.movements.map((m) => [m.kind, m.lotId, m.qty])).toEqual([
       ["transfer-out", "R1", -40],
-      ["transfer-in", "R1", 40],
+      ["transfer-in", undefined, 40],
       ["consumption", "R1", -30],
       ["consumption", undefined, -30],
     ]);

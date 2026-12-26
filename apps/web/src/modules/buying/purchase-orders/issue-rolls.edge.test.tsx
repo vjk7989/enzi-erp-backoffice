@@ -228,7 +228,7 @@ describe("edge: refusals are all-or-none, nothing is written (R4, R7)", () => {
 });
 
 describe("edge: what an issue by roll writes (R4)", () => {
-  it("each roll line: transfer-out at From with lotId; transfer-in at the factory, ready, without lotId; the record keeps lotId", async () => {
+  it("each roll line: transfer-out at From with lotId; transfer-in at the factory, ready, with the same lotId (ADR-258); the record keeps lotId", async () => {
     await plant();
     const dialog = await openDialog();
     await tick(dialog, R3, "70");
@@ -240,9 +240,8 @@ describe("edge: what an issue by roll writes (R4)", () => {
     expect(outs).toHaveLength(1);
     expect(outs[0]).toMatchObject({ skuId: MAT, locationId: BHI, state: "ready", qty: -70, lotId: R3 });
     expect(ins).toHaveLength(1);
-    expect(ins[0]).toMatchObject({ skuId: MAT, state: "ready", qty: 70 });
+    expect(ins[0]).toMatchObject({ skuId: MAT, state: "ready", qty: 70, lotId: R3 });
     expect(ins[0].locationId).not.toBe(BHI);
-    expect(ins[0]).not.toHaveProperty("lotId");
     expect((await poRepo.get(WO))!.issues![0].lines).toEqual([{ materialId: MAT, qty: 70, lotId: R3 }]);
     expect(await left(R3)).toBe(30); // the rest stays at Bhiwandi as roll 03, still ready
   });

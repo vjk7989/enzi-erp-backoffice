@@ -42,3 +42,24 @@ describe("fabric issued by roll, through the real ledger check", () => {
     expect(await atFactory("mat-jer-ember")).toEqual([]);
   });
 });
+
+describe("a written-off roll brought back", () => {
+  it("is loose and ready at our place, can be issued from there, and only what is written off leaves stock", async () => {
+    const all = async () => (await ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER })).items;
+    const total = async () => (await all()).filter((m) => m.skuId === "mat-jer-ember").reduce((s, m) => s + m.qty, 0);
+    const at = async () => balances(await all(), { skuId: "mat-jer-ember", locationId: "loc-bhiwandi" });
+    const before = await at();
+    await issueRoll("po-in-000224", "mat-jer-ember", 30);
+    const held = await total();
+    const r = await writeOff("prd-000001", { reason: "Style dropped", toLocationId: "loc-bhiwandi", back: [{ materialId: "mat-jer-ember", qty: 20 }] }, founder);
+    expect(r.ok ? "ok" : r.error).toBe("ok");
+    const loose = (rows: Awaited<ReturnType<typeof at>>) => rows.filter((b) => !b.lotId && b.state === "ready").reduce((s, b) => s + b.qty, 0);
+    expect(loose(await at()) - loose(before)).toBe(20);
+    expect((await at()).filter((b) => b.lotId)).toEqual([]);
+    // 90 kg was at the factory: 20 came back and 70 was written off, and nothing else changed the quantity the books value.
+    expect(await total()).toBe(held - 70);
+    const po = (await poRepo.get("po-in-000224"))!;
+    await ledgerRepo.append(issueMovements(po, [{ materialId: "mat-jer-ember", qty: 20 }], "loc-bhiwandi", "loc-kavya", "t", AT));
+    expect(loose(await at())).toBe(loose(before));
+  });
+});

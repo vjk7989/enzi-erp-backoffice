@@ -4,6 +4,7 @@ import type { Book } from "./books";
 import { postCustomsTransfer, transferPrice } from "./intercompany";
 import { validateJournal } from "./journal";
 import { postCapitalisation, postCogs, quantityEvents, type StockMovement } from "./post-stock";
+import { postWipWriteOff } from "./post-wip";
 import type { CostEvent } from "./valuation";
 import type { Movement } from "../stock/ledger";
 
@@ -47,6 +48,21 @@ describe("postCapitalisation", () => {
     };
     expect(lines([c({ qty: -245 }), c({ qty: -145 })])).toEqual(lines([c({ qty: -390 })]));
     expect(lines([c({ qty: -390 })])[0]![0]!.debit).toBe(12_168_000);
+  });
+  // 12_480_004 over 400 does not divide, so costing 130 three times would lose a paisa.
+  const rolls = [c({ qty: -130 }), c({ qty: -130 }), c({ qty: -130 }), c({ skuId: "mat-b", qty: -7 })];
+  const whole = [c({ qty: -390 }), c({ skuId: "mat-b", qty: -7 })];
+  const uneven = [ev("co-in", "mat-a", 400, 12_480_004), ev("co-in", "mat-b", 10, 1003)];
+  it("posts three rolls and another material as one row each", () => {
+    const r = postCapitalisation(rolls, uneven);
+    expect(r).toEqual(postCapitalisation(whole, uneven));
+    expect("drafts" in r && r.drafts[0]!.lines[0]!.debit).toBe(12_168_004 + 702);
+  });
+  it("writes off rolls as one row each", () => {
+    const order = { id: "PO1", number: "PRD-1" };
+    const r = postWipWriteOff(rolls, uneven, order);
+    expect(r).toEqual(postWipWriteOff(whole, uneven, order));
+    expect("drafts" in r && r.drafts[0]!.lines[0]!.debit).toBe(12_168_004 + 702);
   });
   it("names a material with no average", () => {
     const r = postCapitalisation([c({})], []);
