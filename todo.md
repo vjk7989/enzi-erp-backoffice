@@ -30,7 +30,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.10 Dispatch names the item | C | [x] 6abb6340 |
 | E38.8 Two membership policies | C | [.] edge tests |
 | E38.15 Later events of one order also reach the books | D | [x] c03ce31b |
-| E38.16 Points given back reach the books once | D | [.] tested, waits for .15 |
+| E38.16 Points given back reach the books once | D | [x] 9d8d5e9b |
 | E38.14 E2e and gate | C | [.] spec being written |
 
 ### Kanban — main: E31 Stock and money fixes (docs/bmad/epics/e31-stock-money-fixes.md; logic: docs/bmad/specs/e31-build-spec.md)
