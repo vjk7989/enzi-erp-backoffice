@@ -3,7 +3,7 @@ import { bundleSplit, type Bundle } from "../product/bundle";
 import { priceFor } from "./pricing";
 import { applyPromotions, type Promotion } from "./promotion";
 import { LOYALTY_RULES, type Customer } from "./customer";
-import { earn, redeem, type PointEntry } from "./loyalty";
+import { earn, redeem, type PointEntry, type PointStart } from "./loyalty";
 import { spend, type CreditEntry } from "./store-credit";
 import { TENDER_METHODS, type TenderMethod, type TillSession } from "./till";
 import { saleOut, sellable, validateMovementBatch, balances, type Movement, type NewMovement } from "../stock/ledger";
@@ -55,6 +55,8 @@ export type SaleContext = {
   today?: string;
   ledger: readonly Movement[];
   points: readonly PointEntry[];
+  /** When given, points still inside the return window cannot be spent. */
+  pointStart?: PointStart;
   credit: readonly CreditEntry[];
 };
 
@@ -190,7 +192,7 @@ export function planSale(i: SaleInput, c: SaleContext): SalePlan {
     const pts = paid.points / LOYALTY_RULES.pointValue;
     if (!Number.isInteger(pts)) return fail("Points are paid in whole points");
     if (!member) return fail("Only members can pay with points");
-    const r = redeem(c.points, i.customer.id, pts, i.id, day);
+    const r = redeem(c.points, i.customer.id, pts, i.id, day, c.pointStart);
     if (!r.ok) return fail(r.error);
     pointsEntries.push(r.entry);
   }

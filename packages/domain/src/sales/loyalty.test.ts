@@ -1,6 +1,6 @@
 import { setPolicySource } from "../policy";
 import { describe, expect, it } from "vitest";
-import { balance, earn, expiresOn, expiringWithin, forReturn, nextExpiry, redeem, type PointEntry } from "./loyalty";
+import { balance, earn, expiresOn, expiringWithin, forReturn, nextExpiry, redeem, usablePoints, waitingPoints, type PointEntry } from "./loyalty";
 
 const e = (at: string, kind: PointEntry["kind"], points: number, ref = "o"): PointEntry => ({ at, customerId: "c1", kind, points, ref });
 
@@ -113,4 +113,36 @@ it("a new founding multiplier changes only later sales", () => {
   expect(earn("c1", 2500, "founding", "o2", "2026-12-12")?.points).toBe(75);
   expect(balance([before], "c1", "2026-12-12")).toBe(50);
   setPolicySource(() => ({}));
+});
+
+describe("waiting points (E35.5)", () => {
+  // window 15 days: 300 old points, 126 earned on 1 Dec; returns are accepted up to 16 Dec
+  const l = [e("2026-06-01", "earn", 300, "old"), e("2026-12-01", "earn", 126, "new")];
+  const own = (x: PointEntry) => x.at;
+
+  it("can use the new points from the 17th, not the 16th", () => {
+    expect(waitingPoints(l, "c1", "2026-12-16", own)).toEqual([{ ref: "new", points: 126, from: "2026-12-17" }]);
+    expect(usablePoints(l, "c1", "2026-12-16", own)).toBe(300);
+    expect(usablePoints(l, "c1", "2026-12-17", own)).toBe(426);
+    expect(redeem(l, "c1", 301, "r", "2026-12-16", own)).toEqual({ ok: false, error: "Only 300 points can be used now; 126 more after the return window." });
+    expect(redeem(l, "c1", 300, "r", "2026-12-16", own).ok).toBe(true);
+    expect(redeem(l, "c1", 426, "r", "2026-12-17", own).ok).toBe(true);
+    expect(balance(l, "c1", "2026-12-10")).toBe(426);
+  });
+  it("counts reversed points once", () => {
+    const back = [...l, e("2026-12-05", "reverse", 63, "new")];
+    expect(balance(back, "c1", "2026-12-10")).toBe(363);
+    expect(usablePoints(back, "c1", "2026-12-10", own)).toBe(300);
+  });
+  it("waits without a date until the start is known, and never goes below zero", () => {
+    const spent = [e("2026-12-01", "earn", 100, "web"), e("2026-12-02", "redeem", 60)];
+    expect(waitingPoints(spent, "c1", "2027-01-30", () => null)).toEqual([{ ref: "web", points: 100, from: null }]);
+    expect(usablePoints(spent, "c1", "2027-01-30", () => null)).toBe(0);
+  });
+  it("follows the return window at once; 0 days means the next day", () => {
+    setPolicySource(() => ({ "selling.returnWindowDays": 0 }));
+    expect(usablePoints(l, "c1", "2026-12-01", own)).toBe(300);
+    expect(usablePoints(l, "c1", "2026-12-02", own)).toBe(426);
+    setPolicySource(() => ({}));
+  });
 });

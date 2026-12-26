@@ -1,4 +1,6 @@
 import { ValidationError } from "@enzi/domain";
+import { localToday } from "@enzi/domain/dates";
+import { balance } from "@enzi/domain/sales/loyalty";
 import { orderStatus, type Order } from "@enzi/domain/sales/order";
 import { onHand, sellable } from "@enzi/domain/stock/ledger";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
@@ -93,6 +95,17 @@ describe("OrderForm", () => {
     expect((await pointsRepo.list(ALL)).items.filter((e) => e.ref === o.number).map((e) => e.kind)).toEqual(expect.arrayContaining(["redeem", "earn"]));
     expect((await creditRepo.list(ALL)).items.find((e) => e.ref === o.number)).toMatchObject({ kind: "spend", amount: 500, customerId: "cus-004" });
     expect((await messageRepo.list(ALL)).items).toEqual([expect.objectContaining({ event: "order-confirmed", refId: o.id, customerId: "cus-004" })]);
+  });
+
+  it("refuses points still inside the return window", async () => {
+    const old = balance((await pointsRepo.list(ALL)).items, "cus-004", localToday());
+    await pointsRepo.create({ at: localToday(), customerId: "cus-004", kind: "earn", points: 400, ref: "BD-R-9999" });
+    renderAs(<OrderForm />, FOUNDER);
+    await fillForm(MEMBER_PHONE, { points: String(old + 1) });
+    await pick("Payment method", "Card");
+    submit();
+    expect(await screen.findByText(`Only ${old} points can be used now; 400 more after the return window.`)).toBeInTheDocument();
+    expect(await orders()).toHaveLength(SEEDED);
   });
 
   it("stores an unknown phone as a guest who pays the MRP", async () => {

@@ -19,6 +19,7 @@ import { useSession } from "@/src/data/session";
 import { ledgerRepo, MOVEMENTS_KEY } from "@/src/modules/stock/ledger/data";
 import { fullDate, styleRepo } from "@/src/modules/stock/styles/data";
 import { creditRepo, customerRepo, pointsRepo } from "../customers/data";
+import { pointStartFrom } from "../customers/points";
 import { customerReturnRepo } from "../customer-returns/data";
 import { promotionRepo } from "../promotions/data";
 import { useSendMessages } from "../messages/data";
@@ -129,7 +130,7 @@ export function useCreateOrder() {
     const now = new Date();
     const at = now.toISOString();
     const today = localToday(now);
-    const [customers, styles, orders, stock, points, credit, promos] = await Promise.all([
+    const [customers, styles, orders, stock, points, credit, promos, shipments] = await Promise.all([
       customerRepo.list(EVERYTHING),
       styleRepo.list(EVERYTHING),
       orderRepo.list(EVERYTHING),
@@ -137,6 +138,7 @@ export function useCreateOrder() {
       pointsRepo.list(EVERYTHING),
       creditRepo.list(EVERYTHING),
       promotionRepo.list(EVERYTHING),
+      shipmentRepo.list(EVERYTHING),
     ]);
     const found = findOrCreateByPhone(customers.items, input.phone);
     if (!found.ok) return found;
@@ -172,7 +174,7 @@ export function useCreateOrder() {
     if (pointsValue + input.credit > total) return fail("Points and store credit cannot be more than the order total.");
 
     const number = `ENZ-${Math.max(...orders.items.map((o) => Number(o.number.slice(4))), 100_000) + 1}`;
-    const redeemed = input.points > 0 ? redeem(points.items, customer.id, input.points, number, today) : undefined;
+    const redeemed = input.points > 0 ? redeem(points.items, customer.id, input.points, number, today, pointStartFrom(orders.items, shipments.items)) : undefined;
     if (redeemed && !redeemed.ok) return redeemed;
     const spent = input.credit > 0 ? spend(credit.items, customer.id, input.credit, number, today) : undefined;
     if (spent && !spent.ok) return spent;

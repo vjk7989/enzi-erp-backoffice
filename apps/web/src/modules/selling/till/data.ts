@@ -21,6 +21,9 @@ import { bundleRepo } from "@/src/modules/stock/bundles/data";
 import { ledgerRepo } from "@/src/modules/stock/ledger/data";
 import { styleRepo } from "@/src/modules/stock/styles/data";
 import { creditRepo, pointsRepo } from "../customers/data";
+import { pointStartFrom } from "../customers/points";
+import { orderRepo } from "../orders/data";
+import { shipmentRepo } from "../shipments/repo";
 import { absoluteLink, recordHref } from "@/src/shell/links";
 import { useSendMessages } from "../messages/data";
 import { promotionRepo } from "../promotions/data";
@@ -125,14 +128,14 @@ export type SellOutcome = { ok: true; sale: SaleRow; invoice: StoredInvoice } | 
 
 async function sell(i: SellInput, user: SessionUser): Promise<SellOutcome> {
   const all = async <T extends { id: string }>(repo: { list: (q: typeof ALL) => Promise<{ items: T[] }> }) => (await repo.list(ALL)).items;
-  const [sessions, sales, styles, ledger, points, credit, promotions, bundles] = await Promise.all([
-    all(sessionRepo), all(saleRepo), all(styleRepo), all(ledgerRepo), all(pointsRepo), all(creditRepo), all(promotionRepo), all(bundleRepo),
+  const [sessions, sales, styles, ledger, points, credit, promotions, bundles, orders, shipments] = await Promise.all([
+    all(sessionRepo), all(saleRepo), all(styleRepo), all(ledgerRepo), all(pointsRepo), all(creditRepo), all(promotionRepo), all(bundleRepo), all(orderRepo), all(shipmentRepo),
   ]);
   const at = new Date().toISOString();
   const number = nextSaleNumber(sales, i.storeId);
   const plan = planSale(
     { id: number, number, at, by: user.name, lines: i.lines, ...(i.bundles ? { bundles: i.bundles } : {}), tenders: i.tenders, ...(i.customer ? { customer: i.customer } : {}), ...(i.code ? { code: i.code } : {}) },
-    { session: sessions.find((s) => s.storeId === i.storeId && s.status === "open"), styleOf: styleOfSku(styles), bundleOf: (id) => bundles.find((b) => b.id === id), ledger, points, credit, promotions },
+    { session: sessions.find((s) => s.storeId === i.storeId && s.status === "open"), styleOf: styleOfSku(styles), bundleOf: (id) => bundles.find((b) => b.id === id), ledger, points, pointStart: pointStartFrom(orders, shipments), credit, promotions },
   );
   if (!plan.ok) return plan;
   const reg = registrationFor(i.storeId, await loadRegistrations()); // before any write: a store with no GSTIN refuses the sale whole

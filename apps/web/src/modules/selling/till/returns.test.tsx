@@ -122,7 +122,7 @@ describe("useCounterReturn", () => {
   it("points spent on the sale are restored", async () => {
     const sku = await stocked(BANDRA, 2);
     await openTill(BANDRA);
-    await pointsRepo.create({ at: "2026-12-01", customerId: MEMBER.id, kind: "earn", points: 400, ref: "seed" });
+    await pointsRepo.create({ at: "2026-11-01", customerId: MEMBER.id, kind: "earn", points: 400, ref: "seed" });
     const h = hooks(PRIYA);
     const value = 100 * LOYALTY_RULES.pointValue;
     const res = await h.sell({ storeId: BANDRA, lines: [{ skuId: sku.id, qty: 1 }], tenders: [{ method: "points", amount: value }, { method: "card", amount: sku.style.memberPrice! - value }], customer: MEMBER });
@@ -133,6 +133,18 @@ describe("useCounterReturn", () => {
     const restored = (await pointsRepo.list(ALL)).items.filter((p) => p.ref === res.sale.number && p.kind === "restore");
     expect(restored.reduce((s, p) => s + p.points, 0)).toBe(100);
     expect(balance((await pointsRepo.list(ALL)).items, MEMBER.id, "2026-12-11")).toBeGreaterThanOrEqual(400 - 100 + 100);
+  });
+
+  it("refuses points still inside the return window, and writes nothing", async () => {
+    const sku = await stocked(BANDRA, 2);
+    await openTill(BANDRA);
+    const old = balance((await pointsRepo.list(ALL)).items, MEMBER.id, "2026-12-11");
+    await pointsRepo.create({ at: "2026-12-01", customerId: MEMBER.id, kind: "earn", points: 400, ref: "BD-R-9999" });
+    const before = await counts();
+    const value = (old + 1) * LOYALTY_RULES.pointValue;
+    const res = await hooks(PRIYA).sell({ storeId: BANDRA, lines: [{ skuId: sku.id, qty: 1 }], tenders: [{ method: "points", amount: value }, { method: "card", amount: sku.style.memberPrice! - value }], customer: MEMBER });
+    expect(res).toEqual({ ok: false, error: `Only ${old} points can be used now; 400 more after the return window.` });
+    expect(await counts()).toEqual(before);
   });
 
   it("returning a discounted item refunds the net price", async () => {
