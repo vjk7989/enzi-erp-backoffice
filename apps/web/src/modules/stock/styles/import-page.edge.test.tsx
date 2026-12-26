@@ -14,7 +14,7 @@ import { StylesList } from "./styles-list";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
+vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
 vi.mock("../../buying/reports/csv", async (real) => ({ ...(await real<object>()), downloadCsv: vi.fn() }));
 
 const FOUNDER = "usr-sujith";

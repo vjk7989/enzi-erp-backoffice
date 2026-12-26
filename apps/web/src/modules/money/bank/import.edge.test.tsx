@@ -21,7 +21,7 @@ import { ImportPage } from "./import-page";
 import { importStatement, lineRepo, removeImport } from "./lines";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
-const toasts = vi.hoisted(() => vi.fn());
+const toasts = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: vi.fn(() => "/money/bank"),
   useRouter: () => router,

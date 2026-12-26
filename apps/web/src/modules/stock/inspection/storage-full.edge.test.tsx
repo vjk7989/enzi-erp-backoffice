@@ -13,7 +13,7 @@ import { InspectionQueue } from "./inspection-queue";
 import { giveReason } from "./test-utils";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
-vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
+vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
 
 const ALL = { pageSize: 100_000 };
 const STORE = "enzi:v1:stock-movements";

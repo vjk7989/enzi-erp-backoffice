@@ -11,7 +11,7 @@ import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
 import { ALL, defectTypeRepo, saveDefectType } from "./data";
 import { DefectTypeList } from "./list";
 
-const toast = vi.hoisted(() => vi.fn());
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast }));
 
