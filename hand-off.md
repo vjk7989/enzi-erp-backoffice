@@ -11,6 +11,8 @@
 - Disk 2026-12-25: G: about 18 GB free after the founder ran `cleanup-old-worktrees.ps1` (repo root, git-excluded; lists by default, `-Delete` deletes leftover worktree folders git no longer knows).
 
 ## In flight
+- E38 leftover fixes building (founder: "finish all the remaining tasks"): spec docs/bmad/epics/e38-leftovers.md, waves in section 4, worktrees `e38-*`. E38.15 (later shipment, credit or points of one order never post; `posting.ts` keys) is being specified.
+- Plans waiting for founder approval: E34, E33, E35, E25+E26. Build order: E34, E33; E35, E25+E26 (these pairs share files inside, so not side by side). After them E29 and Phase 7 need plans.
 - E32 and E31.12 gate green 2026-12-26 (code 5b93427c, test fix 818062b3): domain 11,437, ui 490, web 15,159, lint, typecheck, e2e 230, pages 2. Two web files timed out under load and passed alone; one e2e was updated for the Late actions column. The pages build is ready in `enzi-erp-backoffice.e24-3-rights/apps/web/out`. Approved and published 2026-12-26.
 - Leftover work folders (merged stories stay on disk): founder runs `cleanup-old-worktrees.ps1 -Delete`. A build needs about 0.5 GB.
 - By hand still (founder): one real Excel round trip for E5.

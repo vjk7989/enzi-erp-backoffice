@@ -3,15 +3,13 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-26 · **Building:** E38 leftover fixes · **Planning:** E33, E34, E35, E25+E26 (founder 2026-12-26: "finish all the remaining tasks"); E29 and Phase 7 after; E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-26 · **Building:** E38 leftover fixes · **Planned, waiting for approval:** E34, E33, E35, E25+E26 (founder 2026-12-26: "finish all the remaining tasks"); E29 and Phase 7 after; E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
 | Developers A-D (Sonnet) | build E38 wave 1 | .1, .2, .4, .5 | e38-1, e38-2, e38-4, e38-5 | [.] |
-| Planner 2 (Opus) | specs E33, E34 | shipments; buying and making top-up | read-only | [.] |
-| Planner 3 (Opus) | specs E35, E25+E26 | store and sales top-up; B2B | read-only | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
 
@@ -31,6 +29,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.13 PO notes, tile link, demo statement | B | [ ] |
 | E38.10 Dispatch names the item | C | [ ] |
 | E38.8 Two membership policies | D | [ ] |
+| E38.15 Later events of one order also reach the books | C | [.] being specified |
 | E38.14 E2e and gate | C | [ ] |
 
 ### Kanban — main: E31 Stock and money fixes (docs/bmad/epics/e31-stock-money-fixes.md; logic: docs/bmad/specs/e31-build-spec.md)
@@ -449,7 +448,7 @@ Thread A — founder's test thread (order → stock → buy → make → deliver
 - E17 BOM shortage feeds Suggested buys built and merged 2026-12-19 (epic gate green) [x] approved 2026-12-19
 - E18 Production order with stage board per jobber, job-work challan, jobber bill (S6D.3–S6D.5) built and merged 2026-12-19 (epic gate green) [x] approved 2026-12-19
 - E19 WIP value, stuck-WIP clearance, cost sheet to MRP (S6D.6–S6D.8): plan docs/bmad/epics/e19-wip-cost-sheet.md (5 stories, 12 pts, no new account), FQ1-FQ11 with the founder: plan approved with defaults FQ1-FQ11 2026-12-19; all 5 stories merged 2026-12-20 (main 3171a966); epic gate green 2026-12-21 (domain 10,250; web 13,360 in 6 chunks; lint; typecheck; e2e 20/20) [x] approved 2026-12-21
-- E25 Deliver as an action on the order (B2B part gated by Q1) [ ]
+- E25 Deliver as an action on the order: planned together with E26, see Thread D [ ]
 Thread B — masters and buying controls
 - E2 Tax master: HSN, ITC, bulk update with effective date (S6C.7) [x] approved 2026-12-19
 - E3 Company, site and GSTIN settings, GST accounts mapped automatically [x] approved 2026-12-19
@@ -472,10 +471,12 @@ Thread C — statutory and finance depth
 Thread E — storefront (last)
 - E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) [ ]
 Thread D — B2B (founder: in scope)
-- E26 B2B receivables [ ]
+- E26 B2B receivables: planned with E25 2026-12-26 (docs/bmad/epics/e25-e26-b2b.md, 12 stories, 25 pts); after E35; plan waiting for approval [ ]
 - E31 Stock and money fixes from ENZI-ERP-V1 review 4 (supplier return moves stock, replenishment counts open transfers, control accounts, reject invoice, store returns inspected, landed cost on sold goods): plan approved 2026-12-25; built and merged; epic gate green 2026-12-25 on add9d44f (domain 11,315; ui 490; web 14,985, 3 timeouts under load passed alone; lint; typecheck; e2e 229, one test wait fixed; pages 2); approved and published 2026-12-26 [x]
 - E32 Quality control: planned 2026-12-26 (docs/bmad/epics/e32-quality-control.md, 8 stories, 19 pts, ADR-245, FQ1-FQ5); plan approved with defaults 2026-12-26; built and merged; epic gate green 2026-12-26 (domain 11,437; ui 490; web 15,159; e2e 230; pages 2); approved and published 2026-12-26 [x]
-- E33 Incoming shipments, E34 Buying and making top-up, E35 Store and sales top-up (docs/benchmark/census/enzi-erp-v1-review-4.md): proposed 2026-12-24, awaiting founder pick [ ]
+- E34 Buying and making top-up: planned 2026-12-26 (docs/bmad/epics/e34-buying-making-topup.md, 8 stories, 14 pts); includes the fix for closing an order whose fabric was issued by roll; plan waiting for approval [ ]
+- E33 Incoming shipments: planned 2026-12-26 (docs/bmad/epics/e33-incoming-shipments.md, 11 stories, 22 pts); after E34; plan waiting for approval [ ]
+- E35 Store and sales top-up: planned 2026-12-26 (docs/bmad/epics/e35-store-sales-topup.md, 8 stories, 14 pts); plan waiting for approval [ ]
 - E30 Page kit: catalogue, RecordGate, ListScreen, useZodForm/FormScreen, SimpleTable + lint rule, pilot (docs/bmad/epics/e30-page-kit.md, 6 stories, 11 pts): plan approved with defaults FQ1-FQ2 2026-12-21; all 6 stories merged (pilot a509b18b); epic gate green 2026-12-21 (ui 490; web 13,808; lint; typecheck; build; e2e 17/17); approved 2026-12-22 [x]
 - E27 Franchise and marketplace sales — N/R (founder: own website and stores only) [x]
 
