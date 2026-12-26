@@ -23,12 +23,12 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.6 Defect types in two tabs | A | [x] a58253c3 |
 | E38.3 Table cells not rebuilt | B | [.] fixing: rows tracked by record id |
 | E38.9 Store split counts like Replenishment | C | [x] 479e2313 |
-| E38.7 Remove Membership rules page | C | [.] edge tests |
+| E38.7 Remove Membership rules page | C | [x] 17fb263d |
 | E38.11 Reasons: both holds, customer returns | A | [.] edge tests |
 | E38.12 Find corrective actions | C | [x] b8617cdd |
 | E38.13 PO notes, tile link, demo statement | D | [.] building |
 | E38.10 Dispatch names the item | C | [x] 6abb6340 |
-| E38.8 Two membership policies | C | [ ] |
+| E38.8 Two membership policies | C | [.] building |
 | E38.15 Later events of one order also reach the books | D | [.] edge tests |
 | E38.16 Points given back reach the books once | D | [.] edge tests |
 | E38.14 E2e and gate | C | [ ] |
@@ -115,7 +115,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - Selling > Membership rules saves point value, multiplier, expiry and founding members, but the app still uses fixed numbers; make them policies or remove the page (found in E36.3) [ ]
 - The Today count in the menu still downloads about 143 KB of code and data right after every first page load; a count that reads less would cut the total, not only the start (found in E37.3; record both figures in E37.4) ; left as is: it loads after the page is ready (E38 FQ5) [x]
 - For the accountant, with E31 FQ8: late freight on fabric stays wholly in inventory even when part was used (buy 100 m at Rs 100, use 40 m, then Rs 1,000 freight: Rs 400 has no stock behind it); import IGST that cannot be recovered is posted to inventory but left out of the average cost (found in E31.10) [ ]
-- A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, bank import, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2) [ ]
+- A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, bank import, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2): done in E38.1 [x]
 - Founder question: a goods return lowers what we owe in the books (2000/2500) but is not on the supplier statement, aging or open credits (ADR-217, "not money off"). Either the supplier credits every return and all of them show it, or only a credit or debit note lowers the balance; also check a return plus a debit note for the same goods does not count twice (found in E31.3) [ ]
 - E32 small notes: customer returns, adjustments and counts can hold or reject goods with no reason; corrective actions are not in global search, nor listed on their inspection; the queue shows only the latest reason when one size is held twice; the Inspection subtitle names only garments though rolls appear. [ ]
 - Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Fixed in E31.12 (531a8ec2) [x]
