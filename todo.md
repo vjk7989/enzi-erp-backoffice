@@ -18,12 +18,12 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E34.1 Smallest order quantity | A | [x] 5a8f95f1 |
 | E34.4 New finish date for production | B | [x] 467469d6 |
-| E34.7 Leftover at factories | D | [.] joint run, then merge |
+| E34.7 Leftover at factories | D | [.] green; merges after E34.5 |
 | E34.2 Smallest order on screens | F | [x] d30a75f2 |
-| E34.5 Close and write off by roll | B | [.] joint run, then merge |
+| E34.5 Close and write off by roll | B | [.] fixing: tests for the new rows, then merge |
 | E34.3 A reason on every order change | A | [x] e08196eb |
-| E34.6 Close-out screen by roll | G | [.] joint run, then merge |
-| E34.8 E2e and gate | I | [.] writing the browser test |
+| E34.6 Close-out screen by roll | G | [.] fixing: line for unused materials |
+| E34.8 E2e and gate | I | [.] browser test written; needs a run on the real build |
 
 ### Kanban — main: E35 Store and sales top-up (docs/bmad/epics/e35-store-sales-topup.md)
 | Story | Dev | Status |
@@ -141,6 +141,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - For the accountant, with E31 FQ8: late freight on fabric stays wholly in inventory even when part was used (buy 100 m at Rs 100, use 40 m, then Rs 1,000 freight: Rs 400 has no stock behind it); import IGST that cannot be recovered is posted to inventory but left out of the average cost (found in E31.10) [ ]
 - A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, bank import, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2): done in E38.1 [x]
 - Founder question: a goods return lowers what we owe in the books (2000/2500) but is not on the supplier statement, aging or open credits (ADR-217, "not money off"). Either the supplier credits every return and all of them show it, or only a credit or debit note lowers the balance; also check a return plus a debit note for the same goods does not count twice (found in E31.3) [ ]
+- Fabric ordered in metres but kept in kilos goes into stock without conversion: receiving 400 m adds 400 kg (`receiptMovements` and the cost events take the order line's figure as it is; ten demo orders are like this). The value is right, but quantity, average cost per kilo, stock counts and the fabric cost of production orders are wrong. Suggested: turn it into the material's own unit when it goes into stock and cost, rolls included; founder asked 2026-12-27 whether to do it before E33 (found in E34.8, older than E34) [ ]
 - E32 small notes: customer returns, adjustments and counts can hold or reject goods with no reason; corrective actions are not in global search, nor listed on their inspection; the queue shows only the latest reason when one size is held twice; the Inspection subtitle names only garments though rolls appear.: done in E38.11 and E38.12 (adjustments and counts already ask for a reason) [x]
 - Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Fixed in E31.12 (531a8ec2) [x]
 - Inspection: one batch deciding two items of the same SKU from bins is refused whole (backToReceiving works each item out from the same start); fix before adding a "decide all" button (found in E31.7) ; not built: no screen can send such a batch (E38 FQ7) [x]
