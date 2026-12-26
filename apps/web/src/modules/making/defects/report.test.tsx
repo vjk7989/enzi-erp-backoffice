@@ -26,6 +26,7 @@ describe("defect report page", () => {
     expect(within(rows.at(-1)!).getAllByRole("cell")[2]).toHaveTextContent(String(found.reduce((a, b) => a + b, 0)));
 
     const open = within(table).getAllByRole("button", { name: /^Inspections for Loose thread/ })[0]!;
+    open.focus(); // a browser focuses a clicked button; fireEvent.click does not
     fireEvent.click(open);
     expect(within(screen.getByRole("dialog")).getAllByRole("link")[0]).toHaveAttribute("href", expect.stringContaining("/making/inspections/view?id="));
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });

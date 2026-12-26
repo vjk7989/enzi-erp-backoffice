@@ -13,7 +13,12 @@ const show = (role: string) => {
   render(<PoliciesPage />, { wrapper: AppProviders });
 };
 const row = () => screen.getByRole("row", { name: new RegExp(POLICIES[KEY].label.replace(/[()]/g, "\\$&")) });
-const edit = () => fireEvent.click(screen.getByRole("button", { name: `Edit ${POLICIES[KEY].label}` }));
+/** A browser focuses a clicked button; fireEvent.click does not. */
+const edit = () => {
+  const button = screen.getByRole("button", { name: `Edit ${POLICIES[KEY].label}` });
+  button.focus();
+  fireEvent.click(button);
+};
 const type = (value: string) => fireEvent.change(screen.getByRole("textbox"), { target: { value } });
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 

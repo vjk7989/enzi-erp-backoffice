@@ -11,6 +11,39 @@ import { Button } from "./button";
 const overlayStyles =
   "fixed inset-0 z-50 bg-scrim data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none";
 
+/* ---------- Return the focus ---------- */
+
+/**
+ * Remembers what had the focus when the box opened, and gives it back on close.
+ * Must be called in a component rendered INSIDE the Portal: the Portal renders its children only while open, so the
+ * first render is the moment of opening and runs before anything in the box takes the focus.
+ */
+function useReturnFocus(onCloseAutoFocus?: (e: Event) => void): (e: Event) => void {
+  const [opener] = React.useState(() => {
+    // A menu item is gone once its menu closes, so remember the menu's button (Radix names it in aria-labelledby).
+    const menu = document.activeElement?.closest('[role="menu"]');
+    return menu ? document.getElementById(menu.getAttribute("aria-labelledby") ?? "") : document.activeElement;
+  });
+  return (e) => {
+    onCloseAutoFocus?.(e);
+    if (e.defaultPrevented) return;
+    // Otherwise (nothing had the focus, or it has left the page) Radix decides.
+    if (opener instanceof HTMLElement && opener.isConnected && opener !== document.body) {
+      e.preventDefault();
+      opener.focus();
+    }
+  };
+}
+
+/** A dialog's content box that gives the focus back. `as` is the confirm box's own content primitive. */
+function ReturnFocusContent({
+  as: Content = DialogPrimitive.Content,
+  onCloseAutoFocus,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Content> & { as?: React.ElementType }) {
+  return <Content {...props} onCloseAutoFocus={useReturnFocus(onCloseAutoFocus)} />;
+}
+
 /* ---------- Dialog ---------- */
 
 const Dialog = DialogPrimitive.Root;
@@ -23,7 +56,7 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={overlayStyles} />
-      <DialogPrimitive.Content
+      <ReturnFocusContent
         data-slot="dialog-content"
         className={cn(
           "fixed top-1/2 left-1/2 z-50 flex w-full max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-lg bg-popover p-6 text-popover-foreground shadow-raised outline-none",
@@ -38,7 +71,7 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
         >
           <X aria-hidden className="size-4" />
         </DialogPrimitive.Close>
-      </DialogPrimitive.Content>
+      </ReturnFocusContent>
     </DialogPrimitive.Portal>
   );
 }
@@ -55,7 +88,7 @@ function SheetContent({ className, children, ...props }: React.ComponentProps<ty
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={overlayStyles} />
-      <DialogPrimitive.Content
+      <ReturnFocusContent
         data-slot="sheet-content"
         className={cn(
           "fixed inset-y-0 right-0 z-50 flex w-[var(--panel-width)] max-w-full flex-col gap-4 overflow-y-auto bg-popover p-6 text-popover-foreground shadow-panel outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right motion-reduce:animate-none",
@@ -70,7 +103,7 @@ function SheetContent({ className, children, ...props }: React.ComponentProps<ty
         >
           <X aria-hidden className="size-4" />
         </DialogPrimitive.Close>
-      </DialogPrimitive.Content>
+      </ReturnFocusContent>
     </DialogPrimitive.Portal>
   );
 }
@@ -101,7 +134,8 @@ function ConfirmDialog({
       {trigger ? <AlertDialogPrimitive.Trigger asChild>{trigger}</AlertDialogPrimitive.Trigger> : null}
       <AlertDialogPrimitive.Portal>
         <AlertDialogPrimitive.Overlay className={overlayStyles} />
-        <AlertDialogPrimitive.Content
+        <ReturnFocusContent
+          as={AlertDialogPrimitive.Content}
           data-slot="confirm-dialog"
           className="fixed top-1/2 left-1/2 z-50 flex w-full max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-lg bg-popover p-6 text-popover-foreground shadow-raised outline-none"
         >
@@ -121,7 +155,7 @@ function ConfirmDialog({
               </Button>
             </AlertDialogPrimitive.Action>
           </div>
-        </AlertDialogPrimitive.Content>
+        </ReturnFocusContent>
       </AlertDialogPrimitive.Portal>
     </AlertDialogPrimitive.Root>
   );

@@ -6,7 +6,7 @@ import { REPORT_UNITS, defectReport, defectTotals, type DefectReportRow, type Re
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, EmptyState, Field, FieldError, Input, SelectFilter, SimpleTable, Skeleton } from "@enzi/ui";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
@@ -40,8 +40,6 @@ export function DefectReport() {
   const [group, setGroup] = useState("all");
   /** The row whose inspections are listed. */
   const [opened, setOpened] = useState<DefectReportRow>();
-  /** The button that opened the list, to hand focus back to. */
-  const opener = useRef<HTMLElement>(null);
 
   const invalid = from !== "" && to !== "" && to < from;
   const queries = [types, inspections, orders, receipts, pos, movements];
@@ -128,10 +126,7 @@ export function DefectReport() {
                 variant="link"
                 size="sm"
                 aria-label={`Inspections for ${typeName(r)}, ${supplierName(r)}`}
-                onClick={(e) => {
-                  opener.current = e.currentTarget;
-                  setOpened(r);
-                }}
+                onClick={() => setOpened(r)}
               >
                 {r.inspectionIds.length}
               </Button>
@@ -142,12 +137,7 @@ export function DefectReport() {
       )}
       {opened && (
         <Dialog open onOpenChange={(open) => !open && setOpened(undefined)}>
-          <DialogContent
-            onCloseAutoFocus={(e) => {
-              e.preventDefault();
-              opener.current?.focus();
-            }}
-          >
+          <DialogContent>
             <DialogTitle className="font-display text-base font-semibold">{typeName(opened)}</DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">Inspections that found it, {supplierName(opened)}.</DialogDescription>
             <ul className="flex flex-col gap-1">

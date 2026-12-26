@@ -16,7 +16,7 @@ type Columns = ComponentProps<typeof DataTable<Row>>["columns"];
 export function PoliciesPage() {
   const manage = can(useSession().user, "policy.manage");
   usePolicies(); // re-render when a value changes
-  const [editing, setEditing] = useState<{ key: PolicyKey; opener: HTMLElement } | null>(null);
+  const [editing, setEditing] = useState<PolicyKey | null>(null);
   // Built on each render: the table keeps a row's values until it is given new rows.
   const rows: Row[] = KEYS.map((key) => ({ id: key, key, label: POLICIES[key].label, hint: POLICIES[key].hint, value: policy(key) }));
 
@@ -41,7 +41,7 @@ export function PoliciesPage() {
             header: "Actions",
             enableSorting: false,
             cell: ({ row: { original: r } }) => (
-              <Button variant="outline" size="sm" aria-label={`Edit ${r.label}`} onClick={(e) => setEditing({ key: r.key, opener: e.currentTarget })}>
+              <Button variant="outline" size="sm" aria-label={`Edit ${r.label}`} onClick={() => setEditing(r.key)}>
                 Edit
               </Button>
             ),
@@ -59,12 +59,12 @@ export function PoliciesPage() {
         back={{ label: "Settings", href: "/settings" }}
       />
       <DataTable data={rows} columns={columns} caption={`${rows.length} policies.`} />
-      {editing && <PolicyDialog policyKey={editing.key} opener={editing.opener} onClose={() => setEditing(null)} />}
+      {editing && <PolicyDialog policyKey={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }
 
-function PolicyDialog({ policyKey, opener, onClose }: { policyKey: PolicyKey; opener: HTMLElement; onClose: () => void }) {
+function PolicyDialog({ policyKey, onClose }: { policyKey: PolicyKey; onClose: () => void }) {
   const { user } = useSession();
   const { label, hint, default: standard } = POLICIES[policyKey];
   const [text, setText] = useState(String(policy(policyKey)));
@@ -81,8 +81,7 @@ function PolicyDialog({ policyKey, opener, onClose }: { policyKey: PolicyKey; op
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      {/* A dialog opened from state has no trigger, so Radix cannot give focus back by itself. */}
-      <DialogContent onCloseAutoFocus={(e) => { e.preventDefault(); opener.focus(); }}>
+      <DialogContent>
         <DialogTitle className="font-display text-base font-semibold">Edit this policy</DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">The default is {standard.toLocaleString("en-IN")}.</DialogDescription>
         <Field label={label} htmlFor="policy-value" hint={hint} error={error}>
