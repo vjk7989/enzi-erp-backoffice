@@ -17,7 +17,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E38.1 Failed save shown once | A | [.] building |
-| E38.2 Dialogs give the focus back | B | [.] edge tests |
+| E38.2 Dialogs give the focus back | B | [.] waits for E38.3 (row buttons), menu case being added |
 | E38.4 Jobber bills when paying and late | C | [x] 5b5a891c |
 | E38.5 MRP cut respects bundles | D | [x] a62b5824 |
 | E38.6 Defect types in two tabs | A | [ ] |
