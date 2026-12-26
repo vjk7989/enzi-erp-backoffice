@@ -14,6 +14,8 @@ const fields = z.object({
   validTo: date.optional(),
   /** The smallest quantity this rate applies to; none means every quantity. */
   minQty: z.number().positive().optional(),
+  /** The smallest quantity the supplier sells of this material, in the material's unit. Not the same as `minQty`. */
+  moq: z.number().positive("Enter a quantity above zero.").optional(),
   /** Days from order to delivery; suggested buys use it for the due date. */
   leadDays: z.number().int("Enter lead time as whole days from 1 to 365.").min(1, "Enter lead time as whole days from 1 to 365.").max(365, "Enter lead time as whole days from 1 to 365.").optional(),
 });
@@ -37,6 +39,14 @@ export function agreedRate(lists: readonly PriceListEntry[], supplierId: string,
   );
   live.sort((a, b) => (a.validFrom === b.validFrom ? (b.minQty ?? 0) - (a.minQty ?? 0) : a.validFrom < b.validFrom ? 1 : -1));
   return live[0] ?? null;
+}
+
+/** The smallest quantity this supplier sells of this material on `date`: the largest among the rows in force; undefined when none has one (R1). */
+export function supplierMoq(lists: readonly PriceListEntry[], supplierId: string, materialId: string, date: string): number | undefined {
+  const all = lists
+    .filter((p) => p.supplierId === supplierId && p.materialId === materialId && p.validFrom <= date && (!p.validTo || date <= p.validTo))
+    .flatMap((p) => p.moq ?? []);
+  return all.length ? Math.max(...all) : undefined;
 }
 
 /** An existing entry for the same supplier, material and minimum quantity whose dates overlap the candidate's; none when it is clear. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agreedRate, findOverlap, PriceListInputSchema, priceStatus, type PriceListEntry } from "./price-list";
+import { agreedRate, findOverlap, PriceListInputSchema, priceStatus, supplierMoq, type PriceListEntry } from "./price-list";
 
 const e = (o: Partial<PriceListEntry> & { id: string }): PriceListEntry => ({
   createdAt: "x", updatedAt: "x", supplierId: "s1", materialId: "m1", rate: 100, currency: "INR", validFrom: "2026-01-01", ...o,
@@ -77,4 +77,13 @@ describe("priceStatus", () => {
     expect(priceStatus(p, "2026-04-01")).toBe("expired");
     expect(priceStatus({ validFrom: "2026-03-01" }, "2030-01-01")).toBe("active");
   });
+});
+
+describe("supplierMoq", () => {
+  const row = (o: Partial<PriceListEntry>): PriceListEntry => ({ id: "p", createdAt: "x", updatedAt: "x", supplierId: "s", materialId: "m", rate: 1, currency: "INR", validFrom: "2026-01-01", ...o });
+  it("takes the largest among the rows in force, ignoring expired and future ones", () => {
+    const rows = [row({ moq: 300 }), row({ moq: 500, minQty: 1000 }), row({ moq: 900, validTo: "2026-05-31" }), row({ moq: 800, validFrom: "2026-07-01" }), row({ moq: 700, supplierId: "other" })];
+    expect(supplierMoq(rows, "s", "m", "2026-06-15")).toBe(500);
+  });
+  it("is undefined when no row in force has one", () => expect(supplierMoq([row({}), row({ moq: 9, validTo: "2026-01-31" })], "s", "m", "2026-06-15")).toBeUndefined());
 });

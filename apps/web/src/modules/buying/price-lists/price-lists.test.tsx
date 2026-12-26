@@ -95,6 +95,17 @@ describe("Price lists", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("saves the smallest order and shows it on the rate", async () => {
+    const { unmount } = ui(<PriceListForm id="pl-shree-rib-ember" />);
+    fireEvent.change(await screen.findByLabelText("Smallest order"), { target: { value: "500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save rate" }));
+    await waitFor(async () => expect((await priceListRepo.get("pl-shree-rib-ember"))?.moq).toBe(500));
+    unmount();
+    ui(<PriceListDetail id="pl-shree-rib-ember" />);
+    expect(await screen.findByText("Smallest order")).toBeInTheDocument();
+    expect(screen.getByText("500")).toBeInTheDocument();
+  });
+
   it("expires a rate today", async () => {
     ui(<PriceListDetail id="pl-shree-rib-ember" />);
     fireEvent.click(await screen.findByRole("button", { name: "End this rate today" }));

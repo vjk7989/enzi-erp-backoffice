@@ -5,7 +5,7 @@ import { parseSkuId, STYLE_SIZES } from "../product/style";
 import type { MaterialNeed } from "../production/material-need";
 import { orderStatus, waitingQty, WEB_LOCATION_ID, type Order } from "../sales/order";
 import { isMaterialSku, onHand, type Movement, type StockState } from "../stock/ledger";
-import { agreedRate, type PriceListEntry } from "./price-list";
+import { agreedRate, supplierMoq, type PriceListEntry } from "./price-list";
 import { lineRemaining, type PurchaseOrder } from "./purchase-order";
 import { recordFields } from "./requisition";
 
@@ -46,6 +46,8 @@ export interface SuggestedBuy {
   uom: Material["uom"];
   inputs: { ready: number; inspection: number; onTheWay: number; onOrder: number; waiting: number; production?: number; position: number; min?: number; max?: number; used28d: number };
   qty: number;
+  /** The chosen supplier's smallest order today, when the price list has one. */
+  moq?: number;
   supplierId?: string;
   supplierFrom: "preferred" | "last-po" | "none";
   rate: number;
@@ -86,7 +88,8 @@ const sameGarment = (m: Material, skuId: string) => {
 
 /**
  * One line per material and place to buy: below the reorder level (up to the maximum), or short for waiting web orders.
- * Position = ready + awaiting inspection + on the way + on order - waiting. Quantities round up to a whole unit.
+ * Position = ready + awaiting inspection + on the way + on order - waiting. Quantities round up to a whole unit,
+ * then rise to the chosen supplier's smallest order; the rate is read for the raised quantity.
  */
 export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
   const byId = new Map(i.materials.map((m) => [m.id, m]));
@@ -170,8 +173,8 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
       source = shortForOrders ? "order-shortage" : "bom-shortage";
       need = -position;
     }
-    const qty = Math.ceil(clean(need));
-    if (qty <= 0) continue;
+    const needed = Math.ceil(clean(need));
+    if (needed <= 0) continue;
 
     const used28d = clean(
       -i.ledger
@@ -191,6 +194,10 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
     const lastSupplier = known(latest(live)?.supplierId);
     const supplierId = preferred ?? lastSupplier;
     const supplierFrom: SuggestedBuy["supplierFrom"] = preferred ? "preferred" : lastSupplier ? "last-po" : "none";
+    const smallest = supplierId ? supplierMoq(i.priceLists, supplierId, m.id, i.today) : undefined;
+    // pieces are counted whole
+    const moq = smallest !== undefined && m.uom === "pcs" ? Math.ceil(smallest) : smallest;
+    const qty = Math.max(needed, moq ?? 0);
     let rate = 0;
     let rateFrom: SuggestedBuy["rateFrom"] = "none";
     if (supplierId) {
@@ -219,6 +226,8 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
       why = `Below reorder level: ${parts.join(", ")}, position ${fmt(position)} ${unit}; minimum ${fmt(level!.min)}, maximum ${fmt(level!.max)}. Used ${fmt(used28d)} ${unit} in 28 days.`;
     }
 
+    if (qty > needed) why += ` Raised from ${fmt(needed)} to the supplier's smallest order of ${fmt(qty)} ${unit}.`;
+
     out.push({
       id: `${locationId}|${m.id}`,
       source,
@@ -227,6 +236,7 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
       uom: unit,
       inputs: { ready, inspection, onTheWay, onOrder, waiting, ...(production > 0 ? { production } : {}), position, ...(level ? { min: level.min, max: level.max } : {}), used28d },
       qty,
+      ...(moq !== undefined ? { moq } : {}),
       ...(supplierId ? { supplierId } : {}),
       supplierFrom,
       rate,

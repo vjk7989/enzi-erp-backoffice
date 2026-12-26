@@ -42,6 +42,7 @@ function FormBody({ existing }: { existing?: PriceListEntry }) {
   const [validFrom, setValidFrom] = useState(existing?.validFrom ?? localToday());
   const [validTo, setValidTo] = useState(existing?.validTo ?? "");
   const [minQty, setMinQty] = useState(existing?.minQty?.toString() ?? "");
+  const [moq, setMoq] = useState(existing?.moq?.toString() ?? "");
   const [leadDays, setLeadDays] = useState(existing?.leadDays?.toString() ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -55,6 +56,7 @@ function FormBody({ existing }: { existing?: PriceListEntry }) {
       validFrom,
       validTo: validTo || undefined,
       minQty: minQty.trim() === "" ? undefined : Number(minQty),
+      moq: moq.trim() === "" ? undefined : Number(moq),
       leadDays: leadDays.trim() === "" ? undefined : Number(leadDays),
     };
     const parsed = PriceListInputSchema.safeParse(input);
@@ -141,6 +143,9 @@ function FormBody({ existing }: { existing?: PriceListEntry }) {
         </Field>
         <Field label="From quantity" htmlFor="pl-min" hint="Leave blank if the rate holds for any quantity." error={errors.minQty}>
           <Input id="pl-min" inputMode="decimal" value={minQty} onChange={(e) => setMinQty(e.target.value)} />
+        </Field>
+        <Field label="Smallest order" htmlFor="pl-moq" hint="The least the supplier sells, in the material's unit. Leave blank if there is none." error={errors.moq}>
+          <Input id="pl-moq" inputMode="decimal" value={moq} onChange={(e) => setMoq(e.target.value)} />
         </Field>
         <Field label="Lead time in days" htmlFor="pl-lead" hint="Days from order to arrival. Suggested buys use it for the due date; blank means 21." error={errors.leadDays}>
           <Input id="pl-lead" inputMode="numeric" value={leadDays} onChange={(e) => setLeadDays(e.target.value)} />

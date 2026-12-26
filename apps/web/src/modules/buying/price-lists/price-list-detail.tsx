@@ -67,6 +67,7 @@ export function PriceListDetail({ id }: { id: string }) {
             { label: "Material", value: m.materialLabel(p.materialId) },
             { label: "Rate", value: formatRate(p.rate, p.currency) },
             { label: "From quantity", value: p.minQty === undefined ? "Any quantity" : String(p.minQty) },
+            { label: "Smallest order", value: p.moq === undefined ? "None" : String(p.moq) },
             { label: "Valid from", value: formatDay(p.validFrom) },
             { label: "Valid to", value: p.validTo ? formatDay(p.validTo) : "No end date" },
           ]}

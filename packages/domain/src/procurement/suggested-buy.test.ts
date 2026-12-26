@@ -162,3 +162,25 @@ describe("suggestBuys garments", () => {
     expect(b.inputs.waiting).toBe(0);
   });
 });
+
+describe("suggestBuys smallest order", () => {
+  // position 180, maximum 500, need 320
+  const run = (rows: Partial<PriceListEntry>[], o: Partial<SuggestBuysInput> = {}) =>
+    suggestBuys(base({ levels: [{ materialId: "mat-jer", locationId: LOC, min: 200, max: 500 }], ledger: [mv("mat-jer", 180)], pos: [], priceLists: rows.map((r, n) => ({ id: `p${n}`, createdAt: t, updatedAt: t, supplierId: "sup-a", materialId: "mat-jer", rate: 90, currency: "INR", validFrom: "2026-01-01", ...r })), ...o }))[0];
+  it("raises to the smallest order and says so", () => {
+    expect(run([{ moq: 500 }])).toMatchObject({ qty: 500, moq: 500 });
+    expect(run([{ moq: 500 }]).why).toMatch(/Raised from 320 to the supplier's smallest order of 500 kg\.$/);
+  });
+  it("leaves the need when the smallest order is below it or absent", () => {
+    expect(run([{ moq: 300 }])).toMatchObject({ qty: 320, moq: 300 });
+    expect(run([{ moq: 300 }]).why).not.toContain("Raised");
+    expect(run([{}]).qty).toBe(320);
+    expect(run([{}]).moq).toBeUndefined();
+  });
+  it("reads the rate for the raised quantity", () => expect(run([{ moq: 500 }, { rate: 80, minQty: 400 }])).toMatchObject({ qty: 500, rate: 80 }));
+  it("rounds the smallest order up for pieces only", () => {
+    expect(run([{ moq: 500.5 }]).qty).toBe(500.5);
+    expect(run([{ moq: 500.5 }], { materials: [mat({ id: "mat-jer", uom: "pcs", preferredSupplierId: "sup-a" })] })).toMatchObject({ qty: 501, moq: 501 });
+  });
+  it("does not raise without a supplier", () => expect(run([{ moq: 500 }], { materials: [mat({ id: "mat-jer" })] }).qty).toBe(320));
+});

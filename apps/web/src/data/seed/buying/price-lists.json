@@ -10,5 +10,5 @@
   { "id": "pl-metro-lbl-wov", "supplierId": "sup-metro", "materialId": "mat-lbl-wov-main", "rate": 2.8, "currency": "INR", "validFrom": "2026-04-01", "leadDays": 10 },
   { "id": "pl-metro-lbl-care", "supplierId": "sup-metro", "materialId": "mat-lbl-care", "rate": 1.2, "currency": "INR", "validFrom": "2026-04-01", "leadDays": 10 },
   { "id": "pl-packcraft-polymailer", "supplierId": "sup-packcraft", "materialId": "mat-pkg-polymailer", "rate": 9, "currency": "INR", "validFrom": "2026-02-01", "leadDays": 7 },
-  { "id": "pl-packcraft-carton", "supplierId": "sup-packcraft", "materialId": "mat-pkg-carton", "rate": 38, "currency": "INR", "validFrom": "2026-02-01", "leadDays": 7 }
+  { "id": "pl-packcraft-carton", "supplierId": "sup-packcraft", "materialId": "mat-pkg-carton", "rate": 38, "currency": "INR", "validFrom": "2026-02-01", "moq": 500, "leadDays": 7 }
 ]
