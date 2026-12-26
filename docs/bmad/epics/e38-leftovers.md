@@ -410,6 +410,8 @@ previouslyReturnedValue: r2(before + cancelledValue)   // cancelledQty x unitPri
 9. The points check (2410 against customers' points) shows no difference after a cancel, apart from expired points, as today.
 
 **Known limit:** when part of an order is cancelled and the rest is shipped, up to ₹1 of rounding can stay in 2300 for that order, because the cancel gives whole points.
+
+**More accepted limits (26 Dec, from the edge tests):** a return that gave back neither store credit nor points takes the points of an earlier cancel of the same order and day, so that cancel's amount stays in 2300 (only orders saved before this story, or a line priced at ₹0); two returns with different points saved in the same millisecond swap their points, and both credit notes then show as exceptions; a half-saved return paid only with points, on an order with cancelled pieces, posts as a cancel.
 **Verify:** `pnpm --filter @enzi/domain exec vitest run src/finance src/sales && pnpm --filter web exec vitest run src/modules/money src/modules/selling && pnpm --filter web typecheck`
 **Wave 3, Dev D, after .15, next to .7** (no shared files; .8 comes later). Points: D 10. **Totals: 16 stories, 25 points.** To balance, .7 and .8 can go to Dev C, whose .14 waits for them anyway: C 7, D 8.
 **ADR candidate:** "Points given back by a cancel leave customer advances; a part-point difference goes to loyalty expense."
