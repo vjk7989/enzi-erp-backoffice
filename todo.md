@@ -24,8 +24,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.3 Table cells not rebuilt | B | [.] fixing: rows tracked by record id |
 | E38.9 Store split counts like Replenishment | C | [x] 479e2313 |
 | E38.7 Remove Membership rules page | C | [.] edge tests |
-| E38.11 Reasons: both holds, customer returns | A | [.] building |
-| E38.12 Find corrective actions | C | [.] edge tests |
+| E38.11 Reasons: both holds, customer returns | A | [.] edge tests |
+| E38.12 Find corrective actions | C | [x] b8617cdd |
 | E38.13 PO notes, tile link, demo statement | D | [.] building |
 | E38.10 Dispatch names the item | C | [x] 6abb6340 |
 | E38.8 Two membership policies | C | [ ] |
