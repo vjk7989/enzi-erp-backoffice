@@ -23,11 +23,11 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.6 Defect types in two tabs | A | [ ] |
 | E38.3 Table cells not rebuilt | B | [.] building |
 | E38.9 Store split counts like Replenishment | C | [x] 479e2313 |
-| E38.7 Remove Membership rules page | C | [ ] |
+| E38.7 Remove Membership rules page | C | [.] building |
 | E38.11 Reasons: both holds, customer returns | A | [ ] |
 | E38.12 Find corrective actions | B | [ ] |
 | E38.13 PO notes, tile link, demo statement | B | [ ] |
-| E38.10 Dispatch names the item | C | [.] building |
+| E38.10 Dispatch names the item | C | [.] edge tests |
 | E38.8 Two membership policies | C | [ ] |
 | E38.15 Later events of one order also reach the books | D | [.] building |
 | E38.16 Points given back reach the books once | D | [ ] |
