@@ -18,7 +18,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E34.1 Smallest order quantity | A | [.] building |
 | E34.4 New finish date for production | B | [.] building |
-| E34.7 Leftover at factories | C | [ ] |
+| E34.7 Leftover at factories | D | [.] building |
 | E34.2 Smallest order on screens | A | [ ] |
 | E34.5 Close and write off by roll | B | [ ] |
 | E34.3 A reason on every order change | A | [ ] |
@@ -30,7 +30,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E35.1 Cash in and out: rule and posting | C | [.] building |
 | E35.6 Monthly sales targets | B | [ ] |
-| E35.7 Margin report | D | [.] building |
+| E35.7 Margin report | D | [.] edge tests |
 | E35.2 Cash in and out: screens | C | [ ] |
 | E35.3 Goodwill credit: rule and posting | D | [ ] |
 | E35.5 Points wait for the return window | C | [ ] |
