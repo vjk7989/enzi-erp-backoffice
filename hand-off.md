@@ -1,6 +1,6 @@
 # Hand-off
 
-**Updated:** 2026-12-26. E31 (stock and money fixes), E36 (policies) and E37 (speed) are approved and on the demo. E31.12 (average cost) and E32 (quality control) are built and merged; full test run, then founder approval and publishing.
+**Updated:** 2026-12-26. E31 (stock and money fixes), E36 (policies) and E37 (speed) are approved and on the demo. E31.12 (average cost) and E32 (quality control) are built and merged; full test run green; waiting for founder approval, then publishing.
 
 ## State
 - Approved: E1-E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E23, E24, E28, E30, E31, E36, E37 (see todo.md). E27 dropped.
@@ -11,7 +11,7 @@
 - Disk 2026-12-25: G: about 18 GB free after the founder ran `cleanup-old-worktrees.ps1` (repo root, git-excluded; lists by default, `-Delete` deletes leftover worktree folders git no longer knows).
 
 ## In flight
-- E32 gate running on main 5b93427c (scratchpad `gate.sh`, log `gate-status.log`). E31.12 = 531a8ec2. After it: ask the founder to approve E32, then publish.
+- E32 and E31.12 gate green 2026-12-26 (code 5b93427c, test fix 818062b3): domain 11,437, ui 490, web 15,159, lint, typecheck, e2e 230, pages 2. Two web files timed out under load and passed alone; one e2e was updated for the Late actions column. The pages build is ready in `enzi-erp-backoffice.e24-3-rights/apps/web/out`. Next: founder approval, then publish.
 - Leftover work folders (merged stories stay on disk): founder runs `cleanup-old-worktrees.ps1 -Delete`. A build needs about 0.5 GB.
 - By hand still (founder): one real Excel round trip for E5.
 
@@ -69,6 +69,7 @@ cpu 16 logical | ram 15.4 GB (memory-bound; see lessons) | GTX 1650 4 GB | agent
   - `G:\enzi-erp-backoffice.track-i-e6-research`
   - the `e4-4-*.log` files at G:\
 - Load timeouts happen when runs overlap. Re-run the single file before calling it a failure.
+- Playwright waits only 10 minutes for its own build. On a busy PC run `pnpm build` first, start the server, then `pnpm e2e` reuses it. In Git Bash start `static-server.mjs` with `MSYS_NO_PATHCONV=1`, or the base path is rewritten.
 - Dates: never use `toISOString().slice(0,10)` for a calendar date (guard test S1.17.1). Use `localToday()` from `@enzi/domain/dates`.
 - Pages publish:
   1. Run `pnpm build:pages && pnpm e2e:pages` in apps/web, under the heavy queue.

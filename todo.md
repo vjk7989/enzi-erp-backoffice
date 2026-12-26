@@ -3,7 +3,7 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-26 · **Building:** E31.12 and E32; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-26 · **Building:** nothing; E31.12 and E32 built, waiting for founder approval; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
@@ -38,7 +38,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E32.5 Corrective actions | D | [x] 51a1e1d7 |
 | E32.6 Send rejected goods back (after .2) | B | [x] 81972fe6 |
 | E32.7 Defect report (after .2, .3, .5) | D | [x] 6f886448 |
-| E32.8 E2e and gate | C | [.] merged 5b93427c; full test run |
+| E32.8 E2e and gate | C | [x] 5b93427c |
 
 ### Kanban — main: E36 Policies the founder can change (docs/bmad/epics/e36-policies.md)
 | Story | Dev | Status |
@@ -96,6 +96,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - For the accountant, with E31 FQ8: late freight on fabric stays wholly in inventory even when part was used (buy 100 m at Rs 100, use 40 m, then Rs 1,000 freight: Rs 400 has no stock behind it); import IGST that cannot be recovered is posted to inventory but left out of the average cost (found in E31.10) [ ]
 - A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, bank import, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2) [ ]
 - Founder question: a goods return lowers what we owe in the books (2000/2500) but is not on the supplier statement, aging or open credits (ADR-217, "not money off"). Either the supplier credits every return and all of them show it, or only a credit or debit note lowers the balance; also check a return plus a debit note for the same goods does not count twice (found in E31.3) [ ]
+- E32 small notes: customer returns, adjustments and counts can hold or reject goods with no reason; corrective actions are not in global search, nor listed on their inspection; the queue shows only the latest reason when one size is held twice; the Inspection subtitle names only garments though rolls appear. [ ]
 - Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Fixed in E31.12 (531a8ec2) [x]
 - Inspection: one batch deciding two items of the same SKU from bins is refused whole (backToReceiving works each item out from the same start); fix before adding a "decide all" button (found in E31.7) [ ]
 - Store split counts any owner's transfers, and the requested quantity of a transfer picked short, so it can differ from replenishment (found in E31.4) [ ]
