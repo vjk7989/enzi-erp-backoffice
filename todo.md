@@ -31,8 +31,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E32 Quality control (docs/bmad/epics/e32-quality-control.md)
 | Story | Dev | Status |
 |---|---|---|
-| E32.1 Defect list | B | [.] building |
-| E32.2 Reason on hold and reject (after .1) | B | [ ] |
+| E32.1 Defect list | B | [x] 124ef954 |
+| E32.2 Reason on hold and reject (after .1) | B | [.] building |
 | E32.3 Defect types on inspections (after .1) | C | [ ] |
 | E32.4 Fabric score (after .2) | C | [ ] |
 | E32.5 Corrective actions | D | [.] building |
