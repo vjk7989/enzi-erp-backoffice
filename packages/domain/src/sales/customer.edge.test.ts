@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { policy } from "../policy";
 import { CustomerSchema, DEMO_OTP, LOYALTY_RULES, enrol, findOrCreateByPhone, normalisePhone, type Customer, type EnrolInput } from "./customer";
 
 const deepFreeze = <T>(o: T): T => {
@@ -144,9 +145,9 @@ describe("enrol: OTP (AC1, ADR-034 #9)", () => {
 });
 
 describe("enrol: Founding tier boundary (AC2)", () => {
-  it("launchOfferMembers is the placeholder 500", () => {
-    expect(LOYALTY_RULES.launchOfferMembers).toBe(500);
-    expect(LOYALTY_RULES.label).toBe("ENZI to decide");
+  it("the limit is a policy, 500 by default; only the numbers old records read again stay fixed", () => {
+    expect(policy("selling.foundingMembers")).toBe(500);
+    expect(LOYALTY_RULES).toEqual({ pointValue: 1, expiryMonths: 12 });
   });
   it.each([
     [0, "founding"],

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ROLES, can, rightProblem, setOverrideSource, type Right } from "./access";
 import { POLICIES, policy, policyProblem, setPolicySource, type PolicyKey } from "./policy";
 
-// Written out from section 2 of docs/bmad/epics/e36-policies.md, not read back from policy.ts.
+// Written out from section 2 of docs/bmad/epics/e36-policies.md and section E38.8 of e38-leftovers.md, not read back from policy.ts.
 const SPEC: Record<PolicyKey, [label: string, value: number]> = {
   "invoice.tolerancePct": ["Invoice difference allowed (%)", 0.5],
   "invoice.toleranceInr": ["Invoice difference allowed on rupee orders (₹)", 500],
@@ -16,6 +16,8 @@ const SPEC: Record<PolicyKey, [label: string, value: number]> = {
   "selling.deliveryAttempts": ["Delivery attempts before return", 3],
   "selling.shipWithinDays": ["Ship a paid order within (days)", 2],
   "selling.rupeesPerPoint": ["Rupees spent for one loyalty point", 100],
+  "selling.foundingPointsTimes": ["Founding members earn points times", 2],
+  "selling.foundingMembers": ["Founding members at launch", 500],
   "money.overdueCriticalDays": ["Overdue bill turns critical after (days)", 30],
   "quality.fabricPointsLimit": ["Fabric points allowed per 100 m²", 40],
 };

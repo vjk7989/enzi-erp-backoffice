@@ -1,5 +1,6 @@
+import { policy } from "../policy";
 import { describe, expect, it } from "vitest";
-import { DEMO_OTP, LOYALTY_RULES, enrol, findOrCreateByPhone, inBirthdayMonth, parseBirthday, normalisePhone, type Customer } from "./customer";
+import { DEMO_OTP, enrol, findOrCreateByPhone, inBirthdayMonth, parseBirthday, normalisePhone, type Customer } from "./customer";
 
 const guest = (phone = "+919820012345"): Customer => ({ id: "c1", phone, addresses: [] });
 const input = { via: "online" as const, consent: { whatsapp: true, email: false }, preferredChannel: "whatsapp" as const, memberCount: 0, now: new Date(2026, 11, 11) };
@@ -35,7 +36,7 @@ describe("enrol", () => {
     expect(r.ok && r.customer.member).toMatchObject({ joinedAt: "2026-12-11", otpVerifiedAt: "2026-12-11", via: "online", tier: "founding" });
   });
   it("founding cutoff at exactly N", () => {
-    const n = LOYALTY_RULES.launchOfferMembers;
+    const n = policy("selling.foundingMembers");
     const tier = (count: number) => {
       const r = enrol(guest(), DEMO_OTP, { ...input, memberCount: count });
       return r.ok ? r.customer.member?.tier : null;

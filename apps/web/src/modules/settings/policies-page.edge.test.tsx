@@ -45,11 +45,11 @@ beforeEach(() => {
 });
 
 describe("reading the page", () => {
-  it("lists the 13 policies in order with their hint, the number alone and Default", () => {
+  it("lists the 15 policies in order with their hint, the number alone and Default", () => {
     show("founder");
     const names = screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0].textContent);
     expect(names).toEqual(KEYS.map((k) => POLICIES[k].label + POLICIES[k].hint));
-    expect(KEYS.map((k) => cells(k)[1])).toEqual(["0.5", "500", "5", "60", "3", "2", "2", "15", "3", "2", "100", "30", "40"]);
+    expect(KEYS.map((k) => cells(k)[1])).toEqual(["0.5", "500", "5", "60", "3", "2", "2", "15", "3", "2", "100", "2", "500", "30", "40"]);
     expect(KEYS.map((k) => cells(k)[2])).toEqual(KEYS.map(() => "Default"));
   });
 
@@ -57,7 +57,7 @@ describe("reading the page", () => {
     await savePolicy(DAYS, 20, founder);
     for (const { id } of ROLES.filter((r) => r.id !== "founder")) {
       const view = show(id);
-      expect(screen.getAllByRole("row"), id).toHaveLength(14);
+      expect(screen.getAllByRole("row"), id).toHaveLength(16);
       expect(cells(DAYS).slice(1, 3), id).toEqual(["20", "Changed"]);
       expect(screen.queryByRole("button", { name: /edit/i }), id).toBeNull();
       expect(screen.queryByRole("columnheader", { name: "Actions" }), id).toBeNull();
@@ -147,6 +147,29 @@ describe("saving", () => {
     await closed();
     expect(cells(DAYS).slice(1, 3)).toEqual(["15", "Default"]);
     expect(JSON.parse(localStorage.getItem(POLICIES_KEY)!)).toEqual([]);
+  });
+});
+
+describe("the two membership numbers (E38.8)", () => {
+  it.each([
+    ["selling.foundingPointsTimes", "Founding members earn points times", ["1.5", "0", "11"], "Enter a whole number from 1 to 10.", "3"],
+    ["selling.foundingMembers", "Founding members at launch", ["0.5", "-1", "100001"], "Enter a whole number from 0 to 100000.", "0"],
+  ] as const)("%s: the founder is refused past the limits and saves an allowed value; the others may not", async (key, label, wrong, error, right) => {
+    show("founder");
+    fireEvent.click(screen.getByRole("button", { name: `Edit ${label}` }));
+    for (const text of wrong) {
+      type(text);
+      press("Save");
+      await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+      expect(screen.getByRole("alert"), text).toHaveTextContent(error);
+    }
+    expect(localStorage.getItem(POLICIES_KEY)).toBeNull();
+    type(right);
+    press("Save");
+    await closed();
+    expect(cells(key).slice(1, 3)).toEqual([right, "Changed"]);
+    for (const { id } of ROLES.filter((r) => r.id !== "founder")) expect(await savePolicy(key, 5, { role: id }), id).toBe("Only the founder can change policies.");
+    expect(policy(key)).toBe(Number(right));
   });
 });
 

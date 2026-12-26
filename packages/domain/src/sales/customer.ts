@@ -1,19 +1,18 @@
 import { z } from "zod";
 import { localToday } from "../dates";
+import { policy } from "../policy";
 
 /** Demo one-time code; nothing is really sent. */
 export const DEMO_OTP = "246810";
 
-/** Placeholder values, ENZI to decide (13.3, 13.4, 13.5, 13.8). */
+/**
+ * Placeholder values, ENZI to decide (13.3, 13.5). Fixed, not policies: old records read them again, so a change would
+ * alter posted journals (point value) and points people already have (expiry).
+ */
 export const LOYALTY_RULES = {
-  label: "ENZI to decide",
   /** One point is worth this many rupees. */
   pointValue: 1,
-  /** Points earned on an order are multiplied by this for the Founding tier. */
-  foundingEarnMultiplier: 2,
   expiryMonths: 12,
-  /** The first this-many members are Founding members. */
-  launchOfferMembers: 500,
 } as const;
 
 export const MEMBER_TIERS = ["member", "founding"] as const;
@@ -115,7 +114,7 @@ export function enrol(customer: Customer, otp: string, input: EnrolInput): Custo
     joinedAt: today,
     via: input.via,
     otpVerifiedAt: today,
-    tier: input.memberCount < LOYALTY_RULES.launchOfferMembers ? "founding" : "member",
+    tier: input.memberCount < policy("selling.foundingMembers") ? "founding" : "member",
     consent: input.consent,
     preferredChannel: input.preferredChannel,
     ...(input.birthday ? { birthday: input.birthday } : {}),

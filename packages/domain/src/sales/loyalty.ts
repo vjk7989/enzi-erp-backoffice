@@ -59,7 +59,7 @@ export const expiringWithin = (entries: readonly PointEntry[], customerId: strin
 /** Points for a paid amount (cash, card or UPI); null when it rounds to nothing. */
 export function earn(customerId: string, paid: number, tier: Member["tier"], ref: string, at: string): PointEntry | null {
   const base = Math.floor(paid / policy("selling.rupeesPerPoint"));
-  const points = tier === "founding" ? base * LOYALTY_RULES.foundingEarnMultiplier : base;
+  const points = tier === "founding" ? base * policy("selling.foundingPointsTimes") : base;
   return points > 0 ? { at, customerId, kind: "earn", points, ref } : null;
 }
 

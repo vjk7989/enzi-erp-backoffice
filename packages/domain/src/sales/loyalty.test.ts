@@ -1,3 +1,4 @@
+import { setPolicySource } from "../policy";
 import { describe, expect, it } from "vitest";
 import { balance, earn, expiresOn, expiringWithin, forReturn, nextExpiry, redeem, type PointEntry } from "./loyalty";
 
@@ -103,4 +104,13 @@ describe("nextExpiry", () => {
     expect(nextExpiry([e("2025-01-01", "earn", 10)], "c1", "2026-12-11")).toBeNull();
     expect(nextExpiry([e("2026-03-01", "earn", 10)], "c2", "2026-12-11")).toBeNull();
   });
+});
+
+it("a new founding multiplier changes only later sales", () => {
+  const before = earn("c1", 2500, "founding", "o1", "2026-12-11")!;
+  expect(before.points).toBe(50);
+  setPolicySource(() => ({ "selling.foundingPointsTimes": 3 }));
+  expect(earn("c1", 2500, "founding", "o2", "2026-12-12")?.points).toBe(75);
+  expect(balance([before], "c1", "2026-12-12")).toBe(50);
+  setPolicySource(() => ({}));
 });

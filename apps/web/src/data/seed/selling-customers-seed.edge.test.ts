@@ -1,4 +1,5 @@
-import { CustomerSchema, LOYALTY_RULES, MEMBER_TIERS } from "@enzi/domain/sales/customer";
+import { policy } from "@enzi/domain/policy";
+import { CustomerSchema, MEMBER_TIERS } from "@enzi/domain/sales/customer";
 import { balance, expiringWithin } from "@enzi/domain/sales/loyalty";
 import { creditBalance } from "@enzi/domain/sales/store-credit";
 import { describe, expect, it } from "vitest";
@@ -35,7 +36,7 @@ describe("customers seed: members", () => {
     for (const c of members) expect(MEMBER_TIERS).toContain(c.member!.tier);
     const founding = members.filter((c) => c.member!.tier === "founding").length;
     expect(founding).toBe(6);
-    expect(founding).toBeLessThanOrEqual(LOYALTY_RULES.launchOfferMembers);
+    expect(founding).toBeLessThanOrEqual(policy("selling.foundingMembers"));
   });
   it("join and code dates are real days on or before today", () => {
     for (const c of members) {
