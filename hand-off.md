@@ -11,7 +11,7 @@
 - Disk 2026-12-25: G: about 18 GB free after the founder ran `cleanup-old-worktrees.ps1` (repo root, git-excluded; lists by default, `-Delete` deletes leftover worktree folders git no longer knows).
 
 ## In flight
-- E38 leftover fixes building (founder: "finish all the remaining tasks"): spec docs/bmad/epics/e38-leftovers.md, waves in section 4, worktrees `e38-*`. E38.15 (later shipment, credit or points of one order never post; `posting.ts` keys) is being specified.
+- E38 leftover fixes: all 16 stories merged 2026-12-26, code 7f743dda, tests 84375ddc. **Waits for the founder's approval, then publish.** Full run on 80086b36: domain 11,533, ui 538, web 15,351 of 15,352, lint, typecheck, both builds, e2e 234 of 235, pages 2. The two failures held old wording (Jobber bill in the payment run, Inspection subtitle); updated, those files pass (19 and 3, plus the 5 of e38-leftovers). The pages build of this code is in `enzi-erp-backoffice.e24-3-rights/apps/web/out`.
 - Plans waiting for founder approval: E34, E33, E35, E25+E26. Build order: E34, E33; E35, E25+E26 (these pairs share files inside, so not side by side). After them E29 and Phase 7 need plans.
 - E32 and E31.12 gate green 2026-12-26 (code 5b93427c, test fix 818062b3): domain 11,437, ui 490, web 15,159, lint, typecheck, e2e 230, pages 2. Two web files timed out under load and passed alone; one e2e was updated for the Late actions column. The pages build is ready in `enzi-erp-backoffice.e24-3-rights/apps/web/out`. Approved and published 2026-12-26.
 - Leftover work folders (merged stories stay on disk): founder runs `cleanup-old-worktrees.ps1 -Delete`. A build needs about 0.5 GB.
@@ -28,9 +28,13 @@
    - E19 FQ10: finished-goods average cost excludes fabric and job work.
    - E13.7 packing-list scans live only on the page.
    - Money posting counts customs transfer costs and Finance stock value counts landed costs; neither counts both.
-   - E20: payment-run dialog labels a jobber bill "Invoice"; overdue jobber bills raise no attention item; sweep DataTable screens for page reset when arrays are rebuilt each render (fixed for opening balances in E20.9).
 
 ## Lessons this phase
+- **Two green stories can break main together (E38.1 + E38.6).** After the rebase on main, re-run the tests both touch before merging. A test that replaces `toast` needs `Object.assign(vi.fn(), { error: vi.fn() })`: full storage is reported through `toast.error` in AppProviders.
+- **Full run in parts:** scratchpad `gate38.sh <commit>`: 8 unit parts through the three light slots beside lint, builds and browser tests under the heavy lock; 35 minutes. It stops when the checkout is not the asked commit. A build folder with a local edit refuses the checkout, and tests then pass on the old code.
+- One lock, one job: a job releases its own slot when it ends; never free a slot early that a trap will free again.
+- **Table rows (E38.3):** a row is keyed by its own string `id`; give rows an `id` when a row button can remove or move the row. **Dialogs (E38.2)** give the focus back by themselves; no `opener` code in screens. **Save errors (E38.1):** `toastFailure(e)` from `src/shell/toast-failure.ts`.
+- **Posting (E38.15, .16):** a later shipment, credit or points entry has its own key; `posted-events.ts` works out what an old key covers and which points belong to a return or a cancel.
 - **Check scope again (E31.10):** money tests alone were green, but `modules/attention` reads pending postings, so nine tests there broke on main. A change to `money/posting.ts` or `landed-costs/data.ts` also runs `src/modules/attention`.
 - **The Today count and the search load after the page (E37.3).** Tests that read the badge need `beforeAll(() => import("@/src/shell/today-count"))` and a `waitFor`; tests that search wait for the loaded box (`show()` in `global-search.test.tsx`).
 - **Stored rows are shared (E37.1):** never change a row from a repository in place. `saveAll` writes the audit trail first, then the rows, each once (E37.2).
