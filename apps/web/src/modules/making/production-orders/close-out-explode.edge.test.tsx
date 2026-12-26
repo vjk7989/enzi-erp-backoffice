@@ -37,6 +37,9 @@ const CORD = "Cotton drawcord 140 cm · Sage";
 const CARE = "Printed care label";
 const INK_NAME = "Fixture ink 1613";
 
+/** One close-out row per material, as the screen sends them. */
+const used = (figures: Record<string, number>) => Object.entries(figures).map(([materialId, consumed]) => ({ materialId, consumed }));
+
 const line = (materialId: string, qtyPerGarment: number, uom: string, extra: Partial<BomLine> = {}): BomLine => ({ materialId, qtyPerGarment, uom, ...extra });
 const semi = (id: string, name: string, bom?: BomLine[]) =>
   materialRepo.createWithId(id, { kind: "semi-finished", code: id.toUpperCase(), name, uom: "pcs", ...(bom ? { bom } : {}) });
@@ -95,7 +98,9 @@ describe("edge: two-level BOM lists raw leaves (AC 1)", () => {
   it("closeOutOrder saves leaf rows only, never a semi-finished id, and moves only leaf stock", async () => {
     await twoLevel();
     const before = await moveCount();
-    const r = await closeOutOrder(ORDER, {}, aditi);
+    const leaves = used({ "mat-try-charcoal": 150, [INK]: 0, "mat-lbl-care": 0, "mat-els-25": 0 });
+    for (const id of [PANEL_A, PANEL_B]) expect((await closeOutOrder(ORDER, [...leaves, ...used({ [id]: 0 })], aditi)).ok).toBe(false);
+    const r = await closeOutOrder(ORDER, leaves, aditi);
     if (!r.ok) throw new Error(r.error);
     const order = (await productionOrderRepo.get(ORDER))!;
     expect(order.status).toBe("closed");
@@ -155,7 +160,7 @@ describe("edge: coloured leaves follow the order's colour", () => {
     detail();
     expect(await planned(TERRY_EMBER)).toBe("210 kg");
     expect(await table()).not.toHaveTextContent(TERRY);
-    const r = await closeOutOrder(ORDER, {}, aditi);
+    const r = await closeOutOrder(ORDER, used({ "mat-try-ember": 0, "mat-lbl-care": 0 }), aditi);
     if (!r.ok) throw new Error(r.error);
     expect(r.patch.closeOut!.rows.map((x) => x.materialId).sort()).toEqual(["mat-lbl-care", "mat-try-ember"]);
   });
@@ -167,7 +172,7 @@ describe("edge: coloured leaves follow the order's colour", () => {
     expect(await planned(TERRY)).toBe("165 kg");
     expect(screen.queryByText(/has no materials list yet/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close out" })).toBeEnabled();
-    expect((await closeOutOrder(ORDER, {}, aditi)).ok).toBe(true);
+    expect((await closeOutOrder(ORDER, used({ "mat-try-charcoal": 165 }), aditi)).ok).toBe(true);
   });
 });
 
@@ -194,7 +199,7 @@ describe("edge: leaf quantities scale with received good pieces", () => {
     detail();
     expect(await planned(TERRY)).toBe("0 kg");
     expect(screen.queryByText(/materials list/)).not.toBeInTheDocument();
-    const r = await closeOutOrder(ORDER, {}, aditi);
+    const r = await closeOutOrder(ORDER, [], aditi);
     if (r.ok) throw new Error("expected a refusal");
     expect(r.error).toMatch(/No good garments have been received/);
   });
@@ -250,7 +255,7 @@ describe("edge: an explode problem shows, disables Close out and refuses closeOu
   it.each(PROBLEMS)("%s: closeOutOrder refuses, no ledger movement, status unchanged", async (_, arrange, message) => {
     await arrange();
     const before = await moveCount();
-    const r = await closeOutOrder(ORDER, {}, aditi);
+    const r = await closeOutOrder(ORDER, [], aditi);
     if (r.ok) throw new Error("expected a refusal");
     expect(r.error).toMatch(message);
     expect(await moveCount()).toBe(before);
@@ -266,7 +271,7 @@ describe("edge: an explode problem shows, disables Close out and refuses closeOu
     expect(await planned(TERRY)).toBe("165 kg");
     expect(screen.queryByText(/levels deep/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close out" })).toBeEnabled();
-    expect((await closeOutOrder(ORDER, {}, aditi)).ok).toBe(true);
+    expect((await closeOutOrder(ORDER, used({ "mat-lbl-care": 0, "mat-try-charcoal": 165 }), aditi)).ok).toBe(true);
   });
 
   it("the problem is the first one only, shown once", async () => {
@@ -310,7 +315,7 @@ describe("edge: a flat BOM is unchanged", () => {
     detail();
     expect(await planned(TERRY)).toBe("165 kg");
     expect(await bodyRows()).toBe(4);
-    const r = await closeOutOrder(ORDER, {}, aditi);
+    const r = await closeOutOrder(ORDER, used({ "mat-try-charcoal": 165, "mat-els-25": 0, "mat-drw-cot-140": 300, "mat-lbl-care": 0 }), aditi);
     if (!r.ok) throw new Error(r.error);
     expect(r.patch.closeOut!.rows).toHaveLength(4);
   });

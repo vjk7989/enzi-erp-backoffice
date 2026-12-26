@@ -37,6 +37,14 @@ const ELASTIC = "Elastic band 25 mm";
 const CORD = "Cotton drawcord 140 cm · Sage";
 const CARE = "Printed care label";
 
+/** What the screen sends for prd-000003 when nothing is typed: planned, capped at what was issued. `terry` is the typed figure. */
+const rows3 = (terry = 165) => [
+  { materialId: "mat-try-charcoal", consumed: terry },
+  { materialId: "mat-els-25", consumed: 0 },
+  { materialId: "mat-drw-cot-140", consumed: 300 },
+  { materialId: "mat-lbl-care", consumed: 0 },
+];
+
 const detail = (id: string, userId = "usr-aditi") => renderAs(<ProductionOrderDetail id={id} />, userId);
 const table = () => screen.findByRole("table", { name: "Consumption against plan" });
 const cells = async (label: string) => {
@@ -52,7 +60,7 @@ const onHand = async (skuId: string) =>
   balances(await allMoves(), { state: "ready", locationId: "loc-kavya", ownerId: "co-in" })
     .filter((b) => b.skuId === skuId)
     .reduce((s, b) => s + b.qty, 0);
-const type = (label: string, value: string) => fireEvent.change(screen.getByRole("textbox", { name: `Consumed ${label}` }), { target: { value } });
+const type = (label: string, value: string) => fireEvent.change(screen.getByRole("textbox", { name: `Used ${label}` }), { target: { value } });
 const clickClose = () => fireEvent.click(screen.getByRole("button", { name: "Close out" }));
 
 /* ---------------- AC 1: the table ---------------- */
@@ -60,12 +68,12 @@ const clickClose = () => fireEvent.click(screen.getByRole("button", { name: "Clo
 describe("edge: close-out table (AC 1)", () => {
   it("prd-000003: planned = BOM x received good, issued, default consumed, leftover, variance per material", async () => {
     detail("prd-000003");
-    // [material, planned, issued, consumed, leftover, variance]
-    expect((await cells(TERRY)).filter((_, i) => i !== 3)).toEqual([TERRY, "165 kg", "270 kg", "105 kg", "0%"]);
-    expect(screen.getByRole("textbox", { name: `Consumed ${TERRY}` })).toHaveValue("165");
-    expect((await cells(ELASTIC)).filter((_, i) => i !== 3)).toEqual([ELASTIC, "270 m", "0 m", "0 m", "-100%"]);
-    expect((await cells(CORD)).filter((_, i) => i !== 3)).toEqual([CORD, "300 pcs", "600 pcs", "300 pcs", "0%"]);
-    expect((await cells(CARE)).filter((_, i) => i !== 3)).toEqual([CARE, "300 pcs", "0 pcs", "0 pcs", "-100%"]);
+    // [material, planned, issued, used, wasted, left, variance]; the used and wasted boxes are left out
+    expect((await cells(TERRY)).filter((_, i) => i !== 3 && i !== 4)).toEqual([TERRY, "165 kg", "270 kg", "105 kg", "0%"]);
+    expect(screen.getByRole("textbox", { name: `Used ${TERRY}` })).toHaveValue("165");
+    expect((await cells(ELASTIC)).filter((_, i) => i !== 3 && i !== 4)).toEqual([ELASTIC, "270 m", "0 m", "0 m", "-100%"]);
+    expect((await cells(CORD)).filter((_, i) => i !== 3 && i !== 4)).toEqual([CORD, "300 pcs", "600 pcs", "300 pcs", "0%"]);
+    expect((await cells(CARE)).filter((_, i) => i !== 3 && i !== 4)).toEqual([CARE, "300 pcs", "0 pcs", "0 pcs", "-100%"]);
     expect(screen.getByText(/passed final inspection/)).toHaveTextContent("Received good: 300 · passed final inspection: 600");
   });
 
@@ -73,12 +81,12 @@ describe("edge: close-out table (AC 1)", () => {
     detail("prd-000003");
     await table();
     type(TERRY, "166");
-    await waitFor(async () => expect((await cells(TERRY))[4]).toBe("104 kg"));
-    expect((await cells(TERRY))[5]).toBe("0.6%");
+    await waitFor(async () => expect((await cells(TERRY))[5]).toBe("104 kg"));
+    expect((await cells(TERRY))[6]).toBe("0.6%");
     type(TERRY, "170");
-    await waitFor(async () => expect((await cells(TERRY))[5]).toBe("3%"));
+    await waitFor(async () => expect((await cells(TERRY))[6]).toBe("3%"));
     type(TERRY, "164.95"); // -0.0303 % rounds to 0, never "-0%"
-    await waitFor(async () => expect((await cells(TERRY))[5]).toBe("0%"));
+    await waitFor(async () => expect((await cells(TERRY))[6]).toBe("0%"));
   });
 
   it("colour-specific BOM: prd-000001 (ember) lists only the ember fabric and the shared care label", async () => {
@@ -97,12 +105,15 @@ describe("edge: close-out table (AC 1)", () => {
     const row = await cells(TERRY);
     expect(row[2]).toBe("factory");
     expect(row[3]).toBe("factory");
-    expect(row[4]).toBe("—");
-    expect(screen.queryByRole("textbox", { name: `Consumed ${TERRY}` })).toBeNull();
-    expect(screen.getByRole("textbox", { name: `Consumed ${CORD}` })).toBeInTheDocument();
+    expect(row[5]).toBe("—");
+    expect(screen.queryByRole("textbox", { name: `Used ${TERRY}` })).toBeNull();
+    expect(screen.getByRole("textbox", { name: `Used ${CORD}` })).toBeInTheDocument();
 
     const terryBefore = await onHand("mat-try-charcoal");
-    const r = await closeOutOrder("prd-000003", { "mat-try-charcoal": 999 }, aditi);
+    const before = await moveCount();
+    expect((await closeOutOrder("prd-000003", rows3(999), aditi)).ok).toBe(false); // a row for the factory's fabric is refused
+    expect(await moveCount()).toBe(before);
+    const r = await closeOutOrder("prd-000003", rows3().slice(1), aditi);
     expect(r.ok).toBe(true);
     const mine = (await allMoves()).filter((m) => m.refId === "prd-000003");
     expect(mine.map((m) => m.skuId)).toEqual(["mat-drw-cot-140"]);
@@ -116,7 +127,7 @@ describe("edge: close-out table (AC 1)", () => {
     expect(screen.queryByRole("table", { name: "Consumption against plan" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Close out" })).toBeNull();
     const before = await moveCount();
-    const r = await closeOutOrder("prd-000003", {}, aditi);
+    const r = await closeOutOrder("prd-000003", rows3(), aditi);
     expect(r.ok).toBe(false);
     expect(await moveCount()).toBe(before);
     expect((await productionOrderRepo.get("prd-000003"))?.status).toBe("planned");
@@ -132,14 +143,14 @@ describe("edge: who sees Close out, inputs and Plan inspection (AC 2, 3)", () =>
     await screen.findByRole("link", { name: "INS-000003" });
     const manage = MANAGERS.has(role);
     expect(screen.queryByRole("button", { name: "Close out" }) !== null).toBe(manage);
-    expect(screen.queryAllByRole("textbox", { name: /^Consumed / }).length > 0).toBe(manage);
+    expect(screen.queryAllByRole("textbox", { name: /^(Used|Wasted) / }).length > 0).toBe(manage);
     expect(screen.queryByRole("link", { name: "Plan inspection" }) !== null).toBe(PLANNERS.has(role));
     if (!manage) expect((await cells(TERRY))[3]).toBe("165 kg");
   });
 
   it("qc can plan an inspection but the close-out itself refuses a qc user and writes nothing", async () => {
     const before = await moveCount();
-    const r = await closeOutOrder("prd-000003", {}, meera);
+    const r = await closeOutOrder("prd-000003", rows3(), meera);
     expect(r.ok).toBe(false);
     expect(await moveCount()).toBe(before);
     expect((await productionOrderRepo.get("prd-000003"))?.status).toBe("in-production");
@@ -165,10 +176,10 @@ describe("edge: Close out (AC 2)", () => {
     expect(order.status).toBe("closed");
     expect(order.closeOut?.rows).toEqual(
       expect.arrayContaining([
-        { materialId: "mat-try-charcoal", consumed: 170 },
-        { materialId: "mat-drw-cot-140", consumed: 300 },
-        { materialId: "mat-els-25", consumed: 0 },
-        { materialId: "mat-lbl-care", consumed: 0 },
+        { materialId: "mat-try-charcoal", consumed: 170, wasted: 0 },
+        { materialId: "mat-drw-cot-140", consumed: 300, wasted: 0 },
+        { materialId: "mat-els-25", consumed: 0, wasted: 0 },
+        { materialId: "mat-lbl-care", consumed: 0, wasted: 0 },
       ]),
     );
     expect(order.closeOut?.rows).toHaveLength(4);
@@ -187,7 +198,7 @@ describe("edge: Close out (AC 2)", () => {
 
   it("consuming exactly what is on hand at the factory is allowed (boundary)", async () => {
     const terry = await onHand("mat-try-charcoal");
-    const r = await closeOutOrder("prd-000003", { "mat-try-charcoal": terry }, aditi);
+    const r = await closeOutOrder("prd-000003", rows3(terry), aditi);
     expect(r.ok).toBe(true);
     expect(await onHand("mat-try-charcoal")).toBe(0);
   });
@@ -215,7 +226,7 @@ describe("edge: Close out (AC 2)", () => {
 
   it("prd-000002 (received 0) refuses with a message, ledger and order unchanged", async () => {
     const before = await moveCount();
-    const r = await closeOutOrder("prd-000002", {}, aditi);
+    const r = await closeOutOrder("prd-000002", rows3(0).map((x) => ({ ...x, consumed: 0 })), aditi);
     expect(r.ok).toBe(false);
     expect(await moveCount()).toBe(before);
     expect((await productionOrderRepo.get("prd-000002"))?.status).toBe("in-production");
@@ -236,8 +247,8 @@ describe("edge: Close out (AC 2)", () => {
   it("two concurrent closes with different amounts: exactly one wins, ledger written once", async () => {
     const before = await moveCount();
     const [a, b] = await Promise.all([
-      closeOutOrder("prd-000003", { "mat-try-charcoal": 160 }, aditi),
-      closeOutOrder("prd-000003", { "mat-try-charcoal": 170 }, aditi),
+      closeOutOrder("prd-000003", rows3(160), aditi),
+      closeOutOrder("prd-000003", rows3(170), aditi),
     ]);
     expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
     expect(await moveCount()).toBe(before + 2);
@@ -247,7 +258,7 @@ describe("edge: Close out (AC 2)", () => {
   it("a stale second tab clicking Close out after another tab closed is refused and writes nothing", async () => {
     detail("prd-000003");
     await table();
-    expect((await closeOutOrder("prd-000003", {}, aditi)).ok).toBe(true);
+    expect((await closeOutOrder("prd-000003", rows3(), aditi)).ok).toBe(true);
     const after = await moveCount();
     clickClose();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Close out" })).toBeNull());
@@ -266,12 +277,12 @@ describe("edge: a closed order is read-only (AC 2)", () => {
     expect(within(saved).getByRole("cell", { name: "92 kg" })).toBeInTheDocument();
     expect(within(saved).getByRole("cell", { name: "410 pcs" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close out" })).toBeNull();
-    expect(screen.queryAllByRole("textbox", { name: /^Consumed / })).toHaveLength(0);
+    expect(screen.queryAllByRole("textbox", { name: /^(Used|Wasted) / })).toHaveLength(0);
   });
 
   it("closing prd-000004 again is refused and writes nothing", async () => {
     const before = await moveCount();
-    const r = await closeOutOrder("prd-000004", {}, aditi);
+    const r = await closeOutOrder("prd-000004", [{ materialId: "mat-jer-ember", consumed: 0 }, { materialId: "mat-lbl-care", consumed: 0 }], aditi);
     expect(r.ok).toBe(false);
     expect(await moveCount()).toBe(before);
   });

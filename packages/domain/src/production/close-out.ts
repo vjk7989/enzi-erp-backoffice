@@ -142,11 +142,11 @@ export function closeOut(i: CloseOutInput): Result<CloseOutPatch> {
   const name = i.materialName ?? ((id: string) => id);
   const seen = new Set<string>();
   for (const r of i.rows) {
-    if (!Number.isFinite(r.consumed) || r.consumed < 0) return { ok: false, error: "Consumed quantities must be numbers, zero or more." };
-    const planRow = i.plan.find((p) => p.materialId === r.materialId);
-    if (!planRow) return { ok: false, error: `${name(r.materialId)} is not a material of this order's plan.` };
-    if (planRow.supplier === "factory") return { ok: false, error: `${name(r.materialId)} is bought by the factory, so it is not consumed from ENZI stock.` };
     const what = r.lotId ? `${name(r.materialId)}, roll ${r.lotId}` : name(r.materialId);
+    if (!Number.isFinite(r.consumed) || r.consumed < 0) return { ok: false, error: `${what}: used and wasted must be numbers, zero or more.` };
+    const planRow = i.plan.find((p) => p.materialId === r.materialId);
+    if (!planRow) return { ok: false, error: `${what} is not a material of this order's plan.` };
+    if (planRow.supplier === "factory") return { ok: false, error: `${what} is bought by the factory, so it is not consumed from ENZI stock.` };
     const wasted = r.wasted ?? 0;
     if (!Number.isFinite(wasted) || wasted < 0 || round3(wasted) > round3(r.consumed)) {
       return { ok: false, error: `${what}: wasted must be zero or more, and no more than what was consumed.` };
