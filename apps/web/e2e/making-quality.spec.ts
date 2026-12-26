@@ -27,6 +27,7 @@ test("QC records a failed final (AQL plan, critical defect with photo, a chest o
 
   // A critical defect needs a photo.
   await main.getByRole("button", { name: "Add a defect" }).click();
+  await pick(page, "Type of defect 1", "Needle fragment");
   await pick(page, "Class of defect 1", "Critical");
   await main.getByLabel("What is wrong (defect 1)").fill("Needle fragment in the hem");
   await expect(main.getByText("A major or critical defect needs a photo.")).toBeVisible();

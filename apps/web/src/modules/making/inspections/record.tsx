@@ -41,11 +41,13 @@ import { PageHeader } from "@/src/shell/page-header";
 import { Attachments, fileToAttachment } from "../../buying/attachments";
 import { useActor } from "../../buying/requisitions/ctx";
 import { ViewOnly } from "../../buying/requisitions/shared";
+import { ALL, defectTypeHooks } from "../defects/data";
 import { productionOrderHooks } from "../production-orders/data";
 import { serial, techPackHooks } from "../tech-packs/data";
 import { CLASS_LABELS, KIND_LABELS, OUTCOME_LABELS, inspectionHooks, inspectionRepo } from "./data";
 
-type Row = { class: Defect["class"]; description: string; qty: string; photo?: Attachment };
+/** `classChanged`: the user picked the class, so picking another type no longer refills it (E32.3 AC 2). */
+type Row = { typeId: string; class: Defect["class"]; classChanged?: boolean; description: string; qty: string; photo?: Attachment };
 
 export function InspectionRecordForm({ id }: { id: string }) {
   const { can } = useSession();
@@ -55,6 +57,7 @@ export function InspectionRecordForm({ id }: { id: string }) {
   const order = productionOrderHooks.useOne(q.data?.productionOrderId);
   const pack = techPackHooks.useOne(order.data?.techPackId);
   const update = inspectionHooks.useUpdate();
+  const types = defectTypeHooks.useList(ALL).data?.items ?? [];
   const busy = useRef(false);
 
   const [rows, setRows] = useState<Row[]>([]);
@@ -94,7 +97,7 @@ export function InspectionRecordForm({ id }: { id: string }) {
   const sizes = Object.keys(poms[0]?.values ?? {});
   const plan = aqlPlan(insp.lotSize);
 
-  const defects: Defect[] = rows.map((r) => ({ class: r.class, description: r.description, qty: Number(r.qty), photo: r.photo }));
+  const defects: Defect[] = rows.map((r) => ({ typeId: r.typeId || undefined, class: r.class, description: r.description, qty: Number(r.qty), photo: r.photo }));
   const measurements = poms.flatMap((p) =>
     sizes.flatMap((s) => {
       const v = (grid[`${p.code}|${s}`] ?? "").trim();
@@ -108,6 +111,12 @@ export function InspectionRecordForm({ id }: { id: string }) {
   const counts = defectCounts(defects, measurements, poms);
 
   const setRow = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, n) => (n === i ? { ...r, ...patch } : r)));
+
+  // a new type brings its usual class, unless the user chose one
+  const pickType = (i: number, typeId: string) => {
+    const type = types.find((t) => t.id === typeId);
+    setRows((rs) => rs.map((r, n) => (n === i ? { ...r, typeId, class: r.classChanged || !type ? r.class : type.class } : r)));
+  };
 
   const save = async () => {
     if (busy.current) return;
@@ -172,9 +181,25 @@ export function InspectionRecordForm({ id }: { id: string }) {
             <h2 className="font-display text-base font-semibold">Defects found</h2>
             {rows.length === 0 ? <p className="text-sm text-muted-foreground">No defects entered.</p> : null}
             {rows.map((r, i) => (
-              <div key={i} className="grid items-end gap-3 sm:grid-cols-[8rem_1fr_6rem_auto]">
+              <div key={i} className="grid items-end gap-3 sm:grid-cols-[1fr_8rem_6rem_auto]">
+                <Field label={`Type of defect ${i + 1}`} htmlFor={`ins-type-${i}`}>
+                  <Select value={r.typeId} onValueChange={(v) => pickType(i, v)}>
+                    <SelectTrigger id={`ins-type-${i}`} aria-label={`Type of defect ${i + 1}`}>
+                      <SelectValue placeholder="Pick a type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {types
+                        .filter((t) => t.active)
+                        .map((t) => (
+                          <SelectItem key={t.id} value={t.id}>
+                            {t.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
                 <Field label={`Class of defect ${i + 1}`} htmlFor={`ins-class-${i}`}>
-                  <Select value={r.class} onValueChange={(v) => setRow(i, { class: v as Defect["class"] })}>
+                  <Select value={r.class} onValueChange={(v) => setRow(i, { class: v as Defect["class"], classChanged: true })}>
                     <SelectTrigger id={`ins-class-${i}`} aria-label={`Class of defect ${i + 1}`}>
                       <SelectValue />
                     </SelectTrigger>
@@ -187,15 +212,17 @@ export function InspectionRecordForm({ id }: { id: string }) {
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field label={`What is wrong (defect ${i + 1})`} htmlFor={`ins-desc-${i}`}>
-                  <Input id={`ins-desc-${i}`} value={r.description} onChange={(e) => setRow(i, { description: e.target.value })} />
-                </Field>
                 <Field label={`Pieces (defect ${i + 1})`} htmlFor={`ins-qty-${i}`}>
                   <Input id={`ins-qty-${i}`} inputMode="numeric" value={r.qty} onChange={(e) => setRow(i, { qty: e.target.value })} />
                 </Field>
                 <Button variant="ghost" size="sm" aria-label={`Remove defect ${i + 1}`} onClick={() => setRows((rs) => rs.filter((_, n) => n !== i))}>
                   Remove
                 </Button>
+                <div className="sm:col-span-4">
+                  <Field label={`What is wrong (defect ${i + 1}), optional`} htmlFor={`ins-desc-${i}`}>
+                    <Input id={`ins-desc-${i}`} value={r.description} onChange={(e) => setRow(i, { description: e.target.value })} />
+                  </Field>
+                </div>
                 <div className="flex flex-col gap-1 sm:col-span-4">
                   <label htmlFor={`ins-photo-${i}`} className="text-[13px] font-semibold">
                     Photo for defect {i + 1} {r.class === "minor" ? "(optional)" : "(needed)"}
@@ -215,7 +242,7 @@ export function InspectionRecordForm({ id }: { id: string }) {
               </div>
             ))}
             <div>
-              <Button variant="outline" onClick={() => setRows((rs) => [...rs, { class: "minor", description: "", qty: "1" }])}>
+              <Button variant="outline" onClick={() => setRows((rs) => [...rs, { typeId: "", class: "minor", description: "", qty: "1" }])}>
                 Add a defect
               </Button>
             </div>

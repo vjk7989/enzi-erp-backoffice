@@ -4,6 +4,8 @@ import type { ReactElement, ReactNode } from "react";
 
 import { AppProviders } from "@/src/data/providers";
 import { SESSION_KEY } from "@/src/data/session";
+import defectTypes from "@/src/data/seed/making/defect-types.json";
+import inspections from "@/src/data/seed/making/inspections.json";
 import users from "@/src/data/seed/users.json";
 import { USERS_KEY, readUsers } from "@/src/data/users";
 
@@ -13,6 +15,7 @@ import RecordPage from "@/app/(console)/making/inspections/record/page";
 import ViewPage from "@/app/(console)/making/inspections/view/page";
 import type { Inspection } from "@enzi/domain/production/inspection";
 
+import { defectTypeRepo } from "../defects/data";
 import { inspectionRepo } from "./data";
 import { InspectionDetail } from "./detail";
 import { InspectionForm } from "./form";
@@ -353,6 +356,7 @@ describe("InspectionRecordForm: refusals write nothing (AC 2)", () => {
     as("usr-meera", <InspectionRecordForm id="ins-000007" />);
     await upload("lot.jpg");
     fireEvent.click(screen.getByRole("button", { name: "Add a defect" }));
+    await pick("Type of defect 1", "Loose thread");
     await pick("Class of defect 1", "Major");
     expect(await screen.findByText("A major or critical defect needs a photo.")).toBeInTheDocument();
     expect(screen.getByText("Photo for defect 1 (needed)")).toBeInTheDocument();
@@ -393,6 +397,7 @@ describe("InspectionRecordForm: refusals write nothing (AC 2)", () => {
     as("usr-meera", <InspectionRecordForm id="ins-000007" />);
     await upload("lot.jpg");
     fireEvent.click(screen.getByRole("button", { name: "Add a defect" }));
+    await pick("Type of defect 1", "Loose thread");
     fireEvent.change(screen.getByLabelText("Pieces (defect 1)"), { target: { value: "11" } });
     fireEvent.click(screen.getByRole("button", { name: "Record result" }));
     expect(await screen.findByText("A failed inspection needs an outcome: rework or send back.")).toBeInTheDocument();
@@ -407,6 +412,7 @@ describe("InspectionRecordForm: outcome only when failed (AC 2)", () => {
     expect(ddOf("Accept up to (Ac)")).toBe("10");
     await upload("lot.jpg");
     fireEvent.click(screen.getByRole("button", { name: "Add a defect" }));
+    await pick("Type of defect 1", "Loose thread");
     fireEvent.change(screen.getByLabelText("Pieces (defect 1)"), { target: { value: "11" } });
     await pick("What happens to the lot", "Sent to rework");
     fireEvent.change(screen.getByLabelText("Pieces (defect 1)"), { target: { value: "10" } });
@@ -424,6 +430,7 @@ describe("InspectionRecordForm: outcome only when failed (AC 2)", () => {
     as("usr-meera", <InspectionRecordForm id="ins-000007" />);
     await upload("lot.jpg");
     fireEvent.click(await screen.findByRole("button", { name: "Add a defect" }));
+    await pick("Type of defect 1", "Loose thread");
     fireEvent.change(screen.getByLabelText("Pieces (defect 1)"), { target: { value: "11" } });
     await pick("What happens to the lot", "Sent back to the supplier");
     fireEvent.click(screen.getByRole("button", { name: "Record result" }));
@@ -730,5 +737,113 @@ describe("inspection routes", () => {
     as("usr-meera", <NewPage />);
     expect(await screen.findByRole("combobox", { name: "What is inspected" })).toHaveTextContent("Choose a production order or purchase order");
     expect(planText()).toBe("Enter the lot size to see the sampling plan.");
+  });
+});
+
+// ---------------------------------------------------------------- E32.3: defect types
+describe("InspectionRecordForm: defect types (E32.3)", () => {
+  const addLine = async () => fireEvent.click(await screen.findByRole("button", { name: "Add a defect" }));
+  const box = (what: "Type" | "Class", n: number) => screen.getByRole("combobox", { name: `${what} of defect ${n}` });
+  const record = () => fireEvent.click(screen.getByRole("button", { name: "Record result" }));
+
+  it("a defect without a type is refused and nothing is saved", async () => {
+    const before = await one("ins-000007");
+    as("usr-meera", <InspectionRecordForm id="ins-000007" />);
+    await upload("lot.jpg");
+    await addLine();
+    fireEvent.change(screen.getByLabelText("What is wrong (defect 1), optional"), { target: { value: "Thread hanging" } });
+    record();
+    // once under "What is missing", once as the refusal
+    await waitFor(() => expect(screen.getAllByText("Pick the type of defect 1.")).toHaveLength(2));
+    expect(await one("ins-000007")).toEqual(before);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("names line 2 when only it lacks a type; once picked, both types are saved with empty notes", async () => {
+    as("usr-meera", <InspectionRecordForm id="ins-000007" />);
+    await upload("lot.jpg");
+    await addLine();
+    await addLine();
+    await pick("Type of defect 1", "Loose thread");
+    record();
+    await waitFor(() => expect(screen.getAllByText("Pick the type of defect 2.")).toHaveLength(2));
+    expect(screen.queryByText("Pick the type of defect 1.")).toBeNull();
+    expect((await one("ins-000007")).status).toBe("planned");
+
+    await pick("Type of defect 2", "Uneven hem");
+    record();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/making/inspections/view?id=ins-000007"));
+    const saved = await one("ins-000007");
+    expect(saved.status).toBe("passed");
+    expect(saved.defects).toMatchObject([
+      { typeId: "def-loose-thread", class: "minor", description: "", qty: 1 },
+      { typeId: "def-uneven-hem", class: "minor", description: "", qty: 1 },
+    ]);
+  });
+
+  it("a critical type fills the class, which fails the lot and asks for a photo", async () => {
+    as("usr-meera", <InspectionRecordForm id="ins-000007" />);
+    await addLine();
+    expect(screen.getByText("Pass")).toBeInTheDocument();
+    await pick("Type of defect 1", "Needle fragment");
+    expect(box("Class", 1)).toHaveTextContent("Critical");
+    expect(screen.getByText("Fail")).toBeInTheDocument();
+    expect(screen.getByText("Photo for defect 1 (needed)")).toBeInTheDocument();
+  });
+
+  it("removing the middle line keeps the type and the chosen class of the others, and a new line starts empty", async () => {
+    as("usr-meera", <InspectionRecordForm id="ins-000007" />);
+    await addLine();
+    await addLine();
+    await addLine();
+    await pick("Type of defect 1", "Open seam");
+    await pick("Type of defect 2", "Hole or tear");
+    await pick("Type of defect 3", "Uneven hem");
+    await pick("Class of defect 3", "Major");
+    fireEvent.click(screen.getByRole("button", { name: "Remove defect 2" }));
+    expect(screen.queryByRole("combobox", { name: "Type of defect 3" })).toBeNull();
+    expect(box("Type", 1)).toHaveTextContent("Open seam");
+    expect(box("Class", 1)).toHaveTextContent("Major");
+    expect(box("Type", 2)).toHaveTextContent("Uneven hem");
+    expect(box("Class", 2)).toHaveTextContent("Major");
+
+    // the choice moved with its line: line 2 keeps its class, line 1 and the new line still refill
+    await pick("Type of defect 2", "Hole or tear");
+    expect(box("Class", 2)).toHaveTextContent("Major");
+    await pick("Type of defect 1", "Loose thread");
+    expect(box("Class", 1)).toHaveTextContent("Minor");
+    await addLine();
+    expect(box("Type", 3)).toHaveTextContent("Pick a type");
+    await pick("Type of defect 3", "Needle fragment");
+    expect(box("Class", 3)).toHaveTextContent("Critical");
+  });
+
+  it("a type switched off after the result is no longer offered, but the inspection still shows its name", async () => {
+    await inspectionRepo.update("ins-000007", { status: "passed", defects: [{ typeId: "def-stain", class: "minor", description: "", qty: 1 }] });
+    await defectTypeRepo.update("def-stain", { active: false });
+    await plantRound1("t-off", 40);
+    const form = as("usr-meera", <InspectionRecordForm id="t-off" />);
+    await addLine();
+    fireEvent.pointerDown(box("Type", 1), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    const offered = (await screen.findAllByRole("option")).map((o) => o.textContent);
+    expect(offered).toHaveLength(defectTypes.length - 1);
+    expect(offered).not.toContain("Stain or dirt mark");
+    form.unmount();
+    as("usr-meera", <InspectionDetail id="ins-000007" />);
+    expect(within(await screen.findByRole("table", { name: "Defects found" })).getByText("Stain or dirt mark")).toBeInTheDocument();
+  });
+
+  it("an old inspection without types opens and shows its text", async () => {
+    await inspectionRepo.update("ins-000007", { status: "passed", defects: [{ class: "major", description: "Collar sewn crooked", qty: 2 }] });
+    as("usr-meera", <InspectionDetail id="ins-000007" />);
+    const row = within(await screen.findByRole("table", { name: "Defects found" })).getByText("Collar sewn crooked").closest("tr")!;
+    expect([...row.cells].slice(0, 4).map((c) => c.textContent)).toEqual(["—", "Major", "Collar sewn crooked", "2"]);
+  });
+
+  it("every seeded defect names a seeded defect type", () => {
+    const known = defectTypes.map((t) => t.id);
+    const used = inspections.flatMap((i) => i.defects.map((x) => x.typeId));
+    expect(used.length).toBeGreaterThan(0);
+    expect(used.filter((t) => !known.includes(t))).toEqual([]);
   });
 });

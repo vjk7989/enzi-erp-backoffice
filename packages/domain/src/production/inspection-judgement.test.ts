@@ -9,7 +9,7 @@ const poms: Pom[] = [
   { code: "LN", name: "Length", tolerance: 1, values: { M: 70 } },
 ];
 const lot150 = { lotSize: 150 }; // accept 2, reject 3
-const d = (cls: Defect["class"], qty = 1, photo?: typeof att): Defect => ({ class: cls, description: "x", qty, photo });
+const d = (cls: Defect["class"], qty = 1, photo?: typeof att): Defect => ({ typeId: "def-x", class: cls, description: "x", qty, photo });
 const m = (pomCode: string, measured: number, size = "M") => ({ pomCode, size, measured });
 
 describe("defectCounts", () => {
@@ -47,6 +47,10 @@ describe("suggestResult", () => {
 });
 
 describe("missingForRecord", () => {
+  it("names each defect that has no type", () => {
+    const ready = { defects: [d("minor"), { ...d("minor"), typeId: undefined }], measurements: [], evidence: [att] };
+    expect(missingForRecord(lot150, ready, [])).toEqual(["Pick the type of defect 2."]);
+  });
   const ready = { defects: [], measurements: [m("CH", 50), m("LN", 70)], evidence: [att] };
   it("is empty when ready", () => {
     expect(missingForRecord(lot150, ready, poms)).toEqual([]);

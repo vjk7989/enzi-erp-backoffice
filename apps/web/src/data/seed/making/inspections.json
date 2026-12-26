@@ -11,11 +11,13 @@
     "status": "passed",
     "defects": [
       {
+        "typeId": "def-loose-thread",
         "class": "minor",
         "description": "Loose thread at hem",
         "qty": 3
       },
       {
+        "typeId": "def-shade-difference",
         "class": "major",
         "description": "Shade difference on one panel",
         "qty": 1,
@@ -92,6 +94,7 @@
     "outcome": "rework",
     "defects": [
       {
+        "typeId": "def-skipped-stitch",
         "class": "major",
         "description": "Waistband stitching skipped",
         "qty": 8,
@@ -168,6 +171,7 @@
     "status": "passed",
     "defects": [
       {
+        "typeId": "def-loose-thread",
         "class": "minor",
         "description": "Loose thread at pocket",
         "qty": 2
@@ -236,6 +240,7 @@
     "outcome": "rework",
     "defects": [
       {
+        "typeId": "def-needle-fragment",
         "class": "critical",
         "description": "Broken needle fragment found in a garment",
         "qty": 1,
@@ -333,6 +338,7 @@
     "status": "passed",
     "defects": [
       {
+        "typeId": "def-uneven-hem",
         "class": "minor",
         "description": "Uneven hem",
         "qty": 2

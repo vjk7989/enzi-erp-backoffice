@@ -37,7 +37,7 @@ const okMeas = [
 const input: InspectionResultInput = { defects: [], measurements: okMeas, evidence: [att] };
 type SamplePlan = { sampleSize: number; accept: number; reject: number };
 const d = (cls: Defect["class"], qty: number, photo = true): Defect =>
-  ({ class: cls, description: "x", qty, ...(photo ? { photo: att } : {}) });
+  ({ typeId: "def-loose-thread", class: cls, description: "x", qty, ...(photo ? { photo: att } : {}) });
 const deepFreeze = <T>(o: T): T => {
   if (o && typeof o === "object") {
     Object.values(o).forEach(deepFreeze);

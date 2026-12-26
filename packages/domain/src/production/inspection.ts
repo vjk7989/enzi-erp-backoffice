@@ -20,6 +20,8 @@ export const INSPECTION_OUTCOMES = ["rework", "send-back"] as const;
 export const DEFECT_CLASSES = ["minor", "major", "critical"] as const;
 
 export const DefectSchema = z.object({
+  /** The shared defect type (E32.3). Optional only so that old inspections still open; a new result needs it. */
+  typeId: z.string().min(1).optional(),
   class: z.enum(DEFECT_CLASSES),
   description: z.string(),
   qty: z.number().int().min(1),
@@ -154,6 +156,10 @@ export function suggestResult(
   return c.critical > 0 || c.major > plan.accept || c.minor > plan.accept ? "failed" : "passed";
 }
 
+/** One sentence per defect with no type, naming it by its place in the list (E32.3 R1). */
+const untypedDefects = (defects: readonly Defect[]) =>
+  defects.flatMap((d, i) => (d.typeId ? [] : [`Pick the type of defect ${i + 1}.`]));
+
 /** Plain sentences for what still blocks recording the result. Empty = ready. */
 export function missingForRecord(
   insp: Pick<Inspection, "lotSize">,
@@ -162,6 +168,7 @@ export function missingForRecord(
 ): string[] {
   const out: string[] = [];
   if (input.evidence.length < 1) out.push("Attach at least one photo or document as evidence.");
+  out.push(...untypedDefects(input.defects));
   const bare = input.defects.filter((d) => d.class !== "minor" && !d.photo).length;
   if (bare > 0) out.push(`${bare === 1 ? "A major or critical defect needs" : `${bare} major or critical defects need`} a photo.`);
   for (const pom of poms) {
@@ -189,6 +196,8 @@ export function recordResult(
   if (input.defects.some((d) => !Number.isInteger(d.qty) || d.qty < 1)) return { ok: false, error: "Defect quantities must be whole numbers of 1 or more." };
   if (input.measurements.some((m) => !Number.isFinite(m.measured))) return { ok: false, error: "Every measurement needs a number." };
   if (input.evidence.length < 1) return { ok: false, error: "Attach at least one photo or document as evidence." };
+  const [untyped] = untypedDefects(input.defects);
+  if (untyped) return { ok: false, error: untyped };
   if (input.defects.some((d) => d.class !== "minor" && !d.photo)) return { ok: false, error: "Every major or critical defect needs a photo." };
   for (const pom of poms) {
     if (!input.measurements.some((m) => m.pomCode === pom.code)) return { ok: false, error: `Measure ${pom.name} (${pom.code}).` };

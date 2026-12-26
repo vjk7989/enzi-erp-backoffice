@@ -18,6 +18,7 @@ import { poHooks } from "../../buying/purchase-orders/data";
 import { useActor } from "../../buying/requisitions/ctx";
 import { timelineEntries } from "../../buying/requisitions/shared";
 import { ALL } from "../../stock/styles/data";
+import { defectTypeHooks } from "../defects/data";
 import { productionOrderHooks } from "../production-orders/data";
 import { serial, techPackHooks, versionLabel } from "../tech-packs/data";
 import { CLASS_LABELS, KIND_LABELS, OUTCOME_LABELS, STATUS_LABELS, STATUS_TONES, inspectionHooks, inspectionRepo } from "./data";
@@ -36,9 +37,11 @@ export function InspectionDetail({ id }: { id: string }) {
   const po = poHooks.useOne(q.data?.poId ?? order.data?.poId);
   const pack = techPackHooks.useOne(order.data?.techPackId);
   const create = inspectionHooks.useCreate();
+  // every type, switched off ones too: an old defect keeps its name
+  const types = defectTypeHooks.useList(ALL);
   const [again, setAgain] = useState(localToday());
 
-  if (q.isPending) return <Skeleton className="h-40 w-full" />;
+  if (q.isPending || types.isPending) return <Skeleton className="h-40 w-full" />;
   const insp = q.data;
   if (!insp) {
     return (
@@ -172,6 +175,7 @@ export function InspectionDetail({ id }: { id: string }) {
                 data={insp.defects}
                 emptyText="No defects were found."
                 columns={[
+                  { id: "type", header: "Type", accessorFn: (d) => types.data?.items.find((x) => x.id === d.typeId)?.name ?? "—" },
                   { id: "class", header: "Class", accessorFn: (d) => CLASS_LABELS[d.class] },
                   { accessorKey: "description", header: "What was wrong" },
                   { id: "qty", header: "Pieces", accessorFn: (d) => d.qty, meta: { numeric: true } },

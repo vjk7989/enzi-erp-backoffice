@@ -55,7 +55,7 @@ describe("planInspection", () => {
 
 describe("recordResult", () => {
   it("passes within Ac and fails above it", () => {
-    const minor = (qty: number) => [{ class: "minor" as const, description: "x", qty }];
+    const minor = (qty: number) => [{ typeId: "def-x", class: "minor" as const, description: "x", qty }];
     expect(recordResult(insp(), { ...input, defects: minor(2) }, poms, ctx("qc"))).toMatchObject({ ok: true, patch: { status: "passed" } });
     expect(recordResult(insp(), { ...input, defects: minor(3), outcome: "rework" }, poms, ctx("qc"))).toMatchObject({ ok: true, patch: { status: "failed" } });
     expect(recordResult(insp(), { ...input, defects: minor(3) }, poms, ctx("qc")).ok).toBe(false);
@@ -69,7 +69,7 @@ describe("recordResult", () => {
     expect(recordResult(insp(), { ...input, measurements: [...okMeas, { pomCode: "ZZ", size: "M", measured: 1 }] }, poms, ctx("qc")).ok).toBe(false);
   });
   it("fails on any critical and wants a photo for major/critical", () => {
-    const crit = { class: "critical" as const, description: "x", qty: 1, photo: att };
+    const crit = { typeId: "def-x", class: "critical" as const, description: "x", qty: 1, photo: att };
     expect(recordResult(insp(), { ...input, defects: [crit], outcome: "rework" }, poms, ctx("qc"))).toMatchObject({ patch: { status: "failed" } });
     expect(recordResult(insp(), { ...input, defects: [{ ...crit, photo: undefined }], outcome: "rework" }, poms, ctx("qc")).ok).toBe(false);
   });

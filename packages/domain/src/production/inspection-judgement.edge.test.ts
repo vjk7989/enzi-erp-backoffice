@@ -26,7 +26,7 @@ const insp = (lotSize: number): Inspection => ({
   defects: [], measurements: [], evidence: [], history: [],
 });
 const d = (cls: Defect["class"], qty = 1, photo = true): Defect =>
-  ({ class: cls, description: "x", qty, ...(photo ? { photo: att } : {}) });
+  ({ typeId: "def-loose-thread", class: cls, description: "x", qty, ...(photo ? { photo: att } : {}) });
 const m = (pomCode: string, measured: number, size = "M"): Measurement => ({ pomCode, size, measured });
 const okMeas = [m("CH", 50), m("LN", 70)];
 const none = { defects: [], measurements: [] };
@@ -245,5 +245,39 @@ describe("missingForRecord [] agrees with recordResult and suggestResult", () =>
       if (r.ok) expect(r.patch.status).toBe(suggestResult({ lotSize: lot }, input, poms));
     }
     expect(ready).toBeGreaterThan(10);
+  });
+});
+
+// ---------------- E32.3 defect types ----------------
+describe("defect types on a result (E32.3)", () => {
+  const untyped = (x: Defect): Defect => ({ ...x, typeId: undefined });
+  const input = (defects: Defect[], outcome?: "rework"): InspectionResultInput => ({ defects, measurements: okMeas, evidence: [att], outcome });
+
+  it("refuses one defect without a type and gives no patch", () => {
+    expect(recordResult(insp(150), input([untyped(d("minor"))]), poms, ctx)).toEqual({ ok: false, error: "Pick the type of defect 1." });
+  });
+  it("an empty type counts as no type, and the first such line is named", () => {
+    const lines = [d("minor"), { ...d("minor"), typeId: "" }, untyped(d("minor"))];
+    expect(recordResult(insp(500), input(lines), poms, ctx)).toEqual({ ok: false, error: "Pick the type of defect 2." });
+    expect(missingForRecord(insp(500), input(lines), poms)).toEqual(["Pick the type of defect 2.", "Pick the type of defect 3."]);
+  });
+  it("a failing result without a type is refused too, even with an outcome", () => {
+    expect(recordResult(insp(150), input([untyped(d("critical"))], "rework"), poms, ctx)).toEqual({ ok: false, error: "Pick the type of defect 1." });
+  });
+  it.each<[string, Defect[], "passed" | "failed"]>([
+    ["2 minor (at Ac)", [d("minor", 2)], "passed"],
+    ["3 minor (over Ac)", [d("minor", 3)], "failed"],
+    ["2 major and 2 minor", [d("major", 2), d("minor", 2)], "passed"],
+    ["3 major over two lines", [d("major", 2), d("major", 1)], "failed"],
+    ["1 critical", [d("critical")], "failed"],
+  ])("lot 150, %s: the same result with and without types", (_, defects, want) => {
+    expect(suggestResult(insp(150), { defects: defects.map(untyped), measurements: okMeas }, poms)).toBe(want);
+    expect(suggestResult(insp(150), { defects, measurements: okMeas }, poms)).toBe(want);
+    expect(recordResult(insp(150), input(defects, want === "failed" ? "rework" : undefined), poms, ctx)).toMatchObject({ ok: true, patch: { status: want } });
+  });
+  it("judges by the class on the line, and keeps the type and the empty note in the patch", () => {
+    // a needle fragment is usually critical; the user made it minor
+    const line: Defect = { typeId: "def-needle-fragment", class: "minor", description: "", qty: 1 };
+    expect(recordResult(insp(150), input([line]), poms, ctx)).toMatchObject({ ok: true, patch: { status: "passed", defects: [line] } });
   });
 });
