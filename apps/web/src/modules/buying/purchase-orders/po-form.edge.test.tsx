@@ -247,6 +247,7 @@ describe("PO form: price edit permissions", () => {
   it("sourcing changing quantity on a sent order keeps the founder's price", async () => {
     renderAs(<PurchaseOrderForm id="po-in-000218" />, "usr-aditi");
     fireEvent.change(await screen.findByLabelText("Quantity, line 1"), { target: { value: "900" } });
+    await pick(screen.getByRole("combobox", { name: "Why is it changing?" }), /^Our need changed$/);
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(push).toHaveBeenCalled());
     const saved = (await poRepo.get("po-in-000218"))!;

@@ -5,6 +5,8 @@ import {
   canEditPrice,
   isEditable,
   canTransition,
+  changeOrder,
+  changeProblem,
   convertQty,
   isLate,
   latestRateToInr,
@@ -212,4 +214,30 @@ describe("recordLateReason", () => {
     expect(recordLateReason(late(), { reason: "other", note: "Strike" }, sourcing, "2026-12-10T09:00:00", "2026-12-10").history[0].text).toBe("Late: Other (Strike)");
   });
   it("an order without the field still parses", () => expect(PurchaseOrderSchema.safeParse(po()).success).toBe(true));
+});
+
+describe("changeOrder", () => {
+  const user = { id: "u", name: "Aditi", roleId: "sourcing" } as never;
+  const sent = po({ status: "sent", lines: [line({ dueDate: "2026-12-12" })], approvedTotalInr: 0 });
+  const moved = { lines: [line({ dueDate: "2026-12-20" })] };
+  const rules = [{ id: "r", document: "po", minValueInr: 0, levels: ["founder"] }] as never;
+  it("records a moved due date with its reason and asks for no new approval", () => {
+    const next = changeOrder(sent, moved, { reason: "supplier-asked" }, user, "t2", rules);
+    expect(next.status).toBe("sent");
+    expect(next.revision).toBe(1);
+    expect(next.amendments).toEqual([{ version: 1, at: "t2", by: "Aditi", field: "Line 1 due date", from: "2026-12-12", to: "2026-12-20", reason: "supplier-asked" }]);
+    expect(next.history[0].text).toBe("Changed the order (revision 1): Supplier asked");
+  });
+  it("refuses a missing reason, or Other without a note", () => {
+    expect(changeProblem(undefined)).toBe("Choose a reason");
+    expect(() => changeOrder(sent, moved, undefined, user, "t2", rules)).toThrow("Choose a reason");
+    expect(() => changeOrder(sent, moved, { reason: "other", note: " " }, user, "t2", rules)).toThrow("Add a note when the reason is Other");
+  });
+  it("asks nothing of a draft", () => expect(changeOrder(po(), { lines: [line()] }, undefined, user, "t2", rules).history[0].text).toBe("Changed the order"));
+  it("keeps the reason of a notes-only change in the history, leaving older amendments alone", () => {
+    const old = { version: 1, at: "t1", by: "A", field: "Line 1 rate", from: "1", to: "2" };
+    const next = changeOrder({ ...sent, amendments: [old] }, { lines: sent.lines, notes: "Two lots." }, { reason: "other", note: "Asked by phone" }, user, "t2", rules);
+    expect(next.history[0].text).toBe("Changed the order: Other (Asked by phone)");
+    expect(next.amendments).toEqual([old]);
+  });
 });

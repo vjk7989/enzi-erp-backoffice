@@ -141,8 +141,15 @@ describe("PurchaseOrderForm", () => {
     renderAs(<PurchaseOrderForm id="po-in-000212" />);
     fireEvent.change(await screen.findByLabelText("Notes for the supplier"), { target: { value: "x" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Choose a reason")).toBeInTheDocument();
+    expect((await poRepo.get("po-in-000212"))!.notes).not.toBe("x");
+    fireEvent.pointerDown(screen.getByRole("combobox", { name: "Why is it changing?" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("option", { name: "Supplier asked" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(push).toHaveBeenCalled());
-    expect((await poRepo.get("po-in-000212"))!.lines[0].receivedQty).toBe(1080);
+    const saved = (await poRepo.get("po-in-000212"))!;
+    expect(saved.lines[0].receivedQty).toBe(1080);
+    expect(saved.history[0].text).toBe("Changed the order: Supplier asked");
   });
 
   it("explains when the order can no longer be changed", async () => {

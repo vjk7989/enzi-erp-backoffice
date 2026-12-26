@@ -27,8 +27,8 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const heading = () => screen.findByRole("heading", { level: 1 });
-const pick = async (label: string) => {
-  fireEvent.pointerDown(await screen.findByRole("combobox", { name: "Reason" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+const pick = async (label: string, name = "Reason") => {
+  fireEvent.pointerDown(await screen.findByRole("combobox", { name }), { button: 0, ctrlKey: false, pointerType: "mouse" });
   fireEvent.click(await screen.findByRole("option", { name: label }));
 };
 const openCancel = async (name: string) => {
@@ -241,6 +241,7 @@ describe("edge: discount on the form", () => {
   it("the founder's discount on a sent order is logged as an amendment and bumps the revision", async () => {
     renderAs(<PurchaseOrderForm id="po-in-000218" />);
     fireEvent.change(await screen.findByLabelText("Discount percent, line 1"), { target: { value: "12.5" } });
+    await pick("New price agreed", "Why is it changing?");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(push).toHaveBeenCalled());
     const saved = (await poRepo.get("po-in-000218"))!;
@@ -255,6 +256,7 @@ describe("edge: discount on the form", () => {
     await poRepo.update(po.id, { lines: po.lines.map((l) => ({ ...l, cancelledQty: 100 })) });
     renderAs(<PurchaseOrderForm id="po-in-000218" />);
     fireEvent.change(await screen.findByLabelText("Due date, line 1"), { target: { value: "2026-12-31" } });
+    await pick("Date moved", "Why is it changing?");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(push).toHaveBeenCalled());
     expect((await poRepo.get("po-in-000218"))!.lines[0].cancelledQty).toBe(100);

@@ -135,6 +135,7 @@ describe("edge: service order form", () => {
     expect(options.some((o) => o.startsWith("SVC-"))).toBe(false);
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await waitFor(() => expect(screen.queryAllByRole("option")).toHaveLength(0));
+    await pick("Why is it changing?", /^Correcting a mistake$/);
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(push).toHaveBeenCalled());
     const po = (await poRepo.get(PO_212))!;
@@ -148,6 +149,7 @@ describe("edge: service order form", () => {
     renderAs(<PurchaseOrderForm id={ID} />, SOURCING.id);
     expect(await screen.findByRole("heading", { name: "Change this order" })).toBeInTheDocument();
     fill("Quantity, line 1", "2");
+    await pick("Why is it changing?", /^Our need changed$/);
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(push).toHaveBeenCalled());
     const po = await stored();

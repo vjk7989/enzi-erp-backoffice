@@ -57,7 +57,7 @@ import { sampleHooks } from "../samples/data";
 import { localToday } from "@enzi/domain/dates";
 import { ALL_ROWS, issueToFactory, poHooks, poPrefix, poRepo } from "./data";
 import { useQueryClient } from "@tanstack/react-query";
-import { applyTransition, attentionKind, cancelOrder, netRate, CANCEL_REASON_LABELS, lineSubtotal, type CancelInput, decideApproval, submitOrSend, canReceive, canRaise, isCommitted, canTransition, isEditable, daysPast, isLate, LATE_REASONS, LATE_REASON_LABELS, recordLateReason, type LateReason, lineDifference, lineDifferenceValue, lineRemaining, poStatusLabel, approvalDocument, isJobWork, isService, confirmDone, poLifecycle, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { applyTransition, attentionKind, cancelOrder, netRate, CANCEL_REASON_LABELS, CHANGE_REASON_LABELS, lineSubtotal, type CancelInput, decideApproval, submitOrSend, canReceive, canRaise, isCommitted, canTransition, isEditable, daysPast, isLate, LATE_REASONS, LATE_REASON_LABELS, recordLateReason, type LateReason, lineDifference, lineDifferenceValue, lineRemaining, poStatusLabel, approvalDocument, isJobWork, isService, confirmDone, poLifecycle, poTotals, sampleGateBlocks, type PoLine, type PoStatus, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { formatRate, materialLabel, moneyText, poTitle, UNIT_WORD } from "./format";
 import { useMasters, userName } from "../masters";
 import { Money, PoStatusPill, swatchOf, type Columns } from "./ui";
@@ -628,7 +628,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
               <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13.5px]">
                 {amendments.map((a, i) => (
                   <li key={i}>
-                    <span className="font-semibold">Revision {a.version}</span> · {a.field} {a.from} → {a.to} · {a.by} · {formatDateTime(a.at)}
+                    <span className="font-semibold">Revision {a.version}</span> · {a.field} {a.from} → {a.to}{a.reason ? ` · ${CHANGE_REASON_LABELS[a.reason]}${a.note ? ` (${a.note})` : ""}` : ""} · {a.by} · {formatDateTime(a.at)}
                   </li>
                 ))}
               </ul>

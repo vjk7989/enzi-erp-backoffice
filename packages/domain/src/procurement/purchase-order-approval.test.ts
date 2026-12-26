@@ -95,7 +95,7 @@ describe("amendments on a sent order", () => {
     expect(b.amendments?.map((x) => [x.version, x.field, x.from, x.to])).toEqual([[2, "Line 1 quantity", "1000", "900"], [1, "Line 1 rate", "100", "110"]]);
   });
   it("no change to rate or quantity leaves the revision alone", () => {
-    const a = amendOrder(sent(), { lines: [line({ dueDate: "2027-01-01" })] }, who("founder"), AT, RULES);
+    const a = amendOrder(sent(), { lines: [line({ tolerancePct: 9 })] }, who("founder"), AT, RULES);
     expect(a.revision).toBeUndefined();
   });
   it("a new value that needs approval sends it back to pending-approval", () => {

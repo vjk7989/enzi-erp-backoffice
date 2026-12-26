@@ -118,7 +118,19 @@ export const LATE_REASON_LABELS: Record<(typeof LATE_REASONS)[number], string> =
 export const LateReasonSchema = z.object({ reason: z.enum(LATE_REASONS), note: z.string().optional(), at: z.string(), by: z.string() });
 export type LateReason = z.infer<typeof LateReasonSchema>;
 
-export const AmendmentSchema = z.object({ version: z.number().int().min(1), at: z.string(), by: z.string(), field: z.string(), from: z.string(), to: z.string() });
+export const CHANGE_REASONS = ["supplier-asked", "need-changed", "price-agreed", "date-moved", "correction", "other"] as const;
+export type ChangeReason = (typeof CHANGE_REASONS)[number];
+export const CHANGE_REASON_LABELS: Record<ChangeReason, string> = {
+  "supplier-asked": "Supplier asked",
+  "need-changed": "Our need changed",
+  "price-agreed": "New price agreed",
+  "date-moved": "Date moved",
+  correction: "Correcting a mistake",
+  other: "Other",
+};
+
+/** `reason` and `note` are missing on changes stored before reasons were asked. */
+export const AmendmentSchema = z.object({ version: z.number().int().min(1), at: z.string(), by: z.string(), field: z.string(), from: z.string(), to: z.string(), reason: z.enum(CHANGE_REASONS).optional(), note: z.string().optional() });
 export type Amendment = z.infer<typeof AmendmentSchema>;
 
 export const PurchaseOrderSchema = z.object({
@@ -475,9 +487,9 @@ export function decideApproval(po: PurchaseOrder, action: ApprovalAction, user: 
 }
 
 /**
- * Saves an edit of an order that has left draft: revision + 1, and one amendment per changed rate or quantity.
+ * Saves an edit of an order that has left draft: revision + 1, and one amendment per changed rate, quantity, discount or due date.
  * An order that is only sent (the supplier has not confirmed) goes back to approval when a rule applies to the new total
- * and that total is higher than at the last approval or send. A cut never does.
+ * and that total is higher than at the last approval or send. A cut never does, nor does a changed due date alone.
  */
 export function amendOrder(po: PurchaseOrder, edited: Partial<PurchaseOrder> & Pick<PurchaseOrder, "lines">, user: Actor, at: string, rules: readonly ApprovalRule[], kindOf?: Kinds, overBudget?: string): PurchaseOrder {
   const changes: { field: string; from: string; to: string }[] = [];
@@ -488,18 +500,23 @@ export function amendOrder(po: PurchaseOrder, edited: Partial<PurchaseOrder> & P
     if (next.qty !== old.qty) changes.push({ field: `Line ${i + 1} quantity`, from: String(old.qty), to: String(next.qty) });
     if ((next.discountPct ?? 0) !== (old.discountPct ?? 0)) changes.push({ field: `Line ${i + 1} discount %`, from: String(old.discountPct ?? 0), to: String(next.discountPct ?? 0) });
   });
+  const dates = po.lines.flatMap((old, i) => {
+    const next = edited.lines.find((l) => l.id === old.id);
+    return next && next.dueDate !== old.dueDate ? [{ field: `Line ${i + 1} due date`, from: old.dueDate, to: next.dueDate }] : [];
+  });
   const changed: PurchaseOrder = { ...po, ...edited };
   if (po.status === "draft") return addHistory(changed, user.name, "Changed the order", at);
   const before = poTotals(po);
   const after = poTotals(changed);
-  const edit =
+  const money =
     changes.length > 0 ||
     after.totalInr !== before.totalInr ||
     po.fxRate !== changed.fxRate ||
     po.lines.length !== changed.lines.length ||
     JSON.stringify(po.charges) !== JSON.stringify(changed.charges) ||
     po.lines.some((l) => changed.lines.find((x) => x.id === l.id)?.taxPct !== l.taxPct);
-  if (!edit) return addHistory(changed, user.name, "Changed the order", at);
+  if (!money && dates.length === 0) return addHistory(changed, user.name, "Changed the order", at);
+  changes.push(...dates);
   const version = (po.revision ?? 0) + 1;
   const amended: PurchaseOrder = {
     ...changed,
@@ -507,11 +524,39 @@ export function amendOrder(po: PurchaseOrder, edited: Partial<PurchaseOrder> & P
     ...(changes.length > 0 ? { amendments: [...changes.map((c) => ({ version, at, by: user.name, ...c })), ...(po.amendments ?? [])] } : {}),
   };
   const withNote = addHistory(amended, user.name, `Changed the order (revision ${version})`, at);
-  if (po.status !== "sent" || after.totalInr <= (po.approvedTotalInr ?? before.totalInr)) return withNote;
+  if (!money || po.status !== "sent" || after.totalInr <= (po.approvedTotalInr ?? before.totalInr)) return withNote;
   const required = poRequiredLevels(withNote, rules, kindOf);
   const levels = overBudget ? withFounder(required) : required;
   if (levels.length === 0) return withNote;
   return startApproval(overBudget ? addHistory(withNote, user.name, overBudget, at) : withNote, levels, user, at);
+}
+
+type ChangeWhy = { reason?: ChangeReason; note?: string };
+
+/** Why the change cannot be saved: no reason, or "Other" without a note. Same shape as `cancelProblem`. */
+export function changeProblem(why: ChangeWhy | undefined): string | null {
+  if (!why?.reason) return "Choose a reason";
+  if (why.reason === "other" && !why.note?.trim()) return "Add a note when the reason is Other";
+  return null;
+}
+
+/**
+ * The only way the app saves an edit. A draft goes straight to amendOrder. Otherwise it throws changeProblem's sentence,
+ * calls amendOrder, then writes the reason on this revision's amendments and in the history line.
+ */
+export function changeOrder(po: PurchaseOrder, edited: Parameters<typeof amendOrder>[1], why: ChangeWhy | undefined, user: Actor, at: string, rules: readonly ApprovalRule[], kindOf?: Kinds, overBudget?: string): PurchaseOrder {
+  if (po.status === "draft") return amendOrder(po, edited, user, at, rules, kindOf, overBudget);
+  const problem = changeProblem(why);
+  if (problem) throw new Error(problem);
+  const reason = why!.reason!;
+  const note = why!.note?.trim() || undefined;
+  const changed = amendOrder(po, edited, user, at, rules, kindOf, overBudget);
+  const added = (changed.amendments?.length ?? 0) - (po.amendments?.length ?? 0);
+  return {
+    ...changed,
+    ...(changed.amendments ? { amendments: changed.amendments.map((a, i) => (i < added ? { ...a, reason, ...(note ? { note } : {}) } : a)) } : {}),
+    history: changed.history.map((h) => (!po.history.includes(h) && h.text.startsWith("Changed the order") ? { ...h, text: `${h.text}: ${CHANGE_REASON_LABELS[reason]}${note ? ` (${note})` : ""}` } : h)),
+  };
 }
 
 /* ---------- service orders ---------- */

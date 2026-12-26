@@ -531,9 +531,9 @@ describe("edge: amendments that cross thresholds", () => {
     ]);
   });
 
-  it("only rate and qty are logged: a tax and charges change bumps the revision but adds no amendment", () => {
+  it("a tax and charges change bumps the revision but adds no amendment; the moved due date is the only one logged", () => {
     const a = amendOrder(sent(100), { lines: [line({ qty: 1, rate: 100, taxPct: 18, dueDate: "2027-02-01" })], charges: { ...NO_CHARGES, freight: 10 } }, founder, LATER, SEED);
-    expect(a.amendments).toBeUndefined();
+    expect(a.amendments).toEqual([{ version: 1, at: LATER, by: "founder", field: "Line 1 due date", from: "2026-12-30", to: "2027-02-01" }]);
     expect(a.revision).toBe(1);
     expect(a.history[0].text).toContain("revision 1");
   });

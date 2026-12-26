@@ -43,7 +43,7 @@ import { templateHooks } from "../templates/data";
 import { priceListHooks } from "../price-lists/data";
 import { prefillFromQuote, prefillFromRequisition, prefillFromTemplate, type PoPrefill } from "./prefill";
 import { ALL_ROWS, poHooks, poPrefix, poRepo } from "./data";
-import { PO_STATUS_LABELS, amendOrder, isJobWork, isService, serviceAccounts, serviceLinesProblem, canEditPrice, submitOrSend, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
+import { PO_STATUS_LABELS, CHANGE_REASONS, CHANGE_REASON_LABELS, changeOrder, changeProblem, type ChangeReason, isJobWork, isService, serviceAccounts, serviceLinesProblem, canEditPrice, submitOrSend, canRaise, convertQty, isEditable, latestRateToInr, PurchaseOrderSchema, poTotals, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import { awaitingApproval } from "@enzi/domain/procurement/supplier-kyc";
 import { formatRate, holdSentence, materialLabel } from "./format";
 import { useMasters } from "../masters";
@@ -309,7 +309,10 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [reason, setReason] = useState<ChangeReason | "">("");
+  const [reasonNote, setReasonNote] = useState("");
 
+  const why = { reason: reason || undefined, note: reasonNote };
   // Once an order has left draft, supplier and buying company are fixed for everyone.
   const partyLocked = !!po && po.status !== "draft";
   const priceLocked = po ? !canEditPrice(po, user) : false;
@@ -400,10 +403,12 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
         if (problem) lineProblems[`lines.${i}.materialId`] = problem;
       });
     }
-    if (!parsed.success || held || noComponents || Object.keys(lineProblems).length > 0) {
+    const whyProblem = po && po.status !== "draft" ? changeProblem(why) : null;
+    if (!parsed.success || held || noComponents || whyProblem || Object.keys(lineProblems).length > 0) {
       const next: Record<string, string> = { ...lineProblems };
       if (noComponents) next.components = "Add at least one material ENZI supplies";
       if (held) next.supplierId = held;
+      if (whyProblem) next[reason ? "reasonNote" : "reason"] = whyProblem;
       if (!parsed.success) {
         for (const issue of parsed.error.issues) {
           const key = issue.path.join(".");
@@ -420,7 +425,7 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
       const input = service ? { ...parsed.data, lines: serviceAccounts(parsed.data.lines, m.material) } : parsed.data;
       if (po) {
         const { items: rules } = await approvalRuleRepo.list(ALL_ROWS);
-        const changed = amendOrder(po, input, user, now, rules, (mid) => m.material(mid)?.kind, await overBudgetOf());
+        const changed = changeOrder(po, input, why, user, now, rules, (mid) => m.material(mid)?.kind, await overBudgetOf());
         const wait = changed.status === "pending-approval";
         await update.mutateAsync({ id: po.id, patch: { ...input, budgetId: input.budgetId, status: changed.status, history: changed.history, revision: changed.revision, amendments: changed.amendments, approval: changed.approval } });
         toast(wait ? `${po.number} saved and is waiting for approval.` : `${po.number} saved.`);
@@ -789,6 +794,25 @@ function FormBody({ po, prefill, requisition }: { po?: PurchaseOrder; prefill?: 
             </CardContent>
           </Card>
           <div className="flex flex-col gap-2">
+            {po && po.status !== "draft" ? (
+              <>
+                <Field label="Why is it changing?" htmlFor="po-reason" error={err("reason")}>
+                  <Select value={reason} onValueChange={(v) => setReason(v as ChangeReason)}>
+                    <SelectTrigger id="po-reason">
+                      <SelectValue placeholder="Pick one" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CHANGE_REASONS.map((r) => (
+                        <SelectItem key={r} value={r}>{CHANGE_REASON_LABELS[r]}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label={reason === "other" ? "Note on the change (required)" : "Note on the change"} htmlFor="po-reason-note" error={err("reasonNote")}>
+                  <Textarea id="po-reason-note" value={reasonNote} onChange={(e) => setReasonNote(e.target.value)} />
+                </Field>
+              </>
+            ) : null}
             {po ? (
               <Button loading={saving} onClick={() => void submit(false)}>
                 Save changes

@@ -1,4 +1,4 @@
-import { currentStep, expect, reload, signInAs, switchTo, test } from "./flow";
+import { currentStep, expect, pick, reload, signInAs, switchTo, test } from "./flow";
 
 // Plan "Shared rules": only the founder edits price on a non-draft PO (T1.5 S1.5.4).
 test("a sent PO's rate is read-only for sourcing and editable for the founder", async ({ page }) => {
@@ -20,6 +20,7 @@ test("a sent PO's rate is read-only for sourcing and editable for the founder", 
   const rate = main.getByLabel("Rate, line 1");
   await expect(rate).toBeEnabled();
   await rate.fill("355");
+  await pick(page, main.getByRole("combobox", { name: "Why is it changing?" }), "New price agreed");
   await main.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/buying\/purchase-orders\/view\?id=po-in-000218$/);
 
