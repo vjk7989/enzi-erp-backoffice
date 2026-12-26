@@ -31,7 +31,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.8 Two membership policies | C | [x] 96ae5873 |
 | E38.15 Later events of one order also reach the books | D | [x] c03ce31b |
 | E38.16 Points given back reach the books once | D | [x] 9d8d5e9b |
-| E38.14 E2e and gate | C | [.] spec being written |
+| E38.14 E2e and gate | C | [.] browser test 904fd884, full run next |
 
 ### Kanban — main: E31 Stock and money fixes (docs/bmad/epics/e31-stock-money-fixes.md; logic: docs/bmad/specs/e31-build-spec.md)
 | Story | Dev | Status |
@@ -112,7 +112,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
   - S0.3.1 Affected-only workflow 235b2fe (GitHub green: code push 7/7 tasks, docs push 0 tasks) [x]
 
 ## Phase 0 — Follow-ups
-- Selling > Membership rules saves point value, multiplier, expiry and founding members, but the app still uses fixed numbers; make them policies or remove the page (found in E36.3) [ ]
+- Selling > Membership rules saves point value, multiplier, expiry and founding members, but the app still uses fixed numbers; make them policies or remove the page (found in E36.3): done in E38.7 and E38.8 [x]
 - The Today count in the menu still downloads about 143 KB of code and data right after every first page load; a count that reads less would cut the total, not only the start (found in E37.3; record both figures in E37.4) ; left as is: it loads after the page is ready (E38 FQ5) [x]
 - For the accountant, with E31 FQ8: late freight on fabric stays wholly in inventory even when part was used (buy 100 m at Rs 100, use 40 m, then Rs 1,000 freight: Rs 400 has no stock behind it); import IGST that cannot be recovered is posted to inventory but left out of the average cost (found in E31.10) [ ]
 - A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, bank import, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2): done in E38.1 [x]
@@ -126,10 +126,10 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - Late PO milestone attention item (ENZI-ERP-V1 RULE-B1-21) ; already the late-po item [x]
 - E28 size curve: leave stockout days out of the sales-velocity window (ENZI-ERP-V1 RULE-C3-03) [x] built in E28.1
 - PO detail page does not show the notes; suggested-buy reasons are visible only on edit (found by the E11.8 e2e) [ ]
-- Dialogs opened by state (no DialogTrigger) send focus to <body> on close, e.g. money/chart/chart-page.tsx:96; fix app-wide [ ]
+- Dialogs opened by state (no DialogTrigger) send focus to <body> on close, e.g. money/chart/chart-page.tsx:96; fix app-wide: done in E38.2 [x]
 - Epic E8 R5 says "bring back always allowed"; the heading rule refuses a child under a retired heading. Reword R5 ; reworded [x]
 - Demo seed: PO-IN-000224 shows "materials issued" though prd-000001 has stage reports (the app moves the PO on the first report entered in the app; changing the seed breaks 11 tests and the all-statuses seed check — needs another materials-issued PO first) ; left as is: sample data only (E38 FQ6) [x]
-- DataTable remounts its rows when a screen passes inline columns with cell functions, so an input above the table can detach row controls (found in S6.20 day close, fixed there with useMemo); check other screens or fix once in @enzi/ui [ ]
+- DataTable remounts its rows when a screen passes inline columns with cell functions, so an input above the table can detach row controls (found in S6.20 day close, fixed there with useMemo); check other screens or fix once in @enzi/ui: done in E38.3 [x]
 - E23 "Load demo statement" gives headings only on a fresh demo (no 1100 entries until a settlement is posted), with no hint why; say what to post first, or offer a fixed sample (found on the live demo 2026-12-25) [ ]
 - Demo seed: GRN-000012 (PO-SG-000001) has no stock movements, so posting draft LC-000002 raises SG GL inventory but not stock value (found in S6.24 e2e) ; left as is: sample data only (E38 FQ6) [x]
 - No UI makes a customs (owner-change) transfer; only the seeded 8 Dec one exists (found in S6.24 e2e) done: stock/inspection/customs-change.tsx [x]
