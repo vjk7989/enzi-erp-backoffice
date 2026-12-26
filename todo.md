@@ -35,7 +35,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E32.2 Reason on hold and reject (after .1) | B | [x] 55f68a58 |
 | E32.3 Defect types on inspections (after .1) | C | [x] 38a7d2fb |
 | E32.4 Fabric score (after .2) | C | [x] d06d692d |
-| E32.5 Corrective actions | D | [.] built; green, merging |
+| E32.5 Corrective actions | D | [x] 51a1e1d7 |
 | E32.6 Send rejected goods back (after .2) | B | [x] 81972fe6 |
 | E32.7 Defect report (after .2, .3, .5) | D | [.] built; edge tests |
 | E32.8 E2e and gate | C | [.] building |
