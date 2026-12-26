@@ -314,3 +314,29 @@ describe("PO detail: sample gate", () => {
     expect((await poRepo.get("po-in-000218"))!.status).toBe("confirmed");
   });
 });
+
+describe("PO detail: notes (E38.13)", () => {
+  const notesRow = () => screen.queryByText("Notes", { selector: "dt" });
+
+  it("keeps every line break, a blank line too, and shows markup as plain text", async () => {
+    const notes = "Pack flat.\n\n<b>No hangers</b>\nCall before 18:00.";
+    await poRepo.update(PO_212, { notes });
+    renderAs(<PurchaseOrderDetail id={PO_212} />);
+    await heading();
+    const value = notesRow()!.nextElementSibling!;
+    expect(value.textContent).toBe(notes);
+    expect(value.querySelector(".whitespace-pre-line")).not.toBeNull();
+    expect(value.querySelector("b")).toBeNull();
+  });
+
+  it.each([
+    ["empty", ""],
+    ["only spaces", "   "],
+    ["only line breaks", "\n \n"],
+  ])("has no Notes row when the note is %s", async (_name, notes) => {
+    await poRepo.update(PO_212, { notes });
+    renderAs(<PurchaseOrderDetail id={PO_212} />);
+    await heading();
+    expect(notesRow()).toBeNull();
+  });
+});

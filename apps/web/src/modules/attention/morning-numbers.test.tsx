@@ -24,7 +24,7 @@ describe("MorningNumbers", () => {
     for (const label of ["Stock-outs now", "Orders not shipped", "Late POs", "Returns rate, 30 days"]) expect(screen.getByText(label)).toBeInTheDocument();
     const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual(
-      expect.arrayContaining(["/selling/reports?report=daily-sales", "/stock/reports?report=stock-outs", "/selling/reports?report=not-shipped", "/buying", "/selling/reports?report=returns"]),
+      expect.arrayContaining(["/selling/reports?report=daily-sales", "/stock/reports?report=stock-outs", "/selling/orders?chip=not-shipped", "/buying", "/selling/reports?report=returns"]),
     );
     expect(container.textContent).not.toMatch(/NaN|undefined/);
   });

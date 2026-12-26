@@ -766,6 +766,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
                 ? [{ label: "Budget", value: <Link href={recordHref("budgets", poBudget.id)} className="font-semibold text-primary-text underline">{budgetLabel(poBudget)}</Link> }]
                 : []),
               { label: "For", value: po.purpose || "—" },
+              ...(po.notes.trim() ? [{ label: "Notes", value: <span className="whitespace-pre-line">{po.notes}</span> }] : []),
               { label: "Owner", value: userName(po.ownerId) },
             ]}
           />

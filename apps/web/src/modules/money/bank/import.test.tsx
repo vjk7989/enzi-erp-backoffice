@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetAll } from "@/src/data/local-store";
@@ -104,6 +104,30 @@ describe("ImportPage", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/money/bank/view?id=${ID}`));
     expect(toasts).toHaveBeenCalledWith("2 lines were imported.");
     expect(await stored()).toHaveLength(2);
+  });
+
+  it("with no open entry says why and leaves the text alone; the sentence goes once there is one", async () => {
+    const sentence = "The books have no open entry for this account, so there is no demo statement yet. Post a settlement on Money > Store money first.";
+    render(<ImportPage id={ID} />, { wrapper: AppProviders });
+    const load = await screen.findByRole("button", { name: "Load demo statement" });
+    await waitFor(() => expect((load as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.change(screen.getByLabelText("Or paste the statement"), { target: { value: "typed" } });
+    fireEvent.click(load);
+    expect(await screen.findByText(sentence)).toBeTruthy();
+    expect((screen.getByLabelText("Or paste the statement") as HTMLTextAreaElement).value).toBe("typed");
+    cleanup();
+
+    const lines = [
+      { account: "1100", debit: 5000, credit: 0 },
+      { account: "3000", debit: 0, credit: 5000 },
+    ];
+    await postJournals([{ companyId: "co-in", date: "2026-12-10", source: { type: "settlement", id: "S1", key: sourceKey("settlement", "S1") }, memo: "Settlement S1", lines, by: "u", at: ctx.at }], ctx);
+    render(<ImportPage id={ID} />, { wrapper: AppProviders });
+    const again = await screen.findByRole("button", { name: "Load demo statement" });
+    await waitFor(() => expect((again as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(again);
+    expect(await screen.findByRole("table", { name: "Preview: 1 line" })).toBeTruthy();
+    expect(screen.queryByText(sentence)).toBeNull();
   });
 
   it("is closed to auditors", async () => {

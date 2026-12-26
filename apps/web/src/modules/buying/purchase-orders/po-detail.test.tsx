@@ -92,3 +92,32 @@ describe("PurchaseOrderDetail", () => {
     expect(screen.getByRole("link", { name: "Back to purchase orders" })).toHaveAttribute("href", "/buying/purchase-orders");
   });
 });
+
+describe("PurchaseOrderDetail notes", () => {
+  const service = {
+    number: "PO-IN-000299", status: "sent", kind: "service", companyId: "co-in", supplierId: "sup-packcraft", deliverToId: "loc-bhiwandi", currency: "INR", fxRate: 1,
+    paymentTerms: "Net 30 days", purpose: "Packaging design", ownerId: "usr-aditi", orderDate: "2026-12-01",
+    lines: [{ id: "sl1", materialId: "mat-svc-pack-design", qty: 3, uom: "pcs", rate: 40000, taxPct: 18, tolerancePct: 0, dueDate: "2026-12-30", receivedQty: 0, invoicedQty: 0, accountCode: "6410" }],
+    charges: { freight: 0, insurance: 0, duty: 0, other: 0 }, notes: "", history: [],
+  };
+
+  // goods, work and service orders share the panel
+  it.each([
+    ["goods", PO_212],
+    ["work", "po-in-000222"],
+    ["service", "po-svc-1"],
+  ])("shows them with their line breaks only when there are any (%s order)", async (_name, id) => {
+    if (id === "po-svc-1") await poRepo.createWithId(id, service as never);
+    await poRepo.update(id, { notes: "" });
+    const { unmount } = renderAs(<PurchaseOrderDetail id={id} />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText("Notes")).not.toBeInTheDocument();
+    unmount();
+    await poRepo.update(id, { notes: "Pack flat.\nSuggested: stock is low." });
+    renderAs(<PurchaseOrderDetail id={id} />);
+    const notes = await screen.findByText(/Pack flat\./);
+    expect(notes).toHaveClass("whitespace-pre-line");
+    expect(notes.textContent).toBe("Pack flat.\nSuggested: stock is low.");
+    expect(screen.getByText("Notes")).toBeInTheDocument();
+  });
+});

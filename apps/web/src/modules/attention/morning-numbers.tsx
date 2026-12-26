@@ -18,7 +18,7 @@ import { seesEveryonesItems } from "./engine";
 const LINKS = {
   sales: "/selling/reports?report=daily-sales",
   stockOuts: "/stock/reports?report=stock-outs",
-  notShipped: "/selling/reports?report=not-shipped",
+  notShipped: "/selling/orders?chip=not-shipped",
   latePos: "/buying",
   returns: "/selling/reports?report=returns",
 } as const;

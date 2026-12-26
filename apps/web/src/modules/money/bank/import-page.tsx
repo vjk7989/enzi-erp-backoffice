@@ -109,6 +109,9 @@ function Fields({ account }: { account: BankAccount }) {
     const matched = new Set((lines.data?.items ?? []).flatMap((l) => l.match?.journals ?? []));
     const today = localToday();
     const open = bankEntries(account, journals.data?.items ?? [], matched).filter((e) => !matched.has(e.journal) && e.date <= today);
+    if (open.length === 0) {
+      return setRefusal("The books have no open entry for this account, so there is no demo statement yet. Post a settlement on Money > Store money first.");
+    }
     setText(
       demoStatementCsv(
         open.map((e) => ({ date: e.date, amountMinor: e.amountMinor, text: e.memo, ...(e.source?.type === "settlement" && { group: e.date }) })),

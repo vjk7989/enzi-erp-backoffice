@@ -1,5 +1,5 @@
 // E23.7 edges: bank account page and statement import (spec e23-bank-reconciliation R1, R3, §5, story E23.7; ADR-075).
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import ImportRoute from "@/app/(console)/money/bank/import/page";
@@ -13,7 +13,7 @@ import { amountText } from "@enzi/domain/finance/chart";
 import { sourceKey, type NewJournal } from "@enzi/domain/finance/journal";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 
-import { postJournals } from "../data";
+import { journalRepo, postJournals } from "../data";
 import { bankRepo, saveBankAccount, type BankValues } from "./data";
 import { BankDetail } from "./detail";
 import { BankForm } from "./form";
@@ -321,5 +321,68 @@ describe("R1 lock once lines exist (AC 7)", () => {
     await waitFor(() => expect((screen.getByLabelText("Start date") as HTMLInputElement).disabled).toBe(true));
     expect((screen.getByLabelText("Company") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getAllByText("A statement has been imported, so this cannot change.")).toHaveLength(2);
+  });
+});
+
+describe("Load demo statement without an open entry (E38.13)", () => {
+  const SENTENCE = "The books have no open entry for this account, so there is no demo statement yet. Post a settlement on Money > Store money first.";
+  const TYPED = file(FEE);
+  const box = () => screen.getByLabelText("Or paste the statement") as HTMLTextAreaElement;
+  const open = async (id = ID) => {
+    as("usr-farah");
+    render(<ImportPage id={id} />, { wrapper: AppProviders });
+    const button = await screen.findByRole("button", { name: "Load demo statement" });
+    await waitFor(() => expect(button).toBeEnabled());
+    return button;
+  };
+
+  it("a double click shows the sentence once and leaves a typed statement and its preview alone", async () => {
+    const button = await open();
+    await paste(TYPED);
+    fireEvent.doubleClick(button);
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(screen.getAllByText(SENTENCE)).toHaveLength(1);
+    expect(box().value).toBe(TYPED);
+    expect(screen.getByRole("table", { name: "Preview: 1 line" })).toBeInTheDocument();
+    await paste(`${TYPED}02/12/2026,Payout,R1,100.00\n`);
+    expect(screen.queryByText(SENTENCE)).toBeNull();
+  });
+
+  it("an entry on one account does not count for another account that has none", async () => {
+    await postJournals([journal("2026-12-10", "S1", 5000)], FARAH);
+    const button = await open((await newAccount()).id);
+    fireEvent.click(button);
+    expect(screen.getByText(SENTENCE)).toBeInTheDocument();
+    expect(box().value).toBe("");
+  });
+
+  it("an entry that is already matched is not open", async () => {
+    await postJournals([journal("2026-12-10", "S1", 5000)], FARAH);
+    const button = await open();
+    fireEvent.click(button);
+    expect(await screen.findByRole("table", { name: "Preview: 1 line" })).toBeInTheDocument();
+    cleanup();
+
+    await importStatement(ID, file("10/12/2026,Payout,R1,50.00"), DEFAULT_MAPPING, FARAH);
+    const [line] = await stored(ID);
+    const [entry] = (await journalRepo.list(ALL)).items.filter((j) => j.memo === "Sale S1");
+    await lineRepo.update(line.id, { match: { journals: [entry.number], by: "usr-farah", at: AT } });
+    fireEvent.click(await open());
+    expect(screen.getByText(SENTENCE)).toBeInTheDocument();
+  });
+
+  it("an entry dated tomorrow is refused today; the next day it loads, the sentence goes, and a double click loads it once", async () => {
+    await postJournals([journal("2026-12-23", "S1", 5000)], FARAH);
+    const button = await open();
+    fireEvent.click(button);
+    expect(screen.getByText(SENTENCE)).toBeInTheDocument();
+    vi.setSystemTime(new Date("2026-12-23T10:00:00+05:30"));
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(await screen.findByRole("table", { name: "Preview: 1 line" })).toBeInTheDocument();
+    expect(screen.queryByText(SENTENCE)).toBeNull();
+    // The demo leaves the newest entry out as not at the bank yet, and adds the charges.
+    expect(box().value.trim().split(/\r?\n/)).toEqual([HEAD, '23/12/2026,"BANK CHARGES",,-250.00']);
   });
 });

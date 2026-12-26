@@ -434,7 +434,7 @@ describe("Links", () => {
   it.each([
     [SALES, "/selling/reports?report=daily-sales"],
     [OUTS, "/stock/reports?report=stock-outs"],
-    [UNSHIPPED, "/selling/reports?report=not-shipped"],
+    [UNSHIPPED, "/selling/orders?chip=not-shipped"],
     [LATE, "/buying"],
     [RATE, "/selling/reports?report=returns"],
   ])("%s links to %s", async (label, href) => {
@@ -449,7 +449,7 @@ describe("Links", () => {
     expect([...container.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
       "/selling/reports?report=daily-sales",
       "/stock/reports?report=stock-outs",
-      "/selling/reports?report=not-shipped",
+      "/selling/orders?chip=not-shipped",
       "/buying",
       "/selling/reports?report=returns",
     ]);

@@ -1,10 +1,10 @@
-// S-G.18 edge: on the seed data, a morning number equals what its target report shows for the same range.
-import { configure, fireEvent, screen } from "@testing-library/react";
+// S-G.18 edge: on the seed data, a morning number equals what the screen behind its link shows.
+import { configure, screen } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetAll } from "@/src/data/local-store";
 import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
-import { SellingReportsPage } from "@/src/modules/selling/reports/reports-page";
+import { OrderList } from "@/src/modules/selling/orders/orders-list";
 import { StockReportsPage } from "@/src/modules/stock/reports/reports-page";
 
 import { MorningNumbers } from "./morning-numbers";
@@ -37,11 +37,11 @@ async function tileCount(label: string) {
   const n = Number(new RegExp(`^${label}(\\d+)`).exec(a.textContent ?? "")![1]);
   const href = a.getAttribute("href")!;
   unmount();
-  return { n, query: href.split("?")[1] ?? "" };
+  return { n, href, query: href.split("?")[1] ?? "" };
 }
 const rows = async () => Number((await screen.findByText(/^\d+ rows?$/)).textContent!.split(" ")[0]);
 
-describe("each morning number matches its report", () => {
+describe("each morning number matches the screen behind its link", () => {
   it("Stock-outs now equals the rows of the stock-outs report its link opens", async () => {
     const { n, query } = await tileCount("Stock-outs now");
     params.q = query;
@@ -50,12 +50,12 @@ describe("each morning number matches its report", () => {
     expect(await rows()).toBe(n);
   });
 
-  it("Orders not shipped equals the not-shipped report with the date range opened up", async () => {
-    const { n, query } = await tileCount("Orders not shipped");
+  it("Orders not shipped equals the rows of the orders list its link opens", async () => {
+    const { n, href, query } = await tileCount("Orders not shipped");
+    expect(href.split("?")[0]).toBe("/selling/orders");
     params.q = query;
-    renderAs(<SellingReportsPage />);
-    expect(await screen.findByRole("heading", { name: "Orders not shipped", level: 2 })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("From"), { target: { value: "" } });
-    expect(await rows()).toBe(n);
+    renderAs(<OrderList />);
+    expect(await screen.findByText(new RegExp(`^${n} of [1-9]\\d* orders$`))).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Not yet shipped" })).toBeChecked();
   });
 });
