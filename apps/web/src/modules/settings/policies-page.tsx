@@ -10,7 +10,7 @@ import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 
 const KEYS = Object.keys(POLICIES) as PolicyKey[];
-type Row = { key: PolicyKey; label: string; hint: string; value: number };
+type Row = { id: PolicyKey; key: PolicyKey; label: string; hint: string; value: number };
 type Columns = ComponentProps<typeof DataTable<Row>>["columns"];
 
 export function PoliciesPage() {
@@ -18,7 +18,7 @@ export function PoliciesPage() {
   usePolicies(); // re-render when a value changes
   const [editing, setEditing] = useState<{ key: PolicyKey; opener: HTMLElement } | null>(null);
   // Built on each render: the table keeps a row's values until it is given new rows.
-  const rows: Row[] = KEYS.map((key) => ({ key, label: POLICIES[key].label, hint: POLICIES[key].hint, value: policy(key) }));
+  const rows: Row[] = KEYS.map((key) => ({ id: key, key, label: POLICIES[key].label, hint: POLICIES[key].hint, value: policy(key) }));
 
   // Kept between renders, so the Edit button is not replaced while its dialog is open.
   const columns = useMemo<Columns>(() => [

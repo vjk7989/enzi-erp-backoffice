@@ -32,7 +32,7 @@ export function DayClose() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const rows = useMemo(() => dayClose(sessions.data?.items ?? [], journals.data?.items ?? [], deposits.data?.items ?? []), [sessions.data, journals.data, deposits.data]);
+  const rows = useMemo(() => dayClose(sessions.data?.items ?? [], journals.data?.items ?? [], deposits.data?.items ?? []).map((r) => ({ ...r, id: r.session.id })), [sessions.data, journals.data, deposits.data]);
   const store = (id: string) => location(id)?.name ?? id;
   const transit = useMemo(() => {
     const by = new Map<string, number>();

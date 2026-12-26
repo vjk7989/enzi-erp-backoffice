@@ -404,3 +404,22 @@ describe("Warehouse tasks (§4.7)", () => {
     expect(withRolls).toBe(without);
   });
 });
+
+describe("bulk pass after a row went away (E38.3)", () => {
+  it("the next rolls move up unticked, and the next pass takes only the roll ticked then", async () => {
+    const r = await plant();
+    await openList();
+    chip("Waiting for inspection");
+    fireEvent.click(box(R1));
+    fireEvent.click(screen.getByRole("button", { name: "Pass 1 roll" }));
+    await waitFor(() => expect(codesShown()).toEqual([R2, R3]));
+    expect([box(R2).checked, box(R3).checked]).toEqual([false, false]);
+
+    fireEvent.click(box(R3));
+    expect([box(R2).checked, box(R3).checked]).toEqual([false, true]);
+    fireEvent.click(await screen.findByRole("button", { name: "Pass 1 roll" }));
+    await waitFor(() => expect(codesShown()).toEqual([R2]));
+    const ready = (await ledgerRepo.list(ALL)).items.filter((m) => m.refId === r.id && m.state === "ready" && m.qty > 0).map((m) => m.lotId);
+    expect(ready.sort()).toEqual([R1, R3]);
+  });
+});

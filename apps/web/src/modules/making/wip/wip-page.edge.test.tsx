@@ -275,3 +275,33 @@ describe("who sees the Write-off button (R12, AC 4)", () => {
     expect(screen.getAllByRole("button", { name: /^Write off PRD-/ }).map((b) => b.textContent)).toEqual(["Write off PRD-000001", "Write off PRD-000002", "Write off PRD-000003"]);
   });
 });
+
+describe("write-off after a row moved or went away (E38.3)", () => {
+  it("each button opens and writes off its own order", async () => {
+    as("usr-sujith");
+    await rowOf("PRD-000001");
+    const first = screen.getByRole("button", { name: "Write off PRD-000001" });
+    const days = screen.getByLabelText("Stuck after (days)");
+    fireEvent.change(days, { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Show" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Stuck only" }));
+    // PRD-000003 is idle longest, so it moves to the top.
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /^Write off PRD-/ }).map((b) => b.textContent)).toEqual(["Write off PRD-000003", "Write off PRD-000001", "Write off PRD-000002"]));
+    expect(screen.getByRole("button", { name: "Write off PRD-000001" })).toBe(first);
+
+    fireEvent.click(first);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Write off PRD-000001")).toBeInTheDocument();
+    reason(dialog, "Factory closed");
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Back to" }));
+    fireEvent.click((await screen.findAllByRole("option"))[0]!);
+    go(dialog);
+    await waitFor(() => expect(first).not.toBeInTheDocument());
+    expect((await productionOrderRepo.get("prd-000001"))?.status).toBe("closed");
+    for (const id of ["prd-000002", "prd-000003"]) expect((await productionOrderRepo.get(id))?.writeOff).toBeUndefined();
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Write off PRD-000002" }));
+    expect(within(await screen.findByRole("dialog")).getByText("Write off PRD-000002")).toBeInTheDocument();
+  });
+});

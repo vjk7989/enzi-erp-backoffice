@@ -142,7 +142,7 @@ export function WipPage() {
       ) : (
         <DataTable
           caption="Work in progress"
-          data={shown}
+          data={shown.map((r) => ({ ...r, id: r.order.id }))}
           columns={columns}
           loading={wip.loading || styles.isPending}
           emptyText={show === "stuck" && !problem ? `Nothing has been idle for ${days.trim()} days or more.` : "No production order is in progress."}

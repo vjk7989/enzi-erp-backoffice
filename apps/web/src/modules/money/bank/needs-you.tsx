@@ -4,6 +4,7 @@ import type { BankLine } from "@enzi/domain/finance/bank-match";
 import type { BankRule } from "@enzi/domain/finance/bank-rule";
 import { amountText } from "@enzi/domain/finance/chart";
 import { Button, DataTable } from "@enzi/ui";
+import { useMemo } from "react";
 
 export type OpenRow = {
   line: BankLine;
@@ -22,10 +23,12 @@ type Props = {
 /** The statement lines still open, each with its best suggestion. */
 export function NeedsYou({ rows, currency, manage, onAccept, onMatch }: Props) {
   const label = (l: BankLine) => `${l.description}, ${l.date}, ${amountText(l.amountMinor, currency)}`;
+  // By line, not by place: an accepted line's button must not become the next line's.
+  const data = useMemo(() => rows.map((r) => ({ ...r, id: r.line.id })), [rows]);
   return (
     <DataTable
       caption="Needs you"
-      data={rows}
+      data={data}
       emptyText="Every line is matched."
       columns={[
         { id: "date", header: "Date", accessorFn: (r) => r.line.date },

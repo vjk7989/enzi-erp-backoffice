@@ -62,6 +62,13 @@ type DataTableProps<T> = {
   selection?: DataTableSelection<T>;
 };
 
+/** One stable component for every cell and header. It calls the column's function instead of using it as a component type, so a new function re-renders the cell and does not replace it. Hooks inside a cell function keep working. */
+function Slot<C extends object>({ render, ctx }: { render: unknown; ctx: C }): React.ReactNode {
+  return typeof render === "function" && !render.prototype?.isReactComponent
+    ? render(ctx)
+    : flexRender(render as Parameters<typeof flexRender<C>>[0], ctx);
+}
+
 function DataTable<T>({
   data,
   columns,
@@ -115,8 +122,17 @@ function DataTable<T>({
     [columns, selection],
   );
 
+  // A cell keeps its state (an open box, a busy button), so a row is known by its record, not its place, when it can be.
+  const getRowId = React.useMemo(() => {
+    const ids = data.map((row) => (row as { id?: unknown }).id);
+    return ids.every((id) => typeof id === "string") && new Set(ids).size === ids.length
+      ? (row: T) => (row as { id: string }).id
+      : undefined;
+  }, [data]);
+
   const table = useReactTable({
     data,
+    getRowId,
     columns: allColumns,
     state: { sorting, globalFilter, pagination, ...(columnFilters ? { columnFilters } : {}) },
     onSortingChange: setSorting,
@@ -167,7 +183,7 @@ function DataTable<T>({
                 {group.headers.map((header) => {
                   const numeric = header.column.columnDef.meta?.numeric;
                   const sorted = header.column.getIsSorted();
-                  const label = flexRender(header.column.columnDef.header, header.getContext());
+                  const label = <Slot render={header.column.columnDef.header} ctx={header.getContext()} />;
                   return (
                     <th
                       key={header.id}
@@ -248,7 +264,7 @@ function DataTable<T>({
                             meta?.highlight?.(row.original) && "bg-highlight text-status-amber-foreground",
                           )}
                         >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          <Slot render={cell.column.columnDef.cell} ctx={cell.getContext()} />
                         </td>
                       );
                     })}

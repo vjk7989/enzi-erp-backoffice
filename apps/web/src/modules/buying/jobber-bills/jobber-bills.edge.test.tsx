@@ -327,3 +327,24 @@ describe("R23 amounts in the bills table", () => {
     expect(within(row).getByText("₹4,367.48")).toBeInTheDocument();
   });
 });
+
+describe("a billed job leaves the list (E38.3)", () => {
+  it("the next job moves up unticked, and the next bill holds only the job ticked then", async () => {
+    await store("prd-000001", [job("job-1", "JWC-000001", "sup-kavya", 690), job("job-2", "JWC-000002", "sup-kavya", 300), job("job-3", "JWC-000003", "sup-kavya", 200)]);
+    as("usr-farah");
+    const first = await tickAndOpen("JWC-000001");
+    fill(first, "KV/1");
+    recordIn(first);
+    const table = await notBilled();
+    await waitFor(() => expect(within(table).queryByText("JWC-000001")).toBeNull());
+    await within(table).findByText("JWC-000002");
+    for (const c of ["JWC-000002", "JWC-000003"]) expect(screen.getByRole("checkbox", { name: `Select ${c}` })).not.toBeChecked();
+
+    const second = await tickAndOpen("JWC-000003");
+    fill(second, "KV/2");
+    recordIn(second);
+    await waitFor(async () => expect(await bills()).toHaveLength(2));
+    const byRef = Object.fromEntries((await bills()).map((b) => [b.supplierRef, b.lines.map((l) => [l.challan, l.qty])]));
+    expect(byRef).toEqual({ "KV/1": [["JWC-000001", 690]], "KV/2": [["JWC-000003", 200]] });
+  });
+});

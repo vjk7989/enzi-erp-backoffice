@@ -67,7 +67,7 @@ export function GstinsPage() {
       />
       {!manage && <p className="text-sm text-muted-foreground">Only finance and the founder can change company details and GSTINs.</p>}
       <DataTable
-        data={registrations}
+        data={registrations.map((r) => ({ ...r, id: r.gstin }))}
         columns={columns}
         caption="GSTINs"
         emptyText={`No GSTINs yet. Add one for each state where ${companyName} has a store, warehouse or office.`}

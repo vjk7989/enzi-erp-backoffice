@@ -4,7 +4,7 @@ import { localToday } from "@enzi/domain/dates";
 import { JOBBER_BILL_TAX_PCT, billTotals, type BillableJob, type JobberBill } from "@enzi/domain/procurement/jobber-bill";
 import { Button, DataTable, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, ErrorState, Field, FieldError, Input, StatusPill, formatDate, toast } from "@enzi/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
@@ -96,6 +96,7 @@ export function JobberBillsPage() {
   const match = can("invoice.match");
   const decide = can("invoice.decide");
   const jobs = billable.data ?? [];
+  const jobRows = useMemo(() => (billable.data ?? []).map((j) => ({ ...j, id: keyOf(j) })), [billable.data]);
   const chosen = jobs.filter((j) => ticked.includes(keyOf(j)));
   const refresh = () => void qc.invalidateQueries({ queryKey: ["jobber-bills"] });
 
@@ -175,7 +176,7 @@ export function JobberBillsPage() {
           ) : null}
           <DataTable
             caption="Not billed yet"
-            data={jobs}
+            data={jobRows}
             columns={jobColumns}
             loading={billable.isPending || m.loading}
             emptyText="Nothing to bill right now."

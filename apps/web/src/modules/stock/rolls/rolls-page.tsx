@@ -152,7 +152,7 @@ export function RollsPage() {
         <EmptyState title="No fabric rolls yet. Record rolls on a fabric receipt line." />
       ) : (
         <DataTable
-          data={shown}
+          data={shown.map((r) => ({ ...r, id: r.code }))}
           columns={columns}
           caption="Fabric rolls"
           searchable

@@ -480,7 +480,7 @@ export function StockReportsPage() {
             </p>
           )}
           <DataTable
-            data={withActions ? table.rows.map((r, i) => [...r, table.movementIds![i]]) : table.rows}
+            data={withActions ? table.rows.map((r, i) => Object.assign([...r, table.movementIds![i]!], { id: table.movementIds![i] })) : table.rows}
             columns={columns}
             caption={`${table.rows.length} ${table.rows.length === 1 ? "row" : "rows"}`}
             loading={(report === "turns" && turnsLoading) || tree.isPending || lv.isPending || mv.isPending || sty.isPending || tr.isPending || m.loading}

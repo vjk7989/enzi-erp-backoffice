@@ -342,3 +342,34 @@ describe("rights", () => {
     expect(await journals()).toHaveLength(2);
   });
 });
+
+describe("Accept with a double Enter (E38.3)", () => {
+  /** Enter on whatever holds the focus, as a browser does it: a focused button is clicked, the page body is not. */
+  const enter = () => {
+    const el = document.activeElement;
+    if (el instanceof HTMLButtonElement && !el.disabled) fireEvent.click(el);
+  };
+  const acceptOf = (name: string) => screen.findByRole("button", { name: new RegExp(`^Accept ${name}`) });
+
+  it.each(["at once", "after the line has left"])("the second Enter %s accepts no other line", async (when) => {
+    await load("10/12/2026,FIRST DEPOSIT,,5000.00", "11/12/2026,SECOND DEPOSIT,,7000.00", "12/12/2026,THIRD DEPOSIT,,9000.00");
+    await postJournals([entry("deposit", "D1", 500000, "2026-12-10"), entry("deposit", "D2", 700000, "2026-12-11"), entry("deposit", "D3", 900000, "2026-12-12")], FARAH);
+    await show();
+    openTab("Needs you");
+    const first = await acceptOf("FIRST DEPOSIT");
+    await acceptOf("SECOND DEPOSIT");
+    first.focus();
+    enter();
+    if (when === "after the line has left") await waitFor(() => expect(first).not.toBeInTheDocument());
+    enter();
+    await waitFor(() => expect(first).not.toBeInTheDocument());
+    enter();
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect((await lineBy("FIRST DEPOSIT")).match?.journals).toHaveLength(1);
+    expect((await lineBy("SECOND DEPOSIT")).match).toBeUndefined();
+    expect((await lineBy("THIRD DEPOSIT")).match).toBeUndefined();
+    expect(await journals()).toHaveLength(3);
+    expect(toasts).toHaveBeenCalledTimes(1);
+  });
+});

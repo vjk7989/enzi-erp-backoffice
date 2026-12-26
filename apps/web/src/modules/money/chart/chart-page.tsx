@@ -4,7 +4,7 @@ import type { ChartAccount } from "@enzi/domain/finance/books";
 import { accountProblem, isSystem, postedCodes, retireBlocker, type Account } from "@enzi/domain/finance/chart";
 import { trialBalance } from "@enzi/domain/finance/journal";
 import { Button, ConfirmDialog, DataTable, ErrorState, StatusPill, toast } from "@enzi/ui";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useLogActivity } from "@/src/data/activity";
 import { useSession } from "@/src/data/session";
@@ -23,6 +23,7 @@ const inTreeOrder = (chart: readonly ChartAccount[]): ChartAccount[] =>
 
 export function ChartPage() {
   const { chart, records, isPending, isError } = useChart();
+  const data = useMemo(() => inTreeOrder(chart).map((a) => ({ ...a, id: a.code })), [chart]);
   const { company } = useMasters();
   const books = bookHooks.useList(ALL);
   const journals = journalHooks.useList(ALL);
@@ -102,7 +103,7 @@ export function ChartPage() {
           caption="Chart of accounts"
           searchable
           loading={isPending}
-          data={inTreeOrder(chart)}
+          data={data}
           emptyText="No accounts."
           columns={[
             { id: "code", header: "Code", accessorFn: (a) => a.code },

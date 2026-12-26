@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ColumnDef } from "@tanstack/react-table";
+import { useState } from "react";
+import { vi } from "vitest";
 
 import { DataTable } from "./data-table";
 
@@ -90,5 +92,77 @@ describe("DataTable", () => {
     );
     expect(screen.getByText("-120").closest("td")).toHaveClass("bg-highlight");
     expect(bodyRows()[0]).toHaveClass("bg-highlight-row");
+  });
+
+  it("keeps a cell's button and input while inline columns are remade, and shows new values", () => {
+    const Inline = ({ n }: { n: number }) => {
+      const [text, setText] = useState("");
+      return (
+        <DataTable
+          data={[{ id: 1, name: "A", qty: n }]}
+          columns={[
+            { id: "act", header: () => <span>Do {n}</span>, cell: () => <button>Act {n}</button> },
+            { id: "in", header: "In", cell: () => <input aria-label="Note" value={text} onChange={(e) => setText(e.target.value)} /> },
+            {
+              id: "hook",
+              header: "Hook",
+              cell: function Cell() {
+                const [first] = useState(n);
+                return <span>first {first}</span>;
+              },
+            },
+          ]}
+          caption="c"
+        />
+      );
+    };
+    const { rerender } = render(<Inline n={1} />);
+    const button = screen.getByRole("button", { name: "Act 1" });
+    const input = screen.getByRole("textbox", { name: "Note" });
+    input.focus();
+    fireEvent.change(input, { target: { value: "typed" } });
+    expect(screen.getByRole("textbox", { name: "Note" })).toBe(input);
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("typed");
+
+    rerender(<Inline n={2} />);
+    expect(screen.getByRole("button", { name: "Act 2" })).toBe(button);
+    expect(screen.getByText("Do 2")).toBeInTheDocument();
+    expect(screen.getByText("first 1")).toBeInTheDocument();
+  });
+
+  it("keeps a cell's state with its record when rows are removed, inserted or re-sorted", () => {
+    function Open({ name }: { name: string }) {
+      const [open, setOpen] = useState(false);
+      return <button onClick={() => setOpen(true)}>{open ? `${name} open` : name}</button>;
+    }
+    const table = (names: string[]) => (
+      <DataTable
+        data={names.map((name) => ({ id: name, name }))}
+        columns={[{ accessorKey: "name", header: "Name", cell: ({ row }) => <Open name={row.original.name} /> }]}
+        caption="c"
+      />
+    );
+    const buttons = () => bodyRows().map((r) => within(r).getByRole("button").textContent);
+    const { rerender } = render(table(["b", "c"]));
+    fireEvent.click(screen.getByRole("button", { name: "b" }));
+    rerender(table(["a", "b", "c"]));
+    expect(buttons()).toEqual(["a", "b open", "c"]);
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    expect(buttons()).toEqual(["c", "b open", "a"]);
+    rerender(table(["a", "c"]));
+    expect(buttons()).toEqual(["c", "a"]);
+  });
+
+  it.each([
+    ["no id", [{ name: "x" }, { name: "y" }]],
+    ["a repeated id", [{ id: "1", name: "x" }, { id: "1", name: "y" }]],
+  ])("shows every row with %s, without a key warning", (_, data) => {
+    const error = vi.spyOn(console, "error");
+    render(<DataTable<{ name: string }> data={data} columns={[{ accessorKey: "name", header: "Name" }]} caption="c" />);
+    expect(bodyRows()).toHaveLength(2);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 });
