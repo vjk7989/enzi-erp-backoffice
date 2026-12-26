@@ -16,6 +16,7 @@ import { AreaGuard } from "@/src/shell/area-guard";
 
 import Page from "@/app/(console)/making/factories/page";
 
+import { actionRepo } from "../actions/data";
 import { inspectionRepo } from "../inspections/data";
 import { productionOrderRepo } from "../production-orders/data";
 import { FactoryScorecard, fmtPct } from "./scorecard";
@@ -56,17 +57,19 @@ const pct = (n: number | null) => (n === null ? "—" : `${n.toFixed(1)}%`);
 
 /** The domain rows from whatever the stores hold right now, plus a name lookup. */
 const expected = async () => {
-  const [suppliers, pos, orders, inspections] = await Promise.all([
+  const [suppliers, pos, orders, inspections, actions] = await Promise.all([
     supplierRepo.list({ pageSize: 10_000 }),
     poRepo.list({ pageSize: 10_000 }),
     productionOrderRepo.list({ pageSize: 10_000 }),
     inspectionRepo.list({ pageSize: 10_000 }),
+    actionRepo.list({ pageSize: 10_000 }),
   ]);
   const rows = factoryScorecard({
     suppliers: suppliers.items,
     purchaseOrders: pos.items,
     productionOrders: orders.items,
     inspections: inspections.items,
+    actions: actions.items,
     today: TODAY,
   });
   const name = (id: string) => suppliers.items.find((s) => s.id === id)!.name;
@@ -81,6 +84,7 @@ const cellsOf = (r: ScorecardRow, name: (id: string) => string) => [
   pct(r.reworkRate),
   pct(r.rejectionPct),
   String(r.avgDaysLate),
+  String(r.lateActions),
 ];
 
 const renderAs = (userId: string) => {
@@ -119,7 +123,21 @@ describe("table values from the seed (AC 1)", () => {
     renderAs("usr-sujith");
     const t = await table();
     const headers = within(t).getAllByRole("columnheader").map((h) => h.textContent?.trim());
-    expect(headers).toEqual(["Factory", "Orders", "On time", "First pass", "Defect rate", "Rework rate", "Rejection", "Avg days late"]);
+    expect(headers).toEqual(["Factory", "Orders", "On time", "First pass", "Defect rate", "Rework rate", "Rejection", "Avg days late", "Late actions"]);
+  });
+
+  it("late actions: Kavya shows the open one due yesterday, not those due today or done; Lanka shows 0 (E32.7)", async () => {
+    const { name } = await expected();
+    const [seed] = (await actionRepo.list({ pageSize: 10_000 })).items;
+    const actions = [
+      { ...seed!, id: "ca-1", supplierId: "sup-kavya", status: "open", dueOn: "2026-12-12" },
+      { ...seed!, id: "ca-2", supplierId: "sup-kavya", status: "open", dueOn: TODAY },
+      { ...seed!, id: "ca-3", supplierId: "sup-kavya", status: "done", dueOn: "2026-12-01" },
+    ];
+    localStorage.setItem("enzi:v1:corrective-actions", JSON.stringify(actions));
+    renderAs("usr-sujith");
+    const shown = new Map((await bodyRows()).map((c) => [c[0], c.at(-1)]));
+    expect([shown.get(name("sup-kavya")), shown.get(name("sup-lanka"))]).toEqual(["1", "0"]);
   });
 
   it("every percentage cell is one decimal with % or a dash; no NaN/undefined/null/Infinity", async () => {

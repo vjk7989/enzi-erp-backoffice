@@ -11,6 +11,7 @@ import { useMasters } from "../../buying/masters";
 import { ALL_ROWS, poHooks } from "../../buying/purchase-orders/data";
 import { type Columns } from "../../buying/purchase-orders/ui";
 import { ALL } from "../../stock/styles/data";
+import { actionHooks } from "../actions/data";
 import { inspectionHooks } from "../inspections/data";
 import { productionOrderHooks } from "../production-orders/data";
 
@@ -20,18 +21,20 @@ export function useScorecard() {
   const orders = productionOrderHooks.useList(ALL);
   const inspections = inspectionHooks.useList(ALL);
   const pos = poHooks.useList(ALL_ROWS);
+  const actions = actionHooks.useList(ALL);
   const rows = factoryScorecard({
     suppliers: m.suppliers,
     purchaseOrders: pos.data?.items ?? [],
     productionOrders: orders.data?.items ?? [],
     inspections: inspections.data?.items ?? [],
+    actions: actions.data?.items ?? [],
     today: localToday(),
   });
   return {
     rows,
-    loading: m.loading || orders.isPending || inspections.isPending || pos.isPending,
-    error: orders.isError || inspections.isError || pos.isError,
-    refetch: () => void Promise.all([orders.refetch(), inspections.refetch(), pos.refetch()]),
+    loading: m.loading || orders.isPending || inspections.isPending || pos.isPending || actions.isPending,
+    error: orders.isError || inspections.isError || pos.isError || actions.isError,
+    refetch: () => void Promise.all([orders.refetch(), inspections.refetch(), pos.refetch(), actions.refetch()]),
   };
 }
 
@@ -45,6 +48,7 @@ const NOTES = [
   "Rework rate: inspections with a failed round sent to rework, out of recorded inspections.",
   "Rejection: pieces rejected in any stage, out of pieces cut in.",
   "Average days late: across the late orders only. A dash means there is no data yet.",
+  "Late actions: open corrective actions past their due date.",
 ];
 
 export function FactoryScorecard() {
@@ -75,6 +79,7 @@ export function FactoryScorecard() {
     num("rework", "Rework rate", (r) => fmtPct(r.reworkRate)),
     num("rejection", "Rejection", (r) => fmtPct(r.rejectionPct)),
     num("late", "Avg days late", (r) => String(r.avgDaysLate)),
+    num("actions", "Late actions", (r) => String(r.lateActions)),
   ];
 
   return (

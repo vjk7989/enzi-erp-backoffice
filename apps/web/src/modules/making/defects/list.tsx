@@ -4,6 +4,7 @@ import { DEFECT_GROUPS, DefectTypeSchema, type DefectType } from "@enzi/domain/p
 import { DEFECT_CLASSES } from "@enzi/domain/production/inspection";
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Field, FieldError, Input, Select, SelectContent, SelectFilter, SelectItem, SelectTrigger, SelectValue, StatusPill, toast } from "@enzi/ui";
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 
 import { useSession } from "@/src/data/session";
@@ -46,7 +47,14 @@ export function DefectTypeList() {
         eyebrow="Making"
         title="Defect types"
         subtitle="The faults quality control picks from. A type that is no longer wanted is switched off, never deleted."
-        actions={mayEdit ? <Button onClick={() => setEditing("new")}>Add defect type</Button> : undefined}
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link href="/making/defects/report">Defect report</Link>
+            </Button>
+            {mayEdit ? <Button onClick={() => setEditing("new")}>Add defect type</Button> : null}
+          </>
+        }
         filters={<SelectFilter label="Group" allLabel="All groups" options={GROUPS} value={group} onValueChange={setGroup} />}
         rows={rows}
         total={data?.items.length ?? 0}

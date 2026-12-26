@@ -1,4 +1,5 @@
 import { daysPast } from "../procurement/purchase-order";
+import { isLate, type CorrectiveAction } from "./corrective-action";
 import type { PurchaseOrder } from "../procurement/purchase-order";
 import { aqlPlan, type Inspection } from "./inspection";
 import { stagesOf } from "./stages";
@@ -13,6 +14,8 @@ export type ScorecardRow = {
   reworkRate: number | null;
   rejectionPct: number | null;
   avgDaysLate: number;
+  /** Open corrective actions past their due date. */
+  lateActions: number;
 };
 
 type OrderIn = Pick<ProductionOrder, "id" | "poId" | "plan" | "reports" | "status" | "stages">;
@@ -51,6 +54,7 @@ export function factoryScorecard(input: {
   purchaseOrders: readonly Pick<PurchaseOrder, "id" | "supplierId">[];
   productionOrders: readonly OrderIn[];
   inspections: readonly InspIn[];
+  actions?: readonly Pick<CorrectiveAction, "supplierId" | "status" | "dueOn">[];
   today: string;
 }): ScorecardRow[] {
   const supplierOfPo = new Map(input.purchaseOrders.map((p) => [p.id, p.supplierId]));
@@ -103,6 +107,7 @@ export function factoryScorecard(input: {
         reworkRate: pct(reworked, recordedChains.length),
         rejectionPct: pct(rejected, cutIn),
         avgDaysLate: lateDays.length ? round1(lateDays.reduce((a, b) => a + b, 0) / lateDays.length) : 0,
+        lateActions: (input.actions ?? []).filter((a) => a.supplierId === s.id && isLate(a, input.today)).length,
       },
     });
   }

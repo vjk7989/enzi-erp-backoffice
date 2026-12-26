@@ -17,7 +17,7 @@ const base = {
 describe("factoryScorecard", () => {
   it("skips suppliers without production orders and nulls empty metrics", () => {
     const rows = factoryScorecard({ ...base, productionOrders: [order("o1", "p1", "2027-01-01")], inspections: [] });
-    expect(rows).toEqual([{ supplierId: "s1", orders: 1, onTimePct: null, firstPassPct: null, defectRate: null, reworkRate: null, rejectionPct: null, avgDaysLate: 0 }]);
+    expect(rows).toEqual([{ supplierId: "s1", orders: 1, onTimePct: null, firstPassPct: null, defectRate: null, reworkRate: null, rejectionPct: null, avgDaysLate: 0, lateActions: 0 }]);
   });
 
   it("computes delivery and stage metrics", () => {

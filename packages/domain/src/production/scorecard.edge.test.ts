@@ -42,7 +42,7 @@ describe("factoryScorecard edge: attribution", () => {
 
   it("gives a supplier with orders but no inspections or reports all-null metrics and 0 days late", () => {
     expect(run([order("o1", "p1", "2027-01-01")])).toEqual([
-      { supplierId: "s1", orders: 1, onTimePct: null, firstPassPct: null, defectRate: null, reworkRate: null, rejectionPct: null, avgDaysLate: 0 },
+      { supplierId: "s1", orders: 1, onTimePct: null, firstPassPct: null, defectRate: null, reworkRate: null, rejectionPct: null, avgDaysLate: 0, lateActions: 0 },
     ]);
   });
 
@@ -275,5 +275,27 @@ describe("factoryScorecard edge: sorting and purity", () => {
     const first = factoryScorecard(input);
     expect(factoryScorecard(input)).toEqual(first);
     expect(input).toEqual(copy);
+  });
+});
+
+describe("factoryScorecard edge: late actions (E32.7)", () => {
+  it("counts open actions due before today for that supplier only, and changes no other figure", () => {
+    const orders = [order("o1", "p1", "2026-12-01", [packed("2026-12-02")]), order("o2", "p2", "2027-01-01")];
+    const inspections = [insp("i1", "o1", { status: "failed", outcome: "rework", defects: [defect(2)] })];
+    const action = (supplierId: string, status: "open" | "done" | "closed", dueOn: string) => ({ supplierId, status, dueOn });
+    const actions = [
+      action("s1", "open", "2026-12-12"), // due yesterday
+      action("s1", "open", "2026-11-30"),
+      action("s1", "open", TODAY), // due today is not late
+      action("s1", "done", "2026-12-01"),
+      action("s1", "closed", "2026-12-01"),
+      action("s2", "open", "2026-12-12"),
+      action("s-unknown", "open", "2026-12-01"),
+    ];
+    const before = run(orders, inspections);
+    const after = run(orders, inspections, { actions });
+    expect(before.map((r) => r.lateActions)).toEqual([0, 0]);
+    expect([rowOf(after, "s1")?.lateActions, rowOf(after, "s2")?.lateActions]).toEqual([2, 1]);
+    expect(after.map((r) => ({ ...r, lateActions: 0 }))).toEqual(before);
   });
 });
