@@ -1,0 +1,270 @@
+# Epic E38: Leftover fixes
+
+Status: **building 2026-12-26 on the founder's "finish all the remaining tasks", with the defaults of FQ1-FQ7; the built epic still goes to the founder for approval.** 14 stories, 19 points (S = 1, M = 2). This file is also the build spec (ADR-242).
+
+**Goal.** Close the open lines under "Phase 0 — Follow-ups" in `todo.md`. Each was checked against today's code first: 14 stories fix what is still wrong, section 5 lists what is already done or not worth building, and section 6 lists what needs a decision from you or the accountant.
+
+Short paths: `D/` = `packages/domain/src/`, `W/` = `apps/web/src/`, `UI/` = `packages/ui/src/components/`.
+
+## 1. What will be better
+1. When the browser's storage is full, every screen says so. Today the till, returns, bank import and material issue say nothing.
+2. Closing a dialog puts the keyboard back on the button that opened it, everywhere.
+3. Table buttons and boxes stay in place while you type above the table.
+4. A jobber bill is called a jobber bill when you pay it, and a late one appears on Needs attention.
+5. A style's MRP cannot be cut below the price of a bundle that contains it.
+6. The founding-member numbers really work, on the Policies page. The Membership rules page, which changed nothing, is gone.
+7. Store split asks for the same quantities as Replenishment.
+8. Goods on hold for two reasons show both. Rejected customer returns keep the customer's reason. Corrective actions can be found by search and are listed on their inspection.
+9. Small ones: PO notes on the order page, the "Orders not shipped" tile opens the same orders it counts, item names instead of codes, a hint when the demo statement would be empty.
+
+## 2. Rules
+| # | Rule | Source |
+|---|---|---|
+| R1 | A save refused because storage is full shows one message, once, wherever it happens. Screens keep their own message next to the form | E37.2 follow-up |
+| R2 | Closing a dialog, side panel or confirm box returns the focus to what had it before, if that is still on the page | E8 follow-up; WCAG 2.4.3 |
+| R3 | An active bundle never costs more than the MRP of its items, whichever screen changes the MRP | E7; style import already does this (`D/product/style-import.ts:358-376`) |
+| R4 | A policy may only hold a number read when something happens. A number read again for old records stays fixed: the value of a point (old journals) and the 12-month expiry (old points) | E36 "Safe on purpose"; ADR-240 |
+| R5 | Asked for = transfers of the same owner; once picked, the picked quantity counts | E31.4 (`D/stock/levels.ts:107-109`) |
+| R6 | Saving a change writes only the fields the person changed | E32 follow-up |
+| R7 | Nothing here adds a posting, a right or a dependency | orchestrator |
+
+**Real risk today** (the rest is comfort): **money/legal** E38.5 (a sale above MRP is not allowed), **money** E38.4 (a late jobber bill goes unseen; the MSME pay-by date is part of its due date), **stock** E38.9 (a store gets too little or too much), **stock and money** E38.1 (a person repeats a sale that failed without a word).
+
+## 3. Stories
+
+### E38.1 A failed save is shown once, app-wide (M, 2) — stock and money risk
+**Today:** `write` turns a full storage into a plain sentence and throws it (`W/data/local-store.ts:99-111`). Handlers with `try … finally` and no `catch` lose it: `W/modules/selling/till/{tender-dialog.tsx:60,return-dialog.tsx:70}`, `selling/customer-returns/{return-detail.tsx:68,return-form.tsx:53}`, `money/bank/import-page.tsx:131`, `making/production-orders/detail.tsx:134`. Others catch it and show a general sentence, for example `W/shell/form-screen.tsx:28`. `W/data/users.ts:42` and `W/modules/attention/today-state.ts:33` write to storage directly.
+**Files:** `W/data/local-store.ts`, `W/data/providers.tsx`, `W/shell/form-screen.tsx`, `W/data/users.ts`, `W/modules/attention/today-state.ts`.
+```ts
+// local-store.ts
+/** Called with the sentence each time storage refuses a write. Returns the function that stops listening. */
+export function onStorageFull(fn: (message: string) => void): () => void
+/** Today's `write`, now exported: tells the listeners, then throws as before, so no caller changes behaviour. */
+export function write(s: Storage, key: string, value: string): void
+// providers.tsx, in AppProviders: one effect. The fixed id keeps several refused writes to one message on screen.
+useEffect(() => onStorageFull((m) => toast.error(m, { id: "storage-full" })), []);
+```
+- `form-screen.tsx`: when the error is the storage one (DOMException, name `QuotaExceededError`), leave out "Could not save. Try again."; the app-wide message is already there. All other errors stay as today.
+- `users.ts` and `today-state.ts` call `write` instead of `setItem`.
+- The audit line keeps failing silently (`local-store.ts:91-97`): it must never stop a save.
+- Do not edit the individual screens.
+
+**AC:** 1. With a full storage, each of these shows the sentence of `local-store.ts:99` once: till sale, till return, exchange, customer return, bank import, material issue to a factory. 2. A screen that has its own message still shows it. 3. `FormScreen` shows one message, not two. 4. Several refused writes in one action give one message. 5. Saving a user with a full storage shows it too. 6. A normal save shows nothing new.
+**Not included:** undoing the first half of a save made of several writes (a till sale writes stock first, then the sale). That needs a real database (E37 section 4).
+**Verify:** `pnpm --filter web exec vitest run src/data src/shell src/modules/selling/till src/modules/selling/customer-returns src/modules/money/bank src/modules/attention`
+
+### E38.2 Dialogs give the focus back (M, 2)
+**Today:** Radix returns the focus only to a `DialogTrigger`. Most dialogs open from state, so the focus falls to the page (`W/modules/money/chart/chart-page.tsx:96`). Two screens repair it by hand: `W/modules/settings/policies-page.tsx:17,45,85` and `W/modules/making/defects/report.tsx:146-149`.
+**Files:** `UI/overlays.tsx` (`DialogContent` :22, `SheetContent` :54, `ConfirmDialog` :81), a new `UI/overlays.test.tsx`, the two screens above (remove the repair and its `opener` state).
+```tsx
+/**
+ * Remembers what had the focus when the box opened, and gives it back on close.
+ * Must be called in a component rendered INSIDE the Portal: the Portal renders its children only while open, so the
+ * first render is the moment of opening and runs before anything in the box takes the focus.
+ */
+function useReturnFocus(onCloseAutoFocus?: (e: Event) => void): (e: Event) => void
+```
+Steps: 1. `const [opener] = useState(() => document.activeElement)`. 2. On close call the caller's handler; stop if it prevented the event. 3. If `opener` is an element that is still connected and is not the body: `e.preventDefault(); opener.focus()`. 4. Otherwise leave it to Radix, as today.
+
+**AC:** 1. A dialog, a side panel and a confirm box opened from state return the focus to their button after Escape, Cancel and Save. 2. A dialog with a trigger works as before. 3. If the button is gone (its row was removed), nothing breaks. 4. A dialog whose field takes the focus on opening still returns it to the button. 5. Policies and the defect report pass their focus tests without their own code.
+**Verify:** `pnpm --filter @enzi/ui test && pnpm --filter web exec vitest run src/modules/settings src/modules/making/defects src/modules/money/chart`
+
+### E38.3 Table cells are not rebuilt on every render (S, 1)
+**Today:** `flexRender(cell.column.columnDef.cell, …)` (`UI/data-table.tsx:251`; the same for headers at :170) treats a cell function as a component type. A screen that passes `columns={[…]}` inline makes a new function on each render, so React removes and rebuilds every cell: an input loses its text cursor and a button can be detached. Day close and Policies avoid it with `useMemo`.
+**Files:** `UI/data-table.tsx`, its test.
+```tsx
+/** One stable component for every cell and header. It calls the column's function instead of using it as a component type, so a new function re-renders the cell and does not replace it. Hooks inside a cell function keep working. */
+function Slot<C extends object>({ render, ctx }: { render: unknown; ctx: C }): React.ReactNode
+// typeof render === "function" && !render.prototype?.isReactComponent ? render(ctx) : flexRender(render, ctx)
+```
+- Existing `useMemo` calls in screens stay; removing them is not part of this.
+
+**AC:** 1. With inline columns, a row's button is the same DOM node after the parent re-renders. 2. An input in a cell keeps focus and text while the parent re-renders. 3. New values still show. 4. Sorting, search, selection and text-only cells work as before.
+**Verify:** `pnpm --filter @enzi/ui test`
+
+### E38.4 Jobber bills when paying and when late (M, 2) — money risk
+**Today:** the payment-run dialog prints "Invoice" for everything (`W/modules/money/payment-runs/make-dialog.tsx:101`). Needs attention builds its payables from supplier invoices only (`W/modules/attention/use-attention.ts:109-112`), so an overdue jobber bill raises nothing, although `usePayableInvoices` already knows it and its due date (`payment-runs/data.ts:92-133`).
+**Files:** `D/finance/payables.ts`, `W/modules/money/payment-runs/{data.ts,make-dialog.tsx}`, `W/modules/attention/{use-attention.ts,money-items.ts}`.
+```ts
+// payables.ts
+/** What to call this payable. A jobber bill has no order behind it (poId is empty). */
+export const payableWord = (i: Pick<PayableInvoice, "poId">): "Jobber bill" | "Invoice"
+```
+- `data.ts`: export `payablesOf` as it is. `use-attention.ts` reads `jobberBillHooks` (add it to `loading` and to the memo's list) and passes `payablesOf(invoices, pos, bills, m.suppliers)`. `paymentsDue` already keeps only approved, unpaid documents that are not in a run.
+- `money-items.ts:55-84`: title "{supplier} jobber bill JB-… is 3 days overdue"; link and button go to `/buying/jobber-bills` ("Open jobber bills"), because a bill has no page of its own. Invoices keep today's text, link and id.
+
+**AC:** 1. The dialog names each kind correctly, with and without TDS. 2. An approved jobber bill due yesterday appears for finance; due today it does not. 3. It goes when a run holds it or it is paid; a draft bill never appears. 4. It turns critical after the policy's days. 5. For a small (MSME) jobber the earlier pay-by date is used. 6. Items for supplier invoices are unchanged.
+**Verify:** `pnpm --filter @enzi/domain exec vitest run src/finance && pnpm --filter web exec vitest run src/modules/attention src/modules/money/payment-runs`
+
+### E38.5 An MRP cut respects bundles in the style form too (M, 2) — money and legal risk
+**Today:** the CSV import refuses an MRP that leaves an active bundle above the MRP of its items (`D/product/style-import.ts:358-376`). The style form saves it (`W/modules/stock/styles/style-form.tsx:168-181`).
+**Files:** `D/product/bundle.ts`, `D/product/style-import.ts`, `W/modules/stock/styles/style-form.tsx`.
+```ts
+/**
+ * The active bundles these MRP cuts leave priced above the MRP of their items, each with its sentence (the import's text, moved here).
+ * Only bundles that hold an item of a cut style count, so an old problem elsewhere never blocks this save.
+ */
+export function bundlesAboveMrp(
+  cuts: ReadonlyMap<string /* style id */, number /* new MRP */>,
+  styles: readonly Style[],
+  bundles: readonly Bundle[],
+): { bundle: Bundle; styleIds: string[]; text: string }[]
+```
+Example: Run kit at ₹4,999 holds a Pace Tee (MRP ₹2,499) and a Flex Jogger (MRP ₹3,299), together ₹5,798. Cutting the tee to ₹1,700 gives ₹4,999: allowed. ₹1,699 gives ₹4,998: refused with "This MRP leaves bundle BND-RUN-KIT (Run kit) priced at ₹4,999.00, above the ₹4,998.00 MRP of its items."
+- The form calls it only when an existing style's MRP goes down, with styles and bundles read fresh, and shows the sentence under MRP.
+
+**AC:** 1. Exactly equal is allowed; one rupee less is refused and nothing is written. 2. Raising the MRP, or a style in no active bundle, saves as before. 3. A switched-off bundle does not block. 4. The import gives the same text as before, also with several cuts in one file. 5. Two bundles in trouble: both are named.
+**Verify:** `pnpm --filter @enzi/domain exec vitest run src/product && pnpm --filter web exec vitest run src/modules/stock/styles src/modules/stock/bundles`
+
+### E38.6 Defect types: two tabs do not undo each other (S, 1)
+**Today:** `flip` sends the name, group and class this tab loaded earlier (`W/modules/making/defects/list.tsx:38`), and the edit dialog sends the old on/off state (`list.tsx:115`). `saveDefectType` writes them all (`defects/data.ts:23-32`), so a rename made in another tab is lost. Policies and rights do **not** have this fault: see section 5.
+**Files:** `W/modules/making/defects/{data.ts,list.tsx}`.
+```ts
+/** Adds a type, or changes only the given fields of the one with `id`. The rules are checked on the stored row with the change applied. */
+export async function saveDefectType(change: Input, user): Promise<Result<DefectType>>
+export async function saveDefectType(change: Partial<Input>, user, id: string): Promise<Result<DefectType>>
+```
+- `flip` sends `{ active }`. The dialog sends only the fields that differ from what it opened with; when nothing differs it closes without saving. A type that no longer exists is refused with a sentence.
+
+**AC:** 1. Rename in tab A, switch off in tab B: the new name stays and the type is off. 2. Switch off in A, rename in B: it stays off. 3. A repeated name is still refused. 4. Adding works as before.
+**Verify:** `pnpm --filter web exec vitest run src/modules/making/defects`
+
+### E38.7 Remove the Membership rules page (S, 1)
+**Today:** the page saves point value, multiplier, expiry and founding members to its own store (`W/modules/selling/membership/rules-page.tsx:10-41`, `W/modules/selling/customers/data.ts:80-98`), and nothing reads that store: every rule reads `LOYALTY_RULES` (`D/sales/customer.ts:8-18`).
+**Files:** delete `rules-page.tsx` and `apps/web/app/(console)/selling/membership/page.tsx`; edit `customers/data.ts` (remove `RulesSchema`, `RULES_ID`, `rulesRepo`, `rulesHooks`), `W/shell/nav.ts:144`, `D/access.ts:92` (`loyalty.manage`, used by this page only).
+- A stored difference for the old right is harmless: `RightSchema.key` is any text (`D/access.ts:137`). Old saved numbers are ignored, as they always were.
+- Tests about the page itself are removed; tests that list the menu or the rights lose one entry: `access-selling.edge`, `customers{,.edge}`, `selling-access.edge`, `warehouse-access.edge`, `wave-g-nav.edge`, `e2e/selling-roles.spec.ts:95,129`.
+
+**AC:** 1. The menu, search and the role editor no longer show it. 2. Points, tiers and expiry work exactly as before. 3. A browser with old saved rules or an old right difference still loads. 4. Nothing unused is left.
+**Verify:** `pnpm --filter @enzi/domain exec vitest run src/access && pnpm --filter web exec vitest run src/modules/selling/customers src/shell src/modules/settings && pnpm --filter web typecheck`
+
+### E38.8 Two membership numbers become policies (S, 1), after E38.7
+**Files:** `D/policy.ts`, `D/sales/loyalty.ts:62`, `D/sales/customer.ts:8-18,118`.
+```ts
+"selling.foundingPointsTimes": { label: "Founding members earn points times", hint: "2 means twice the points of other members.", unit: "times", default: 2, min: 1, max: 10 },
+"selling.foundingMembers": { label: "Founding members at launch", hint: "The first members who join get the Founding tier.", unit: "members", default: 500, min: 0, max: 100000 },
+```
+- `earn` and `enrol` read `policy(...)`. Both numbers leave `LOYALTY_RULES`; `pointValue` and `expiryMonths` stay there, with a comment giving the reason (R4).
+- Whole numbers only: a multiplier of 1.5 would give half points.
+- Example: ₹2,500 paid by a founding member = 25 × 2 = 50 points; with the policy at 3, 75 points. The 50 points already earned stay 50.
+
+**AC:** 1. With defaults no existing amount changes. 2. A new multiplier changes only later sales. 3. Lowering the member number changes no existing member; 0 gives no new founding members. 4. Both appear on the Policies page; tests that count 13 policies now count 15. 5. No posted journal changes.
+**Verify:** `pnpm --filter @enzi/domain exec vitest run src/policy src/sales && pnpm --filter web exec vitest run src/modules/settings src/modules/attention src/modules/selling src/data/policies`
+
+### E38.9 Store split counts transfers like Replenishment (S, 1) — stock risk
+**Today:** `storeSplit` counts transfers of every owner, and the asked quantity of a transfer that was picked short (`D/procurement/store-split.ts:85,92`). Replenishment does both right, with code written inside `suggestions` (`D/stock/levels.ts:107-109`).
+**Files:** `D/stock/levels.ts`, `D/procurement/store-split.ts`.
+```ts
+// levels.ts, moved out of `suggestions`
+/** The owner's transfers with the quantity that still counts: asked, or picked once picked (R5). */
+export function openTransfers(transfers: readonly Transfer[], ownerId: string): Transfer[]
+```
+- Need uses `takenFrom(openTransfers(...), …)`; what is free uses `freeToSend`, as in `suggestions`.
+- Example: maximum 10, 2 ready, one own transfer asked 6 and picked 3, one of ENZI Singapore asks 5. Today the need is 10 − 2 − 11 = nothing. Correct: 10 − 2 − 3 = **5**.
+
+**AC:** 1. The example is exact. 2. The same store and SKU gives the same asked quantity and the same free stock on both pages. 3. Requested transfers count in full, cancelled ones not at all. 4. Replenishment does not change.
+**Verify:** `pnpm --filter @enzi/domain exec vitest run src/stock/levels src/procurement/store-split && pnpm --filter web exec vitest run src/modules/warehouse/store-split src/modules/stock/replenishment`
+
+### E38.10 Dispatch sentences name the item (S, 1)
+**Today:** "Put every picked piece of sku-pace-tee-ember-m into a carton…" (`D/stock/transfer.ts:180`; the same at `:187`).
+**Files:** `D/stock/transfer.ts`, `W/modules/stock/transfers/transfer-detail.tsx:155`, `W/modules/warehouse/transfer-batches/data.ts:144`.
+```ts
+/** `nameOf` gives the item's name for the sentences; without it the code is shown. */
+export function dispatchTransfer(t, ctx, stock, nameOf: (skuId: string) => string = (id) => id): Step
+```
+- The page passes its `skuName` (:62); the batch reads the styles once and passes `skuLabel`, as at `data.ts:83-85`.
+
+**AC:** 1. Both screens show "Pace Tee · Ember · M" and no code. 2. Domain tests without a name function stay as they are. 3. The two web tests that expect the code (`dispatch-docs.edge.test.tsx:94`, `batch-steps.edge.test.ts:360`) now expect the name; the rest of each sentence is the same.
+**Verify:** `pnpm --filter @enzi/domain exec vitest run src/stock/transfer && pnpm --filter web exec vitest run src/modules/stock/transfers src/modules/warehouse/transfer-batches`
+
+### E38.11 Reasons: both holds, and customer returns (M, 2)
+**Today:** `reasonFor` returns only the latest reason (`D/stock/receipt-stock.ts:105-117`), so 2 pieces on hold for shade and 1 for a stitch show one of them. Pieces rejected from a customer return carry no reason (`D/sales/customer-return.ts:197-202`), although each line has the customer's. The Inspection subtitle says "Garments" while rejected rolls are listed too (`W/modules/stock/inspection/inspection-queue.tsx:147`). Adjustments and counts already always carry a reason: see section 5.
+**Files:** `D/stock/receipt-stock.ts`, `D/sales/customer-return.ts`, `W/modules/stock/inspection/{defect-dialog.tsx,inspection-queue.tsx}`, `W/modules/stock/rolls/roll-detail.tsx:64`.
+```ts
+/**
+ * Replaces reasonFor. Every reason for the pieces still in this state, newest first, one entry per defect type.
+ * Pieces that left the state are taken from the oldest reason first, as the defect report does (defect-report.ts:88-99).
+ * `defectTypeId` is missing for rows from before E32: "No reason recorded".
+ */
+export function reasonsFor(movements, key): { defectTypeId?: string; note?: string; qty: number; at: string; by: string }[]
+```
+- Example: hold 2 "Shade difference", then hold 1 "Skipped stitch": two lines, "Skipped stitch (1)" and "Shade difference (2)". Pass 2: only "Skipped stitch" stays. With one reason the text is exactly today's, without a number.
+- A roll shows the newest reason, as today.
+- `inspect`: the rows into rejected and rework get `reason: "Customer return: Defect"`, from `RETURN_REASON_LABELS`; several reasons for one SKU are joined with a comma. No new question on the screen (FQ4).
+- Subtitle: "Garments waiting for a quality check or on hold, and rejected goods still here. Passing moves garments to ready to sell."
+
+**AC:** 1. The example is exact. 2. One reason reads as today. 3. Old rows still say "No reason recorded". 4. A rejected customer return shows its reason in the stock movements, from the back office and from the till. 5. The defect report and all quantities are unchanged.
+**Verify:** `pnpm --filter @enzi/domain exec vitest run src/stock src/sales/customer-return src/production/defect-report && pnpm --filter web exec vitest run src/modules/stock/inspection src/modules/stock/rolls src/modules/selling/customer-returns`
+
+### E38.12 Find corrective actions (S, 1)
+**Today:** search covers inspections, not actions (`W/modules/search/search.ts:176`), and an inspection offers "Open corrective action" without showing those already open (`W/modules/making/inspections/detail.tsx:247-258`), so a second one is easily opened for the same fault.
+**Files:** `W/modules/search/{search.ts,global-search.tsx}`, `W/modules/making/inspections/detail.tsx`.
+- Search: group "Corrective actions" after Inspections, by number, under the same Making right; the second line is the status and the start of the problem; it links to `recordHref("actions", id)`.
+- Inspection: a "Corrective actions" list (number as a link, status pill, due date) of those whose source is this inspection. Hidden when there are none. The button stays.
+
+**AC:** 1. "CA-000001" finds the action; a role without Making does not see it. 2. The inspection lists its own actions only, also when it has since passed. 3. At most 5 results per group, as today.
+**Verify:** `pnpm --filter web exec vitest run src/modules/search src/modules/making/inspections`
+
+### E38.13 Three small screens (S, 1)
+**Files:** `W/modules/buying/purchase-orders/po-detail.tsx`, `W/modules/attention/morning-numbers.tsx`, `W/modules/money/bank/import-page.tsx`.
+1. **PO notes.** The detail panel (:747-775) gets "Notes" when there are any, with line breaks kept. The reasons of a suggested buy are part of the notes, so they show too. Today they are only in the form (:757) and in print.
+2. **Orders not shipped.** The Today tile counts every order, but links to a report that starts at the last 30 days (`morning-numbers.tsx:21,55`; `selling/reports/reports-page.tsx:51`). Link it to `/selling/orders?chip=not-shipped`, as the Selling overview already does (`selling-overview.tsx:15`). That list has the same statuses and no dates.
+3. **Demo statement.** When `loadDemo` (`import-page.tsx:108-118`) finds no open entry, leave the text box alone and show: "The books have no open entry for this account, so there is no demo statement yet. Post a settlement on Money > Store money first."
+
+**AC:** 1. Notes show only when present, for goods orders, work orders and service orders. 2. The tile's number equals the rows behind its link, also with an order paid 40 days ago; the two tests that hold the old link change. 3. On a fresh demo the sentence shows; after a settlement is posted the statement loads and the sentence is gone.
+**Verify:** `pnpm --filter web exec vitest run src/modules/buying/purchase-orders src/modules/attention src/modules/money/bank`
+
+### E38.14 E2e and gate (S, 1)
+One new file, `apps/web/e2e/e38-leftovers.spec.ts`: 1. finance sees an overdue jobber bill on Needs attention and pays it as "Jobber bill"; 2. an MRP cut below the Run kit is refused, one rupee higher is saved; 3. the founder sets the founding multiplier to 3 and the next till sale earns three times the points; 4. with storage writes refused, a till sale shows the message; 5. Escape in a dialog of the chart of accounts returns to its button.
+**Verify:** `pnpm --filter web exec playwright test e38-leftovers selling-roles e32-quality-control e36-policies`, then the epic gate.
+
+## 4. Order
+| Wave | Dev A | Dev B | Dev C | Dev D |
+|---|---|---|---|---|
+| 1 | .1 (2) | .2 (2) | .4 (2) | .5 (2) |
+| 2 | .6 (1) | .3 (1) | .9 (1) | .7 (1) |
+| 3 | .11 (2) | .12 (1), .13 (1) | .10 (1) | .8 (1) |
+| 4 | | | .14 (1) | |
+| Points | 5 | 5 | 5 | 4 |
+
+Dependencies: .8 after .7 (the page's store is built from the numbers .8 removes); .14 after all. No two stories in one wave touch the same file. .2 and .3 stay with one developer because both change `packages/ui`. About 5 to 10 edge tests for a 1-point story and 10 to 20 for a 2-point story.
+
+**Docs only, by the orchestrator, no story:** E8 R5 (`e8-chart-of-accounts.md:48`): replace "Bring back always allowed." with "Bring back is allowed, except under a retired heading: bring the heading back first." The code already does this (`D/finance/chart.ts:114`).
+
+**ADR candidates:** (1) a full storage is reported by the storage layer, not by each screen; (2) membership: the page goes, two numbers become policies, the point value and expiry stay fixed because old records read them again.
+
+## 5. Not built
+**Already done; mark `[x]`:**
+| Follow-up | Where it is |
+|---|---|
+| Supplier scorecard rules (B1-34) | On time in full, QC pass, claims and lead-time variance: `D/procurement/supplier-performance.ts:24-68`; used at `W/modules/buying/reports/aggregate.ts:24` |
+| Late PO attention item (B1-21) | `W/modules/attention/engine.ts:255-285`, kind `late-po` |
+| Lead days on the price list | `D/procurement/price-list.ts:18`. The MOQ round-up half moves to E34 |
+| Landed cost on a garment line without sizes posts but is left out of cost | It can no longer post: `landedSplit` refuses with the same check the cost uses (`W/modules/money/landed-costs/data.ts:191-192`), and both ways of posting call it (`data.ts:328-329`, `W/modules/money/posting.ts:259-260`). A receipt without sizes is refused too (`D/procurement/receipt.ts:142`) |
+| Policies and rights write back old values with two tabs | A policy save writes one limit (`W/data/policies.ts:41-55`); a rights save applies only the ticks to what is stored now (`W/modules/settings/role-edit.tsx:58-76`). Only defect types had the fault (E38.6) |
+| Adjustments and counts without a reason | Adjustments always store one (`D/stock/adjustment.ts:52-69`); counts cover ready stock only and store one (`D/stock/count.ts:23,137-153`) |
+
+**Close without building** (the default; see FQ5 to FQ7):
+| Follow-up | Why |
+|---|---|
+| One batch deciding two items of the same SKU from bins | No screen can send such a batch: the queue sends one item (`inspection-queue.tsx:40`) and the receipt one per place, owner and state (`stock/inspection/data.ts:46-50`). Fix it together with a "decide all" button, if you ever want one |
+| Today count downloads 143 KB | It loads after the page is ready (`W/shell/sidebar.tsx:24`) and only once per visit. The count needs every module's data to be right |
+| Demo: PO-IN-000224 says "materials issued" | Only the sample data is odd; the app corrects the status on the first report. A change breaks 11 tests |
+| Demo: GRN-000012 has no stock movements | Sample data only, and not alone: 15 of the 17 posted sample receipts have no movements of their own. Adding them breaks stock and cost tests. Receipts posted in the app do move stock |
+
+## 6. Needs the founder or accountant (not in this epic)
+1. **Supplier returns on the statement and aging** (ADR-217): the books lower what we owe, the statement does not. Either every return counts as a credit, or only a credit or debit note does. Also check that a return plus a debit note for the same goods does not count twice.
+2. **Late freight on fabric that was partly used:** the cost stays in stock (buy 100 m, use 40 m, then ₹1,000 freight: ₹400 has no stock behind it).
+3. **Import IGST that cannot be recovered:** posted to inventory, but not in the average cost.
+4. **CI actions to the Node 24 versions:** needs your OK and an ADR (R7).
+
+## 7. Questions for the founder (the default is used unless you say otherwise)
+| # | Question | Default |
+|---|---|---|
+| FQ1 | Keep a Membership rules page? | No. The founding multiplier (2) and the number of founding members (500) move to Policies and start to work. Numbers saved on the old page were never used and are not carried over |
+| FQ2 | May the value of a point (₹1) or the expiry (12 months) be changed on screen? | No. Both would change old records: posted loyalty amounts and points people already have |
+| FQ3 | An MRP cut that puts a bundle above its items' MRP: refuse or warn? | Refuse, as the import does. Lower the bundle price first |
+| FQ4 | Must staff choose a defect type when rejecting a customer return? | No. The customer's own reason is kept with the goods |
+| FQ5 | The Today count: keep it exact, or show the last known number to save 143 KB? | Keep it exact |
+| FQ6 | Correct the two oddities in the sample data? | No |
+| FQ7 | Fix the same-SKU batch now, although no screen uses it? | No, only together with a "decide all" button |

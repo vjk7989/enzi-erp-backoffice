@@ -1214,3 +1214,11 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 
 ## Founder approval of the built E32 and E31.12 — 2026-12-26 — Accepted
 - The founder approved both as built and their publishing ("Approve and publish"). ADR-244 and ADR-245 stand as built.
+
+## ADR-246 A full storage is reported by the storage layer — 2026-12-26 — Accepted (E38.1)
+- The function that writes to storage tells the app once, and the app shows one message. Screens do not each need their own handler; a screen with its own message keeps it.
+- Undoing the first half of a save made of several writes is not covered; that needs a real database.
+
+## ADR-247 Membership: the rules page goes, two numbers become policies — 2026-12-26 — Accepted (E38.7, E38.8; default of FQ1 and FQ2)
+- The page saved numbers nothing read. The founding multiplier and the number of founding members move to Policies and start to work.
+- The value of a point and the 12-month expiry stay fixed, because posted entries and points already given read them again.

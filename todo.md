@@ -3,17 +3,35 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-26 · **Planning:** E38 leftover fixes, E33, E34, E35, E25+E26 (founder 2026-12-26: "finish all the remaining tasks"); E29 and Phase 7 after; E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-26 · **Building:** E38 leftover fixes · **Planning:** E33, E34, E35, E25+E26 (founder 2026-12-26: "finish all the remaining tasks"); E29 and Phase 7 after; E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Planner 1 (Opus) | spec E38 leftover fixes | open follow-ups | read-only | [.] |
+| Developers A-D (Sonnet) | build E38 wave 1 | .1, .2, .4, .5 | e38-1, e38-2, e38-4, e38-5 | [.] |
 | Planner 2 (Opus) | specs E33, E34 | shipments; buying and making top-up | read-only | [.] |
 | Planner 3 (Opus) | specs E35, E25+E26 | store and sales top-up; B2B | read-only | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
+
+### Kanban — main: E38 Leftover fixes (docs/bmad/epics/e38-leftovers.md, also the build spec)
+| Story | Dev | Status |
+|---|---|---|
+| E38.1 Failed save shown once | A | [.] building |
+| E38.2 Dialogs give the focus back | B | [.] building |
+| E38.4 Jobber bills when paying and late | C | [.] building |
+| E38.5 MRP cut respects bundles | D | [.] building |
+| E38.6 Defect types in two tabs | A | [ ] |
+| E38.3 Table cells not rebuilt | B | [ ] |
+| E38.9 Store split counts like Replenishment | C | [ ] |
+| E38.7 Remove Membership rules page | D | [ ] |
+| E38.11 Reasons: both holds, customer returns | A | [ ] |
+| E38.12 Find corrective actions | B | [ ] |
+| E38.13 PO notes, tile link, demo statement | B | [ ] |
+| E38.10 Dispatch names the item | C | [ ] |
+| E38.8 Two membership policies | D | [ ] |
+| E38.14 E2e and gate | C | [ ] |
 
 ### Kanban — main: E31 Stock and money fixes (docs/bmad/epics/e31-stock-money-fixes.md; logic: docs/bmad/specs/e31-build-spec.md)
 | Story | Dev | Status |
@@ -95,25 +113,25 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Phase 0 — Follow-ups
 - Selling > Membership rules saves point value, multiplier, expiry and founding members, but the app still uses fixed numbers; make them policies or remove the page (found in E36.3) [ ]
-- The Today count in the menu still downloads about 143 KB of code and data right after every first page load; a count that reads less would cut the total, not only the start (found in E37.3; record both figures in E37.4) [ ]
+- The Today count in the menu still downloads about 143 KB of code and data right after every first page load; a count that reads less would cut the total, not only the start (found in E37.3; record both figures in E37.4) ; left as is: it loads after the page is ready (E38 FQ5) [x]
 - For the accountant, with E31 FQ8: late freight on fabric stays wholly in inventory even when part was used (buy 100 m at Rs 100, use 40 m, then Rs 1,000 freight: Rs 400 has no stock behind it); import IGST that cannot be recovered is posted to inventory but left out of the average cost (found in E31.10) [ ]
 - A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, bank import, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2) [ ]
 - Founder question: a goods return lowers what we owe in the books (2000/2500) but is not on the supplier statement, aging or open credits (ADR-217, "not money off"). Either the supplier credits every return and all of them show it, or only a credit or debit note lowers the balance; also check a return plus a debit note for the same goods does not count twice (found in E31.3) [ ]
 - E32 small notes: customer returns, adjustments and counts can hold or reject goods with no reason; corrective actions are not in global search, nor listed on their inspection; the queue shows only the latest reason when one size is held twice; the Inspection subtitle names only garments though rolls appear. [ ]
 - Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Fixed in E31.12 (531a8ec2) [x]
-- Inspection: one batch deciding two items of the same SKU from bins is refused whole (backToReceiving works each item out from the same start); fix before adding a "decide all" button (found in E31.7) [ ]
+- Inspection: one batch deciding two items of the same SKU from bins is refused whole (backToReceiving works each item out from the same start); fix before adding a "decide all" button (found in E31.7) ; not built: no screen can send such a batch (E38 FQ7) [x]
 - Store split counts any owner's transfers, and the requested quantity of a transfer picked short, so it can differ from replenishment (found in E31.4) [ ]
-- ENZI-ERP-V1 review 3 (docs/benchmark/census/enzi-erp-v1-review-3.md): lead time days + MOQ on the price-list row, so the E11 due date (D2, 21 days) and an MOQ round-up come from data [ ]
-- Supplier scorecard rules from ENZI-ERP-V1 RULE-B1-34 (OTIF, QC pass rate, claim rate, lead-time variance) for the buying report and E11 supplier choice [ ]
-- Late PO milestone attention item (ENZI-ERP-V1 RULE-B1-21) [ ]
+- ENZI-ERP-V1 review 3 (docs/benchmark/census/enzi-erp-v1-review-3.md): lead time days + MOQ on the price-list row, so the E11 due date (D2, 21 days) and an MOQ round-up come from data ; lead days exist, the MOQ round-up is in E34 [x]
+- Supplier scorecard rules from ENZI-ERP-V1 RULE-B1-34 (OTIF, QC pass rate, claim rate, lead-time variance) for the buying report and E11 supplier choice ; already in supplier-performance.ts [x]
+- Late PO milestone attention item (ENZI-ERP-V1 RULE-B1-21) ; already the late-po item [x]
 - E28 size curve: leave stockout days out of the sales-velocity window (ENZI-ERP-V1 RULE-C3-03) [x] built in E28.1
 - PO detail page does not show the notes; suggested-buy reasons are visible only on edit (found by the E11.8 e2e) [ ]
 - Dialogs opened by state (no DialogTrigger) send focus to <body> on close, e.g. money/chart/chart-page.tsx:96; fix app-wide [ ]
-- Epic E8 R5 says "bring back always allowed"; the heading rule refuses a child under a retired heading. Reword R5 [ ]
-- Demo seed: PO-IN-000224 shows "materials issued" though prd-000001 has stage reports (the app moves the PO on the first report entered in the app; changing the seed breaks 11 tests and the all-statuses seed check — needs another materials-issued PO first) [ ]
+- Epic E8 R5 says "bring back always allowed"; the heading rule refuses a child under a retired heading. Reword R5 ; reworded [x]
+- Demo seed: PO-IN-000224 shows "materials issued" though prd-000001 has stage reports (the app moves the PO on the first report entered in the app; changing the seed breaks 11 tests and the all-statuses seed check — needs another materials-issued PO first) ; left as is: sample data only (E38 FQ6) [x]
 - DataTable remounts its rows when a screen passes inline columns with cell functions, so an input above the table can detach row controls (found in S6.20 day close, fixed there with useMemo); check other screens or fix once in @enzi/ui [ ]
 - E23 "Load demo statement" gives headings only on a fresh demo (no 1100 entries until a settlement is posted), with no hint why; say what to post first, or offer a fixed sample (found on the live demo 2026-12-25) [ ]
-- Demo seed: GRN-000012 (PO-SG-000001) has no stock movements, so posting draft LC-000002 raises SG GL inventory but not stock value (found in S6.24 e2e) [ ]
+- Demo seed: GRN-000012 (PO-SG-000001) has no stock movements, so posting draft LC-000002 raises SG GL inventory but not stock value (found in S6.24 e2e) ; left as is: sample data only (E38 FQ6) [x]
 - No UI makes a customs (owner-change) transfer; only the seeded 8 Dec one exists (found in S6.24 e2e) done: stock/inspection/customs-change.tsx [x]
 - Web unit tests time out at the 5 s default under full-run load (they pass alone, every gate); raise vitest testTimeout for apps/web or split the run 25fcf31 81fef1d [x]
 - "Orders not shipped" tile (Today, Selling overview) counts all time but its report link defaults to the last 30 days; make the link open the same range [ ]
