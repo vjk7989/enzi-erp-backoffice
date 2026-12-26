@@ -1265,3 +1265,9 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 
 ## ADR-257 The margin report uses the posting cost — 2026-12-27 — Accepted (E35.7)
 - Cost comes from the same function per movement as the journals, so the report agrees with the books and not with the standard cost.
+
+## ADR-258 A roll keeps its number at the factory — 2026-12-27 — Accepted (E34.5; supersedes the in-leg rule of ADR-138)
+- ADR-138 let the roll's identity end at the factory. ADR-252 and ADR-253 need it there, so the transfer into the factory now carries the roll number too.
+- Fabric issued before this change stays loose at the factory. Close-out and write-off take the order's own rolls first, then loose material.
+- Of a roll, an order can take at most what it was issued, so another order's share stays.
+- Correction: the E34 plan said that orders issued by roll could not be closed or written off. That was wrong; they could, because the fabric arrived loose. The change adds tracking per roll, it does not repair a fault.

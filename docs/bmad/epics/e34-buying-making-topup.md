@@ -13,7 +13,7 @@ Status: **approved by the founder 2026-12-27 with the default answers.** 8 stori
 | Close-out: used and left per material against plan; cost moves to the garments (`close-out.ts`) | No waste, nothing per roll |
 | Leftover stays in stock at the factory. Only a write-off brings material back | No list of it, and no way home after a normal close-out |
 
-**A fault this epic fixes.** An order whose fabric was issued by roll cannot be closed or written off. The material reaches the factory with its roll number (`work-order.ts:39-40`), but close-out and write-off take it out without one (`close-out.ts:109`, `write-off.ts:59-63`). The ledger keeps rolls apart (`ledger.ts:89` `keyOf`), so it refuses with "Not enough stock". Found by reading the code, not by running it; the first test of E34.5 must show it. The demo data issues no rolls, which is why nobody met it.
+**Corrected 2026-12-27.** This paragraph said that an order issued by roll could not be closed or written off. That was wrong: until E34.5 the fabric reached the factory without its roll number (ADR-138), so closing worked but nothing could be followed per roll. E34.5 lets the roll keep its number at the factory (ADR-258).
 
 ## 2. What you will be able to do
 1. Enter the smallest order a supplier accepts. Suggested buys rise to it and say so; the order form warns below it.
@@ -206,7 +206,7 @@ One run: a suggestion rises to the smallest order; a sent order's date changes w
 
 No two stories of one wave share a file. A holds the order form and B the production files, so neither is split. With two developers, A also takes .7 and .8 (8 against 6).
 
-**With E33:** both epics touch `shell/nav.ts`, `po-detail.tsx`, `attention/` and `money` tests. Build E34 first or after, not side by side. E34 first is better: it is smaller and fixes the close-out fault.
+**With E33:** both epics touch `shell/nav.ts`, `po-detail.tsx`, `attention/` and `money` tests. Build E34 first or after, not side by side. E34 first is better: it is smaller.
 
 ## 7. ADR candidates
 1. The smallest order lives on the price list, raises suggestions and only warns on orders.
