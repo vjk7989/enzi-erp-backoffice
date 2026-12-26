@@ -34,11 +34,12 @@ describe("E20.2 account 2170 in the starter chart", () => {
     expect(codes().filter((c) => c === "2170")).toHaveLength(1);
     expect(new Set(codes()).size).toBe(STARTER_CHART.length);
   });
-  it("nothing else moved: the chart is the old 39 codes with 2170 slotted after 2160", () => {
+  it("nothing else moved: the chart is the old 39 codes with 2170 slotted after 2160, then 6010 and 6210 appended by E35.1", () => {
     const want = [...OLD_CODES];
     want.splice(want.indexOf("2160") + 1, 0, "2170");
+    want.push("6010", "6210");
     expect(codes()).toEqual(want);
-    expect(STARTER_CHART).toHaveLength(40);
+    expect(STARTER_CHART).toHaveLength(42);
   });
   it("is frozen like every starter entry and carries no parentCode or status", () => {
     const tds = account("2170");
@@ -71,10 +72,10 @@ describe("E20.2 2170 is a system account, locked like 2160", () => {
 });
 
 describe("E20.2 web seed acc-2170 against the domain chart", () => {
-  it("AC3: the seed holds 48 accounts with unique ids and codes", () => {
-    expect(seed).toHaveLength(48);
-    expect(new Set(seed.map((r) => r.id)).size).toBe(48);
-    expect(new Set(seed.map((r) => r.code)).size).toBe(48);
+  it("AC3: the seed holds 50 accounts with unique ids and codes", () => {
+    expect(seed).toHaveLength(50);
+    expect(new Set(seed.map((r) => r.id)).size).toBe(50);
+    expect(new Set(seed.map((r) => r.code)).size).toBe(50);
   });
   it("acc-2170 is unique and matches the domain chart: code, name, type, sub-type, active, no parent", () => {
     const hits = seed.filter((r) => r.id === "acc-2170");
@@ -105,6 +106,6 @@ describe("E20.2 web seed acc-2170 against the domain chart", () => {
       // ADR-055: one chart for every book, so each company resolves 2170 from the same live chart.
       expect(account("2170", live), co).toMatchObject({ name: "TDS payable", type: "liability", subType: "tax", normal: "credit", status: "active" });
     }
-    expect(live).toHaveLength(48);
+    expect(live).toHaveLength(50);
   });
 });

@@ -30,13 +30,13 @@ const loss = (v: number) => [{ account: "5300", debit: v, credit: 0 }, { account
 const gain = (v: number) => [{ account: "1300", debit: v, credit: 0 }, { account: "5300", debit: 0, credit: v }];
 
 describe("R2.1 the 5300 account (AC 1)", () => {
-  it("5300 Stock shrinkage is the second-last (1330 follows, E18.2), frozen, expense / cost-of-sales entry with a debit normal side", () => {
-    expect(STARTER_CHART).toHaveLength(40);
-    const last = STARTER_CHART.at(-2)!;
+  it("5300 Stock shrinkage is the fourth-last (1330 of E18.2, then 6010 and 6210 of E35.1 follow), frozen, expense / cost-of-sales entry with a debit normal side", () => {
+    expect(STARTER_CHART).toHaveLength(42);
+    const last = STARTER_CHART.at(-4)!;
     expect(last).toEqual({ code: "5300", name: "Stock shrinkage", type: "expense", subType: "cost-of-sales", normal: "debit" });
     expect(Object.isFrozen(last)).toBe(true);
     expect(account("5300")).toBe(last);
-    expect(chartFrom([])).toHaveLength(40);
+    expect(chartFrom([])).toHaveLength(42);
   });
 });
 

@@ -158,6 +158,8 @@ export function postPoints(entry: PointEntry): Posting | undefined {
  * Till close: counted vs expected per method, the float stays in the till; differences go to 6200. The session's cash movements post
  * here too (ADR-254): cash from sales leaves 1120, the cash on the way to the bank is 1110, net petty expenses are 6210.
  * A session with nothing to move has nothing to post (undefined).
+ * Expected cash below the float is refused. So is counted cash below it, unless the session has cash movements: then part of what was
+ * taken out tops the float up again, and the entry still balances.
  */
 export function postTillClose(session: TillSession): Posting | undefined {
   const memo = `Till close ${session.id}`;
@@ -165,7 +167,7 @@ export function postTillClose(session: TillSession): Posting | undefined {
   const float = m(session.float);
   const counted = m(session.counted.cash) - float;
   const expected = m(session.expected.cash) - float;
-  if (counted < 0 || expected < 0) return { refusal: `${memo}: cash is below the float.` };
+  if (expected < 0 || (counted < 0 && !session.cashMoves?.length)) return { refusal: `${memo}: cash is below the float.` };
   const moved = cashMoveTotals(session);
   const petty = m(moved.expense) - m(moved["expense-returned"]);
   /** What the sales alone left above the float: the movements are not in 1120. */

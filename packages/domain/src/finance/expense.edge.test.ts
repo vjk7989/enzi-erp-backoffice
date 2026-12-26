@@ -102,7 +102,7 @@ describe("account lists", () => {
       acct("6630", "expense", "cost-of-sales"),
     ];
     const got = codes(expenseAccounts(chart));
-    expect(got).toEqual(["6000", "6100", "6200", "6610"]);
+    expect(got).toEqual(["6000", "6100", "6200", "6010", "6210", "6610"]);
     for (const no of ["5000", "5100", "5300", "6900", "6600", "6620", "6630", "1400"]) expect(got).not.toContain(no);
   });
 

@@ -154,6 +154,19 @@ describe("till and deposit", () => {
     const s = { ...ses({ cash: 2200 }, { cash: 2200 }), cashMoves: moves(["change", 1000], ["expense", 800]) };
     expect(amounts(draftOf(postTillClose(s)))).toEqual(["6210:800", "1110:-800"]);
   });
+  it("posts a session with movements when the count is below the float", () => {
+    // float 2000: sales 1000, 1000 to the bank, counted 1990: 10 of the deposit tops the float up
+    const s = { ...ses({ cash: 1990 }, { cash: 2000 }), cashMoves: moves(["to-bank", 1000]) };
+    expect(amounts(draftOf(postTillClose(s)))).toEqual(["1110:990", "6200:10", "1120:-1000"]);
+  });
+  it("posts a shortage with a negative bank figure", () => {
+    // change in 500, counted 2400 against 2500
+    const s = { ...ses({ cash: 2400 }, { cash: 2500 }), cashMoves: moves(["change", 500]) };
+    expect(amounts(draftOf(postTillClose(s)))).toEqual(["6200:100", "1110:-100"]);
+  });
+  it("refuses a count below the float without movements", () => {
+    expect(refusal(postTillClose(ses({ cash: 1990 }, { cash: 2000 })))).toMatch(/below the float/);
+  });
   it("float-only session has nothing to post", () => {
     expect(postTillClose(ses({ cash: 2000 }, { cash: 2000 }))).toBeUndefined();
   });

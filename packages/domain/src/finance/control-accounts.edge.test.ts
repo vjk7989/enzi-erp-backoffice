@@ -17,10 +17,10 @@ describe("control accounts (R4)", () => {
     expect(isControlAccount({ code: "2101", subType: "payable" })).toBe(false);
   });
 
-  it("the bank posting list is exactly what it was before the rule was shared, in the same order", () => {
+  it("the bank posting list is exactly what it was before the rule was shared, in the same order, plus 6010 and 6210 (E35.1)", () => {
     expect(bankPostAccounts(STARTER_CHART).map((a) => a.code)).toEqual([
       "1400", "1410", "2150", "2160", "2170", "2200", "2210", "2220", "3000", "3100", "4000", "4010", "4050", "4100",
-      "4200", "4900", "5000", "5010", "5100", "6000", "6100", "6200", "6900", "5300",
+      "4200", "4900", "5000", "5010", "5100", "6000", "6100", "6200", "6900", "5300", "6010", "6210",
     ]);
   });
 });
