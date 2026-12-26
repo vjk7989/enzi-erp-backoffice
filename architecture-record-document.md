@@ -1203,3 +1203,8 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 - Goods coming back without a cost of their own join at the average. Demo stock without a purchase cost leaves first and never changes the average.
 - A late landed cost raises the average only for the pieces still held, matching the journal split of ADR-238.
 - Posted journals are not restated. "Standard vs actual" still compares everything bought.
+
+## ADR-245 Quality: typed defects, reasons on the stock row, actions opened by people — 2026-12-26 — Proposed (E32, founder approval pending)
+- One editable defect list serves inspections, holds, rejects and the report. The type is an optional field on the stock movement, so the reason lives with the decision and needs no second store.
+- Corrective actions are simple records opened by a person: open, done, closed after a check. V1 opens one for every hold, rework and reject; that is too much for a small team.
+- The fabric score (4-point) only advises; its limit is a policy (ADR-240). AQL rules (ADR-049) do not change, no new rights, nothing new posts to the books.

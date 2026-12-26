@@ -440,7 +440,8 @@ Thread E — storefront (last)
 Thread D — B2B (founder: in scope)
 - E26 B2B receivables [ ]
 - E31 Stock and money fixes from ENZI-ERP-V1 review 4 (supplier return moves stock, replenishment counts open transfers, control accounts, reject invoice, store returns inspected, landed cost on sold goods): plan approved 2026-12-25; built and merged; epic gate green 2026-12-25 on add9d44f (domain 11,315; ui 490; web 14,985, 3 timeouts under load passed alone; lint; typecheck; e2e 229, one test wait fixed; pages 2); approved and published 2026-12-26 [x]
-- E32 Quality control, E33 Incoming shipments, E34 Buying and making top-up, E35 Store and sales top-up (docs/benchmark/census/enzi-erp-v1-review-4.md): proposed 2026-12-24, awaiting founder pick [ ]
+- E32 Quality control: planned 2026-12-26 (docs/bmad/epics/e32-quality-control.md, 8 stories, 19 pts, ADR-245, FQ1-FQ5); waiting for founder approval [ ]
+- E33 Incoming shipments, E34 Buying and making top-up, E35 Store and sales top-up (docs/benchmark/census/enzi-erp-v1-review-4.md): proposed 2026-12-24, awaiting founder pick [ ]
 - E30 Page kit: catalogue, RecordGate, ListScreen, useZodForm/FormScreen, SimpleTable + lint rule, pilot (docs/bmad/epics/e30-page-kit.md, 6 stories, 11 pts): plan approved with defaults FQ1-FQ2 2026-12-21; all 6 stories merged (pilot a509b18b); epic gate green 2026-12-21 (ui 490; web 13,808; lint; typecheck; build; e2e 17/17); approved 2026-12-22 [x]
 - E27 Franchise and marketplace sales — N/R (founder: own website and stores only) [x]
 
