@@ -111,6 +111,7 @@ export function bundlesAboveMrp(
 ): { bundle: Bundle; styleIds: string[]; text: string }[]
 ```
 Example: Run kit at ₹4,999 holds a Pace Tee (MRP ₹2,499) and a Flex Jogger (MRP ₹3,299), together ₹5,798. Cutting the tee to ₹1,700 gives ₹4,999: allowed. ₹1,699 gives ₹4,998: refused with "This MRP leaves bundle BND-RUN-KIT (Run kit) priced at ₹4,999.00, above the ₹4,998.00 MRP of its items."
+(In the sample data the Tee trio, three tees for ₹5,999, would refuse the ₹1,700 cut too; the example is about the Run kit alone.)
 - The form calls it only when an existing style's MRP goes down, with styles and bundles read fresh, and shows the sentence under MRP.
 
 **AC:** 1. Exactly equal is allowed; one rupee less is refused and nothing is written. 2. Raising the MRP, or a style in no active bundle, saves as before. 3. A switched-off bundle does not block. 4. The import gives the same text as before, also with several cuts in one file. 5. Two bundles in trouble: both are named.

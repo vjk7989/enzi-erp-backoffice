@@ -19,7 +19,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.1 Failed save shown once | A | [.] building |
 | E38.2 Dialogs give the focus back | B | [.] building |
 | E38.4 Jobber bills when paying and late | C | [.] edge tests |
-| E38.5 MRP cut respects bundles | D | [.] building |
+| E38.5 MRP cut respects bundles | D | [.] edge tests |
 | E38.6 Defect types in two tabs | A | [ ] |
 | E38.3 Table cells not rebuilt | B | [ ] |
 | E38.9 Store split counts like Replenishment | C | [.] building |
@@ -29,7 +29,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E38.13 PO notes, tile link, demo statement | B | [ ] |
 | E38.10 Dispatch names the item | C | [ ] |
 | E38.8 Two membership policies | C | [ ] |
-| E38.15 Later events of one order also reach the books | D | [ ] |
+| E38.15 Later events of one order also reach the books | D | [.] building |
 | E38.16 Points given back reach the books once | D | [ ] |
 | E38.14 E2e and gate | C | [ ] |
 
