@@ -1,17 +1,17 @@
 # Hand-off
 
-**Updated:** 2026-12-26. E31 (stock and money fixes), E36 (policies) and E37 (speed) are approved and on the demo. E31.12 (average cost) and E32 (quality control) are built and merged; full test run green; waiting for founder approval, then publishing.
+**Updated:** 2026-12-26. E31 (stock and money fixes), E36 (policies) and E37 (speed) are approved and on the demo. E31.12 (average cost) and E32 (quality control) are approved and on the demo too.
 
 ## State
-- Approved: E1-E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E23, E24, E28, E30, E31, E36, E37 (see todo.md). E27 dropped.
-- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 25ec077b = main d17b353a, 2026-12-26): everything approved, incl. E31, E36 policies (`/settings/policies`), E37, E23 bank and cash (`/money/bank`), E5 CSV import (`/stock/styles/import`) and E24 controls (`/money/fx`, `/settings/roles/edit`), E7 bundles/conversions, E20 TDS (`/money/tds`), E22 reports. Pages build needs NODE_OPTIONS=--max-old-space-size=4096.
+- Approved: E1-E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E23, E24, E28, E30, E31, E32, E36, E37 (see todo.md). E27 dropped.
+- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 12ef8fc8 = main b29bc646, 2026-12-26): everything approved, incl. E31, E32 quality control (`/making/defects`, `/making/actions`, `/stock/inspection`), E36 policies (`/settings/policies`), E37, E23 bank and cash (`/money/bank`), E5 CSV import (`/stock/styles/import`) and E24 controls (`/money/fx`, `/settings/roles/edit`), E7 bundles/conversions, E20 TDS (`/money/tds`), E22 reports. Pages build needs NODE_OPTIONS=--max-old-space-size=4096.
 - E7 (track I) merged at 952779fa; E20 (track B, PR #5) at 12f06928; E22 (main) last story 5d8234bd + gate fix 94a976ff. Approval ADR section appended 2026-12-23.
 - Page kit (E30, ADR-210/211/212): `packages/ui/CATALOG.md`; `RAW_HTML_TODAY` now 42 exempt files (E20.6 migrated one).
 - Tracks: track-i `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`, track-b `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`. Track I idle; track B idle.
 - Disk 2026-12-25: G: about 18 GB free after the founder ran `cleanup-old-worktrees.ps1` (repo root, git-excluded; lists by default, `-Delete` deletes leftover worktree folders git no longer knows).
 
 ## In flight
-- E32 and E31.12 gate green 2026-12-26 (code 5b93427c, test fix 818062b3): domain 11,437, ui 490, web 15,159, lint, typecheck, e2e 230, pages 2. Two web files timed out under load and passed alone; one e2e was updated for the Late actions column. The pages build is ready in `enzi-erp-backoffice.e24-3-rights/apps/web/out`. Next: founder approval, then publish.
+- E32 and E31.12 gate green 2026-12-26 (code 5b93427c, test fix 818062b3): domain 11,437, ui 490, web 15,159, lint, typecheck, e2e 230, pages 2. Two web files timed out under load and passed alone; one e2e was updated for the Late actions column. The pages build is ready in `enzi-erp-backoffice.e24-3-rights/apps/web/out`. Approved and published 2026-12-26.
 - Leftover work folders (merged stories stay on disk): founder runs `cleanup-old-worktrees.ps1 -Delete`. A build needs about 0.5 GB.
 - By hand still (founder): one real Excel round trip for E5.
 

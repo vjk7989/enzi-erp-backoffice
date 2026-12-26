@@ -1,6 +1,6 @@
 # Epic E32: Quality control
 
-Status: **approved with defaults 2026-12-26 (FQ1-FQ5), building.** 8 stories, 19 points. This file is also the build spec (ADR-242).
+Status: **approved with defaults 2026-12-26 (FQ1-FQ5); built, approved and published 2026-12-26.** 8 stories, 19 points. This file is also the build spec (ADR-242).
 
 **Goal.** When goods are held or rejected, we know why, someone is responsible for fixing it, the goods go back to the supplier in a few clicks, and a report shows which defects and suppliers keep coming back.
 

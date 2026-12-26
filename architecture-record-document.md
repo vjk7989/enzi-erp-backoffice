@@ -1211,3 +1211,6 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 
 ## Founder approval of the E32 plan — 2026-12-26 — Accepted
 - The founder approved the plan with every default ("Approve with defaults"). ADR-245 is accepted. FQ2: 40 points per 100 m² is the starting limit, changeable on the Policies page.
+
+## Founder approval of the built E32 and E31.12 — 2026-12-26 — Accepted
+- The founder approved both as built and their publishing ("Approve and publish"). ADR-244 and ADR-245 stand as built.
