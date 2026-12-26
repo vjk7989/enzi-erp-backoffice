@@ -18,11 +18,11 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E38.1 Failed save shown once | A | [.] building |
 | E38.2 Dialogs give the focus back | B | [.] building |
-| E38.4 Jobber bills when paying and late | C | [.] building |
+| E38.4 Jobber bills when paying and late | C | [.] edge tests |
 | E38.5 MRP cut respects bundles | D | [.] building |
 | E38.6 Defect types in two tabs | A | [ ] |
 | E38.3 Table cells not rebuilt | B | [ ] |
-| E38.9 Store split counts like Replenishment | C | [ ] |
+| E38.9 Store split counts like Replenishment | C | [.] building |
 | E38.7 Remove Membership rules page | C | [ ] |
 | E38.11 Reasons: both holds, customer returns | A | [ ] |
 | E38.12 Find corrective actions | B | [ ] |
