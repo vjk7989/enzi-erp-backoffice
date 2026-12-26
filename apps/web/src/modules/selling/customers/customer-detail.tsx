@@ -2,7 +2,7 @@
 
 import { localToday } from "@enzi/domain";
 import { inBirthdayMonth, parseBirthday } from "@enzi/domain/sales/customer";
-import { balance, expiringWithin } from "@enzi/domain/sales/loyalty";
+import { balance, expiringWithin, usablePoints } from "@enzi/domain/sales/loyalty";
 import { creditBalance } from "@enzi/domain/sales/store-credit";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, DetailPanel, EmptyState, Skeleton, formatDate } from "@enzi/ui";
 import Link from "next/link";
@@ -12,8 +12,12 @@ import { MessagesPanel } from "../messages/messages-panel";
 import { ReviewsCard } from "./reviews-card";
 import { PageHeader } from "@/src/shell/page-header";
 import { customerReturnHooks } from "../customer-returns/data";
+import { orderHooks } from "../orders/data";
+import { shipmentHooks } from "../shipments/data";
 import { BirthdayFields, birthdayText } from "./birthday-fields";
 import { ALL, creditHooks, customerHooks, pointsHooks } from "./data";
+import { GoodwillDialog } from "./goodwill-dialog";
+import { pointStartFrom, waitingText } from "./points";
 
 const back = { label: "Selling · Customers", href: "/selling/customers" };
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -26,10 +30,13 @@ export function CustomerDetail({ id }: { id: string }) {
   const [month, setMonth] = useState<string | null>(null);
   const [bdayError, setBdayError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [giving, setGiving] = useState(false);
   const { data: c, isLoading } = customerHooks.useOne(id);
   const { data: pts } = pointsHooks.useList({ filters: { customerId: id }, ...ALL });
   const { data: cr } = creditHooks.useList({ filters: { customerId: id }, ...ALL });
 
+  const { data: orders } = orderHooks.useList(ALL);
+  const { data: shipments } = shipmentHooks.useList(ALL);
   const { data: rets } = customerReturnHooks.useList(ALL);
   const returnNumbers = new Map((rets?.items ?? []).flatMap((r) => (r.number ? [[r.id, r.number] as const] : [])));
 
@@ -51,6 +58,9 @@ export function CustomerDetail({ id }: { id: string }) {
   const points = pts?.items ?? [];
   const credit = cr?.items ?? [];
   const m = c.member;
+  const startOf = orders && shipments && pointStartFrom(orders.items, shipments.items);
+  const waiting = startOf ? waitingText(points, c.id, today, startOf) : "";
+  const expiring = `Expiring soon: ${expiringWithin(points, c.id, 30, today)} points`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -155,8 +165,11 @@ export function CustomerDetail({ id }: { id: string }) {
         <section className="flex flex-col gap-2" aria-label="Points">
           <h2 className="font-display text-base font-semibold">Points</h2>
           <p className="text-sm" data-numeric>
-            Balance: {balance(points, c.id, today)} points · Expiring soon: {expiringWithin(points, c.id, 30, today)} points
+            {waiting
+              ? `Balance ${balance(points, c.id, today)} points · ${usablePoints(points, c.id, today, startOf!)} can be used now · ${waiting}`
+              : `Balance: ${balance(points, c.id, today)} points · ${expiring}`}
           </p>
+          {waiting && <p className="text-sm text-muted-foreground">{expiring}</p>}
           <DataTable
             data={points}
             columns={[
@@ -172,6 +185,12 @@ export function CustomerDetail({ id }: { id: string }) {
       )}
       <section className="flex flex-col gap-2" aria-label="Store credit">
         <h2 className="font-display text-base font-semibold">Store credit</h2>
+        {can("salesReturn.manage") && (
+          <Button variant="outline" className="w-fit" onClick={() => setGiving(true)}>
+            Give goodwill credit
+          </Button>
+        )}
+        {giving && <GoodwillDialog customerId={c.id} entries={cr?.items} onOpenChange={setGiving} />}
         <p className="text-sm" data-numeric>
           Balance: {rupees(creditBalance(credit, c.id))}
         </p>
@@ -181,7 +200,7 @@ export function CustomerDetail({ id }: { id: string }) {
             { accessorKey: "at", header: "Date", cell: ({ row }) => formatDate(row.original.at) },
             { id: "kind", header: "What", accessorFn: (e) => KIND[e.kind] },
             { id: "amount", header: "Amount", meta: { numeric: true }, accessorFn: (e) => e.amount, cell: ({ row }) => rupees(row.original.amount) },
-            { id: "ref", header: "Reference", accessorFn: (e) => returnNumbers.get(e.ref) ?? e.ref },
+            { id: "ref", header: "Reference", accessorFn: (e) => (e.goodwill ? `${e.ref} · ${e.goodwill.reason} · by ${e.goodwill.by}` : (returnNumbers.get(e.ref) ?? e.ref)) },
           ]}
           caption={`${credit.length} store credit entries`}
           emptyText="No store credit."

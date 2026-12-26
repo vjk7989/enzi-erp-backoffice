@@ -5,7 +5,7 @@ import { localToday } from "@enzi/domain";
 import { skusOf, STYLE_SIZES } from "@enzi/domain/product/style";
 import { LOYALTY_RULES, normalisePhone } from "@enzi/domain/sales/customer";
 import { STATE_ABBRS } from "@enzi/domain/sales/gst";
-import { balance } from "@enzi/domain/sales/loyalty";
+import { balance, usablePoints } from "@enzi/domain/sales/loyalty";
 import { PAYMENT_METHODS, WEB_LOCATION_ID, WEB_OWNER_ID } from "@enzi/domain/sales/order";
 import { priceFor } from "@enzi/domain/sales/pricing";
 import { similarInStock } from "@enzi/domain/sales/similar";
@@ -37,6 +37,8 @@ import { PageHeader } from "@/src/shell/page-header";
 import { useMovements } from "@/src/modules/stock/ledger/data";
 import { ALL as ALL_STYLES, stylesHooks } from "@/src/modules/stock/styles/data";
 import { ALL, creditHooks, customerHooks, pointsHooks } from "../customers/data";
+import { pointStartFrom, waitingText } from "../customers/points";
+import { shipmentHooks } from "../shipments/data";
 import { ALL as ALL_PROMOS, describePromotion, promotionHooks } from "../promotions/data";
 import { codeProblem, launchProblem, orderHooks, priceWebLines, useCreateOrder } from "./data";
 
@@ -107,6 +109,8 @@ function Form({ start }: { start?: Start }) {
   const { data: customers } = customerHooks.useList(ALL);
   const { data: pts } = pointsHooks.useList(ALL);
   const { data: cr } = creditHooks.useList(ALL);
+  const { data: orders } = orderHooks.useList(ALL);
+  const { data: shipments } = shipmentHooks.useList(ALL);
   const { data: movements } = useMovements();
   const { data: promos } = promotionHooks.useList(ALL_PROMOS);
   const working = useRef(false);
@@ -133,7 +137,7 @@ function Form({ start }: { start?: Start }) {
       />
     );
   }
-  if (!styles || !customers || !pts || !cr || !movements || !promos) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (!styles || !customers || !pts || !cr || !movements || !promos || !orders || !shipments) return <Skeleton className="h-64 w-full" aria-busy />;
 
   const active = styles.items.filter((s) => s.status === "active");
   const normal = normalisePhone(phone);
@@ -142,6 +146,9 @@ function Form({ start }: { start?: Start }) {
   const today = localToday();
   const havePoints = customer ? balance(pts.items, customer.id, today) : 0;
   const haveCredit = customer ? creditBalance(cr.items, customer.id) : 0;
+  const startOf = pointStartFrom(orders.items, shipments.items);
+  const usable = customer ? usablePoints(pts.items, customer.id, today, startOf) : 0;
+  const waiting = customer ? waitingText(pts.items, customer.id, today, startOf) : "";
 
   const setRow = (i: number, patch: Partial<Row>) => setRows(rows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const skuOf = (r: Row) => {
@@ -286,7 +293,7 @@ function Form({ start }: { start?: Start }) {
       <Card>
         <CardContent className="grid gap-4 pt-4 sm:grid-cols-2">
           {member && (
-            <Field label="Points to redeem" htmlFor="ord-points" hint={`${havePoints} available, ${formatINR(LOYALTY_RULES.pointValue)} each`}>
+            <Field label="Points to redeem" htmlFor="ord-points" hint={`${usable} available, ${formatINR(LOYALTY_RULES.pointValue)} each${waiting && ` · ${waiting}`}`}>
               <Input id="ord-points" type="number" inputMode="numeric" min={0} value={points} onChange={(e) => setPoints(e.target.value)} />
             </Field>
           )}

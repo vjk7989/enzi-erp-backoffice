@@ -4,7 +4,7 @@ import { localToday } from "@enzi/domain/dates";
 import { bundleAvailable, type Bundle } from "@enzi/domain/product/bundle";
 import { skusOf, type Style } from "@enzi/domain/product/style";
 import { normalisePhone } from "@enzi/domain/sales/customer";
-import { balance } from "@enzi/domain/sales/loyalty";
+import { balance, usablePoints } from "@enzi/domain/sales/loyalty";
 import { priceSaleLines, STORE_OWNER_ID } from "@enzi/domain/sales/pos-sale";
 import { similarInStock } from "@enzi/domain/sales/similar";
 import { creditBalance } from "@enzi/domain/sales/store-credit";
@@ -25,6 +25,9 @@ import { ItemImage } from "@/src/modules/stock/images/item-image";
 import { skuLabel, stylesHooks, ALL as STYLES } from "@/src/modules/stock/styles/data";
 import { creditHooks, customerHooks, pointsHooks, ALL as PEOPLE } from "../customers/data";
 import { EnrolDialog } from "../customers/enrol-dialog";
+import { pointStartFrom, waitingText } from "../customers/points";
+import { orderHooks } from "../orders/data";
+import { shipmentHooks } from "../shipments/data";
 import { CashDialog } from "./cash-dialog";
 import { CloseDialog } from "./close-dialog";
 import { ALL as ALL_PROMOS, promotionHooks } from "../promotions/data";
@@ -124,6 +127,8 @@ function Counter({ storeId }: { storeId: string }) {
   const { data: people } = customerHooks.useList(PEOPLE);
   const { data: pts } = pointsHooks.useList(PEOPLE);
   const { data: cr } = creditHooks.useList(PEOPLE);
+  const { data: orders } = orderHooks.useList(PEOPLE);
+  const { data: shipments } = shipmentHooks.useList(PEOPLE);
   const { data: promoData } = promotionHooks.useList(ALL_PROMOS);
 
   const { data: bundleData } = bundleHooks.useList(ALL);
@@ -173,6 +178,10 @@ function Counter({ storeId }: { storeId: string }) {
   const priceOf = (skuId: string) => lineOf(skuId)?.unitPrice ?? 0;
   const total = Math.round((cart.reduce((s, l) => s + priceOf(l.skuId) * l.qty, 0) + kitRows.reduce((s, r) => s + r.bundle.price * r.qty, 0)) * 100) / 100;
   const points = customer && member ? balance(pts?.items ?? [], customer.id, today) : undefined;
+  // Until orders and shipments are here we cannot tell what waits, so nothing is offered.
+  const startOf = orders && shipments && pointStartFrom(orders.items, shipments.items);
+  const usable = points === undefined ? undefined : startOf ? usablePoints(pts?.items ?? [], customer!.id, today, startOf) : 0;
+  const waiting = customer && member && startOf ? waitingText(pts?.items ?? [], customer.id, today, startOf) : "";
   const credit = customer ? creditBalance(cr?.items ?? [], customer.id) : undefined;
 
   const add = (skuId: string) => {
@@ -301,7 +310,7 @@ function Counter({ storeId }: { storeId: string }) {
             </div>
             {customer && (
               <p className="text-sm" role="status">
-                {customer.name ?? customer.phone} · {member ? "Member" : "Guest"} · {points ?? 0} points · store credit {money(credit ?? 0)}
+                {customer.name ?? customer.phone} · {member ? "Member" : "Guest"} · {points ?? 0} points{waiting && ` · ${usable} can be used now · ${waiting}`} · store credit {money(credit ?? 0)}
               </p>
             )}
           </CardContent>
@@ -386,7 +395,7 @@ function Counter({ storeId }: { storeId: string }) {
         </Card>
       </div>
       {enrolOpen && <EnrolDialog open onOpenChange={setEnrolOpen} via="store" onEnrolled={(c) => { setCustomerId(c.id); setPhone(c.phone); setNote(""); }} />}
-      {payOpen && <TenderDialog open onOpenChange={setPayOpen} total={total} availablePoints={points} availableCredit={credit} onComplete={complete} />}
+      {payOpen && <TenderDialog open onOpenChange={setPayOpen} total={total} availablePoints={usable} availableCredit={credit} onComplete={complete} />}
     </div>
   );
 }
