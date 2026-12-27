@@ -38,6 +38,10 @@ export const ArrivalSchema = z.object({
   note: z.string().optional(),
   /** The supplier's packing list, one row per carton (E13.7). Saved while the arrival waits to be received. */
   packingList: z.array(PackedCartonSchema).optional(),
+  /** The incoming shipment this truck belongs to (E33); arrivals without one have none. */
+  shipmentId: z.string().min(1).optional(),
+  /** Copied from the shipment: decides which papers are asked for. Absent means all seven. */
+  crossBorder: z.boolean().optional(),
 });
 export type Arrival = z.infer<typeof ArrivalSchema>;
 
@@ -48,7 +52,17 @@ export function arrivalStatus(arrival: Pick<Arrival, "id">, receipts: readonly {
   return receipts.some((r) => r.arrivalId === arrival.id && r.status === "posted") ? "received" : "arrived";
 }
 
-/** Labels of the documents not yet in hand, in the fixed list order. */
-export function missingDocuments(arrival: Pick<Arrival, "documents">): string[] {
-  return ARRIVAL_DOCUMENTS.filter((d) => !arrival.documents[d.key]).map((d) => d.label);
+export type DocumentKey = (typeof ARRIVAL_DOCUMENTS)[number]["key"];
+
+const WITHIN_COUNTRY: readonly DocumentKey[] = ["commercialInvoice", "packingList", "transportDocument"];
+
+/** Papers this trip needs: 3 within a country, all 7 across a border (R7). */
+export function requiredDocuments(crossBorder: boolean): readonly DocumentKey[] {
+  return crossBorder ? ARRIVAL_DOCUMENTS.map((d) => d.key) : WITHIN_COUNTRY;
+}
+
+/** Labels of the needed documents not yet in hand, in the fixed list order. */
+export function missingDocuments(arrival: Pick<Arrival, "documents" | "crossBorder">): string[] {
+  const needed = requiredDocuments(arrival.crossBorder ?? true);
+  return ARRIVAL_DOCUMENTS.filter((d) => needed.includes(d.key) && !arrival.documents[d.key]).map((d) => d.label);
 }
