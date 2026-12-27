@@ -9,12 +9,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Developer A (Sonnet) | builds E33.1 | shipment rules | e33-1-incoming | [.] |
-| Developer B (Sonnet) | builds E33.6 | claim rules | e33-6-claims | [.] |
-| Developer C (Sonnet) | builds E33.9 | lost parcel rules | e33-9-lost | [.] |
-| Developer D (Sonnet) | builds E25.1 | business customers | e25-1-customers | [.] |
-| Developer E (Sonnet) | builds E25.2 | one ageing and statement | e25-2-ageing | [.] |
-| Developer F (Sonnet) | builds E25.3 | invoices without GST prices | e25-3-net-invoice | [.] |
+| Developer U (Sonnet) | fixes E33.4 | arrival and receipt from a shipment | e33-4-arrival | [.] |
+| Developer V (Sonnet) | builds E39.1 | HR role, rights, hidden values in the audit trail | e39-1-hr-rights | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
 
@@ -48,6 +44,20 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E26.11 Overdue item, sales reports and margin | T | [x] ed2c6032 |
 | E25.10 Goods back | S | [x] c244b49e |
 | E26.12 E2e | – | [x] 6e18aac0 |
+
+### Kanban — main: E39 Staff and payroll (docs/bmad/epics/e39-staff-and-payroll.md)
+| Story | Dev | Status |
+|---|---|---|
+| E39.1 HR role, rights and hidden audit values | V | [.] |
+| E39.2 Staff list and record | – | [ ] after .1 |
+| E39.3 Attendance | – | [ ] after .2 |
+| E39.4 Leave | – | [ ] after .3 |
+| E39.5 Claims and trips | – | [ ] after .2 |
+| E39.6 Pay and rates | – | [ ] after .2 |
+| E39.7 Payroll run and journals | – | [ ] after .3, .5, .6 |
+| E39.8 Payroll screens | – | [ ] after .7 |
+| E39.9 Payslip, bank list and reports | – | [ ] after .8 |
+| E39.10 E2e | – | [ ] after all |
 
 ### Kanban — main: E40 Stock in the material's own unit (docs/bmad/epics/e40-stock-units.md)
 | Story | Dev | Status |
@@ -553,4 +563,4 @@ Thread D — B2B (founder: in scope)
 - E27 Franchise and marketplace sales — N/R (founder: own website and stores only) [x]
 
 ## Phase 7 — HR and payroll (user decision 2026-12-12, ADR-036 addendum 1)
-- E39 Staff and payroll (planned: docs/bmad/epics/e39-staff-and-payroll.md, 10 stories, 22 points; waits for approval; build after E25+E26) [ ]
+- E39 Staff and payroll (planned: docs/bmad/epics/e39-staff-and-payroll.md, 10 stories, 22 points; approved 2026-12-27; E39.1 in build beside the end of E33) [.]
