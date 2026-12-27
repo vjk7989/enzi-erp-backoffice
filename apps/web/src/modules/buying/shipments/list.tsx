@@ -1,14 +1,18 @@
 "use client";
 
 import { missingDocuments } from "@enzi/domain/warehouse/arrival";
+import { can } from "@enzi/domain/access";
 import { expectedArrivals, incomingState, type IncomingShipment, type IncomingState } from "@enzi/domain/warehouse/incoming";
 import { localToday } from "@enzi/domain/dates";
-import { DataTable, EmptyState, FilterChips, StatusPill, formatDate } from "@enzi/ui";
+import { Button, DataTable, EmptyState, FilterChips, StatusPill, formatDate } from "@enzi/ui";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useSession } from "@/src/data/session";
 import { useMasters } from "@/src/modules/buying/masters";
 import { ALL_ROWS, poHooks } from "@/src/modules/buying/purchase-orders/data";
 import { receiptHooks } from "@/src/modules/buying/receipts/data";
 import { arrivalHooks } from "@/src/modules/warehouse/arrivals/data";
+import { recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
 import { incomingHooks } from "./data";
 
@@ -20,7 +24,7 @@ const GROUPS = [
   { value: "all", label: "All" },
 ] as const;
 
-const STATES: Record<IncomingState, { label: string; tone: "neutral" | "amber" | "green" }> = {
+export const STATES: Record<IncomingState, { label: string; tone: "neutral" | "amber" | "green" }> = {
   planned: { label: "Planned", tone: "neutral" },
   "on-the-way": { label: "On the way", tone: "neutral" },
   landed: { label: "Landed", tone: "neutral" },
@@ -31,10 +35,11 @@ const STATES: Record<IncomingState, { label: string; tone: "neutral" | "amber" |
   cancelled: { label: "Cancelled", tone: "neutral" },
 };
 
-const HOW = { road: "Road", sea: "Sea", air: "Air" } as const;
+export const HOW = { road: "Road", sea: "Sea", air: "Air" } as const;
 
 export function IncomingList() {
   const router = useRouter();
+  const { user } = useSession();
   const params = useSearchParams();
   const masters = useMasters();
   const shipments = incomingHooks.useList(ALL_ROWS);
@@ -60,7 +65,7 @@ export function IncomingList() {
   const orders = (s: IncomingShipment) => [...new Set(s.lines.map((l) => pos?.items.find((p) => p.id === l.poId)?.number ?? "—"))].join(", ");
 
   const columns = [
-    { id: "number", header: "Shipment", accessorFn: (s: IncomingShipment) => s.number, cell: ({ row }: { row: { original: IncomingShipment } }) => <span className="font-mono text-[13px] font-semibold">{row.original.number}</span> },
+    { id: "number", header: "Shipment", accessorFn: (s: IncomingShipment) => s.number, cell: ({ row }: { row: { original: IncomingShipment } }) => <Link href={recordHref("incoming-shipments", row.original.id)} className="font-mono text-[13px] font-semibold text-primary-text underline">{row.original.number}</Link> },
     { id: "supplier", header: "Supplier", accessorFn: (s: IncomingShipment) => masters.supplierName(s.supplierId) },
     { id: "orders", header: "Orders", accessorFn: orders },
     { id: "how", header: "How", accessorFn: (s: IncomingShipment) => HOW[s.mode] },
@@ -87,7 +92,15 @@ export function IncomingList() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Buying" title="Incoming shipments" subtitle="What suppliers have sent or will send, before it reaches the gate." />
+      <PageHeader eyebrow="Buying" title="Incoming shipments" subtitle="What suppliers have sent or will send, before it reaches the gate."
+        actions={
+          can(user, "po.transition") ? (
+            <Button asChild>
+              <Link href="/buying/shipments/new">Plan a shipment</Link>
+            </Button>
+          ) : undefined
+        }
+      />
       <FilterChips
         aria-label="Show shipments"
         value={group}

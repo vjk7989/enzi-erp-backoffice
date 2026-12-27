@@ -11,10 +11,11 @@ import { useState, type ComponentProps } from "react";
 
 import { useSession } from "@/src/data/session";
 import { AccessDenied } from "@/src/shell/access-denied";
-import { incomingShipmentHref, recordHref } from "@/src/shell/links";
+import { recordHref } from "@/src/shell/links";
 import { ListScreen } from "@/src/shell/list-screen";
 
 import { receiptHooks } from "../../buying/receipts/data";
+import { incomingHooks } from "../../buying/shipments/data";
 import { downloadCsv, toCsv } from "../../buying/reports/csv";
 import { shipmentHooks } from "../../selling/shipments/data";
 import { BANK_NOTE } from "./claim-card";
@@ -72,6 +73,7 @@ export function ClaimList() {
   const claims = claimHooks.useList(ALL);
   const receipts = receiptHooks.useList(ALL);
   const parcels = shipmentHooks.useList(ALL);
+  const incoming = incomingHooks.useList(ALL);
   const [status, setStatus] = useState("all");
 
   if (!canSee(user, "money")) return <AccessDenied area="Money" />;
@@ -79,7 +81,8 @@ export function ClaimList() {
   const sourceOf = ({ type, id }: Claim["source"]) => {
     if (type === "receipt") return { sourceText: `Receipt ${receipts.data?.items.find((r) => r.id === id)?.number ?? id}`, href: recordHref("receipts", id) };
     if (type === "parcel") return { sourceText: `Parcel ${parcels.data?.items.find((s) => s.id === id)?.number ?? id}`, href: recordHref("shipments", id) };
-    return { sourceText: "Incoming shipment", href: incomingShipmentHref(id) };
+    const number = incoming.data?.items.find((s) => s.id === id)?.number;
+    return { sourceText: number ? `Shipment ${number}` : "Incoming shipment", href: recordHref("incoming-shipments", id) };
   };
   const all = claims.data?.items ?? [];
   const rows: Row[] = all

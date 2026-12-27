@@ -44,6 +44,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { nextNumber } from "@enzi/domain";
 import { receiptHooks } from "../receipts/data";
+import { incomingHooks } from "../shipments/data";
 import { invoiceHooks, INVOICE_LABELS } from "../invoices/data";
 import { InvoiceStatusPill } from "../invoices/ui";
 import { can } from "@enzi/domain/access";
@@ -117,6 +118,7 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const acting = useActingUser();
   const { budgets, label: budgetLabel } = useBudgetLabels();
   const { data: allPoRows } = poHooks.useList(ALL_ROWS);
+  const { data: incomingRows } = incomingHooks.useList(ALL_ROWS);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [issuing, setIssuing] = useState(false);
@@ -368,6 +370,8 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
   const canCancel = canTransition(po, "cancelled", user);
   const showCard = kind !== null;
   const stepAllowed = step && canTransition(po, step.to, user);
+  const incoming = (incomingRows?.items ?? []).filter((s) => s.lines.some((l) => l.poId === po.id));
+  const canPlanShipment = can(user, "po.transition") && canReceive(po);
   const canRecordInvoice = canMatchInvoice(user) && po.lines.some((l) => l.receivedQty > 0) && po.status !== "cancelled";
   const receiveAllowed = canReceive(po) && canPostReceipt(user);
 
@@ -770,6 +774,21 @@ export function PurchaseOrderDetail({ id }: { id: string }) {
               { label: "Owner", value: userName(po.ownerId) },
             ]}
           />
+          {incoming.length > 0 || canPlanShipment ? (
+            <Card className="gap-2 px-5 py-4" aria-label="Incoming shipments">
+              <h3 className="text-[13px] text-muted-foreground">Incoming shipments</h3>
+              {incoming.map((s) => (
+                <Link key={s.id} href={recordHref("incoming-shipments", s.id)} className="font-mono text-primary-text underline">
+                  {s.number}
+                </Link>
+              ))}
+              {canPlanShipment ? (
+                <Button variant="outline" asChild>
+                  <Link href={`/buying/shipments/new?po=${po.id}`}>Plan a shipment</Link>
+                </Button>
+              ) : null}
+            </Card>
+          ) : null}
           <SentLog refType="po" refId={po.id} />
           <Attachments items={po.attachments} canEdit={raiser} by={user.name} onChange={(attachments) => update.mutateAsync({ id: po.id, patch: { attachments } }).then(() => undefined)} />
           <HistoryTimeline entries={po.history.map((h) => ({ at: formatDateTime(h.at), text: `${h.text} · ${h.by}` }))} />
