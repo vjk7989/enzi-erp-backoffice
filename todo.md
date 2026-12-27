@@ -3,15 +3,25 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-27 · **Waiting for approval:** E34 and E35 (built, full run done) · **Approved, next:** E33 with E25+E26, then E39, then E29 (founder 2026-12-27: "Approve all six") · E38 approved and published 2026-12-27 (founder 2026-12-26: "finish all the remaining tasks"); E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-27 · **In build:** E40 (stock in the material's own unit) · E34 and E35 approved and published 2026-12-27 · **Approved, next:** E33 with E25+E26, then E39, then E29 (founder 2026-12-27: "Approve all six") · E38 approved and published 2026-12-27 (founder 2026-12-26: "finish all the remaining tasks"); E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Developers (Sonnet) | build E34 and E35 | both merged; idle | – | [x] |
+| Developer K (Sonnet) | builds E40.1 | receipts post in the own unit | e40-1-receipt-units | [.] |
+| Developer L (Sonnet) | builds E40.4 | suggested buys and tech packs | e40-4-buys-bom | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
+
+### Kanban — main: E40 Stock in the material's own unit (docs/bmad/epics/e40-stock-units.md)
+| Story | Dev | Status |
+|---|---|---|
+| E40.1 Receipts post in the material's own unit | K | [.] |
+| E40.4 Suggested buys and tech packs | L | [.] |
+| E40.2 Rolls and inspection show the stock unit | – | [ ] after E40.1 |
+| E40.3 Returns convert back | – | [ ] after E40.1 |
+| E40 full run | – | [ ] |
 
 ### Kanban — main: E34 Buying and making top-up (docs/bmad/epics/e34-buying-making-topup.md)
 | Story | Dev | Status |
@@ -141,7 +151,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - For the accountant, with E31 FQ8: late freight on fabric stays wholly in inventory even when part was used (buy 100 m at Rs 100, use 40 m, then Rs 1,000 freight: Rs 400 has no stock behind it); import IGST that cannot be recovered is posted to inventory but left out of the average cost (found in E31.10) [ ]
 - A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, bank import, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2): done in E38.1 [x]
 - Founder question: a goods return lowers what we owe in the books (2000/2500) but is not on the supplier statement, aging or open credits (ADR-217, "not money off"). Either the supplier credits every return and all of them show it, or only a credit or debit note lowers the balance; also check a return plus a debit note for the same goods does not count twice (found in E31.3) [ ]
-- Fabric ordered in metres but kept in kilos goes into stock without conversion: receiving 400 m adds 400 kg (`receiptMovements` and the cost events take the order line's figure as it is; ten demo orders are like this). The value is right, but quantity, average cost per kilo, stock counts and the fabric cost of production orders are wrong. Suggested: turn it into the material's own unit when it goes into stock and cost, rolls included; founder asked 2026-12-27 whether to do it before E33 (found in E34.8, older than E34) [ ]
+- Fabric ordered in metres but kept in kilos goes into stock without conversion: receiving 400 m adds 400 kg (`receiptMovements` and the cost events take the order line's figure as it is; ten demo orders are like this). The value is right, but quantity, average cost per kilo, stock counts and the fabric cost of production orders are wrong. Suggested: turn it into the material's own unit when it goes into stock and cost, rolls included; building as E40 before E33 (found in E34.8, older than E34) [.]
 - E32 small notes: customer returns, adjustments and counts can hold or reject goods with no reason; corrective actions are not in global search, nor listed on their inspection; the queue shows only the latest reason when one size is held twice; the Inspection subtitle names only garments though rolls appear.: done in E38.11 and E38.12 (adjustments and counts already ask for a reason) [x]
 - Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Fixed in E31.12 (531a8ec2) [x]
 - Inspection: one batch deciding two items of the same SKU from bins is refused whole (backToReceiving works each item out from the same start); fix before adding a "decide all" button (found in E31.7) ; not built: no screen can send such a batch (E38 FQ7) [x]
@@ -495,14 +505,14 @@ Thread C — statutory and finance depth
 - E23 Bank and cash with reconciliation: planned 2026-12-23 (docs/bmad/epics/e23-bank-reconciliation.md, 12 stories, 24 pts, ADR-223 to ADR-227, FQ1-FQ8); plan approved with defaults 2026-12-24; built on track-b, merged 2026-12-24 (PR 8, 3fc5f5ee); approved 2026-12-25 [x]
 - E24 Controls: lock by module, editable roles, import mapper, saved views, unrealised FX: planned 2026-12-23 (docs/bmad/epics/e24-controls.md, 8 stories, 13 pts, ADR-228 to ADR-232, FQ1-FQ8); plan approved with defaults 2026-12-24; built and merged 2026-12-24 (epic gate green) [x] approved 2026-12-24
 Thread E — storefront (last)
-- E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) (planned: docs/bmad/epics/e29-customer-website.md, 9 stories, 17 points; waits for approval) [ ]
+- E29 Basic ENZI customer website from the brand material (Zara/H&M/HRX/Puma as pattern references) (planned: docs/bmad/epics/e29-customer-website.md, 9 stories, 17 points; plan approved with defaults 2026-12-27; last) [ ]
 Thread D — B2B (founder: in scope)
-- E26 B2B receivables: planned with E25 2026-12-26 (docs/bmad/epics/e25-e26-b2b.md, 12 stories, 25 pts); after E35; plan waiting for approval [ ]
+- E26 B2B receivables: planned with E25 2026-12-26 (docs/bmad/epics/e25-e26-b2b.md, 12 stories, 25 pts); after E35; plan approved with defaults 2026-12-27 [ ]
 - E31 Stock and money fixes from ENZI-ERP-V1 review 4 (supplier return moves stock, replenishment counts open transfers, control accounts, reject invoice, store returns inspected, landed cost on sold goods): plan approved 2026-12-25; built and merged; epic gate green 2026-12-25 on add9d44f (domain 11,315; ui 490; web 14,985, 3 timeouts under load passed alone; lint; typecheck; e2e 229, one test wait fixed; pages 2); approved and published 2026-12-26 [x]
 - E32 Quality control: planned 2026-12-26 (docs/bmad/epics/e32-quality-control.md, 8 stories, 19 pts, ADR-245, FQ1-FQ5); plan approved with defaults 2026-12-26; built and merged; epic gate green 2026-12-26 (domain 11,437; ui 490; web 15,159; e2e 230; pages 2); approved and published 2026-12-26 [x]
-- E34 Buying and making top-up: planned 2026-12-26 (docs/bmad/epics/e34-buying-making-topup.md, 8 stories, 14 pts); includes the fix for closing an order whose fabric was issued by roll; plan waiting for approval [ ]
-- E33 Incoming shipments: planned 2026-12-26 (docs/bmad/epics/e33-incoming-shipments.md, 11 stories, 22 pts); after E34; plan waiting for approval [ ]
-- E35 Store and sales top-up: planned 2026-12-26 (docs/bmad/epics/e35-store-sales-topup.md, 8 stories, 14 pts); plan waiting for approval [ ]
+- E34 Buying and making top-up: planned 2026-12-26 (docs/bmad/epics/e34-buying-making-topup.md, 8 stories, 14 pts); includes the fix for closing an order whose fabric was issued by roll; plan approved, built and merged 2026-12-27; full run green after one test date fix; approved and published 2026-12-27 [x]
+- E33 Incoming shipments: planned 2026-12-26 (docs/bmad/epics/e33-incoming-shipments.md, 11 stories, 22 pts); after E34; plan approved with defaults 2026-12-27 [ ]
+- E35 Store and sales top-up: planned 2026-12-26 (docs/bmad/epics/e35-store-sales-topup.md, 8 stories, 14 pts); plan approved, built and merged 2026-12-27; full run green after one test date fix; approved and published 2026-12-27 [x]
 - E30 Page kit: catalogue, RecordGate, ListScreen, useZodForm/FormScreen, SimpleTable + lint rule, pilot (docs/bmad/epics/e30-page-kit.md, 6 stories, 11 pts): plan approved with defaults FQ1-FQ2 2026-12-21; all 6 stories merged (pilot a509b18b); epic gate green 2026-12-21 (ui 490; web 13,808; lint; typecheck; build; e2e 17/17); approved 2026-12-22 [x]
 - E27 Franchise and marketplace sales — N/R (founder: own website and stores only) [x]
 

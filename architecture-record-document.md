@@ -1280,3 +1280,12 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 ## ADR-258 addendum — Written-off fabric comes back loose — 2026-12-27 — Accepted (E34.5)
 - Fabric that returns when an order is written off has no roll number, as before E34.5, so it can be issued again. Only a leftover return (ADR-253) keeps the roll.
 - A leftover whose roll still has stock at one of our places can only come back to that place, so a roll is never in two of our places. If that place is switched off, it has to be switched on first.
+
+## E34 and E35 — approval — 2026-12-27
+- The founder approved both as built and their publishing ("Approve and publish"). ADR-250 to ADR-258 stand as built. Cutting waste as garment cost (ADR-252) and goodwill without GST (ADR-255) still wait for the accountant.
+
+## ADR-259 Stock and cost count in the material's own unit — 2026-12-27 — Accepted (E40)
+- A receipt is converted once, when it is posted, and the stock figure is kept on the receipt. Orders, invoices, notes and claims keep the order's unit.
+- Converting live from the material was rejected: a later change to its metres per kilo would change old costs but not the ledger.
+- Receipts posted before this keep their figures, so they still agree with the ledger rows they wrote. Demo receipts get the right figures in the seed.
+- Tech packs and work orders use the material's own unit.
