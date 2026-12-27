@@ -32,6 +32,7 @@ export function TaxInvoicePrint({ id, credit = false }: { id: string; credit?: b
   }
   const legalName = registrations.find((r) => r.gstin === inv.supplierGstin)?.legalName ?? "ENZI Apparel";
   const dueOn = "dueOn" in inv ? inv.dueOn : undefined;
+  const deliveredTo = "deliveredTo" in inv ? inv.deliveredTo : undefined;
   const poRef = orders?.items.find((o) => o.deliveries.some((d) => d.invoiceId === inv.id))?.poRef;
   const th = "px-2 py-1.5 text-right";
   const td = "px-2 py-1.5 text-right font-mono";
@@ -75,6 +76,12 @@ export function TaxInvoicePrint({ id, credit = false }: { id: string; credit?: b
                 GSTIN <span className="font-mono">{inv.recipient.gstin}</span>
               </p>
             ) : null}
+            {deliveredTo && (
+              <>
+                <h2 className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-black">Delivered to</h2>
+                <p>{deliveredTo}</p>
+              </>
+            )}
           </section>
           <section>
             <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-black">Place of supply</h2>

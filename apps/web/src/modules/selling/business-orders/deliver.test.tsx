@@ -5,6 +5,7 @@ import { ledgerRepo } from "@/src/modules/stock/ledger/data";
 import { onHand } from "@enzi/domain/stock/ledger";
 import { businessRepo } from "../business-customers/data";
 import { taxInvoiceRepo } from "../tax-invoices/data";
+import { TaxInvoicePrint } from "../tax-invoices/tax-invoice-print";
 import { businessOrderRepo, useCreateBusinessOrder, useDeliver } from "./data";
 import { BusinessOrderDetail } from "./detail";
 
@@ -45,6 +46,18 @@ describe("deliver", () => {
     const saved = (await businessOrderRepo.get(id))!;
     expect(saved.deliveries).toHaveLength(1);
     expect(saved.lines[0]).toMatchObject({ shippedQty: 2, reservedQty: 3 });
+  });
+
+  it("prints the delivery address when it differs from the billing one", async () => {
+    const { id, skuId } = await order(2);
+    const { billing } = (await businessRepo.get("bc-001"))!;
+    await businessRepo.update("bc-001", { delivery: { ...billing, line: "Shed 9, Sample Yard" } });
+    const deliver = renderHook(() => useDeliver(), { wrapper: AppProviders }).result;
+    const res = await deliver.current(id, { lines: [{ skuId, qty: 2 }], ewb: none, overLimitReason: "" });
+    if (!res.ok) throw new Error(res.error);
+    render(<TaxInvoicePrint id={res.invoiceId} />, { wrapper: AppProviders });
+    expect(await screen.findByRole("heading", { name: "Delivered to" })).toBeInTheDocument();
+    expect(screen.getByText(`Shed 9, Sample Yard, ${billing.city} ${billing.pin}`)).toBeInTheDocument();
   });
 
   it("delivers from the screen and offers the print", async () => {

@@ -140,6 +140,9 @@ export async function readDelivery(orderId: string, lines: DeliveryInput["lines"
   const issued = invoices.items.find((i) => i.refType === "business-delivery" && i.refId === refId);
   const date = issued?.date ?? localToday(new Date(at));
   const hsn = new Map(styles.items.flatMap((s) => skusOf(s).map((k) => [k.id, s.hsn] as const)));
+  const addressOf = (p: typeof customer.billing) => `${p.line}, ${p.city} ${p.pin}`;
+  const billedTo = addressOf(customer.billing);
+  const deliveredTo = addressOf(customer.delivery);
   const source: InvoiceSource = {
     series: "B",
     locationId: "loc-bhiwandi",
@@ -147,8 +150,9 @@ export async function readDelivery(orderId: string, lines: DeliveryInput["lines"
     recipient: {
       name: customer.name,
       ...(customer.gstin ? { gstin: customer.gstin } : {}),
-      address: `${customer.billing.line}, ${customer.billing.city} ${customer.billing.pin}`,
+      address: billedTo,
     },
+    ...(deliveredTo !== billedTo ? { deliveredTo } : {}),
     placeOfSupplyState: customer.delivery.stateCode as StateAbbr,
     lines: lines.map((l) => ({
       skuId: l.skuId,

@@ -16,7 +16,7 @@ import { loadHsnCodes } from "@/src/modules/stock/tax/data";
 const stamps = { createdAt: z.string(), updatedAt: z.string() };
 /** Stored lines also keep the SKU, so a credit note can be matched to what was invoiced. */
 const lines = z.array(InvoiceLineSchema.extend({ skuId: z.string().min(1) })).min(1);
-const StoredInvoiceSchema = TaxInvoiceSchema.extend({ ...stamps, lines, refType: z.string().min(1), refId: z.string().min(1), customerId: z.string().min(1).optional(), dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
+const StoredInvoiceSchema = TaxInvoiceSchema.extend({ ...stamps, lines, refType: z.string().min(1), refId: z.string().min(1), customerId: z.string().min(1).optional(), deliveredTo: z.string().min(1).optional(), dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
 const StoredCreditNoteSchema = CreditNoteSchema.extend({ ...stamps, lines });
 export type StoredCreditNote = z.infer<typeof StoredCreditNoteSchema>;
 export type StoredInvoice = z.infer<typeof StoredInvoiceSchema>;
@@ -62,6 +62,8 @@ export type InvoiceSource = {
   netPrices?: true;
   customerId?: string;
   dueOn?: string;
+  /** The delivery address, only when it differs from the billing one. */
+  deliveredTo?: string;
 };
 
 /** A business invoice bills a delivery; its credit notes share out its own amounts (R15). */
@@ -158,8 +160,8 @@ async function draft(source: InvoiceSource) {
   const reg = registrationFor(source.locationId, registrations);
   const number = nextNumber({ gstin: reg.gstin, fy: financialYear(source.date), series: source.series }, await numbersOf(), registrations);
   const doc = build(registrations, reg.gstin, number, source.date, source.recipient, source.placeOfSupplyState, source.lines, rates, (l, rate, inter) => (net ? netLine : inclusiveLine)(l.unitPrice, l.qty, rate, inter));
-  const { refType, refId, customerId, dueOn } = source;
-  return { ...doc, refType, refId, ...(customerId && { customerId }), ...(dueOn && { dueOn }) };
+  const { refType, refId, customerId, dueOn, deliveredTo } = source;
+  return { ...doc, refType, refId, ...(customerId && { customerId }), ...(dueOn && { dueOn }), ...(deliveredTo && { deliveredTo }) };
 }
 
 /** Issues a tax invoice with the next number for its GSTIN, year and series. The same order, shipment, sale or delivery gets the one invoice it already has. */
