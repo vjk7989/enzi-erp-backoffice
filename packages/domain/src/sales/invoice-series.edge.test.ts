@@ -8,8 +8,8 @@ const DL = registrationFor("loc-store-khan").gstin;
 const STORE: NumberSeries[] = ["BD", "KM", "IN", "JH"];
 
 describe("number series after S3.2.6", () => {
-  it("lists W, the four store series and CN, each once", () => {
-    expect([...NUMBER_SERIES].sort()).toEqual(["BD", "CN", "IN", "JH", "KM", "W"]);
+  it("lists W, the four store series, B (business, E25.3) and CN, each once", () => {
+    expect([...NUMBER_SERIES].sort()).toEqual(["B", "BD", "CN", "IN", "JH", "KM", "W"]);
     expect(new Set(NUMBER_SERIES).size).toBe(NUMBER_SERIES.length);
   });
 
