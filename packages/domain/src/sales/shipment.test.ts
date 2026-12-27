@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { onHand, type Movement, type NewMovement } from "../stock/ledger";
 import { orderStatus, reserve } from "./order";
 import {
-  ShipmentSchema, confirmPicked, createShipment, markDelivered, markUndelivered, nextShipmentNumber, outForDelivery, packShipment, pickList, receiveRto, shipShipment,
+  ShipmentSchema, confirmPicked, createShipment, markDelivered, markUndelivered, nextShipmentNumber, outForDelivery, packShipment, pickList, receiveRto, shipShipment, markLost, daysWithoutNews,
   type Shipment, type ShipmentStep,
 } from "./shipment";
 
@@ -251,5 +251,32 @@ describe("pick list own bins and shipped date", () => {
     expect(err(shipShipment(s, order, ledger, { ...ship, shippedAt: "2026-02-30" }, ctx))).toMatch(/Pick the shipping date/);
     expect(err(shipShipment(s, order, ledger, { ...ship, shippedAt: "2099-01-01" }, ctx))).toMatch(/after today/);
     expect(ok(shipShipment(s, order, ledger, { ...ship, shippedAt: "2026-12-11" }, ctx)).patch.shippedAt).toBe("2026-12-11");
+  });
+});
+
+describe("lost parcel", () => {
+  const sent = () => {
+    const { order, ledger } = setup();
+    const s = mk(order, ledger, [{ skuId: "s1", qty: 2 }]).shipment;
+    return { order, s: apply(packed(order, s), shipShipment(packed(order, s), order, ledger, ship, ctx)) };
+  };
+
+  it("is marked from shipped with a reason, with no movement or message", () => {
+    const { s } = sent();
+    const r = ok(markLost(s, " Courier cannot find it ", ctx));
+    expect(r).toMatchObject({ movements: [], messages: [], patch: { status: "lost" } });
+    expect(r.patch.history?.at(-1)?.text).toBe("Lost by the courier: Courier cannot find it");
+    expect(err(markLost(s, " ", ctx))).toBe("Say why the parcel is lost.");
+  });
+
+  it("is refused before shipping, after delivery and once back", () => {
+    const { s } = sent();
+    for (const status of ["pick", "picked", "packed", "delivered", "rto-received", "lost"] as const) expect(markLost({ ...s, status }, "gone", ctx).ok).toBe(false);
+  });
+
+  it("counts days without news only while under way", () => {
+    const { s } = sent();
+    expect(daysWithoutNews(s, "2026-12-23")).toBe(12);
+    expect(daysWithoutNews({ ...s, status: "delivered" }, "2026-12-23")).toBeUndefined();
   });
 });

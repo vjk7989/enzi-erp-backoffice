@@ -5,7 +5,7 @@ import type { MessageCtx, MessageEvent } from "./message";
 import { ORDER_REF, WEB_LOCATION_ID, WEB_OWNER_ID, type Order, type OrderCtx } from "./order";
 import { policy } from "../policy";
 
-export const SHIPMENT_STATUSES = ["pick", "picked", "packed", "shipped", "out-for-delivery", "delivered", "undelivered", "rto-in-transit", "rto-received"] as const;
+export const SHIPMENT_STATUSES = ["pick", "picked", "packed", "shipped", "out-for-delivery", "delivered", "undelivered", "rto-in-transit", "rto-received", "lost"] as const;
 export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
 
 export const ShipmentSchema = z.object({
@@ -217,6 +217,25 @@ export function markUndelivered(s: Shipment, reason: string, ctx: OrderCtx): Shi
   const last = attempts.length >= policy("selling.deliveryAttempts");
   const r = step(s, ctx, last ? "rto-in-transit" : "undelivered", `Attempt ${attempts.length} failed: ${why}`, { attempts });
   return r;
+}
+
+/** A parcel under way: shipped, and neither delivered nor back with us. */
+const UNDER_WAY: readonly ShipmentStatus[] = ["shipped", "out-for-delivery", "undelivered", "rto-in-transit"];
+
+/** From shipped, out for delivery, undelivered or coming back. The reason is required (R17). No movement, no message. */
+export function markLost(s: Shipment, reason: string, ctx: OrderCtx): ShipmentStep {
+  const bad = need(s, UNDER_WAY, "marked lost");
+  if (bad) return bad;
+  const why = reason.trim();
+  if (!why) return fail("Say why the parcel is lost.");
+  return step(s, ctx, "lost", `Lost by the courier: ${why}`);
+}
+
+/** Days since the last history entry of a parcel still under way; undefined for the other states. */
+export function daysWithoutNews(s: Shipment, today: string): number | undefined {
+  const last = s.history.at(-1);
+  if (!last || !UNDER_WAY.includes(s.status)) return undefined;
+  return Math.round((Date.parse(today) - Date.parse(localDay(last.at))) / 86_400_000);
 }
 
 /** The returned parcel is back; the caller then creates the RTO return. */

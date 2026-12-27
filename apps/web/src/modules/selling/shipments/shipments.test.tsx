@@ -204,4 +204,18 @@ describe("lists", () => {
       await screen.findByText(`${n} of 40 orders`);
     }
   });
+
+  it("a lost parcel is under Failed delivery on both lists", async () => {
+    const parcel = (await shipments()).find((s) => s.status === "shipped")!;
+    await shipmentRepo.update(parcel.id, { status: "lost" } as never);
+    const list = renderAs(<ShipmentList />, FOUNDER);
+    await screen.findByText("16 of 16 shipments");
+    fireEvent.click(screen.getByRole("radio", { name: "Failed delivery" }));
+    await screen.findByText("3 of 16 shipments");
+    list.unmount();
+    renderAs(<OrderList />, FOUNDER);
+    await screen.findByText(/of 40 orders/);
+    fireEvent.click(screen.getByRole("radio", { name: "Failed delivery" }));
+    await screen.findByText("5 of 40 orders");
+  });
 });

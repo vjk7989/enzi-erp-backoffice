@@ -11,6 +11,7 @@ export const POLICIES = {
   "selling.onlineBuffer": { label: "Pieces kept back from the website", hint: "Stock held back from online sale.", unit: "pieces", default: 2, min: 0, max: 1000 },
   "selling.returnWindowDays": { label: "Customer returns accepted for (days)", hint: "How long a customer may return a purchase.", unit: "days", default: 15, min: 0, max: 365 },
   "selling.deliveryAttempts": { label: "Delivery attempts before return", hint: "Failed tries before a parcel comes back.", unit: "attempts", default: 3, min: 1, max: 10 },
+  "selling.lostAfterDays": { label: "Parcel may be lost after (days without news)", hint: "Days without news before support is asked to check with the courier.", unit: "days", default: 10, min: 1, max: 60 },
   "selling.shipWithinDays": { label: "Ship a paid order within (days)", hint: "When a paid order counts as late.", unit: "days", default: 2, min: 1, max: 30 },
   "selling.rupeesPerPoint": { label: "Rupees spent for one loyalty point", hint: "Spend that earns a customer one point.", unit: "₹", default: 100, min: 1, max: 100000 },
   "selling.foundingPointsTimes": { label: "Founding members earn points times", hint: "2 means twice the points of other members.", unit: "times", default: 2, min: 1, max: 10 },

@@ -5,8 +5,8 @@ const KEYS = Object.keys(POLICIES) as PolicyKey[];
 afterEach(() => setPolicySource(() => ({})));
 
 describe("policy", () => {
-  it("has 16 limits, each with an allowed default that applies when nothing is stored", () => {
-    expect(KEYS).toHaveLength(16);
+  it("has 17 limits, each with an allowed default that applies when nothing is stored", () => {
+    expect(KEYS).toHaveLength(17);
     for (const key of KEYS) {
       expect(policyProblem(key, POLICIES[key].default), key).toBeUndefined();
       expect(policy(key), key).toBe(POLICIES[key].default);

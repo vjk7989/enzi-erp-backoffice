@@ -21,6 +21,7 @@ export const SHIPMENT_STATUS: Record<ShipmentStatus, { label: string; state: str
   undelivered: { label: "Failed delivery", state: "to resolve" },
   "rto-in-transit": { label: "RTO in transit", state: "urgent" },
   "rto-received": { label: "RTO received", state: "closed" },
+  lost: { label: "Lost by courier", state: "closed" },
 };
 
 /** Statuses behind each chip; "To pick" also holds shipments picked but not yet packed. */
@@ -29,7 +30,7 @@ const CHIP_STATUSES: Record<string, readonly ShipmentStatus[]> = {
   packed: ["packed"],
   shipped: ["shipped"],
   "out-for-delivery": ["out-for-delivery"],
-  failed: ["undelivered"],
+  failed: ["undelivered", "lost"],
   rto: ["rto-in-transit", "rto-received"],
   delivered: ["delivered"],
 };

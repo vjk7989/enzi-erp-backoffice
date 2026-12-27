@@ -11,7 +11,7 @@ import { dayCount } from "../procurement/contract";
 
 export const RETURN_REF = "customer-return";
 
-export const RETURN_TYPES = ["web", "rto", "store"] as const;
+export const RETURN_TYPES = ["web", "rto", "store", "lost"] as const;
 export type ReturnType = (typeof RETURN_TYPES)[number];
 export const RETURN_STATUSES = ["requested", "approved", "declined", "in-transit", "received", "inspected", "refunded"] as const;
 export type ReturnStatus = (typeof RETURN_STATUSES)[number];
@@ -121,6 +121,13 @@ export function startRto(order: ReturnOrder, i: { id: string; lines: readonly Re
   const c = claim(order, i.lines);
   if (!c.ok) return c;
   return { ok: true, ret: record(order, { id: i.id, type: "rto", status: "in-transit", lines: c.lines, locationId: WEB_LOCATION_ID }), orderPatch: c.orderPatch };
+}
+
+/** The return behind a lost parcel's refund: type "lost", status "inspected" at once, no stock movement. `refund` then works unchanged, like an RTO. */
+export function startLost(order: ReturnOrder, i: { id: string; lines: readonly ReturnLine[] }): Step<{ ret: CustomerReturn } & OrderPatch> {
+  const c = claim(order, i.lines);
+  if (!c.ok) return c;
+  return { ok: true, ret: record(order, { id: i.id, type: "lost", status: "inspected", lines: c.lines, locationId: WEB_LOCATION_ID }), orderPatch: c.orderPatch };
 }
 
 const move = (ret: CustomerReturn, from: ReturnStatus, verb: string): { ok: false; error: string } | null =>

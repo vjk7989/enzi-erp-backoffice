@@ -38,7 +38,7 @@ const CHIPS = [
   { value: "all", label: "All" },
 ];
 
-const FAILED = ["undelivered", "rto-in-transit", "rto-received"];
+const FAILED = ["undelivered", "rto-in-transit", "rto-received", "lost"];
 
 const matches = (chip: string, s: OrderStatus, shipments: readonly Shipment[]) =>
   chip === "all" ||

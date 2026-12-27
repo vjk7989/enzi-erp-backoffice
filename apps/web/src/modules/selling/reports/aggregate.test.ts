@@ -121,6 +121,10 @@ describe("returns", () => {
     expect(returnsRate(returns, shipments, "2026-12-10")).toEqual({ returned: 3, shipped: 10, rate: 0.3 });
   });
 
+  it("leaves a lost parcel out of the returns rate", () => {
+    expect(returnsRate([ret("lost", "2026-12-05T10:00:00Z", [{ qty: 2, reason: "other" }])], [], "2026-12-10").returned).toBe(0);
+  });
+
   it("is 0 with nothing shipped, never NaN", () => {
     const r = returnsRate([ret("web", "2026-12-05T10:00:00Z", [{ qty: 2, reason: "defect" }])], [], "2026-12-10");
     expect(r).toEqual({ returned: 2, shipped: 0, rate: 0 });

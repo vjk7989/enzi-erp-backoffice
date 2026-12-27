@@ -15,6 +15,7 @@ import {
   requestReturn,
   returnableQty,
   startRto,
+  startLost,
   startStoreReturn,
   type CustomerReturn,
   type ReturnLine,
@@ -350,5 +351,15 @@ describe("why returned pieces are not ready", () => {
     const x = ok(inspect(r, [{ skuId: "s1", ready: 1, rework: 1, rejected: 1 }], ctx));
     const why = "Customer return: Defect, Too small";
     expect(x.movements.filter((m) => m.qty > 0).map((m) => [m.state, m.reason])).toEqual([["ready", undefined], ["rework", why], ["rejected", why]]);
+  });
+});
+
+describe("lost parcel", () => {
+  it("starts inspected with the pieces claimed, and cannot be received or returned again", () => {
+    const r = ok(startLost(order(), { id: "r1", lines: [L("s1", 3, "other")] }));
+    expect(r.ret).toMatchObject({ type: "lost", status: "inspected" });
+    expect(r.orderPatch.lines.map((l) => l.returnedQty)).toEqual([3, 0]);
+    expect(receive({ ...r.ret, type: "lost" }, customer, ctx).ok).toBe(false);
+    expect(startLost(order({ lines: r.orderPatch.lines }), { id: "r2", lines: [L("s1", 1)] }).ok).toBe(false);
   });
 });

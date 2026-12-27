@@ -21,7 +21,7 @@ export const RETURN_STATUS: Record<ReturnStatus, { label: string; state: string 
   inspected: { label: "Inspected, to refund", state: "to resolve" },
   refunded: { label: "Refunded", state: "closed" },
 };
-export const RETURN_TYPE: Record<ReturnType, string> = { web: "Web", rto: "RTO", store: "Store" };
+export const RETURN_TYPE: Record<ReturnType, string> = { web: "Web", rto: "RTO", store: "Store", lost: "Lost" };
 
 /** Statuses behind each chip. */
 const CHIP_STATUSES: Record<string, readonly ReturnStatus[]> = {
@@ -39,7 +39,7 @@ const CHIPS = [
   { value: "done", label: "Done" },
   { value: "all", label: "All" },
 ];
-const TYPES = [{ value: "all", label: "All types" }, ...(["web", "rto", "store"] as const).map((t) => ({ value: t, label: RETURN_TYPE[t] }))];
+const TYPES = [{ value: "all", label: "All types" }, ...(["web", "rto", "store", "lost"] as const).map((t) => ({ value: t, label: RETURN_TYPE[t] }))];
 
 export const returnNumber = (r: Pick<ReturnRow, "id" | "number">) => r.number ?? r.id;
 

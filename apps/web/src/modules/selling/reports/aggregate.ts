@@ -133,11 +133,11 @@ export function unshippedOrders(orders: readonly Order[], status: (o: Order) => 
 
 type ReturnLike = Pick<CustomerReturn, "type" | "status" | "lines" | "orderId"> & { createdAt: string };
 
-/** Returned pieces over shipped pieces in the last `days` days (today included), web returns only (customer-asked and refused delivery; not store, not declined). With nothing shipped the rate is 0, never NaN. */
+/** Returned pieces over shipped pieces in the last `days` days (today included), web returns only (customer-asked and refused delivery; not store, not declined, not lost by the courier). With nothing shipped the rate is 0, never NaN. */
 export function returnsRate(returns: readonly ReturnLike[], shipments: readonly { shippedAt?: string; lines: readonly { qty: number }[] }[], today: string, days = 30) {
   const from = addDays(today, 1 - days);
   const returned = returns
-    .filter((r) => r.type !== "store" && r.status !== "declined" && inRange(dateOf(r.createdAt), from, today))
+    .filter((r) => r.type !== "store" && r.type !== "lost" && r.status !== "declined" && inRange(dateOf(r.createdAt), from, today))
     .reduce((s, r) => s + r.lines.reduce((t, l) => t + l.qty, 0), 0);
   const shipped = shipments.filter((s) => s.shippedAt && inRange(s.shippedAt, from, today)).reduce((n, s) => n + s.lines.reduce((t, l) => t + l.qty, 0), 0);
   return { returned, shipped, rate: shipped === 0 ? 0 : returned / shipped };
