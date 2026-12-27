@@ -1,0 +1,70 @@
+[
+  {
+    "id": "bc-001",
+    "name": "Sample Traders",
+    "gstin": "27AABCS1234F1ZR",
+    "phone": "+919800020001",
+    "contact": "Ravi Sample",
+    "billing": {
+      "line": "21, Demo Market Road",
+      "city": "Mumbai",
+      "stateCode": "MH",
+      "pin": "400002"
+    },
+    "delivery": {
+      "line": "21, Demo Market Road",
+      "city": "Mumbai",
+      "stateCode": "MH",
+      "pin": "400002"
+    },
+    "termsDays": 30,
+    "creditLimit": 100000,
+    "active": true,
+    "history": []
+  },
+  {
+    "id": "bc-002",
+    "name": "Demo Retail Bengaluru",
+    "gstin": "29AABCD5678K1Z3",
+    "phone": "+919800020002",
+    "contact": "Asha Demo",
+    "billing": {
+      "line": "8, Demo Cross",
+      "city": "Bengaluru",
+      "stateCode": "KA",
+      "pin": "560038"
+    },
+    "delivery": {
+      "line": "8, Demo Cross",
+      "city": "Bengaluru",
+      "stateCode": "KA",
+      "pin": "560038"
+    },
+    "termsDays": 15,
+    "creditLimit": 50000,
+    "active": true,
+    "history": []
+  },
+  {
+    "id": "bc-003",
+    "name": "Example Outfitters",
+    "phone": "+919800020003",
+    "contact": "Imran Example",
+    "billing": {
+      "line": "4, Demo Bazaar",
+      "city": "Pune",
+      "stateCode": "MH",
+      "pin": "411002"
+    },
+    "delivery": {
+      "line": "4, Demo Bazaar",
+      "city": "Pune",
+      "stateCode": "MH",
+      "pin": "411002"
+    },
+    "termsDays": 0,
+    "creditLimit": 0,
+    "active": true,
+    "history": []
+  }
+]
