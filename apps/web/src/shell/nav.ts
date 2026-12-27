@@ -142,6 +142,7 @@ export const nav: NavItem[] = [
       { label: "Till", href: "/selling/till" },
       { label: "Till sessions", href: "/selling/till-sessions" },
       { label: "Business customers", href: "/selling/business-customers" },
+      { label: "Business orders", href: "/selling/business-orders" },
       { label: "Customers and members", href: "/selling/customers" },
       { label: "Promotions", href: "/selling/promotions" },
       { label: "Customer cases", href: "/selling/cases" },

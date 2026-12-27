@@ -42,12 +42,13 @@ export type RecordKind =
   | "periods"
   | "adjustments"
   | "counts"
-  | "business-customers";
+  | "business-customers"
+  | "business-orders";
 
 const withId = (path: string, id: string) => `${path}?id=${encodeURIComponent(id)}`;
 
 const STOCK_KINDS: readonly RecordKind[] = ["styles", "locations", "transfers", "adjustments", "counts"];
-const SELLING_KINDS: readonly RecordKind[] = ["orders", "shipments", "customer-returns", "customers", "cases", "sales", "till-sessions", "tax-invoices", "credit-notes", "promotions", "business-customers"];
+const SELLING_KINDS: readonly RecordKind[] = ["orders", "shipments", "customer-returns", "customers", "cases", "sales", "till-sessions", "tax-invoices", "credit-notes", "promotions", "business-customers", "business-orders"];
 const WAREHOUSE_KINDS: readonly RecordKind[] = ["arrivals", "transfer-batches", "manifests"];
 const MAKING_KINDS: readonly RecordKind[] = ["tech-packs", "production-orders", "inspections", "actions"];
 const MONEY_KINDS: readonly RecordKind[] = ["journals", "payment-runs", "landed-costs", "books", "periods"];

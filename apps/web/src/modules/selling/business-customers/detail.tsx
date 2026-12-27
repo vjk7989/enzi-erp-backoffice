@@ -10,6 +10,7 @@ import { editHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
 import { gateFor } from "@/src/shell/record-gate";
 import { toastFailure } from "@/src/shell/toast-failure";
+import { OrdersOf } from "../business-orders/list";
 import { businessHooks, useSaveBusiness } from "./data";
 
 const address = (p: Place) => `${p.line}, ${p.city} ${p.pin}, ${STATE_NAMES[p.stateCode]}`;
@@ -86,6 +87,7 @@ export function BusinessCustomerDetail({ id }: { id: string }) {
           ]}
         />
       </div>
+      <OrdersOf customerId={c.id} />
       {c.history.length > 0 && (
         <section className="flex flex-col gap-2" aria-label="History">
           <h2 className="font-display text-base font-semibold">History</h2>
