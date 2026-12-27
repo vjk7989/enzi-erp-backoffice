@@ -159,7 +159,7 @@ describe("the seed, on 10 Dec 2026", () => {
     "2026-12-10",
   );
   it("has the failed deliveries: two coming back and two missed", () => {
-    expect(kind(items, "delivery-failed").map((i) => i.ref).sort()).toEqual(["SHP-000005", "SHP-000006", "SHP-000007", "SHP-000008"]);
+    expect(kind(items, "delivery-failed").map((i) => i.ref).sort()).toEqual(["SHP-000006", "SHP-000007", "SHP-000008"]);
   });
   it("has the 2 negative reviews", () => {
     expect(kind(items, "review-negative")).toHaveLength(2);

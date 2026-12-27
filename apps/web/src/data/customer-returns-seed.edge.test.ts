@@ -56,11 +56,11 @@ describe("edge: the customer-return seed", () => {
     }
   });
 
-  it("web returns claim only delivered pieces; the RTO names its rto-in-transit shipment, which no other return names", () => {
+  it("web returns claim only delivered pieces; the RTO names its received-back shipment, which no other return names", () => {
     for (const r of rets.filter((x) => x.type === "web")) expect(deliveredOn(r.orderId), r.id).toBeDefined();
     const rto = rets.filter((x) => x.type === "rto");
     expect(rto.map((r) => r.shipmentId)).toEqual(["shp-seed-05"]);
-    expect(shipments.find((s) => s.id === "shp-seed-05")!.status).toBe("rto-in-transit");
+    expect(shipments.find((s) => s.id === "shp-seed-05")!.status).toBe("rto-received");
     expect(rets.filter((r) => r.shipmentId).length).toBe(1);
     // What the RTO panel lists: rto-in-transit shipments with no return.
     const taken = new Set(rets.map((r) => r.shipmentId));

@@ -325,9 +325,9 @@ describe("the seed, on 10 Dec 2026", () => {
     "2026-12-10",
   );
   const count = (k: string) => kind(items, k).length;
-  it("exact counts per kind: 19 late, 4 failed (2 critical), 2 negative reviews, 1 till difference", () => {
-    expect([count("shipment-late"), count("delivery-failed"), count("review-negative"), count("till-difference")]).toEqual([19, 4, 2, 1]);
-    expect(kind(items, "delivery-failed").filter((i) => i.severity === "critical").map((i) => i.ref).sort()).toEqual(["SHP-000005", "SHP-000006"]);
+  it("exact counts per kind: 19 late, 3 failed (1 critical), 2 negative reviews, 1 till difference", () => {
+    expect([count("shipment-late"), count("delivery-failed"), count("review-negative"), count("till-difference")]).toEqual([19, 3, 2, 1]);
+    expect(kind(items, "delivery-failed").filter((i) => i.severity === "critical").map((i) => i.ref).sort()).toEqual(["SHP-000006"]);
   });
   it("the late orders are exactly those paid on or before 8 Dec with a reserved piece", () => {
     expect(kind(items, "shipment-late").map((i) => i.ref).sort()).toEqual([

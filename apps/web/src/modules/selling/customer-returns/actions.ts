@@ -13,7 +13,7 @@ import { ledgerRepo } from "@/src/modules/stock/ledger/data";
 import { skuLabel, styleRepo } from "@/src/modules/stock/styles/data";
 import { creditRepo, customerRepo, pointsRepo } from "../customers/data";
 import { messageRepo } from "../messages/data";
-import { orderRepo, useCreateOrder } from "../orders/data";
+import { inLine, orderRepo, useCreateOrder } from "../orders/data";
 import { shipmentRepo } from "../shipments/repo";
 import { creditNoteProblem, issueCreditNote, taxInvoiceRepo } from "../tax-invoices/data";
 import { ALL, serialised } from "../till/data";
@@ -196,8 +196,9 @@ async function run(op: ReturnOp, user: SessionUser, can: (a: string) => boolean)
   const now = new Date();
   const ctx = { at: now.toISOString(), today: localToday(now), by: user.name };
   if (op.kind === "request") return request(op, ctx);
-  if (op.kind === "rto") return rto(op.shipmentId, user, ctx);
-  if (op.kind === "lost") return lost(op, ctx);
+  // Both change the shipment, so they also wait in the order queue, where the shipment steps run. Neither may call `inLine` again.
+  if (op.kind === "rto") return inLine(() => rto(op.shipmentId, user, ctx));
+  if (op.kind === "lost") return inLine(() => lost(op, ctx));
 
   const ret = await customerReturnRepo.get(op.id);
   if (!ret) return fail("We can't find that return.");

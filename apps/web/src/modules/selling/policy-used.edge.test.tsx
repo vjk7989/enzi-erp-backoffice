@@ -69,14 +69,14 @@ describe("the shipment page", () => {
   });
 
   it("a returned parcel stays returned, with its own number of attempts, when the limit is raised", async () => {
-    const before = await shipmentRepo.get("shp-seed-05"); // three attempts, on its way back
-    renderAs(<ShipmentDetail id="shp-seed-05" />, SUPPORT);
+    const before = await shipmentRepo.get("shp-seed-06"); // three attempts, on its way back
+    renderAs(<ShipmentDetail id="shp-seed-06" />, SUPPORT);
     const sentence = "Three attempts failed. The parcel is on its way back.";
     expect(await screen.findByText(sentence)).toBeInTheDocument();
     await save("selling.deliveryAttempts", 10);
     expect(screen.getByText(sentence)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Not delivered|Out for delivery/ })).toBeNull();
-    expect(await shipmentRepo.get("shp-seed-05")).toEqual(before);
+    expect(await shipmentRepo.get("shp-seed-06")).toEqual(before);
   });
 });
 

@@ -209,7 +209,7 @@
         "qty": 1
       }
     ],
-    "status": "rto-in-transit",
+    "status": "rto-received",
     "attempts": [
       {
         "at": "2026-11-29T12:00:00.000Z",
@@ -274,6 +274,11 @@
         "at": "2026-12-02T12:00:00.000Z",
         "by": "Neha Kulkarni",
         "text": "Attempt 3 failed: Customer refused the parcel"
+      },
+      {
+        "at": "2026-12-05T05:00:00.000Z",
+        "by": "Rajesh Patil",
+        "text": "Returned parcel received"
       }
     ],
     "invoiceId": "tin-seed-05",

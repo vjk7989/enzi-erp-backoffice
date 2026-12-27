@@ -59,8 +59,8 @@ async function sellingShare(userId: string, firstName: string, pre: string[] = [
 }
 
 describe("the Today badge per user on the seed (10 Dec 2026)", () => {
-  it("Neha (support) has exactly the 4 failed deliveries and 2 negative reviews", async () => {
-    expect(await badgeFor("usr-neha", "Neha")).toBe(6);
+  it("Neha (support) has exactly the 3 failed deliveries and 2 negative reviews", async () => {
+    expect(await badgeFor("usr-neha", "Neha")).toBe(5);
   });
   it("Farah (finance) with the buying stores emptied has exactly the one till difference and its posting exception", async () => {
     // Without the buying stores the seeded customs transfer has no cost and cannot post either; the ledger goes too to keep that out.
@@ -78,11 +78,11 @@ describe("the Today badge per user on the seed (10 Dec 2026)", () => {
   it("Priya (store) gets none of the selling items", async () => {
     expect(await sellingShare("usr-priya", "Priya")).toBe(0);
   });
-  it("the founder and the auditor see all 26 selling items, plus the till close that cannot post", async () => {
-    // 26 selling kinds + 1 posting-exception (S6.23) that exists only because of the short till in the selling stores.
-    expect(await sellingShare("usr-sujith", "Sujith")).toBe(27);
+  it("the founder and the auditor see all 25 selling items, plus the till close that cannot post", async () => {
+    // 25 selling kinds + 1 posting-exception (S6.23) that exists only because of the short till in the selling stores.
+    expect(await sellingShare("usr-sujith", "Sujith")).toBe(26);
     localStorage.clear();
-    expect(await sellingShare("usr-anil", "Anil")).toBe(27);
+    expect(await sellingShare("usr-anil", "Anil")).toBe(26);
   });
 });
 
@@ -93,7 +93,7 @@ describe("Needs attention 'What' filter for the selling kinds", () => {
   };
   const cases: [string, number, RegExp][] = [
     ["Shipments running late", 19, /^\/selling\/orders\/view\?id=/],
-    ["Failed deliveries", 4, /^\/selling\/shipments\/view\?id=/],
+    ["Failed deliveries", 3, /^\/selling\/shipments\/view\?id=/],
     ["Negative reviews", 2, /^\/selling\/customers\/view\?id=/],
     ["Till differences", 1, /^\/selling\/till-sessions\/view\?id=/],
   ];

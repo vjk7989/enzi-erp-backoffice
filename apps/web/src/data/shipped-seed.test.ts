@@ -29,7 +29,7 @@ describe("shipped seed: orders and shipments", () => {
     const status = (st: string) => orders.filter((o) => orderStatus(o, mine(o)) === st).length;
     expect([status("partly-shipped"), status("shipped"), status("delivered")]).toEqual([3, 9, 4]);
     const sh = (st: string) => shipments.filter((s) => s.status === st).length;
-    expect([sh("shipped"), sh("out-for-delivery"), sh("delivered"), sh("undelivered"), sh("rto-in-transit")]).toEqual([4, 3, 5, 2, 2]);
+    expect([sh("shipped"), sh("out-for-delivery"), sh("delivered"), sh("undelivered"), sh("rto-in-transit")]).toEqual([4, 3, 5, 2, 1]);
     for (const s of shipments.filter((x) => x.status === "undelivered")) expect(s.attempts).toHaveLength(2);
     for (const s of shipments.filter((x) => x.status === "rto-in-transit")) expect(s.attempts).toHaveLength(3);
   });

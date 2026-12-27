@@ -143,11 +143,11 @@ describe("edge: shipment records", () => {
     }
   });
 
-  it("attempts match the status: undelivered has 1..2, rto-in-transit has exactly 3, the others none; reasons are not blank", () => {
+  it("attempts match the status: undelivered has 1..2, rto-in-transit and rto-received have exactly 3, the others none; reasons are not blank", () => {
     for (const s of shipments) {
       const n = s.attempts.length;
       if (s.status === "undelivered") expect(n > 0 && n < 3, s.number).toBe(true);
-      else if (s.status === "rto-in-transit") expect(n, s.number).toBe(3);
+      else if (s.status === "rto-in-transit" || s.status === "rto-received") expect(n, s.number).toBe(3);
       else expect(n, s.number).toBe(0);
       for (const a of s.attempts) expect(a.reason.trim(), s.number).not.toBe("");
       for (let i = 0; i < n; i++) expect(s.history.some((h) => h.text === `Attempt ${i + 1} failed: ${s.attempts[i].reason}`), s.number).toBe(true);

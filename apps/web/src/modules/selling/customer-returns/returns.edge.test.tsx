@@ -411,7 +411,7 @@ describe("RTO", () => {
     expect(await act({ kind: "rto", shipmentId: "shp-nope" })).toEqual({ ok: false, error: "We can't find that shipment." });
     expect(await act({ kind: "rto", shipmentId: "shp-seed-05" })).toEqual({ ok: false, error: "This parcel already has a return." });
     expect(await count()).toEqual(before);
-    expect((await shipmentRepo.get("shp-seed-05"))!.status).toBe("rto-in-transit");
+    expect((await shipmentRepo.get("shp-seed-05"))!.status).toBe("rto-received");
   });
 
   it("support (manages, does not inspect) cannot receive an RTO", async () => {
