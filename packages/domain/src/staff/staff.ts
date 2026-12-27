@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { canSee } from "../access";
+import { writtenDay } from "../dates";
 import type { Company, Location } from "../masters";
 import { HistoryEntrySchema, historyEntry, recordFields, type Ctx, type HistoryEntry } from "../procurement/requisition";
 
@@ -69,7 +70,7 @@ export function staffHistory(next: StaffInput, before: Staff | undefined, ctx: C
   if (!before) lines.push("Added to the staff list.");
   else {
     if (DETAILS.some((k) => !same(next[k], before[k]))) lines.push("Changed the details.");
-    if (next.leftOn !== before.leftOn) lines.push(next.leftOn ? `Leaving date set to ${next.leftOn}.` : "Leaving date removed.");
+    if (next.leftOn !== before.leftOn) lines.push(next.leftOn ? `Leaving date set to ${writtenDay(next.leftOn)}.` : "Leaving date removed.");
   }
   return [...(before?.history ?? []), ...lines.map((text) => historyEntry(ctx, text))];
 }

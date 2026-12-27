@@ -22,3 +22,7 @@ export function isoDayMs(day: string): number {
   if (!m || back !== day) throw new Error("Give the received date as YYYY-MM-DD.");
   return ms;
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-12-10" as "10 Dec 2026", for the sentences kept in a history. */
+export const writtenDay = (day: string): string => `${Number(day.slice(8, 10))} ${MONTHS[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;

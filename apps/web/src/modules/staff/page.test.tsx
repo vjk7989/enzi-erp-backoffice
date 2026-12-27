@@ -38,7 +38,7 @@ it("HR records a leaving date: the person stays, with the sign-in reminder and h
   fireEvent.change(await screen.findByLabelText("Left on"), { target: { value: "2026-11-30" } });
   fireEvent.click(screen.getByRole("button", { name: "Save person" }));
   await waitFor(() => expect(push).toHaveBeenCalled());
-  expect((await staffRepo.get("emp-001"))!).toMatchObject({ number: "EMP-0001", leftOn: "2026-11-30", history: [{ text: "Leaving date set to 2026-11-30." }] });
+  expect((await staffRepo.get("emp-001"))!).toMatchObject({ number: "EMP-0001", leftOn: "2026-11-30", history: [{ text: "Leaving date set to 30 Nov 2026." }] });
   unmount();
   as("usr-devika", <StaffRecord id="emp-001" />);
   expect(await screen.findByText("Also switch off the sign-in in Settings, if there is one.")).toBeInTheDocument();
