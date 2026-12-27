@@ -83,7 +83,7 @@ function AskDialog({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   );
 }
 
-/** The ticked papers and the two numbers. Keyed by `updatedAt`, so it starts again from what was saved. */
+/** The ticked papers and the two numbers. Keyed by the stored papers, so only a change to those starts it again. */
 function Papers({ s, editable }: { s: IncomingShipment; editable: boolean }) {
   const qc = useQueryClient();
   const { ctx } = useActor();
@@ -91,8 +91,13 @@ function Papers({ s, editable }: { s: IncomingShipment; editable: boolean }) {
   const [billOfEntryNo, setBillOfEntryNo] = useState(s.billOfEntryNo ?? "");
   const [transportNo, setTransportNo] = useState(s.transportNo ?? "");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const working = useRef(false);
   const missing = missingDocuments(s);
   const save = async () => {
+    if (working.current) return;
+    working.current = true;
+    setBusy(true);
     setError("");
     try {
       const r = await setIncomingPapers(s.id, documents, billOfEntryNo, transportNo, ctx());
@@ -101,6 +106,9 @@ function Papers({ s, editable }: { s: IncomingShipment; editable: boolean }) {
       toast("The papers are saved.");
     } catch (e) {
       toastFailure(e);
+    } finally {
+      working.current = false;
+      setBusy(false);
     }
   };
   return (
@@ -133,7 +141,7 @@ function Papers({ s, editable }: { s: IncomingShipment; editable: boolean }) {
         )}
         {editable && (
           <div>
-            <Button variant="outline" onClick={() => void save()}>
+            <Button variant="outline" loading={busy} onClick={() => void save()}>
               Save papers
             </Button>
           </div>
@@ -272,7 +280,7 @@ export function IncomingDetail({ id }: { id: string }) {
         </CardContent>
       </Card>
       <DataTable data={rows} columns={columns as never} caption="Quantities are in the unit each line was ordered in." />
-      <Papers key={s.updatedAt} s={s} editable={editable} />
+      <Papers key={JSON.stringify([s.documents, s.billOfEntryNo])} s={s} editable={editable} />
       {s.status === "lost" && (
         <ClaimCard
           source={{ type: "incoming-shipment", id: s.id }}

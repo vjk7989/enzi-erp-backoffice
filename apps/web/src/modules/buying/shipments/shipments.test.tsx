@@ -131,4 +131,18 @@ describe("shipment form and page", () => {
     fireEvent.click(dialog.getByRole("button", { name: "Mark lost" }));
     expect(await screen.findByRole("button", { name: "Raise a claim" })).toBeTruthy();
   });
+
+  it("keeps an unsaved tick when a planned date is moved on the same page", async () => {
+    const s = await twoOrders();
+    renderAs(<IncomingDetail id={s.id} />);
+    const tick = () => screen.getByRole("checkbox", { name: /packing list/i }) as HTMLInputElement;
+    await screen.findByRole("button", { name: "Save papers" });
+    fireEvent.click(tick());
+    fireEvent.click(within(screen.getByRole("group", { name: "Arrival" })).getByRole("button", { name: "Move date" }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("New planned date"), { target: { value: "2026-12-22" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Move date" }));
+    await screen.findByText(/moved the planned arrival date/);
+    expect(tick().checked).toBe(true);
+  });
 });
