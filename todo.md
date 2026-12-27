@@ -26,7 +26,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E33.9 Lost parcel rules | C | tests [.] |
 | E33.2 Shipment list and menu | H | [.] |
 | E33.7 Claims page and posting | G | tests [.] |
-| E33.10 Lost parcel screens | – | [ ] after .9 |
+| E33.10 Lost parcel screens | M | [.] |
 | E33.3 Shipment form and page | – | [ ] after .2 |
 | E33.8 Claim from a receipt or a parcel | – | [ ] after .7, .10 |
 | E33.5 Expected arrivals and reminders | – | [ ] after .2, .7 |
@@ -38,10 +38,10 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E25.1 Business customers | D | tests [.] |
 | E25.2 One ageing and one statement | E | [x] c62d29fb |
-| E25.3 Tax invoices with prices without GST | F | tests [.] |
+| E25.3 Tax invoices with prices without GST | F | [x] 3706712d |
 | E25.5 Business orders | J | [.] |
 | E25.4 Accounts and journals | I | [.] |
-| E26.6 What customers owe: rules | K | tested, merge waits for .3 [.] |
+| E26.6 What customers owe: rules | K | [x] fae1d862 |
 | E26.7 Posting | – | [ ] after .4, .6 |
 | E26.9 Receivables screens | L | [.] |
 | E25.8 Deliver | – | [ ] after .5, .7 |
