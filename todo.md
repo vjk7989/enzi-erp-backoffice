@@ -47,7 +47,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E25.8 Deliver | P | [x] c2e4dbde |
 | E26.11 Overdue item, sales reports and margin | T | [x] ed2c6032 |
 | E25.10 Goods back | S | [x] c244b49e |
-| E26.12 E2e | – | [.] |
+| E26.12 E2e | – | [x] 6e18aac0 |
 
 ### Kanban — main: E40 Stock in the material's own unit (docs/bmad/epics/e40-stock-units.md)
 | Story | Dev | Status |
