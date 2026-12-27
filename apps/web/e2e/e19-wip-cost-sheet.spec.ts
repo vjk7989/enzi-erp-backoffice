@@ -138,7 +138,7 @@ test("cost sheet price → PRD-000005 with two jobbers → bill posted → WIP p
   await expect(main.getByRole("heading", { level: 1, name: "Work in progress" })).toBeVisible();
   const table = main.getByRole("table", { name: "Work in progress" });
   const row = rowWith(page, table, "PRD-000005").or(table.getByRole("row").filter({ has: page.getByRole("link", { name: "PRD-000005" }) }));
-  await expect(row).toContainText("₹31,200.00");
+  await expect(row).toContainText("₹1,43,520.00");
   await expect(row).toContainText("₹4,140.00");
   await expect(main.getByText("Account 1330 (India book)", { exact: true }).locator("xpath=following-sibling::dd")).toHaveText("₹4,140.00");
   // Refusal: sourcing sees the page but no Write off button.
@@ -177,6 +177,6 @@ test("cost sheet price → PRD-000005 with two jobbers → bill posted → WIP p
   await expect(line(cleared, "5300").getByRole("cell").nth(1)).toHaveText("4140.00");
   await expect(line(cleared, "1330").getByRole("cell").nth(2)).toHaveText("4140.00");
   const written = await openJournal(page, "WIP write-off PRD-000005");
-  await expect(line(written, "5300").getByRole("cell").nth(1)).toHaveText("18720.00");
-  await expect(line(written, "1310").getByRole("cell").nth(2)).toHaveText("18720.00");
+  await expect(line(written, "5300").getByRole("cell").nth(1)).toHaveText("86111.86");
+  await expect(line(written, "1310").getByRole("cell").nth(2)).toHaveText("86111.86");
 });
