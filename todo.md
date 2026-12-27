@@ -9,7 +9,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Developer V (Sonnet) | builds E39.2 | staff list and record (E39.1 is tested, merged after the full run) | e39-2-staff-list | [.] |
+| Test writer | tests E39.2 | staff list and record | e39-2-staff-list | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
 
@@ -48,7 +48,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E39.1 HR role, rights and hidden audit values | V | [.] |
-| E39.2 Staff list and record | – | [ ] after .1 |
+| E39.2 Staff list and record | V | [.] testing |
 | E39.3 Attendance | – | [ ] after .2 |
 | E39.4 Leave | – | [ ] after .3 |
 | E39.5 Claims and trips | – | [ ] after .2 |
