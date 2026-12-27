@@ -17,7 +17,7 @@ import { averageCosts, stockValue, type CostEvent, type SkuCost } from "@enzi/do
 import type { Book } from "@enzi/domain/finance/books";
 import type { Ctx, Result } from "@enzi/domain/procurement/requisition";
 import { netRate, round2, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
-import type { Receipt } from "@enzi/domain/procurement/receipt";
+import { stockQtyOf, type Receipt } from "@enzi/domain/procurement/receipt";
 import type { Style } from "@enzi/domain/product/style";
 import { lineSkuIds } from "@enzi/domain/stock/receipt-stock";
 import { isMaterialSku, type Movement } from "@enzi/domain/stock/ledger";
@@ -50,7 +50,7 @@ export function landedLines(receipt: Receipt, po: PurchaseOrder, materials: Valu
     const m = materials.find((x) => x.id === l.materialId);
     const poLine = po.lines.find((x) => x.id === l.poLineId);
     const ids = m?.kind === "garment" ? lineSkuIds(l, m) : [l.materialId];
-    const skus = m?.kind === "garment" ? ids.map((skuId, i) => ({ skuId, qty: l.sizes![i]!.qty })) : [{ skuId: l.materialId, qty: l.qty }];
+    const skus = m?.kind === "garment" ? ids.map((skuId, i) => ({ skuId, qty: l.sizes![i]!.qty })) : [{ skuId: l.materialId, qty: stockQtyOf(l) }];
     out.push({
       lineId: l.poLineId,
       valueMinor: poLine ? toMinor(round2(l.qty * netRate(poLine)), po.currency) : 0,

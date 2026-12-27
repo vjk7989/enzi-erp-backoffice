@@ -38,7 +38,7 @@ import { productionOrderHooks, } from "../../making/production-orders/data";
 import { inspectionHooks } from "../../making/inspections/data";
 import { garmentSizes } from "./garment";
 import { RollRows, type RollInput } from "./roll-rows";
-import { canPostReceipt, receiptLinesFromPo, receiptProblems, ReceiptSchema, rollsProblem } from "@enzi/domain/procurement/receipt";
+import { canPostReceipt, receiptLinesFromPo, receiptProblems, ReceiptSchema, rollsProblem, withStockQty } from "@enzi/domain/procurement/receipt";
 import { recordHref } from "@/src/shell/links";
 import { toastFailure } from "@/src/shell/toast-failure";
 import { ALL as ALL_STYLES, stylesHooks } from "../../stock/styles/data";
@@ -264,6 +264,9 @@ function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) 
       ...(parsed.success ? [] : parsed.error.issues.filter((i) => i.path[0] !== "lines").map((i) => i.message)),
       ...(Object.keys(perLine).length === 0 ? receiptProblems(draft, po, user) : []),
     ];
+    // a draft may wait for the material to be completed; posting may not
+    const stocked = andPost && Object.keys(perLine).length === 0 ? withStockQty(lines, m.materials) : undefined;
+    if (stocked && !stocked.ok) messages.push(stocked.error);
     setLineErrors(perLine);
     setErrors(messages);
     if (messages.length > 0 || Object.keys(perLine).length > 0) {

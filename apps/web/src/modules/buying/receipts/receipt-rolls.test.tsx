@@ -72,12 +72,17 @@ describe("rolls on the receipt form", () => {
     expect(screen.getByText("3 rolls · 120 m")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Post this receipt" }));
     const r = await saved();
-    expect(r.lines[0].rolls).toEqual([{ qty: 40, dyeLot: "DL-118" }, { qty: 40, dyeLot: "DL-118" }, { qty: 40, dyeLot: "DL-121" }]);
+    expect(r.lines[0].rolls).toEqual([
+      { qty: 40, dyeLot: "DL-118", stockQty: 8.696 },
+      { qty: 40, dyeLot: "DL-118", stockQty: 8.696 },
+      { qty: 40, dyeLot: "DL-121", stockQty: 8.696 },
+    ]);
+    expect(r.lines[0].stock).toEqual({ qty: 26.088, uom: "kg" });
     const rows = balances((await ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER })).items.filter((m) => m.refId === r.id));
     expect(rows.map((x) => [x.lotId, x.state, x.qty]).sort()).toEqual([
-      [`${r.number}-01`, "awaiting-inspection", 40],
-      [`${r.number}-02`, "awaiting-inspection", 40],
-      [`${r.number}-03`, "awaiting-inspection", 40],
+      [`${r.number}-01`, "awaiting-inspection", 8.696],
+      [`${r.number}-02`, "awaiting-inspection", 8.696],
+      [`${r.number}-03`, "awaiting-inspection", 8.696],
     ]);
   });
 

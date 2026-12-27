@@ -234,8 +234,8 @@ export function latestRateToInr(rates: readonly FxRate[], from: string): number 
   return inverse ? r2(1 / inverse.rate) : undefined;
 }
 
-/** m, kg and roll conversions from the material; undefined when the material cannot convert. */
-export function convertQty(
+/** `convertQty` without rounding; undefined when the material cannot convert. */
+export function convertExact(
   m: Pick<Material, "mPerKg" | "mPerRoll">,
   qty: number,
   from: "m" | "kg" | "roll" | "pcs",
@@ -246,10 +246,17 @@ export function convertQty(
     u === "m" ? q : u === "kg" ? (m.mPerKg ? q * m.mPerKg : undefined) : u === "roll" ? (m.mPerRoll ? q * m.mPerRoll : undefined) : undefined;
   const m1 = metres(from, qty);
   if (m1 === undefined) return undefined;
-  if (to === "m") return r2(m1);
-  if (to === "kg") return m.mPerKg ? r2(m1 / m.mPerKg) : undefined;
-  if (to === "roll") return m.mPerRoll ? r2(m1 / m.mPerRoll) : undefined;
+  if (to === "m") return m1;
+  if (to === "kg") return m.mPerKg ? m1 / m.mPerKg : undefined;
+  if (to === "roll") return m.mPerRoll ? m1 / m.mPerRoll : undefined;
   return undefined;
+}
+
+/** m, kg and roll conversions from the material, to 2 decimals; undefined when the material cannot convert. */
+export function convertQty(...args: Parameters<typeof convertExact>): number | undefined {
+  const [, , from, to] = args;
+  const v = convertExact(...args);
+  return v === undefined || from === to ? v : r2(v);
 }
 
 /* ---------- receiving ---------- */

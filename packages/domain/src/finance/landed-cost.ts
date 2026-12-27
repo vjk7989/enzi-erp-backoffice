@@ -48,12 +48,15 @@ export type LandedCostAllocation = {
 
 const BY_WEIGHT: readonly ChargeKind[] = ["freight", "insurance"];
 
+/** Quantities in stock have at most 3 decimals; they are split as whole thousandths. */
+const thousandths = (qty: number) => Math.round(qty * 1000);
+
 /** Freight and insurance are spread by weight (grams); duty and other by value (RULE-B4-25). Sums are exact. */
 export function allocate(receiptLines: readonly ReceiptLine[], charges: readonly LandedCharge[]): Result<LandedCostAllocation> {
   if (receiptLines.some((l) => l.skus.length === 0)) return { ok: false, error: "Every line needs at least one SKU." };
   for (const l of receiptLines) {
-    if (l.skus.some((s) => !Number.isSafeInteger(s.qty) || s.qty <= 0)) {
-      return { ok: false, error: "Every SKU quantity must be a whole number above zero." };
+    if (l.skus.some((s) => !(s.qty > 0) || !Number.isSafeInteger(thousandths(s.qty)) || thousandths(s.qty) / 1000 !== s.qty)) {
+      return { ok: false, error: "Every SKU quantity must be above zero, with at most 3 decimals." };
     }
     if (!Number.isSafeInteger(l.valueMinor) || l.valueMinor < 0) return { ok: false, error: "A line value cannot be negative." };
   }
@@ -96,7 +99,7 @@ export function allocate(receiptLines: readonly ReceiptLine[], charges: readonly
     receiptLines.forEach((l, i) => {
       const share = { kind: t.kind, currency: t.currency, amount: perLine[i]! };
       lines[i]!.shares.push(share);
-      const perSku = allocateUnits(l.skus.map((s) => s.qty), share.amount);
+      const perSku = allocateUnits(l.skus.map((s) => thousandths(s.qty)), share.amount);
       l.skus.forEach((_, j) => lines[i]!.skus[j]!.shares.push({ ...share, amount: perSku[j]! }));
     });
   }

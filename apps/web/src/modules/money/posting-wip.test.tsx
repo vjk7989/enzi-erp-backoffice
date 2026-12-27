@@ -43,14 +43,14 @@ describe("E19.2 posting runner", () => {
     expect(ofType({ ...data, productionOrders: [order({ status: "in-production" })] }, "wip-clearance")).toEqual([]);
   });
 
-  it("a written-off order's consumption posts as wip-write-off 18,720.00, never as capitalisation", async () => {
+  it("a written-off order's consumption posts as wip-write-off 86,111.86, never as capitalisation", async () => {
     const data = { ...(await loadPostingData()), productionOrders: [writtenOff], movements: [consumption] };
     const p = pendingPostings(data);
     expect(p.drafts.filter((d) => d.source.type === "capitalisation")).toEqual([]);
     const w = p.drafts.filter((d) => d.source.type === "wip-write-off");
     expect(w).toHaveLength(1);
     expect(w[0]!.memo).toBe("WIP write-off PRD-000005");
-    expect(w[0]!.lines.map((l) => [l.account, l.debit, l.credit])).toEqual([["5300", 1872000, 0], ["1310", 0, 1872000]]);
+    expect(w[0]!.lines.map((l) => [l.account, l.debit, l.credit])).toEqual([["5300", 8611186, 0], ["1310", 0, 8611186]]);
   });
 
   it("a closed-out order's consumption still capitalises", async () => {

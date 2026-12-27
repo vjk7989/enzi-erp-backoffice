@@ -14,6 +14,7 @@
         "materialId": "mat-jer-ember",
         "uom": "m",
         "qty": 1080,
+        "stock": { "qty": 234.783, "uom": "kg" },
         "qc": "passed"
       }
     ],
@@ -40,6 +41,7 @@
         "materialId": "mat-jer-bone",
         "uom": "m",
         "qty": 900,
+        "stock": { "qty": 195.652, "uom": "kg" },
         "qc": "passed"
       }
     ],
@@ -125,6 +127,7 @@
         "materialId": "mat-jer-charcoal",
         "uom": "m",
         "qty": 1500,
+        "stock": { "qty": 326.087, "uom": "kg" },
         "qc": "passed"
       }
     ],
@@ -229,6 +232,7 @@
         "materialId": "mat-jer-sage",
         "uom": "m",
         "qty": 400,
+        "stock": { "qty": 86.957, "uom": "kg" },
         "qc": "awaiting-inspection"
       }
     ],

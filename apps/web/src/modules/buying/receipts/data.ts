@@ -14,7 +14,7 @@ import { poRepo } from "../purchase-orders/data";
 import { nextNumber } from "@enzi/domain";
 import { localToday } from "@enzi/domain/dates";
 import { canReceive, type Actor, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
-import { postReceipt, receiptLinesFromPo, receiptProblems, setClaim, ReceiptSchema, type ClaimStatus, type Receipt, type SizeQty } from "@enzi/domain/procurement/receipt";
+import { postReceipt, receiptLinesFromPo, receiptProblems, setClaim, withStockQty, ReceiptSchema, type ClaimStatus, type Receipt, type SizeQty } from "@enzi/domain/procurement/receipt";
 import { receiptGate } from "@enzi/domain/production/gate";
 import { receiptMovements } from "@enzi/domain/stock/receipt-stock";
 
@@ -46,6 +46,13 @@ async function gateOrThrow(po: PurchaseOrder, lines: readonly { poLineId: string
   if (refusal) throw new Error(refusal);
 }
 
+/** The lines with their stock quantities (R2); throws the refusal when a unit cannot be converted (R3). */
+function stockedOrThrow(lines: Receipt["lines"], materials: Parameters<typeof withStockQty>[1]): Receipt["lines"] {
+  const stocked = withStockQty(lines, materials);
+  if (!stocked.ok) throw new Error(stocked.error);
+  return stocked.patch;
+}
+
 /**
  * Posts a draft receipt: the receipt and its purchase order are updated together, each with a history entry. The garment
  * pieces go into the ledger first, in one batch; when the ledger refuses it nothing else is written and the receipt stays a draft.
@@ -59,9 +66,10 @@ async function postNow(receiptId: string, user: Actor): Promise<{ receipt: Recei
   const materials = (await materialRepo.list({ pageSize: 10_000 })).items;
   const garmentIds = new Set(materials.filter((m) => m.kind === "garment").map((m) => m.id));
   await gateOrThrow(po, receipt.lines, garmentIds);
-  const out = postReceipt(receipt, po, user, at, garmentIds);
+  const stocked = { ...receipt, lines: stockedOrThrow(receipt.lines, materials) };
+  const out = postReceipt(stocked, po, user, at, garmentIds);
   const catalogue = new Set((await styleRepo.list({ pageSize: 10_000 })).items.flatMap(skusOf).map((s) => s.id));
-  const movements = receiptMovements(receipt, po.companyId, materials, user.name, at, (id) => catalogue.has(id));
+  const movements = receiptMovements(stocked, po.companyId, materials, user.name, at, (id) => catalogue.has(id));
   if (movements.length > 0) {
     try {
       await ledgerRepo.append(movements);
@@ -70,7 +78,7 @@ async function postNow(receiptId: string, user: Actor): Promise<{ receipt: Recei
     }
   }
   await poRepo.update(po.id, { lines: out.po.lines, status: out.po.status, history: out.po.history });
-  await receiptRepo.update(receipt.id, { status: out.receipt.status, history: out.receipt.history });
+  await receiptRepo.update(receipt.id, { status: out.receipt.status, lines: out.receipt.lines, history: out.receipt.history });
   return out;
 }
 
@@ -143,6 +151,7 @@ export function useReceiveGoods() {
         const problems = receiptProblems(draft, po, user, garmentIds);
         if (problems.length > 0) throw new Error(problems[0]);
         await gateOrThrow(po, lines, garmentIds);
+        stockedOrThrow(lines, materials); // before the draft is written
         const created = await receiptRepo.create(draft);
         return postNow(created.id, user);
       }),

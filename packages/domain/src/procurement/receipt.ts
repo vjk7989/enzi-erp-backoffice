@@ -1,12 +1,15 @@
 import { z } from "zod";
 import { can } from "../access";
+import { UOMS, type Material } from "../masters";
 import { STYLE_SIZES } from "../product/style";
 import { round3 } from "../stock/ledger";
 import { AttachmentSchema } from "./attachment";
+import type { Result } from "./requisition";
 import type { SupplierOrderLine } from "./supplier-performance";
 import {
   addHistory,
   canReceive,
+  convertExact,
   lineMaxReceivable,
   round2,
   lineRemaining,
@@ -44,6 +47,8 @@ export const ReceiptRollSchema = z.object({
   dyeLot: z.string().min(1).max(20),
   shade: z.string().max(10).optional(),
   check: RollCheckSchema.optional(),
+  /** The roll in the material's own unit; set at posting, only when the line's unit differs from it. */
+  stockQty: z.number().positive().optional(),
 });
 export type ReceiptRoll = z.infer<typeof ReceiptRollSchema>;
 
@@ -62,6 +67,8 @@ export const ReceiptLineSchema = z.object({
   damagedQty: z.number().min(0).optional(),
   /** Fabric lines only: the rolls received; must add up to `qty`. An empty list means no rolls. */
   rolls: z.array(ReceiptRollSchema).optional(),
+  /** What went into stock, in the material's own unit; set at posting, only when `uom` differs from it. */
+  stock: z.object({ qty: z.number().positive(), uom: z.enum(UOMS) }).optional(),
 });
 export type ReceiptLine = z.infer<typeof ReceiptLineSchema>;
 
@@ -157,6 +164,43 @@ export function receiptProblems(
 }
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
+
+/** The receipt lines as they go into stock (R1, R2). A line already in the material's unit, a garment and an empty line come back unchanged. */
+export function withStockQty(
+  lines: readonly ReceiptLine[],
+  materials: readonly Pick<Material, "id" | "name" | "kind" | "uom" | "mPerKg" | "mPerRoll">[],
+): Result<ReceiptLine[]> {
+  const out: ReceiptLine[] = [];
+  for (const line of lines) {
+    const m = materials.find((x) => x.id === line.materialId);
+    if (!m || m.kind === "garment" || m.uom === line.uom || !(line.qty > 0)) {
+      out.push(line);
+      continue;
+    }
+    const perUnit = convertExact(m, 1, line.uom, m.uom);
+    if (perUnit === undefined) {
+      const units = [line.uom, m.uom];
+      const kept = `${m.name} is kept in ${m.uom}`;
+      if (units.includes("pcs")) return { ok: false, error: `${kept} and cannot be received in ${line.uom}.` };
+      const missing = units.includes("roll") && !m.mPerRoll ? "roll" : "kilo";
+      return { ok: false, error: `${kept}. Add its metres in one ${missing} on the material before you receive it in ${line.uom}.` };
+    }
+    const inStock = (qty: number) => round3(convertExact(m, qty, line.uom, m.uom)!);
+    const tooLittle = (qty: number): Result<ReceiptLine[]> => ({ ok: false, error: `${fmt(qty)} ${line.uom} of ${m.name} is too little to count in ${m.uom}.` });
+    const rolls = line.rolls?.map((r) => ({ ...r, stockQty: inStock(r.qty) }));
+    const empty = rolls?.find((r) => !(r.stockQty > 0));
+    if (empty) return tooLittle(empty.qty);
+    // the line is the sum of its rolls, so the two always agree
+    const qty = rolls?.length ? round3(rolls.reduce((t, r) => t + r.stockQty, 0)) : inStock(line.qty);
+    if (!(qty > 0)) return tooLittle(line.qty);
+    out.push({ ...line, stock: { qty, uom: m.uom }, ...(rolls ? { rolls } : {}) });
+  }
+  return { ok: true, patch: out };
+}
+
+/** What a posted line put into stock; the line's own figure when no conversion was needed or it is an old receipt (R5). */
+export const stockQtyOf = (l: Pick<ReceiptLine, "qty" | "stock">) => l.stock?.qty ?? l.qty;
+export const stockUomOf = (l: Pick<ReceiptLine, "uom" | "stock">) => l.stock?.uom ?? l.uom;
 
 /** Posts a draft receipt: adds each line's quantity to the PO and moves the PO status, with a history entry on both. */
 export function postReceipt(receipt: Receipt, po: PurchaseOrder, user: Actor, at: string, garmentIds?: ReadonlySet<string>): { receipt: Receipt; po: PurchaseOrder } {

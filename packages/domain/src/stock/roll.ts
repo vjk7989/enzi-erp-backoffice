@@ -1,5 +1,5 @@
 import type { Actor, PurchaseOrder } from "../procurement/purchase-order";
-import type { Receipt, RollCheck } from "../procurement/receipt";
+import { stockUomOf, type Receipt, type RollCheck } from "../procurement/receipt";
 import { fabricScore, overFabricLimit } from "./fabric-score";
 import { balances, stateChange, type Movement, type NewMovement } from "./ledger";
 import { canRelease, decisionProblem, reasonFields, RELEASE_TARGETS, type DecisionReason, type ReleaseTo } from "./receipt-stock";
@@ -27,6 +27,9 @@ export interface ReceiptRollInfo {
   materialId: string;
   uom: Receipt["lines"][number]["uom"];
   qty: number;
+  /** The roll in the material's own unit; the same as `qty` and `uom` when nothing was converted. */
+  stockQty: number;
+  stockUom: Receipt["lines"][number]["uom"];
   dyeLot: string;
   shade?: string;
   check?: RollCheck;
@@ -44,6 +47,8 @@ export function receiptRolls(receipt: Pick<Receipt, "id" | "lines"> & { number?:
         materialId: line.materialId,
         uom: line.uom,
         qty: r.qty,
+        stockQty: r.stockQty ?? r.qty,
+        stockUom: stockUomOf(line),
         dyeLot: r.dyeLot.trim(),
         ...(r.shade?.trim() ? { shade: r.shade.trim() } : {}),
         ...(r.check ? { check: r.check } : {}),

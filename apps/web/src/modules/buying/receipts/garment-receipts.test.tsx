@@ -103,7 +103,7 @@ describe("posting a garment receipt", () => {
     expect(moves.every((m) => m.kind === "receipt" && m.state === "ready" && m.qty > 0 && m.skuId.startsWith("mat-"))).toBe(true);
     expect(moves.some((m) => m.skuId.startsWith("sku-"))).toBe(false);
     expect(new Set(moves.map((m) => m.skuId))).toEqual(new Set(goodLines.map((l) => l.materialId)));
-    expect(moves.reduce((s, m) => s + m.qty, 0)).toBeCloseTo(goodLines.reduce((s, l) => s + l.qty, 0), 3);
+    expect(moves.reduce((s, m) => s + m.qty, 0)).toBeCloseTo(210.526, 3); // 800 m of rib at 3.8 m per kg
     expect(screen.queryByRole("button", { name: /^Pass / })).not.toBeInTheDocument();
   });
 });

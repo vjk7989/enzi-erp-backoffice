@@ -1,6 +1,6 @@
 import { can } from "../access";
 import type { Material } from "../masters";
-import type { Receipt, QcState } from "../procurement/receipt";
+import { stockQtyOf, type Receipt, type QcState } from "../procurement/receipt";
 import type { Actor } from "../procurement/purchase-order";
 import { receiptRolls } from "./roll";
 import { balances, ownerChange, round3, stateChange, type BalanceRow, type Movement, type NewMovement, type StockState } from "./ledger";
@@ -19,7 +19,8 @@ export function lineSkuIds(line: Receipt["lines"][number], material: GarmentMate
 /**
  * The ledger movements a posted receipt writes: one `receipt` movement per SKU, awaiting inspection, at the receipt's place,
  * owned by the buying company. Fabric, trim and packaging lines post one `ready` movement per material (skuId = materialId);
- * a fabric line with rolls posts one awaiting-inspection movement per roll instead (lotId = roll code); damaged quantities never post. Garment lines without sizes write nothing. Throws when a garment is not linked to a style.
+ * a fabric line with rolls posts one awaiting-inspection movement per roll instead (lotId = roll code); damaged quantities never post.
+ * Material quantities are in the material's own unit (`withStockQty`). Garment lines without sizes write nothing. Throws when a garment is not linked to a style.
  */
 export function receiptMovements(
   receipt: Pick<Receipt, "id" | "lines" | "locationId"> & { number?: string },
@@ -50,11 +51,11 @@ export function receiptMovements(
     if (line.qty <= 0) continue;
     const material = materials.find((m) => m.id === line.materialId);
     if (material?.kind === "fabric" && rolls.some((r) => r.lineIndex === lineIndex)) {
-      for (const r of rolls.filter((x) => x.lineIndex === lineIndex)) rollMoves.push({ ...post(material.id, r.qty, "awaiting-inspection"), lotId: r.code });
+      for (const r of rolls.filter((x) => x.lineIndex === lineIndex)) rollMoves.push({ ...post(material.id, r.stockQty, "awaiting-inspection"), lotId: r.code });
       continue;
     }
     if (material && material.kind !== "garment") {
-      perMaterial.set(material.id, (perMaterial.get(material.id) ?? 0) + line.qty);
+      perMaterial.set(material.id, (perMaterial.get(material.id) ?? 0) + stockQtyOf(line));
       continue;
     }
     if (!line.sizes || material?.kind !== "garment") continue;
