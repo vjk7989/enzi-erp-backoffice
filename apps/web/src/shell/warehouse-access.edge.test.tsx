@@ -1,4 +1,4 @@
-// S4.1.1 edges: Warehouse in the menu, the access page by role, the nine nav children (plan S4.1.1 AC 1, 2, 4; ADR-035 d1).
+// S4.1.1 edges: Warehouse in the menu, the access page by role, the ten nav children (plan S4.1.1 AC 1, 2, 4; ADR-035 d1; E33.5 adds Expected arrivals).
 import { AREAS, ROLES, canSee } from "@enzi/domain/access";
 import { USER_ROLES, type UserRole } from "@enzi/domain";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -60,6 +60,7 @@ const switchOff = (role: UserRole) =>
 const CHILDREN: [string, string][] = [
   ["Overview", "/warehouse"],
   ["My tasks", "/warehouse/tasks"],
+  ["Expected arrivals", "/warehouse/expected"],
   ["Arrivals", "/warehouse/arrivals"],
   ["Put away", "/warehouse/putaway"],
   ["Transfer picks", "/warehouse/transfer-batches"],
@@ -111,7 +112,7 @@ describe("Warehouse in the menu, by role (AC 1)", () => {
 });
 
 describe("Warehouse children in the sidebar (AC 2)", () => {
-  it.each(ALLOWED)("%s at /warehouse/arrivals: all nine children, in order, once each", (role) => {
+  it.each(ALLOWED)("%s at /warehouse/arrivals: all ten children, in order, once each", (role) => {
     sidebarAs(role, "/warehouse/arrivals");
     const wh = menu().querySelector('a[href="/warehouse"]')!.closest("li")!;
     const kids = within(wh.querySelector("ul")!).getAllByRole("link");
@@ -156,7 +157,7 @@ describe("the Warehouse nav config (AC 2)", () => {
     expect(labels.indexOf("Warehouse")).toBe(labels.indexOf("Stock") + 1);
   });
 
-  it("the children are exactly the nine, in order", () => {
+  it("the children are exactly the ten, in order", () => {
     expect(warehouse().children!.map((c) => [c.label, c.href])).toEqual(CHILDREN);
   });
 

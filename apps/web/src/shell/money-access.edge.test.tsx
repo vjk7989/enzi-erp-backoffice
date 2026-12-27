@@ -1,4 +1,4 @@
-// S6.1 edges: Money in the menu by role, its twelve children, the access page (plan S6.1 AC 1, 2; ADR-053).
+// S6.1 edges: Money in the menu by role, its thirteen children, the access page (plan S6.1 AC 1, 2; ADR-053; E33.5 adds Claims).
 import { USER_ROLES, type UserRole } from "@enzi/domain";
 import { render, screen, within } from "@testing-library/react";
 import { usePathname } from "next/navigation";
@@ -41,6 +41,7 @@ const CHILDREN: [string, string][] = [
   ["Payables", "/money/payables"],
   ["Receivables", "/money/receivables"],
   ["Payment runs", "/money/payment-runs"],
+  ["Claims", "/money/claims"],
   ["Bank and cash", "/money/bank"],
   ["Landed cost", "/money/landed-costs"],
   ["Intercompany", "/money/intercompany"],
@@ -68,7 +69,7 @@ describe("the Money nav config (AC 2)", () => {
     expect(labels.indexOf("Reports")).toBe(labels.indexOf("Money") + 1);
   });
 
-  it("the children are exactly the twelve, in order", () => {
+  it("the children are exactly the thirteen, in order", () => {
     expect(money().children!.map((c) => [c.label, c.href])).toEqual(CHILDREN);
   });
 
@@ -125,7 +126,7 @@ describe("Money in the menu, by role (AC 1, 2)", () => {
     expect(menu().querySelector('a[href^="/money/"]')).toBeNull();
   });
 
-  it.each(ALLOWED)("%s at /money/payment-runs: all twelve children, in order, once each", (role) => {
+  it.each(ALLOWED)("%s at /money/payment-runs: all thirteen children, in order, once each", (role) => {
     sidebarAs(role, "/money/payment-runs");
     const ul = menu().querySelector('a[href="/money/journals"]')!.closest("ul")!;
     const kids = within(ul).getAllByRole("link");
