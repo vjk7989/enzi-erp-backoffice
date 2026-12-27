@@ -9,7 +9,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Developer U (Sonnet) | small fix | a delivery that is all damaged can be posted | receipt-all-damaged | [.] |
+| Developer U (Sonnet) | screen fixes | order papers, histories, statement figures, print headings | polish-e33-e25 | [.] |
+| Test writer | wholly damaged delivery | edge tests | receipt-all-damaged | [.] |
 | Developer V (Sonnet) | builds E39.1 | HR role, rights, hidden values in the audit trail | e39-1-hr-rights | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
