@@ -44,6 +44,7 @@ export const MODULE_BY_SOURCE: Readonly<Record<string, LockModule>> = {
   "opening-balance": "money",
   "bank-transfer": "money",
   "bank-line": "money",
+  "claim-recovery": "money",
 };
 
 /** Anything not in the table, manual journals and reversals included, is money. */
