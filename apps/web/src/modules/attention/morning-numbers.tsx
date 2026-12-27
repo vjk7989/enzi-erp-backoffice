@@ -45,7 +45,10 @@ function Tiles() {
   const yesterday = addDays(today, -1);
   const sales = salesByChannel(d.invoices, d.notes, yesterday, yesterday);
   const online = sales.filter((r) => r.channel === "W").reduce((s, r) => s + r.net, 0);
-  const store = sales.filter((r) => r.channel !== "W").reduce((s, r) => s + r.net, 0);
+  const business = sales.find((r) => r.channel === "B")!;
+  const store = sales.filter((r) => r.channel !== "W" && r.channel !== "B").reduce((s, r) => s + r.net, 0);
+  // businesses get their own part, only on a day with an invoice or a credit note for one
+  const businessPart = business.gross || business.credit ? ` · Business ${formatINR(business.net)}` : "";
   const outs = stockOuts(
     movements.data ?? [],
     m.locations.filter((l) => l.kind === "store" && l.status !== "inactive").map((l) => l.id),
@@ -59,7 +62,7 @@ function Tiles() {
   return (
     <section aria-label="Morning numbers" className="mt-6">
       <KpiStrip>
-        <KpiStripItem tone="info" label="Yesterday's sales" value={formatINR(store + online)} meta={`Store ${formatINR(store)} · Online ${formatINR(online)}`} href={LINKS.sales} />
+        <KpiStripItem tone="info" label="Yesterday's sales" value={formatINR(store + online + business.net)} meta={`Store ${formatINR(store)} · Online ${formatINR(online)}${businessPart}`} href={LINKS.sales} />
         <KpiStripItem tone="warning" label="Stock-outs now" value={outs} attention={outs > 0} meta="SKUs at 0 ready in a store" href={LINKS.stockOuts} />
         <KpiStripItem tone="warning" label="Orders not shipped" value={unshipped} attention={unshipped > 0} href={LINKS.notShipped} />
         <KpiStripItem tone="warning" label="Late POs" value={late} attention={late > 0} href={LINKS.latePos} />

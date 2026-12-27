@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { marginRows, WEBSITE } from "./margin";
+import { BUSINESS, marginRows, WEBSITE } from "./margin";
 import type { CostEvent } from "./valuation";
 
 const STORE = "loc-store-bandra";
@@ -20,6 +20,18 @@ const sold = {
 };
 
 describe("marginRows", () => {
+  it("a delivery to a business and goods back from it are the place Business", () => {
+    const { rows } = marginRows({
+      ...base,
+      by: "place",
+      invoices: [{ number: "MH-B-2627-000001", date: "2026-12-05", refType: "business-delivery", refId: "BO-000001-1", lines: [line(10, 8_000)] }],
+      notes: [{ id: "cn-1", date: "2026-12-09", originalInvoiceNumber: "MH-B-2627-000001", lines: [line(1, 800)] }],
+      movements: [move("sale", "2026-12-05", -10, "business-delivery", "loc-bhiwandi"), move("sale-return", "2026-12-09", 1, "business-return", "loc-bhiwandi")],
+    });
+    expect(rows.map((r) => [r.key, r.pieces, r.salesMinor, r.costMinor])).toEqual([[BUSINESS, 9, 720_000, 288_000]]);
+    expect(rows.map((r) => r.key)).not.toContain(WEBSITE);
+  });
+
   it("10 tees, one back: sales 9,000, cost 2,880, margin 6,120, 68.0%", () => {
     const { rows, total } = marginRows(sold);
     const figures = { pieces: 9, salesMinor: 900_000, costMinor: 288_000, marginMinor: 612_000, marginPct: 68, standardPieces: 0 };

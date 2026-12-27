@@ -49,6 +49,7 @@ const KIND_LABEL: Record<(typeof ATTENTION_KINDS)[number], string> = {
   "reinspection-needed": "Re-inspections needed",
   "payment-approval": "Payments to approve",
   "payment-overdue": "Payments overdue",
+  "receivable-overdue": "Customer invoices overdue",
   "posting-exception": "Postings to fix",
   "bank-unverified": "Bank details to verify",
   "settlement-unmatched": "Settlements to match",

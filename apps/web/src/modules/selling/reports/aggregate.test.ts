@@ -25,7 +25,7 @@ describe("sales by channel", () => {
     expect(by(rows, "W")).toMatchObject({ gross: 7798, net: 7798, pieces: 2 });
     expect(by(rows, "BD")).toMatchObject({ gross: 17296, pieces: 4 });
     expect(by(rows, "KM")).toMatchObject({ gross: 0, pieces: 0 });
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(6);
   });
 
   it("net is invoices minus credit notes, and the credit follows the credited invoice's channel", () => {

@@ -1,18 +1,20 @@
 import { parseSkuId, type Style } from "../product/style";
 import type { Movement } from "../stock/ledger";
 import { toMinor } from "./money";
-import { dayOf } from "./post-stock";
+import { dayOf, SALE_REFS } from "./post-stock";
 import { cogs, type CostEvent } from "./valuation";
 
 export type MarginRow = { key: string; pieces: number; salesMinor: number; costMinor: number | null; marginMinor: number | null; marginPct: number | null; standardPieces: number };
 
 /** The place of everything not sold or taken back in a store. */
 export const WEBSITE = "Website";
+/** The place of sales to business customers and of their goods back. */
+export const BUSINESS = "Business";
 
 type Line = { skuId: string; qty: number; taxable: number };
 type MarginInput = {
-  invoices: readonly { date: string; refType: string; refId: string; lines: readonly Line[] }[];
-  notes: readonly { id: string; date: string; lines: readonly Line[] }[];
+  invoices: readonly { number?: string; date: string; refType: string; refId: string; lines: readonly Line[] }[];
+  notes: readonly { id: string; date: string; originalInvoiceNumber?: string; lines: readonly Line[] }[];
   returns: readonly { creditNoteId?: string; locationId: string }[];
   /** Till sales: an invoice names its sale, the sale names the store. */
   sales: readonly { number: string; storeId: string }[];
@@ -51,7 +53,8 @@ export function marginRows(i: MarginInput): { rows: MarginRow[]; total: MarginRo
   };
 
   // 1. Sales: invoice lines dated in the period, plus; credit note lines, minus; in paise. The style comes from parseSkuId(skuId),
-  //    the place from the invoice's till sale store or "Website", or from the return's location for a credit note.
+  //    the place from the invoice's till sale store or "Website", or from the return's location for a credit note;
+  //    a business invoice and the credit notes on it are "Business".
   const document = (date: string, place: string, lines: readonly Line[], sign: 1 | -1) => {
     for (const l of lines) {
       const sum = lineFor(date, place, l.skuId);
@@ -60,19 +63,26 @@ export function marginRows(i: MarginInput): { rows: MarginRow[]; total: MarginRo
       sum.salesMinor += sign * toMinor(l.taxable, "INR");
     }
   };
+  const business = new Set<string | undefined>();
   for (const inv of i.invoices) {
-    document(inv.date, placeOf(inv.refType === "pos-sale" ? i.sales.find((s) => s.number === inv.refId)?.storeId : undefined), inv.lines, 1);
+    const toBusiness = inv.refType === "business-delivery";
+    if (toBusiness) business.add(inv.number);
+    document(inv.date, toBusiness ? BUSINESS : placeOf(inv.refType === "pos-sale" ? i.sales.find((s) => s.number === inv.refId)?.storeId : undefined), inv.lines, 1);
   }
-  for (const note of i.notes) document(note.date, placeOf(i.returns.find((r) => r.creditNoteId === note.id)?.locationId), note.lines, -1);
+  for (const note of i.notes) {
+    const place = business.has(note.originalInvoiceNumber) ? BUSINESS : placeOf(i.returns.find((r) => r.creditNoteId === note.id)?.locationId);
+    document(note.date, place, note.lines, -1);
+  }
 
-  // 2. Cost: `sale` rows with a till or web reference and `sale-return` rows of customer returns, by local day;
+  // 2. Cost: `sale` rows with a till, web or business reference and `sale-return` rows of customer and business returns, by local day;
   //    cogs(events, sku, qty, "co-in", day, styles) each, returns negative.
   for (const m of i.movements) {
-    const sold = m.kind === "sale" && (m.refType === "pos-sale" || m.refType === "sales-order");
-    if (m.ownerId !== "co-in" || !(sold || (m.kind === "sale-return" && m.refType === "customer-return"))) continue;
+    const sold = m.kind === "sale" && SALE_REFS.includes(m.refType ?? "");
+    const toBusiness = m.refType === "business-delivery" || m.refType === "business-return";
+    if (m.ownerId !== "co-in" || !(sold || (m.kind === "sale-return" && (m.refType === "customer-return" || toBusiness)))) continue;
     const day = dayOf(m.at);
     // a web order is the website's sale even when a store ships it; a return counts where the goods came back (R6)
-    const sum = lineFor(day, placeOf(m.refType === "sales-order" ? undefined : m.locationId), m.skuId);
+    const sum = lineFor(day, toBusiness ? BUSINESS : placeOf(m.refType === "sales-order" ? undefined : m.locationId), m.skuId);
     if (!sum) continue;
     const c = cogs(i.events, m.skuId, Math.abs(m.qty), "co-in", day, i.styles);
     if (!c.ok) {

@@ -1,8 +1,12 @@
 import type { Supplier } from "@enzi/domain";
-import { formatMinor } from "@enzi/domain/finance/money";
+import { formatMinor, fromMinor } from "@enzi/domain/finance/money";
 import { payableWord, paymentsDue, type PayableInvoice } from "@enzi/domain/finance/payables";
 import type { PaymentRun } from "@enzi/domain/finance/payment-run";
+import type { OpenInvoice } from "@enzi/domain/finance/receivables";
+import { advanceMoney } from "@enzi/domain/finance/supplier-advance";
+import type { BusinessCustomer } from "@enzi/domain/sales/business";
 import { recordHref } from "@/src/shell/links";
+import { daysBetween } from "@/src/modules/selling/reports/aggregate";
 import type { PostingException } from "@/src/modules/money/posting";
 import { addDays, firstWithRole, make, type Attention, type AttentionData, type Person } from "./engine";
 import { policy } from "@enzi/domain/policy";
@@ -14,6 +18,9 @@ export interface MoneyData {
   /** What cannot post yet: `pendingPostings(...).exceptions`. */
   postingExceptions?: PostingException[];
   suppliers?: Pick<Supplier, "id" | "name" | "bank">[];
+  /** Business invoices with what is open: `openInvoices(...)`. */
+  receivables?: OpenInvoice[];
+  businesses?: Pick<BusinessCustomer, "id" | "name">[];
   /** Gateway settlement files; every unmatched row is for finance. */
   settlements?: { id: string; rows: { ref: string; status: "matched" | "unmatched"; reason?: string }[] }[];
 }
@@ -76,6 +83,35 @@ function paymentOverdueItems(d: AttentionData & MoneyData, today: string): Atten
           ref: i.number,
           body: `It was due on ${i.dueDate} and is not in a payment run. Put it in a run to pay ${supplier}.`,
           actions: [{ label: word === "Jobber bill" ? "Open jobber bills" : "Open the invoice", variant: "primary", href }],
+        },
+        today,
+      );
+    });
+}
+
+/** A business invoice with money still open, due before today: finance records the receipt; critical after the policy's days. */
+function receivableOverdueItems(d: AttentionData & MoneyData, today: string): Attention[] {
+  return (d.receivables ?? [])
+    .filter((i) => i.openMinor > 0 && i.dueOn < today)
+    .map((i) => {
+      const days = daysBetween(i.dueOn, today);
+      const href = recordHref("tax-invoices", i.id);
+      const customer = d.businesses?.find((b) => b.id === i.customerId)?.name ?? "A business customer";
+      return make(
+        {
+          id: `receivable-overdue-${i.id}`,
+          kind: "receivable-overdue",
+          title: `${customer} owes ${advanceMoney(fromMinor(i.openMinor, "INR"), "INR")}, ${days} ${days === 1 ? "day" : "days"} late`,
+          detail: `${i.number} · due ${i.dueOn}`,
+          recordHref: href,
+          ownerId: financeOwner(d.users),
+          dueAt: i.dueOn,
+          severity: days > policy("money.overdueCriticalDays") ? "critical" : "warning",
+          pill: "Customer is late",
+          recordId: i.id,
+          ref: i.number,
+          body: `Invoice ${i.number} was due on ${i.dueOn}. Record the money when it arrives.`,
+          actions: [{ label: "Record a receipt", variant: "primary", href: `/money/receivables/new?customer=${i.customerId}` }],
         },
         today,
       );
@@ -174,6 +210,7 @@ function settlementItems(d: AttentionData & MoneyData, today: string): Attention
 export const moneyItems = (d: AttentionData & MoneyData, today: string): Attention[] => [
   ...paymentApprovalItems(d, today),
   ...paymentOverdueItems(d, today),
+  ...receivableOverdueItems(d, today),
   ...postingExceptionItems(d, today),
   ...bankUnverifiedItems(d, today),
   ...settlementItems(d, today),

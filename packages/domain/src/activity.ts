@@ -60,6 +60,7 @@ export const ATTENTION_KINDS = [
   "posting-exception",
   "bank-unverified",
   "settlement-unmatched",
+  "receivable-overdue",
   "action-late",
   "action-check",
 ] as const;

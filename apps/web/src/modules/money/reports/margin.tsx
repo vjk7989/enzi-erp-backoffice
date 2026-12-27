@@ -1,7 +1,7 @@
 "use client";
 
 import { localToday } from "@enzi/domain/dates";
-import { marginRows, WEBSITE, type MarginRow } from "@enzi/domain/finance/margin";
+import { BUSINESS, marginRows, WEBSITE, type MarginRow } from "@enzi/domain/finance/margin";
 import { formatMinor, fromMinor } from "@enzi/domain/finance/money";
 import { Button, ErrorState, Field, Input, Select, SelectContent, SelectFilter, SelectItem, SelectTrigger, SelectValue, SimpleTable, Skeleton } from "@enzi/ui";
 import { useState } from "react";
@@ -67,7 +67,7 @@ export function MarginReport() {
             {Object.entries(GROUPS).map(([value, label]) => <SelectItem key={value} value={value}>By {label.toLowerCase()}</SelectItem>)}
           </SelectContent>
         </Select>
-        <SelectFilter label="Place" allLabel="All places" options={[...stores, WEBSITE].map((value) => ({ value, label: placeName(value) }))} value={place} onValueChange={setPlace} />
+        <SelectFilter label="Place" allLabel="All places" options={[...stores, WEBSITE, BUSINESS].map((value) => ({ value, label: placeName(value) }))} value={place} onValueChange={setPlace} />
         <Button variant="outline" disabled={!rows.length} onClick={download}>Download CSV</Button>
       </div>
       {rows.length ? (

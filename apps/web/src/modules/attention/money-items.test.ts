@@ -57,6 +57,20 @@ describe("moneyItems", () => {
   });
 });
 
+describe("a late business customer", () => {
+  const open = (dueOn: string, openMinor = 2_560_000) => ({ id: "inv-b", number: "MH-B-2627-000001", customerId: "c1", dueOn, openMinor });
+  const items = (receivables: object[]) => moneyItems({ ...base, receivables, businesses: [{ id: "c1", name: "Sample Traders" }] } as never, TODAY);
+
+  it("due yesterday is finance's item with the receipt button", () => {
+    expect(items([open("2026-12-14")])).toMatchObject([
+      { kind: "receivable-overdue", title: "Sample Traders owes ₹25,600.00, 1 day late", ownerId: "usr-fin", severity: "warning", actions: [{ label: "Record a receipt", href: "/money/receivables/new?customer=c1" }] },
+    ]);
+  });
+  it("due today, or with nothing open, shows nothing", () => {
+    expect(items([open(TODAY), open("2026-12-01", 0)])).toEqual([]);
+  });
+});
+
 describe("moneyItems on the seed", () => {
   const seedUsers: Person[] = [
     { id: "usr-sujith", role: "founder", name: "Sujith", status: "active" },

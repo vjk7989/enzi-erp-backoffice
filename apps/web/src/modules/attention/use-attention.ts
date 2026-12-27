@@ -29,6 +29,9 @@ import { jobberBillHooks } from "@/src/modules/buying/jobber-bills/data";
 import { payablesOf, runHooks } from "@/src/modules/money/payment-runs/data";
 import { settlementHooks } from "@/src/modules/money/store-money/data";
 import { pendingPostings, usePostingData } from "@/src/modules/money/posting";
+import { businessHooks } from "@/src/modules/selling/business-customers/data";
+import { openInvoices } from "@enzi/domain/finance/receivables";
+import { localToday } from "@enzi/domain/dates";
 import { skuLabel } from "@/src/modules/stock/styles/data";
 import { useSession } from "@/src/data/session";
 import { useMemo } from "react";
@@ -67,11 +70,12 @@ export function useAttention(): { loading: boolean; all: Attention[]; mine: Atte
   const runs = runHooks.useList(ALL_ROWS);
   const settlements = settlementHooks.useList(ALL_ROWS);
   const posting = usePostingData();
+  const businesses = businessHooks.useList(ALL_ROWS);
   const contractItems = useContractAttention();
   const m = useMasters();
   const warehouse = m.locations.find((l) => l.kind === "warehouse" && (l.bins?.length ?? 0) > 0);
 
-  const loading = [pos, rfqs, samples, requisitions, returns, invoices, bills, counts, transfers, movements, styles, receipts, orders, shipments, reviews, customers, sessions, arrivals, pickShorts, techPacks, productionOrders, inspections, actions, runs, settlements, posting].some((q) => q.isPending) || m.loading;
+  const loading = [pos, rfqs, samples, requisitions, returns, invoices, bills, counts, transfers, movements, styles, receipts, orders, shipments, reviews, customers, sessions, arrivals, pickShorts, techPacks, productionOrders, inspections, actions, runs, settlements, posting, businesses].some((q) => q.isPending) || m.loading;
   const all = useMemo(
     () =>
       buildAttention(
@@ -111,6 +115,8 @@ export function useAttention(): { loading: boolean; all: Attention[]; mine: Atte
           payables: payablesOf(invoices.data?.items ?? [], pos.data?.items ?? [], bills.data?.items ?? [], m.suppliers),
           postingExceptions: posting.data ? pendingPostings(posting.data).exceptions : [],
           suppliers: m.suppliers,
+          receivables: posting.data && openInvoices(posting.data.taxInvoices, posting.data.creditNotes, posting.data.customerReceipts ?? [], localToday()),
+          businesses: businesses.data?.items ?? [],
           settlements: settlements.data?.items ?? [],
           contractItems,
           users,
@@ -124,7 +130,7 @@ export function useAttention(): { loading: boolean; all: Attention[]; mine: Atte
       ),
     // m is rebuilt each render; its lists change identity only when data does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pos.data, rfqs.data, samples.data, requisitions.data, returns.data, invoices.data, bills.data, counts.data, transfers.data, movements.data, styles.data, levels.data, receipts.data, orders.data, shipments.data, reviews.data, customers.data, sessions.data, arrivals.data, pickShorts.data, techPacks.data, productionOrders.data, inspections.data, actions.data, runs.data, settlements.data, posting.data, contractItems, users, user, m.suppliers, m.materials, m.locations, policies],
+    [pos.data, rfqs.data, samples.data, requisitions.data, returns.data, invoices.data, bills.data, counts.data, transfers.data, movements.data, styles.data, levels.data, receipts.data, orders.data, shipments.data, reviews.data, customers.data, sessions.data, arrivals.data, pickShorts.data, techPacks.data, productionOrders.data, inspections.data, actions.data, runs.data, settlements.data, posting.data, businesses.data, contractItems, users, user, m.suppliers, m.materials, m.locations, policies],
   );
   const mine = useMemo(() => itemsFor(all, user), [all, user]);
   return { loading, all, mine, user, users };

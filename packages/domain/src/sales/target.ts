@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { recordFields } from "../procurement/requisition";
 
-/** The website and the stores, by invoice series. */
+/** The website, the stores and sales to businesses, by invoice series. */
 export const CHANNELS = [
   { key: "W", label: "Web" },
   { key: "BD", label: "Bandra" },
   { key: "KM", label: "Khan Market" },
   { key: "IN", label: "Indiranagar" },
   { key: "JH", label: "Jubilee Hills" },
+  { key: "B", label: "Business" },
 ] as const;
 
 /** What one place should sell in one calendar month, in rupees including GST (R7). The id is `${month}:${place}`, so there is one per place and month. */
