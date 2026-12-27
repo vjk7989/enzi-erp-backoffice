@@ -51,7 +51,7 @@ describe("reorder level seed", () => {
 
   it("gives these suggested buys", () => {
     expect(lines.map((x) => [x.id, x.source, x.qty, x.supplierId, x.supplierFrom])).toEqual([
-      ["loc-bhiwandi|mat-jer-ember", "reorder-level", 1260, "sup-shree", "preferred"],
+      ["loc-bhiwandi|mat-jer-ember", "reorder-level", 1887, "sup-shree", "preferred"],
       ["loc-bhiwandi|mat-try-charcoal", "reorder-level", 670, "sup-douro", "preferred"],
       ["loc-bhiwandi|mat-lbl-wov-main", "reorder-level", 3500, "sup-metro", "preferred"],
       ["loc-bhiwandi|mat-pkg-polymailer", "reorder-level", 3000, "sup-packcraft", "preferred"],

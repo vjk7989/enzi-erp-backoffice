@@ -7,7 +7,7 @@ import { poRepo } from "../purchase-orders/data";
 import { renderAs } from "../purchase-orders/test-utils";
 import { SuggestedBuys } from "./suggested-buys";
 
-/* Edge cases for E34.2 on Suggested buys. Seed: FAB-JER-EMB, 1,340 kg from Shree. */
+/* Edge cases for E34.2 on Suggested buys. Seed: FAB-JER-EMB, 1,967 kg from Shree (800 m on order counts as 173.913 kg). */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams("") }));
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
@@ -63,26 +63,26 @@ describe("edge: smallest order on Suggested buys", () => {
   });
 
   it("another supplier with a larger smallest order: warns at the suggested quantity, and the draft's note says so", async () => {
-    await priceListRepo.create({ supplierId: "sup-metro", materialId: "mat-jer-ember", rate: 300, currency: "INR", validFrom: "2026-01-01", moq: 1500 });
+    await priceListRepo.create({ supplierId: "sup-metro", materialId: "mat-jer-ember", rate: 300, currency: "INR", validFrom: "2026-01-01", moq: 2100 });
     await ready();
     expect(hints()).toEqual([]);
     expect(whyBox()).toBeNull();
     await pickSupplier(/Metro/);
-    expect(hints()).toEqual(["Below the supplier's smallest order of 1,500 kg"]);
+    expect(hints()).toEqual(["Below the supplier's smallest order of 2,100 kg"]);
     fireEvent.change(whyBox()!, { target: { value: "Faster" } });
     tick();
     create();
     await waitFor(() => expect(toast).toHaveBeenCalledWith("1 draft purchase order is ready."));
     const [po] = await drafts();
-    expect(po).toMatchObject({ supplierId: "sup-metro", status: "draft", lines: [{ qty: 1340, rate: 300 }] });
-    expect(po.notes).toContain("Supplier changed from Shree Textiles Surat to Metro Trims: Faster. Below the supplier's smallest order of 1,500 kg.");
+    expect(po).toMatchObject({ supplierId: "sup-metro", status: "draft", lines: [{ qty: 1967, rate: 300 }] });
+    expect(po.notes).toContain("Supplier changed from Shree Textiles Surat to Metro Trims: Faster. Below the supplier's smallest order of 2,100 kg.");
   });
 
   it("back to the first supplier, or no smallest order anywhere: no warning and no reason asked", async () => {
     await ready();
     setQty("1");
     expect(hints()).toEqual([]);
-    setQty("1340");
+    setQty("1967");
     await pickSupplier(/Metro/);
     expect(hints()).toEqual([]);
     await pickSupplier(/Shree/);

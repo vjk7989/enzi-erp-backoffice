@@ -6,13 +6,14 @@ import { toast } from "@enzi/ui";
 import { renderAs } from "../purchase-orders/test-utils";
 import { poPrefix, poRepo } from "../purchase-orders/data";
 import { supplierRepo } from "../suppliers/data";
+import { priceListRepo } from "../price-lists/data";
 import { SuggestedBuys } from "./suggested-buys";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams("") }));
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
 
 // Seed (E11.4, D7): 5 reorder lines at Bhiwandi, no order-shortage line.
-const JER = "FAB-JER-EMB"; // kg, sup-shree, 1,340
+const JER = "FAB-JER-EMB"; // kg, sup-shree, 1,967
 const TRY = "FAB-TRY-CHA"; // kg, sup-douro (EUR), 970
 const LBL = "LBL-WOV-MAIN"; // pcs, sup-metro, 3,500
 const POLY = "PKG-POLY-M"; // pcs, sup-packcraft, 3,000
@@ -107,7 +108,7 @@ describe("Suggested buys: creating draft POs", () => {
     // has no polymailer row, so it keeps 21 (§7 item 3). PackCraft's own 7 is checked in the next test.
     expect(lines.map((l) => [l.materialId, l.qty, l.uom, l.taxPct, l.tolerancePct, l.dueDate, l.receivedQty, l.invoicedQty])).toEqual(
       expect.arrayContaining([
-        ["mat-jer-ember", 1340, "kg", 5, 5, addDays(today, 30), 0, 0],
+        ["mat-jer-ember", 1967, "kg", 5, 5, addDays(today, 30), 0, 0],
         ["mat-lbl-wov-main", 3500, "pcs", 5, 5, addDays(today, 10), 0, 0],
         ["mat-pkg-polymailer", 3000, "pcs", 5, 5, addDays(today, 21), 0, 0],
       ]),
@@ -187,6 +188,20 @@ describe("Suggested buys: creating draft POs", () => {
   });
 });
 
+describe("Suggested buys: rate from the last order (E40.4)", () => {
+  it("with no agreed price the draft PO, in kilos, carries the kilo rate the list shows, not the last order's metre rate", async () => {
+    for (const r of (await priceListRepo.list({ pageSize: 10_000 })).items.filter((x) => x.materialId === "mat-jer-ember")) await priceListRepo.remove(r.id);
+    await ready();
+    // Shree's last order, PO-IN-000212: 312 a metre x 4.6 m/kg = 1,435.20 a kilo.
+    expect(within(box(JER).closest("tr")!).getAllByRole("cell").map((c) => c.textContent)).toContain("1,435.2");
+    fireEvent.click(box(JER));
+    fireEvent.click(createBtn());
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("1 draft purchase order is ready."));
+    const [po] = await drafts();
+    expect(po.lines.map((l) => [l.qty, l.uom, l.rate])).toEqual([[1967, "kg", 1435.2]]);
+  });
+});
+
 describe("Suggested buys: Create button", () => {
   it("is disabled with no ticks, enabled with one, disabled again after unticking", async () => {
     await ready();
@@ -219,13 +234,13 @@ describe("Suggested buys: overrides", () => {
     expect(why(JER)).toBeNull();
     setQty(JER, "1000");
     expect(why(JER)).not.toBeNull();
-    setQty(JER, "1340");
+    setQty(JER, "1967");
     expect(why(JER)).toBeNull();
     fireEvent.click(box(JER));
     fireEvent.click(createBtn());
     await waitFor(() => expect(toast).toHaveBeenCalledWith("1 draft purchase order is ready."));
     const [po] = await drafts();
-    expect(po.lines[0].qty).toBe(1340);
+    expect(po.lines[0].qty).toBe(1967);
     expect(po.notes).not.toContain("Changed from");
   });
 
@@ -291,7 +306,7 @@ describe("Suggested buys: overrides", () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith("1 draft purchase order is ready."));
     const [po] = await drafts();
     expect(po.lines[0].qty).toBe(1260.5);
-    expect(po.notes).toContain("Changed from 1,340 to 1,260.5 kg: Round to the roll.");
+    expect(po.notes).toContain("Changed from 1,967 to 1,260.5 kg: Round to the roll.");
   });
 
   it("an invalid qty on an unticked line does not block a ticked good line", async () => {

@@ -184,3 +184,19 @@ describe("suggestBuys smallest order", () => {
   });
   it("does not raise without a supplier", () => expect(run([{ moq: 500 }], { materials: [mat({ id: "mat-jer" })] }).qty).toBe(320));
 });
+
+describe("suggestBuys in the material's own unit", () => {
+  const inMetres = (rate: number) => {
+    const p = po({ qty: 400, rate });
+    return { ...p, lines: p.lines.map((l) => ({ ...l, uom: "m" as const })) };
+  };
+  const jersey = (mPerKg?: number) => [mat({ id: "mat-jer", preferredSupplierId: "sup-a", mPerKg })];
+  it("converts what is still to come and the last order's rate", () => {
+    const [b] = suggestBuys(base({ materials: jersey(4.6), pos: [inMetres(312)] }));
+    expect([b.inputs.onOrder, b.rate, b.rateFrom]).toEqual([86.957, 1435.2, "last-po"]);
+  });
+  it("counts both as they stand when there is no way across", () => {
+    const [b] = suggestBuys(base({ materials: jersey(), pos: [inMetres(312)] }));
+    expect([b.inputs.onOrder, b.rate]).toEqual([400, 312]);
+  });
+});

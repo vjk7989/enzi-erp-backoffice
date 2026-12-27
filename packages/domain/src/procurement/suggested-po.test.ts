@@ -97,6 +97,13 @@ describe("draftPos", () => {
     expect(b.orders[0].notes).toContain("No agreed price; set it on the PO.");
   });
 
+  it("turns the chosen supplier's last rate per metre into a rate per kilo", () => {
+    const pos = [{ supplierId: "s2", status: "sent", orderDate: "2026-11-01", lines: [{ materialId: "m1", rate: 312, uom: "m" }] }] as PurchaseOrder[];
+    const r = draftPos([pick({ supplierId: "s2", overrideReason: "Cheaper" })], ctx({ pos, materials: [{ id: "m1", uom: "kg", mPerKg: 4.6 }] }));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.orders[0].lines[0].rate).toBe(1435.2);
+  });
+
   it("uses the latest rate for a foreign supplier and refuses when missing", () => {
     const p = pick({ supplierId: "s4", defaultSupplierId: "s4" });
     expect(draftPos([p], ctx())).toEqual({ ok: false, error: "There is no exchange rate for EUR yet; add one before buying from Name s4." });

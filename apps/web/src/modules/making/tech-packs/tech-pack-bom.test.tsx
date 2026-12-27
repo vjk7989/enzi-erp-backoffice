@@ -103,3 +103,15 @@ describe("Tech pack BOM tab and cost sheet with a semi-finished line", () => {
     expect(screen.queryByText(/Semi-finished items are shown/)).toBeNull();
   });
 });
+
+describe("Tech pack rows use the material's own unit", () => {
+  it("shows the unit as text, says so for a row saved in another one, and saves the material's", async () => {
+    const cloth = await materialRepo.create({ kind: "fabric", code: "FB-TEST", name: "Test cloth", uom: "kg", needsSample: false } as never);
+    await techPackRepo.update(PACK, { bom: [{ materialId: cloth.id, qtyPerGarment: 0.3, uom: "m" }] });
+    as(<TechPackForm id={PACK} />);
+    expect(await screen.findByText("Quantity is per garment in kg")).toBeInTheDocument();
+    expect(screen.getByLabelText("Unit", { selector: "#bom-uom-0" })).toHaveTextContent("kg");
+    fireEvent.click(screen.getByRole("button", { name: "Save the draft" }));
+    await waitFor(async () => expect((await techPackRepo.get(PACK))?.bom[0].uom).toBe("kg"));
+  });
+});

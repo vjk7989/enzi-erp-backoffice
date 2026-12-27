@@ -3,8 +3,8 @@ import { currentStep, expect, pick, reload, signInAs, switchTo, test, viewUrl } 
 import { planFinal, recordPass, rowWith } from "./making";
 import { fillStable } from "./money";
 
-// Epic E34 (docs/bmad/epics/e34-buying-making-topup.md, E34.8), one run: the Shree jersey price gets a smallest order of 1,500 kg,
-// so the suggested 1,340 kg rises to it; the sent order's due date moves with a reason; 260 kg arrives in two rolls (160 + 100) and
+// Epic E34 (docs/bmad/epics/e34-buying-making-topup.md, E34.8), one run: the Shree jersey price gets a smallest order of 2,000 kg,
+// so the suggested 1,967 kg rises to it; the sent order's due date moves with a reason; 260 kg arrives in two rolls (160 + 100) and
 // is issued to the job worker for PRD-000005; the finish date moves; 900 tees come in and the order is closed with waste per roll;
 // the leftover (6 + 4 kg) comes back to Bhiwandi and the rolls show it.
 //
@@ -12,7 +12,7 @@ import { fillStable } from "./money";
 // Used 243, wasted 7, consumed 250 (−0.8% on plan). Per tee 243 ÷ 900 = 0.270 kg. Waste 7 ÷ 250 = 2.8%.
 
 const JERSEY = "Single jersey 180 gsm · Ember";
-const WHY_RAISED = "Raised from 1,340 to the supplier's smallest order of 1,500 kg.";
+const WHY_RAISED = "Raised from 1,967 to the supplier's smallest order of 2,000 kg.";
 
 test("smallest order → dated change with a reason → two rolls to the factory → new finish date → close by roll → leftover back", async ({ page }) => {
   test.setTimeout(480_000);
@@ -24,14 +24,14 @@ test("smallest order → dated change with a reason → two rolls to the factory
   // 1. Sourcing enters Shree's smallest order for Ember jersey; the suggestion rises to it, at the 1,000 kg price step.
   await signInAs(page, "Aditi Rao");
   await page.goto("/buying/price-lists/edit?id=pl-shree-jer-ember");
-  await fillStable(main.getByLabel("Smallest order"), "1500");
+  await fillStable(main.getByLabel("Smallest order"), "2000");
   await main.getByRole("button", { name: "Save rate" }).click();
   await expect(page).toHaveURL(/\/buying\/price-lists\/view\/?\?id=pl-shree-jer-ember/);
 
   await page.goto("/buying/suggested-buys");
   await expect(main.getByRole("heading", { level: 1, name: "Suggested buys" })).toBeVisible();
   const suggestion = main.getByRole("row").filter({ hasText: "FAB-JER-EMB" });
-  await expect(main.getByLabel("Buy quantity for FAB-JER-EMB")).toHaveValue("1500");
+  await expect(main.getByLabel("Buy quantity for FAB-JER-EMB")).toHaveValue("2000");
   await expect(suggestion).toContainText(WHY_RAISED);
   await expect(suggestion.getByRole("cell", { name: "298", exact: true })).toBeVisible();
   await main.getByRole("checkbox", { name: "Select FAB-JER-EMB for Bhiwandi warehouse" }).check();
@@ -40,7 +40,7 @@ test("smallest order → dated change with a reason → two rolls to the factory
   await expect(page).toHaveURL(/\/buying\/purchase-orders\/view\/?\?id=/);
   const poUrl = page.url();
 
-  // 2. 1,500 × ₹298 is over ₹2 lakh, so the founder approves it and it is sent.
+  // 2. 2,000 × ₹298 is over ₹2 lakh, so the founder approves it and it is sent.
   await main.getByRole("button", { name: "Send to Shree Textiles Surat" }).click();
   await expect(main.getByText("Waiting for approval", { exact: true })).toBeVisible();
   await switchTo(page, "Sujith");

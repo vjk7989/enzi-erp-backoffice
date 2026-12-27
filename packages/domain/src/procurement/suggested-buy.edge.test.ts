@@ -13,7 +13,7 @@ const day = (d: string) => `${d}T12:00:00.000Z`;
 const mat = (o: Partial<Material> & { id: string }): Material => ({ createdAt: t, updatedAt: t, kind: "fabric", code: o.id.toUpperCase(), name: o.id, uom: "kg", ...o });
 const mv = (skuId: string, qty: number, o: Record<string, unknown> = {}) => ({ skuId, locationId: LOC, state: "ready" as const, ownerId: "co-in", qty, kind: "receipt" as const, at: day("2026-06-10"), ...o });
 type Po = SuggestBuysInput["pos"][number];
-const po = (o: { materialId?: string; qty?: number; rate?: number; received?: number; cancelledQty?: number; status?: PurchaseOrder["status"]; supplierId?: string; orderDate?: string; createdAt?: string; deliverToId?: string; kind?: PurchaseOrder["kind"] } = {}): Po =>
+const po = (o: { materialId?: string; qty?: number; rate?: number; received?: number; cancelledQty?: number; status?: PurchaseOrder["status"]; supplierId?: string; orderDate?: string; createdAt?: string; deliverToId?: string; kind?: PurchaseOrder["kind"]; uom?: Material["uom"] } = {}): Po =>
   ({
     status: o.status ?? "sent",
     supplierId: o.supplierId ?? "sup-a",
@@ -21,7 +21,7 @@ const po = (o: { materialId?: string; qty?: number; rate?: number; received?: nu
     orderDate: o.orderDate ?? "2026-06-01",
     createdAt: o.createdAt ?? t,
     ...(o.kind ? { kind: o.kind } : {}),
-    lines: [{ id: "l", materialId: o.materialId ?? "mat-jer", qty: o.qty ?? 920, uom: "kg" as const, rate: o.rate ?? 100, taxPct: 5, tolerancePct: 5, dueDate: "2026-07-01", receivedQty: o.received ?? 0, invoicedQty: 0, ...(o.cancelledQty !== undefined ? { cancelledQty: o.cancelledQty } : {}) }],
+    lines: [{ id: "l", materialId: o.materialId ?? "mat-jer", qty: o.qty ?? 920, uom: o.uom ?? ("kg" as const), rate: o.rate ?? 100, taxPct: 5, tolerancePct: 5, dueDate: "2026-07-01", receivedQty: o.received ?? 0, invoicedQty: 0, ...(o.cancelledQty !== undefined ? { cancelledQty: o.cancelledQty } : {}) }],
   }) as Po;
 const line = (skuId: string, qty: number, o: Partial<Order["lines"][number]> = {}) => ({ skuId, qty, unitPrice: 1, reservedQty: 0, shippedQty: 0, cancelledQty: 0, returnedQty: 0, ...o });
 const order = (number: string, lines: Order["lines"]) => ({ number, lines });
@@ -384,6 +384,73 @@ describe("determinism and purity", () => {
   });
   it("empty inputs give no lines", () => {
     expect(suggestBuys(base({ levels: [], materials: [], suppliers: [] }))).toEqual([]);
+  });
+});
+
+describe("in the material's own unit (E40.4)", () => {
+  type M = Partial<Material>;
+  const buy = (m: M, pos: Po[], o: Partial<SuggestBuysInput> = {}) => one(base({ materials: [mat({ id: "mat-jer", preferredSupplierId: "sup-a", ...m })], pos, ...o }));
+  const KG: M = { uom: "kg", mPerKg: 4.6 };
+
+  it.each<[string, M, number, Material["uom"], number]>([
+    ["metres to kilos", KG, 460, "m", 100],
+    ["kilos to metres", { uom: "m", mPerKg: 2.9 }, 100, "kg", 290],
+    ["rolls to metres", { uom: "m", mPerRoll: 60 }, 3, "roll", 180],
+    ["rolls to kilos", { uom: "kg", mPerKg: 4, mPerRoll: 60 }, 3, "roll", 45],
+    ["metres to rolls", { uom: "roll", mPerRoll: 60 }, 150, "m", 2.5],
+    ["the same unit, whatever the metres in one kilo", KG, 460, "kg", 460],
+  ])("on order: %s", (_, m, qty, uom, expected) => {
+    const b = buy(m, [po({ qty, uom })]);
+    expect(b.inputs).toMatchObject({ onOrder: expected, position: expected });
+    expect(b.uom).toBe(m.uom);
+    expect(b.qty).toBe(Math.ceil(2500 - expected));
+  });
+
+  it.each<[string, M, Material["uom"]]>([
+    ["no metres in one kilo", { uom: "kg" }, "m"],
+    ["zero metres in one kilo", { uom: "kg", mPerKg: 0 }, "m"],
+    ["zero metres in one kilo, bought in kilos", { uom: "m", mPerKg: 0 }, "kg"],
+    ["no metres in one roll", KG, "roll"],
+    ["pieces", { ...KG, mPerRoll: 60 }, "pcs"],
+  ])("no way across (%s): the quantity and the rate count as they stand", (_, m, uom) => {
+    expect(buy(m, [po({ qty: 400, uom, rate: 312 })])).toMatchObject({ rate: 312, rateFrom: "last-po", inputs: { onOrder: 400, position: 400 } });
+  });
+
+  it("orders in several units add up, one of them with no way across", () => {
+    expect(buy(KG, [po({ qty: 460, uom: "m" }), po({ qty: 50 }), po({ qty: 7, uom: "pcs" })]).inputs.onOrder).toBe(157);
+  });
+
+  it("only what is still to come is converted: received, cancelled and over-received metres are left out", () => {
+    const part = po({ qty: 1200, received: 1080, cancelledQty: 20, status: "partly-received", uom: "m" });
+    expect(buy(KG, [part]).inputs.onOrder).toBe(21.739); // 100 m
+    expect(buy(KG, [po({ qty: 100, received: 105, status: "partly-received", uom: "m" }), po({ qty: 460, uom: "m", status: "cancelled" })]).inputs.onOrder).toBe(0);
+  });
+
+  it("keeps 3 decimals, rounded to the nearest", () => {
+    expect(buy(KG, [po({ qty: 800, uom: "m" })]).inputs.onOrder).toBe(173.913); // 173.91304
+    expect(buy({ uom: "kg", mPerKg: 3 }, [po({ qty: 2, uom: "m" })]).inputs.onOrder).toBe(0.667);
+  });
+
+  it("the minimum is compared in kilos: 460 m reaches 100 kg, 459.99 m does not", () => {
+    const i = (qty: number) => base({ materials: [mat({ id: "mat-jer", ...KG })], levels: [lvl(100, 250)], pos: [po({ qty, uom: "m" })] });
+    expect(suggestBuys(i(460))).toEqual([]);
+    expect(one(i(459.99))).toMatchObject({ qty: 151, inputs: { position: 99.998 } });
+  });
+
+  it.each<[string, M, Material["uom"], number, number]>([
+    ["a metre rate to a kilo rate", KG, "m", 312, 1435.2],
+    ["a kilo rate to a metre rate", { uom: "m", mPerKg: 2.9 }, "kg", 290, 100],
+    ["a roll rate to a kilo rate", { uom: "kg", mPerKg: 4, mPerRoll: 60 }, "roll", 6000, 400],
+    ["2 decimals, down", { uom: "m", mPerKg: 3 }, "kg", 100, 33.33],
+    ["2 decimals, up", { uom: "m", mPerKg: 3 }, "kg", 200, 66.67],
+    ["the same unit is not even rounded", KG, "kg", 99.995, 99.995],
+  ])("last order's rate per material unit: %s", (_, m, uom, rate, expected) => {
+    expect(buy(m, [po({ qty: 1, uom, rate })])).toMatchObject({ rate: expected, rateFrom: "last-po" });
+  });
+
+  it("the price list rate and smallest order are already per material unit: neither is converted", () => {
+    const b = buy(KG, [po({ qty: 460, uom: "m", rate: 312 })], { priceLists: [pl({ rate: 298, moq: 2450 })] });
+    expect(b).toMatchObject({ rate: 298, rateFrom: "price-list", moq: 2450, qty: 2450 }); // needs 2,400
   });
 });
 

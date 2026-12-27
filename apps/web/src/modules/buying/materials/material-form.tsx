@@ -25,7 +25,7 @@ import { useLogActivity } from "@/src/data/activity";
 import { useSession } from "@/src/data/session";
 import { ReadOnlyNotice } from "../read-only";
 import { ALL as ALL_STYLES, stylesHooks } from "../../stock/styles/data";
-import { ALL_COLOURS, BomRows, type BomRow } from "../../making/tech-packs/bom-rows";
+import { ALL_COLOURS, BomRows, bomRowUom, type BomRow } from "../../making/tech-packs/bom-rows";
 import { PageHeader } from "@/src/shell/page-header";
 import { useChart } from "../../money/chart/data";
 import { hsnHint, loadHsnCodes, useHsnCodes } from "../../stock/tax/data";
@@ -89,7 +89,7 @@ function FormBody({ existing }: { existing?: Material }) {
     const lines: BomLine[] = bom.map((b) => ({
       materialId: b.materialId,
       qtyPerGarment: num(b.qty) as number,
-      uom: b.uom,
+      uom: bomRowUom(b, allMaterials?.items ?? []),
       ...(b.colourCode !== ALL_COLOURS ? { colourCode: b.colourCode } : {}),
       ...(b.shrinkage.trim() ? { shrinkagePct: /^\d+(\.\d+)?$/.test(b.shrinkage.trim()) ? Number(b.shrinkage) : NaN } : {}),
     }));
@@ -190,7 +190,7 @@ function FormBody({ existing }: { existing?: Material }) {
             <Input id="m-colour" value={colour} onChange={(e) => setColour(e.target.value)} />
           </div>
         </Field>
-        <Field label="Unit we order in" htmlFor="m-uom">
+        <Field label="Unit we keep it in" htmlFor="m-uom" hint="Stock and cost count in this unit. Orders can use another one.">
           <Select value={uom} onValueChange={(v) => setUom(v as Material["uom"])}>
             <SelectTrigger id="m-uom">
               <SelectValue />

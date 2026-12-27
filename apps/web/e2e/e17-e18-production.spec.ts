@@ -93,10 +93,10 @@ test("production need → plan → cut → send to two jobbers → challan → r
   const main = page.getByRole("main");
   await signInAs(page, "Aditi Rao");
 
-  // 1. The seeded production need: FAB-JER-EMB 80 for production, Buy 1,340.
-  await jerseyNeed(page, "80", "1340");
+  // 1. The seeded production need: FAB-JER-EMB 80 for production, Buy 1,967 (the 800 m on order count as 173.913 kg).
+  await jerseyNeed(page, "80", "1967");
 
-  // 2. Plan production on PO-IN-000222 (1:2:2:1, With embroidery, Stock): the need grows by 336 to 416, Buy 1,676.
+  // 2. Plan production on PO-IN-000222 (1:2:2:1, With embroidery, Stock): the need grows by 336 to 416, Buy 2,303.
   await page.goto("/making/production-orders/new");
   await pick(page, "Job-work order line", /^PO-IN-000222 · /);
   await pick(page, "Stage list", /^With embroidery/);
@@ -108,7 +108,7 @@ test("production need → plan → cut → send to two jobbers → challan → r
   await expect(page).toHaveURL(/\/making\/production-orders\/view\/?\?id=/);
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(/^PRD-\d{6}$/);
   const orderUrl = page.url();
-  await jerseyNeed(page, "416", "1676");
+  await jerseyNeed(page, "416", "2303");
 
   // 3. Cut 1,200 in, 1,190 good, 10 rejected: embroidery is ready for 1,190.
   await page.goto(orderUrl);

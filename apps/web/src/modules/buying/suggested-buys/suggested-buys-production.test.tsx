@@ -22,7 +22,7 @@ describe("Suggested buys with production need", () => {
     expect(screen.getByText(/^5 lines to buy\./)).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /For production/ })).toBeTruthy();
     expect(cells("FAB-JER-EMB").join("|")).toContain("80");
-    expect((screen.getByLabelText("Buy quantity for FAB-JER-EMB") as HTMLInputElement).value).toBe("1340");
+    expect((screen.getByLabelText("Buy quantity for FAB-JER-EMB") as HTMLInputElement).value).toBe("1967");
     expect(cells("FAB-TRY-CHA").join("|")).toContain("300");
     expect((screen.getByLabelText("Buy quantity for FAB-TRY-CHA") as HTMLInputElement).value).toBe("970");
     expect(screen.queryByRole("alert")).toBeNull();

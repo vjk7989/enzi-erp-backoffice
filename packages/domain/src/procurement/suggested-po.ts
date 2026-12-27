@@ -1,6 +1,7 @@
-import type { FxRate, Supplier } from "../masters";
+import type { FxRate, Material, Supplier } from "../masters";
 import { agreedRate, belowMoqText, buyingMoq, type PriceListEntry } from "./price-list";
 import { latestRateToInr, type PurchaseOrder } from "./purchase-order";
+import { ratePerMaterialUnit } from "./suggested-buy";
 
 /** One ticked suggestion line, with what the buyer chose. */
 export type PickedBuy = {
@@ -46,6 +47,8 @@ type Ctx = {
   suppliers: readonly Supplier[];
   priceLists: readonly PriceListEntry[];
   pos: readonly PurchaseOrder[];
+  /** To read a last order's rate in the material's unit; a material not listed keeps the rate as it stands. */
+  materials?: readonly Pick<Material, "id" | "uom" | "mPerKg" | "mPerRoll">[];
   fx: readonly FxRate[];
   user: { id: string; name: string };
   at: string;
@@ -76,11 +79,14 @@ export function draftPos(picked: readonly PickedBuy[], ctx: Ctx): { ok: true; or
     rates.set(key, rate);
   }
   const name = (id: string | undefined) => suppliers.find((x) => x.id === id)?.name ?? "no supplier";
-  const lastPoRate = (supplierId: string, materialId: string) =>
-    pos
+  const lastPoRate = (supplierId: string, materialId: string) => {
+    const line = pos
       .filter((o) => o.supplierId === supplierId && o.status !== "cancelled")
       .sort((a, b) => b.orderDate.localeCompare(a.orderDate))
-      .flatMap((o) => o.lines.filter((l) => l.materialId === materialId))[0]?.rate;
+      .flatMap((o) => o.lines.filter((l) => l.materialId === materialId))[0];
+    const m = ctx.materials?.find((x) => x.id === materialId);
+    return line && m ? ratePerMaterialUnit(m, line) : line?.rate;
+  };
 
   const orders: DraftOrder[] = [];
   for (const [key, lines] of groups) {

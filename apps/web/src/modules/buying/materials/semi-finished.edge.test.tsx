@@ -398,9 +398,48 @@ describe("New semi-finished item (AC 2)", () => {
     expect(items).toHaveLength(count + 1);
     const row = items.find((m) => m.code === "SF-COLLAR")!;
     expect(row.kind).toBe("semi-finished");
-    expect(row.bom).toEqual([{ materialId: "mat-lbl-care", qtyPerGarment: 1, uom: "m" }]);
+    expect(row.bom).toEqual([{ materialId: "mat-lbl-care", qtyPerGarment: 1, uom: "pcs" }]);
     const acts = (await activityRepo.list({ pageSize: 10_000 })).items.filter((a) => a.recordType === "material" && a.recordId === row.id);
     expect(acts.map((a) => a.text)).toEqual(["Added Neck collar"]);
+  });
+});
+
+describe("Made from rows use the material's own unit (E40.4)", () => {
+  const notes = () => screen.queryAllByText(/^Quantity is per garment in/).map((x) => x.textContent);
+
+  it("the unit follows the chosen material and is text, not a choice", async () => {
+    ui();
+    await screen.findByRole("button", { name: "Save material" });
+    await chooseKind("semi-finished");
+    fireEvent.click(screen.getByRole("button", { name: "Add a material" }));
+    expect(byId("sf-uom-0")).toHaveTextContent(/^-$/);
+    expect(notes()).toEqual([]);
+    for (const [option, unit] of [["Single jersey 180 gsm · Bone", "kg"], ["Cotton twill 240 gsm · Bone", "m"], ["Printed care label", "pcs"]]) {
+      await choose(byId("sf-mat-0"), option);
+      expect(byId("sf-uom-0").textContent, option).toBe(unit);
+    }
+    expect(within(screen.getByRole("group", { name: "Made from" })).queryByRole("combobox", { name: "Unit" })).toBeNull();
+  });
+
+  it("only the older row with another unit says so; saving gives it the material's unit and leaves its quantity and the other rows", async () => {
+    await panel();
+    const bom = (await materialRepo.get(PANEL_ID))!.bom!;
+    await materialRepo.update(PANEL_ID, { bom: bom.map((l, i) => (i === 1 ? { ...l, uom: "m" as const } : l)) });
+    ui(PANEL_ID);
+    await waitFor(() => expect(byId("sf-uom-1")).toHaveTextContent("kg"));
+    expect(notes()).toEqual(["Quantity is per garment in kg"]);
+    expect((await materialRepo.get(PANEL_ID))!.bom![1].uom).toBe("m"); // opening writes nothing
+    save();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/buying/materials"));
+    expect((await materialRepo.get(PANEL_ID))!.bom).toEqual(bom);
+  });
+
+  it("the material's own unit is labelled as the one it is kept in", async () => {
+    ui("mat-jer-ember");
+    await screen.findByDisplayValue("FAB-JER-EMB");
+    expect(screen.getByRole("combobox", { name: "Unit we keep it in" })).toHaveTextContent("kg");
+    expect(screen.getByText("Stock and cost count in this unit. Orders can use another one.")).toBeInTheDocument();
+    expect(screen.queryByText("Unit we order in")).toBeNull();
   });
 });
 

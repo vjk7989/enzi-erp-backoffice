@@ -13,9 +13,9 @@ import { SuggestedBuys } from "./suggested-buys";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams("") }));
 vi.mock("@enzi/ui", async (orig) => ({ ...(await orig<typeof import("@enzi/ui")>()), toast: vi.fn() }));
 
-// E17.1 (§2.1 worked seed, §4.1, AC 3-5). Seed: FAB-JER-EMB position 1,160, For production 80, Buy 1,340
-// (PRD-000001 on PO-IN-000224); FAB-TRY-CHA position 230, For production 300, Buy 970 (PRD-000002 + PRD-000003).
-// Without PRD-000001's need JER goes back to the E11 1,260.
+// E17.1 (§2.1 worked seed, §4.1, AC 3-5). Seed: FAB-JER-EMB has 440 + 800 m on order (at 4.6 m/kg: 173.913 kg)
+// - For production 80 = position 533.913, Buy 1,967 (PRD-000001 on PO-IN-000224); FAB-TRY-CHA position 230, For production 300, Buy 970 (PRD-000002 + PRD-000003).
+// Without PRD-000001's need JER's position is 613.913, Buy 1,887.
 const JER = "FAB-JER-EMB";
 const TRY = "FAB-TRY-CHA";
 const LBL = "LBL-WOV-MAIN";
@@ -55,10 +55,10 @@ describe("Suggested buys: For production column (§4.1)", () => {
 });
 
 describe("Suggested buys: which production orders count (R1)", () => {
-  it("a closed production order adds no need: JER goes back to 1,260 and 0 for production", async () => {
+  it("a closed production order adds no need: JER goes back to 1,887 and 0 for production", async () => {
     await productionOrderRepo.update((await order("PRD-000001")).id, { status: "closed" } as never);
     await ready();
-    expect(buyQty(JER)).toBe("1260");
+    expect(buyQty(JER)).toBe("1887");
     expect(cellOf(JER, "For production")).toBe("0");
     expect(buyQty(TRY)).toBe("970");
   });
@@ -66,13 +66,13 @@ describe("Suggested buys: which production orders count (R1)", () => {
   it("an order whose fabric the factory buys adds no need", async () => {
     await productionOrderRepo.update((await order("PRD-000001")).id, { fabricBy: "factory" } as never);
     await ready();
-    expect(buyQty(JER)).toBe("1260");
+    expect(buyQty(JER)).toBe("1887");
   });
 
   it("a cancelled job-work PO adds no need", async () => {
     await poRepo.update("po-in-000224", { status: "cancelled" } as never);
     await ready();
-    expect(buyQty(JER)).toBe("1260");
+    expect(buyQty(JER)).toBe("1887");
     expect(cellOf(JER, "For production")).toBe("0");
   });
 });
@@ -87,7 +87,7 @@ describe("Suggested buys: problems alert (R4, §4.1)", () => {
     await ready();
     const alert = screen.getByRole("alert");
     expect(within(alert).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["PRD-000001 is left out of production needs: Hollow part has no materials list yet."]);
-    expect(buyQty(JER)).toBe("1260");
+    expect(buyQty(JER)).toBe("1887");
     expect(buyQty(TRY)).toBe("970");
   });
 
@@ -120,7 +120,7 @@ describe("Suggested buys: Production need pill (AC 4)", () => {
 });
 
 describe("Suggested buys: a created draft PO clears the need line (AC 5)", () => {
-  it("buying JER's 1,340 lifts the position to the maximum and the line goes", async () => {
+  it("buying JER's 1,967 lifts the position to the maximum and the line goes", async () => {
     await ready();
     fireEvent.click(screen.getByRole("checkbox", { name: `Select ${JER} for ${PLACE}` }));
     fireEvent.click(screen.getByRole("button", { name: "Create POs" }));

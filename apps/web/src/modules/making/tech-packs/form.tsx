@@ -32,7 +32,7 @@ import { useMasters } from "../../buying/masters";
 import { useActor } from "../../buying/requisitions/ctx";
 import { ViewOnly } from "../../buying/requisitions/shared";
 import { stylesHooks } from "../../stock/styles/data";
-import { ALL_COLOURS, BomRows, type BomRow } from "./bom-rows";
+import { ALL_COLOURS, BomRows, bomRowUom, type BomRow } from "./bom-rows";
 import { techPackHooks, versionLabel } from "./data";
 
 type PomRow = { code: string; name: string; tolerance: string; values: Record<string, string>; baseSize: string; baseValue: string; increment: string };
@@ -94,7 +94,7 @@ function FormBody({ pack, style }: { pack: TechPack; style: Style | null | undef
       bom: bom.map((b) => ({
         materialId: b.materialId,
         qtyPerGarment: num(b.qty),
-        uom: b.uom,
+        uom: bomRowUom(b, materials),
         ...(b.colourCode !== ALL_COLOURS ? { colourCode: b.colourCode } : {}),
         ...(b.shrinkage.trim() ? { shrinkagePct: /^\d+(\.\d+)?$/.test(b.shrinkage.trim()) ? Number(b.shrinkage) : NaN } : {}),
       })),

@@ -6,7 +6,7 @@ import type { MaterialNeed } from "../production/material-need";
 import { orderStatus, waitingQty, WEB_LOCATION_ID, type Order } from "../sales/order";
 import { isMaterialSku, onHand, type Movement, type StockState } from "../stock/ledger";
 import { agreedRate, buyingMoq, type PriceListEntry } from "./price-list";
-import { lineRemaining, type PurchaseOrder } from "./purchase-order";
+import { convertExact, lineRemaining, type PoLine, type PurchaseOrder } from "./purchase-order";
 import { recordFields } from "./requisition";
 
 export const BUY_SOURCES = ["reorder-level", "order-shortage", "bom-shortage"] as const;
@@ -86,6 +86,12 @@ const sameGarment = (m: Material, skuId: string) => {
   return !!p && p.styleCode === m.styleCode && p.colourCode === m.colourCode;
 };
 
+/** An order line's rate as a rate per material unit (2 decimals); the same unit, or no way across, leaves it as it is. */
+export function ratePerMaterialUnit(m: Pick<Material, "uom" | "mPerKg" | "mPerRoll">, line: Pick<PoLine, "rate" | "uom">): number {
+  const per = line.uom === m.uom ? undefined : convertExact(m, 1, m.uom, line.uom);
+  return per === undefined ? line.rate : Math.round(line.rate * per * 100) / 100;
+}
+
 /**
  * One line per material and place to buy: below the reorder level (up to the maximum), or short for waiting web orders.
  * Position = ready + awaiting inspection + on the way + on order - waiting. Quantities round up to a whole unit,
@@ -133,7 +139,7 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
         .filter((p) => !NOT_ON_ORDER.includes(p.status) && p.deliverToId === locationId)
         .flatMap((p) => p.lines)
         .filter((l) => l.materialId === m.id)
-        .reduce((n, l) => n + lineRemaining(l), 0),
+        .reduce((n, l) => n + (convertExact(m, lineRemaining(l), l.uom, m.uom) ?? lineRemaining(l)), 0),
     );
 
     let waiting = 0;
@@ -203,7 +209,7 @@ export function suggestBuys(i: SuggestBuysInput): SuggestedBuy[] {
       const lastPo = latest(live.filter((p) => p.supplierId === supplierId));
       const lastLine = lastPo?.lines.find((l) => l.materialId === m.id);
       if (agreed) [rate, rateFrom] = [agreed.rate, "price-list"];
-      else if (lastLine) [rate, rateFrom] = [lastLine.rate, "last-po"];
+      else if (lastLine) [rate, rateFrom] = [ratePerMaterialUnit(m, lastLine), "last-po"];
     }
 
     const onOrderText = `${fmt(onOrder)} on order`;

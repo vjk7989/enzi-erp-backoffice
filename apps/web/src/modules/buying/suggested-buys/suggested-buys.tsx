@@ -111,6 +111,7 @@ export function SuggestedBuys() {
       suppliers: m.suppliers,
       priceLists: priceLists.data?.items ?? [],
       pos,
+      materials: m.materials,
       fx: m.fx,
       user: { id: user!.id, name: user!.name },
       at: now,

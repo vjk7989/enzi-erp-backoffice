@@ -452,3 +452,26 @@ describe("Cost sheet (AC 4, 6)", () => {
     expect((await screen.findByRole("alert")).textContent).not.toContain("..");
   });
 });
+
+describe("Tech pack rows use the material's own unit (E40.4)", () => {
+  it("a new row is saved in the chosen material's unit, metres or kilos, and an older row keeps its quantity", async () => {
+    await techPackRepo.update(PACK, { bom: [{ materialId: "mat-jer-bone", qtyPerGarment: 0.3, uom: "m" }] });
+    as(<TechPackForm id={PACK} />);
+    await waitFor(() => expect(byId("bom-uom-0")).toHaveTextContent("kg"));
+    for (const [i, option, unit] of [[1, "Cotton twill 240 gsm · Bone", "m"], [2, "Single jersey 180 gsm · Ember", "kg"]] as const) {
+      fireEvent.click(screen.getByRole("button", { name: "Add a material" }));
+      expect(byId(`bom-uom-${i}`).textContent).toBe("-");
+      await chooseLater(`bom-mat-${i}`, option);
+      expect(byId(`bom-uom-${i}`).textContent).toBe(unit);
+      change(`bom-qty-${i}`, "0.5");
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Save the draft" }));
+    await waitFor(async () =>
+      expect((await techPackRepo.get(PACK))!.bom).toEqual([
+        { materialId: "mat-jer-bone", qtyPerGarment: 0.3, uom: "kg" },
+        { materialId: "mat-twl-bone", qtyPerGarment: 0.5, uom: "m" },
+        { materialId: "mat-jer-ember", qtyPerGarment: 0.5, uom: "kg" },
+      ]),
+    );
+  });
+});
