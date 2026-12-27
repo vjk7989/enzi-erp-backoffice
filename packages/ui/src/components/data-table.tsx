@@ -37,8 +37,12 @@ declare module "@tanstack/react-table" {
 const PAGE_SIZES = [25, 50, 100];
 const SKELETON_ROWS = 5;
 
-// Text that is nothing but an amount: sign, currency, digits with commas, decimals, unit. "(…)" is checked apart.
-const AMOUNT = /^([-−])?(₹|S\$|\$|€|£|[A-Z]{3} )?\s?([-−])?(\d+(?:,\d{2,3})*(?:\.\d+)?)(%| (?:%|[A-Za-z]{1,5}))?$/;
+// Text that is nothing but an amount: sign, the app's currencies, digits with commas, decimals, one of the app's units. "(…)" is checked apart.
+// Only these words: "13 Apr", "GRN 213" or "7 Bays" are not amounts.
+const CODE = "INR|SGD|USD|EUR|CNY";
+const AMOUNT = new RegExp(
+  `^([-−])?(₹|S\\$|\\$|€|£|(?:${CODE}) )?\\s?([-−])?(\\d+(?:,\\d{2,3})*(?:\\.\\d+)?)( ?%| (?:m|kg|cm|rolls?|pcs|pieces?|days?|${CODE}))?$`,
+);
 
 /** The number in a formatted amount, or undefined. A bare whole number ("1002") is left alone: it may be a code or a phone number. */
 function amountOf(value: unknown): number | undefined {
@@ -55,12 +59,14 @@ function amountOf(value: unknown): number | undefined {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const autoSorting = new WeakMap<object, { rows: unknown; sort: SortingFn<any> }>();
 
-/** The sorting of every column without its own: two amounts by their number, anything else as TanStack would sort it by itself. */
+/** The sorting of every column without its own: two amounts by their number, and any other text before an amount. Two that are not amounts: as TanStack would sort them by itself. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const byAmount: SortingFn<any> = (a, b, columnId) => {
   const x = amountOf(a.getValue(columnId));
   const y = amountOf(b.getValue(columnId));
-  if (x !== undefined && y !== undefined && x !== y) return x > y ? 1 : -1;
+  if (x !== undefined && y !== undefined) return Math.sign(x - y);
+  // Never compared as text with an amount: that gave circles ("—" < "9 m" < "−5 m" < "—") and an order that depended on the start.
+  if (x !== undefined || y !== undefined) return x === undefined ? -1 : 1;
   const { table, column } = a.getAllCells().find((c) => c.column.id === columnId)!.getContext();
   const rows = table.getFilteredRowModel().flatRows;
   let auto = autoSorting.get(column);

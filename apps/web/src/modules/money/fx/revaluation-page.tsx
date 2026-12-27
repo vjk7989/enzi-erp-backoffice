@@ -91,7 +91,7 @@ function Figures({ view }: { view: RevaluationView }) {
           { id: "owed", header: "Owed", accessorFn: (c) => formatMinor(c.foreignMinor, c.currency), meta: numeric },
           { id: "booked", header: "Booked (SGD)", accessorFn: (c) => sgd(c.bookedMinor), meta: numeric },
           { id: "rate", header: "Rate", accessorFn: (c) => (c.rate === undefined ? "" : Number(c.rate.toFixed(6))), meta: numeric },
-          { id: "rateDate", header: "Rate date", accessorFn: (c) => (c.rateDate ? formatDate(c.rateDate) : "") },
+          { id: "rateDate", header: "Rate date", accessorFn: (c) => c.rateDate ?? "", cell: ({ row: { original: c } }) => (c.rateDate ? formatDate(c.rateDate) : "") },
           { id: "value", header: "Value at month end", accessorFn: (c) => sgd(c.valueMinor), meta: numeric },
           { id: "difference", header: "Difference", accessorFn: (c) => sgd(c.differenceMinor), meta: numeric },
           { id: "posted", header: "Already posted", accessorFn: (c) => sgd(c.postedMinor), meta: numeric },

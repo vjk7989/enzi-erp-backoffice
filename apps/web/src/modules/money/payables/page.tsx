@@ -91,7 +91,8 @@ export function Payables() {
                 { id: "supplier", header: "Supplier", accessorFn: (i) => m.supplierName(i.supplierId) },
                 { id: "invoice", header: "Invoice", accessorFn: (i) => i.number },
                 { id: "due", header: "Due date", accessorFn: (i) => i.dueDate, cell: ({ row: { original: i } }) => formatDate(i.dueDate) },
-                { id: "amount", header: "Amount", accessorFn: (i) => dueAmount(i) },
+                // Sorted by what is left to pay; the text shows how it was reached.
+                { id: "amount", header: "Amount", accessorFn: (i) => i.totalMinor - appliedCreditMinor(i.id, owed.all), cell: ({ row: { original: i } }) => dueAmount(i) },
                 {
                   id: "flag",
                   header: "Status",

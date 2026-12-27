@@ -88,6 +88,20 @@ describe("applying a credit (R7)", () => {
     expect(await screen.findByText("No open credits.")).toBeInTheDocument();
   });
 
+  it("Payments due sorts by what is left to pay, with a credit taken off", async () => {
+    await acknowledge("ret-dn-1");
+    await mustOk(applyCreditNow("ret-dn-1", "inv-000005", FARAH));
+    localStorage.setItem(SESSION_KEY, "usr-farah");
+    render(<Payables />, { wrapper: AppProviders });
+    const due = await screen.findByRole("table", { name: "Payments due" });
+    await within(due).findByText("₹4,85,100.00 less ₹1,95,300.00 credits = ₹2,89,800.00");
+    const left = () => within(due).getAllByRole("row").slice(1).map((r) => Number(within(r).getAllByRole("cell")[3].textContent!.match(/[\d,]+\.\d\d/g)!.at(-1)!.replaceAll(",", "")));
+    fireEvent.click(within(due).getByRole("button", { name: "Amount" }));
+    if (within(due).getByRole("columnheader", { name: "Amount" }).getAttribute("aria-sort") === "descending") fireEvent.click(within(due).getByRole("button", { name: "Amount" }));
+    expect(left().length).toBeGreaterThan(1);
+    expect(left()).toEqual([...left()].sort((a, b) => a - b));
+  });
+
   it("refuses a credit larger than what is left, an applied one and an invoice of another supplier, changing nothing", async () => {
     await acknowledge("ret-dn-1");
     await invoiceRepo.createWithId("inv-small", { number: "INV-SMALL", supplierRef: "S-1", poId: IN_PO, supplierId: "sup-shree", invoiceDate: "2026-12-01", dueDate: "2027-01-01", status: "approved", lines: [{ poLineId: "po-in-000204-l1", materialId: "x", uom: "m", qty: 100, rate: 308 }], history: [] } as never);
