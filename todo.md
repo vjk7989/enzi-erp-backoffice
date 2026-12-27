@@ -23,7 +23,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 |---|---|---|
 | E33.1 Shipment rules | A | [x] 8e227537 |
 | E33.6 Claim rules and posting | B | [x] b4a6f429 |
-| E33.9 Lost parcel rules | C | tests [.] |
+| E33.9 Lost parcel rules | C | [x] 5f5a29f4 |
 | E33.2 Shipment list and menu | H | tests [.] |
 | E33.7 Claims page and posting | G | [x] 51a63d4a |
 | E33.10 Lost parcel screens | M | [.] |
