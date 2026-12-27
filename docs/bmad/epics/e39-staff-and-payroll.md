@@ -134,6 +134,13 @@ Seeded PF and ESI rows use the invented figures above, status "to confirm", sour
 ## 6. Stories and stubs
 `STD` below means: `cd ../.. && pnpm --filter @enzi/domain lint && pnpm --filter web lint && pnpm turbo run typecheck --concurrency=1`. Each verify starts at the worktree root. Thin route files, seeds, tests and one-line edits to `shell/nav.ts` do not count toward the five files. Web paths are under `apps/web/src/modules/`; new domain files are under `packages/domain/src/staff/`. Amounts are whole minor units, field names end in `Minor`.
 
+### Amendments before the build (orchestrator, 2026-12-27; they win over the text below)
+1. **Menu line and page land together.** The area guard works from the menu, so an address without a menu line is open to everyone. `/staff/payroll` sits under `/staff`: the first story that adds a page there also makes `areaForPath` answer `payroll`, not `staff`, for it and everything below it, with a test that a store manager is refused.
+2. **Needs attention is one list for every role.** No item about staff may carry a name, a leave reason or an amount. An item says, for example, "A payroll run waits for approval" and links to it.
+3. **Staff claims are numbered `EXP-0001`** and are called "staff claims" on screen. `CLM-` belongs to goods claims against suppliers and carriers (E31, E33).
+4. **Chart pins** move from 45 to 50 system accounts and from 53 to 58 seeded (E25+E26 came first).
+5. HR also holds `demo.reset`, as every working role does.
+
 ### E39.1 HR role, rights and hidden audit values (M, 2)
 **Files:** `packages/domain/src/masters.ts` (`USER_ROLES`), `access.ts`, `apps/web/src/data/local-store.ts`; seed `users.json`.
 - Role `hr` with one invented account. It sees Today, Needs attention, Staff, Payroll and Settings.
@@ -215,7 +222,7 @@ export function decideLeave(l: Leave, to: "approved" | "rejected" | "cancelled",
 **Files:** `claim.ts` (new), web `staff/claims/{data.ts,page.tsx,claim-form.tsx,trips-page.tsx}` (new). Reuses `buying/attachments.tsx`, `rateOn` and `convertUnits`.
 ```ts
 // Trip: number (TRP-0001), staffId, purpose, from, to, allowanceMinor, topUps: { amountMinor, reason, by, at }[]
-// Claim: number (CLM-0001), staffId, tripId?, date, kind: "travel" | "hotel" | "meals" | "transport", amountMinor, currency, rate, companyMinor, receipts: Attachment[], enteredBy, status: "submitted" | "checked" | "rejected", history
+// Claim: number (EXP-0001), staffId, tripId?, date, kind: "travel" | "hotel" | "meals" | "transport", amountMinor, currency, rate, companyMinor, receipts: Attachment[], enteredBy, status: "submitted" | "checked" | "rejected", history
 /** Allowance plus top-ups less claims submitted or checked, in the company's currency (R12). */
 export function tripLeft(t: Trip, claims: readonly Claim[]): number
 /** Builds a claim (R11): refuses no photo, a date after today or outside the trip, no rate on that date, the same person, date, kind and amount twice, or more than the trip has left. */
@@ -276,7 +283,7 @@ export function paidJournal(run: Run, bankCode: string, on: string, by: string, 
 Steps in `payLine`: 1. paid days = employed less unpaid. 2. each part × paid days × 2 ÷ (calendar days × 2), in whole numbers so half days are exact, rounded half up. 3. PF and ESI by `contribution`. 4. typed amounts from the pay record. 5. typed changes from `before` replace the worked-out ones. 6. net = earned + additions - employee shares + claims.
 - Additions are part of 6700 and are not in the PF or ESI base; if the adviser says otherwise for one person, the amount can be typed.
 - `payroll` needs no row in the lock table: a source it does not know counts as Money (`locks.ts`).
-- Chart pins move from 40 to 45 system accounts and from 48 to 53 seeded.
+- Chart pins move from 45 to 50 system accounts and from 53 to 58 seeded.
 
 **AC:** 1. The worked example to the paisa, both journals balanced. 2. A store with one person has no line of its own; two do. 3. Joined mid-month, left mid-month, half day, 28 and 31 days. 4. Each reason of R17 blocks approval and names the person or rate. 5. Working out again keeps typed amounts. 6. Singapore: CPF typed, no PF or ESI. 7. No name in any journal text.
 **Verify:** `cd packages/domain && npx vitest run src/staff src/finance --maxWorkers=1 && cd ../../apps/web && npx vitest run src/modules/money/chart src/modules/money/opening src/modules/money/bank src/modules/money/journals --maxWorkers=1 && STD`
