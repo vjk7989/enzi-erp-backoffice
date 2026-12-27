@@ -61,7 +61,7 @@ describe("section 4 on stored documents", () => {
 describe("two saves at once", () => {
   it("a double click saves one receipt, one write-off and one split", async () => {
     const a = await invoice();
-    const b = await invoice(2);
+    const b = await invoice(2, "c2"); // another customer: c1 has unused money, which would stop a write-off
     const same = input(1_000_000);
     const [x, y] = await Promise.all([saveReceipt(same, finance), saveReceipt({ ...same }, finance)]);
     expect(x.ok && y.ok && x.receipt.id === y.receipt.id).toBe(true);
@@ -79,7 +79,9 @@ describe("two saves at once", () => {
     await saveReceipt(input(6_000_000, {}, { reference: "two" }), finance);
     const splits = await Promise.all(["rct-000001", "rct-000002"].map((id) => splitReceipt(id, [{ invoiceId: a.id, amountMinor: 6_000_000 }], finance)));
     expect(splits.map((r) => r.ok)).toEqual([true, false]);
-    const race = await Promise.all([writeOff(a.id, "Closed", founder), splitReceipt("rct-000002", [{ invoiceId: a.id, amountMinor: 2_400_000 }], finance)]);
+    // The second receipt's money is unused and would stop the write-off, so it is cancelled and a new receipt races instead.
+    expect((await cancelReceipt("rct-000002", "Bounced", finance)).ok).toBe(true);
+    const race = await Promise.all([writeOff(a.id, "Closed", founder), saveReceipt(input(2_400_000, { [a.id]: 2_400_000 }), finance)]);
     expect(race.map((r) => r.ok)).toEqual([true, false]);
     expect((await figures()).open[a.id]).toBe(0);
   });
@@ -149,9 +151,28 @@ describe("cancelling and refusing", () => {
 
   it("just after midnight in India the new day counts, for the receipt and for the write-off", async () => {
     vi.setSystemTime(new Date("2026-12-19T18:45:00.000Z")); // 20 December, 00:15
-    const a = await invoice();
+    const a = await invoice(1, "c2"); // not c1, whose unused money below would stop the write-off
     expect((await saveReceipt(input(100, {}, { on: "2026-12-20" }), finance)).ok).toBe(true);
     expect((await saveReceipt(input(100, {}, { on: "2026-12-21" }), finance)).ok).toBe(false);
     expect(await writeOff(a.id, "Closed", founder)).toMatchObject({ ok: true, receipt: { on: "2026-12-20", amountMinor: 8_400_000 } });
+  });
+});
+
+describe("write-off beside unused money (ruling, E26.9)", () => {
+  it("one unused paisa stops it, also when that money is saved at the same moment; nothing is stored", async () => {
+    const a = await invoice();
+    const race = await Promise.all([saveReceipt(input(5_000_001, { [a.id]: 5_000_000 }), finance), writeOff(a.id, "Closed", founder)]);
+    expect(race.map((r) => r.ok)).toEqual([true, false]);
+    expect(await stored()).toHaveLength(1);
+    expect((await splitReceipt("rct-000001", [{ invoiceId: a.id, amountMinor: 1 }], finance)).ok).toBe(true);
+    expect(await writeOff(a.id, "Closed", founder)).toMatchObject({ ok: true, receipt: { amountMinor: 3_399_999 } });
+  });
+
+  it("another customer's advance and a cancelled receipt do not stop it", async () => {
+    const a = await invoice();
+    await saveReceipt(input(100, {}, { customerId: "c2" }), finance);
+    await saveReceipt(input(200), finance);
+    await cancelReceipt("rct-000002", "Bounced", finance);
+    expect(await writeOff(a.id, "Closed", founder)).toMatchObject({ ok: true, receipt: { amountMinor: 8_400_000 } });
   });
 });

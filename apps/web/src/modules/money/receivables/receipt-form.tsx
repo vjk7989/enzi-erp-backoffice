@@ -18,8 +18,8 @@ import { bankHooks } from "../bank/data";
 import { rupees, saveReceipt, useReceivables } from "./data";
 
 const back = { label: "Money · Receivables", href: "/money/receivables" };
-/** Typed rupees in paise; blank is nothing, anything else that is not a number stays wrong so it is refused. */
-const paise = (text: string) => (Number.isFinite(Number(text)) ? toMinor(Number(text), "INR") : NaN);
+/** Typed rupees in paise; blank is nothing. Not a number, or too long to be money, stays wrong so it is refused. */
+const paise = (text: string) => (Math.abs(Number(text)) <= 1e13 ? toMinor(Number(text), "INR") : NaN);
 
 /** The split as typed, starting from the suggestion: oldest due first until the money is used up. */
 export function useSplit(amountMinor: number, open: readonly OpenInvoice[]) {

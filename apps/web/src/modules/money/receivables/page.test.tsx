@@ -45,4 +45,19 @@ describe("receivables screens", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Save receipt" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose a customer.");
   });
+
+  it("sorts the amount columns as numbers", async () => {
+    await invoice();
+    for (const amountMinor of [10_000_000, 500_000]) await saveReceipt({ customerId: "bc-001", on: "2026-12-19", amountMinor, ledgerCode: "1100", allocations: [] }, { user: { id: "usr-farah", name: "Farah Khan", role: "finance" }, at: AT });
+    render(<Receivables />, { wrapper: AppProviders });
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Receipts" }), { button: 0 });
+    const table = await screen.findByRole("table", { name: "Receipts" });
+    await within(table).findByText("RCT-000001");
+    const rows = () => within(table).getAllByRole("row").slice(1).map((row) => row.textContent);
+    // A number column sorts largest first on the first click.
+    fireEvent.click(within(table).getByRole("button", { name: "Amount" }));
+    expect(rows()[0]).toContain("₹1,00,000.00");
+    fireEvent.click(within(table).getByRole("button", { name: "Amount" }));
+    expect(rows()[0]).toContain("₹5,000.00");
+  });
 });

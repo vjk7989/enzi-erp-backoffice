@@ -81,9 +81,9 @@ export function Receivables() {
     { id: "number", header: "Number", accessorFn: (x) => x.number, cell: ({ row: { original: x } }) => <Link href={recordHref("receivables", x.id)} className={link}>{x.number}</Link> },
     { id: "date", header: "Date", accessorFn: (x) => x.on, cell: ({ row: { original: x } }) => formatDate(x.on) },
     { id: "customer", header: "Customer", accessorFn: (x) => r.nameOf(x.customerId) },
-    { id: "amount", header: "Amount", accessorFn: (x) => rupees(x.amountMinor) },
+    { id: "amount", header: "Amount", accessorFn: (x) => x.amountMinor, cell: ({ getValue }) => rupees(getValue<number>()) },
     kind === "receipt"
-      ? { id: "unused", header: "Not used", accessorFn: (x) => rupees(unusedMinor(x)) }
+      ? { id: "unused", header: "Not used", accessorFn: (x) => unusedMinor(x), cell: ({ getValue }) => rupees(getValue<number>()) }
       : { id: "why", header: "Reason", accessorFn: (x) => x.note ?? "" },
     { id: "status", header: "Status", accessorFn: (x) => (x.cancelled ? "Cancelled" : ""), cell: ({ row: { original: x } }) => (x.cancelled ? <StatusPill tone="red">Cancelled</StatusPill> : null) },
   ];
@@ -146,8 +146,8 @@ export function Receivables() {
                     { id: "invoice", header: "Invoice", accessorFn: (i) => i.number, cell: ({ row: { original: i } }) => <Link href={recordHref("tax-invoices", i.id)} className={link}>{i.number}</Link> },
                     { id: "date", header: "Date", accessorFn: (i) => i.date, cell: ({ row: { original: i } }) => formatDate(i.date) },
                     { id: "due", header: "Due date", accessorFn: (i) => i.dueOn, cell: ({ row: { original: i } }) => formatDate(i.dueOn) },
-                    { id: "total", header: "Total", accessorFn: (i) => rupees(i.totalMinor) },
-                    { id: "open", header: "Open", accessorFn: (i) => rupees(i.openMinor) },
+                    { id: "total", header: "Total", accessorFn: (i) => i.totalMinor, cell: ({ getValue }) => rupees(getValue<number>()) },
+                    { id: "open", header: "Open", accessorFn: (i) => i.openMinor, cell: ({ getValue }) => rupees(getValue<number>()) },
                     { id: "flag", header: "Status", accessorFn: (i) => (i.dueOn < r.today ? "Overdue" : "Not due"), cell: ({ row: { original: i } }) => (i.dueOn < r.today ? <StatusPill tone="red">Overdue</StatusPill> : null) },
                     { id: "statement", header: "Account", cell: ({ row: { original: i } }) => <Link href={statementHref(i.customerId)} className={link}>Statement</Link> },
                     ...(can("journal.control")
