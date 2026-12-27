@@ -34,6 +34,7 @@ const finance: Ctx = { user: { id: "usr-farah", name: "Farah Khan", role: "finan
 const founder: Ctx = { user: { id: "usr-sujith", name: "Sujith", role: "founder" }, at: AT };
 
 const KEPT = [
+  ["1200", "Trade receivables"],
   ["1250", "IC receivable"],
   ["1300", "Inventory finished goods"],
   ["1310", "Inventory raw materials"],
@@ -115,6 +116,15 @@ describe("posting to a control account (AC 1, AC 2)", () => {
   it("the founder with a reason posts; open accounts still need no memo", async () => {
     expect(await postJournals([manual("1310", "2100"), manual("1100", "3000", { memo: "" })], founder)).toMatchObject({ ok: true });
     expect((await journals()).map((j) => j.memo).sort()).toEqual(["", "Count correction"]);
+  });
+
+  it("E25.4: 1200 needs the founder and a reason; 4020 and 6600 stay open to finance", async () => {
+    const own = { companyId: "co-in" };
+    expect(await postJournals([manual("6600", "1200", own)], finance)).toEqual(refused("Only the founder can post to 1200 Trade receivables."));
+    expect(await postJournals([manual("6600", "1200", { ...own, memo: " " })], founder)).toEqual(refused("Say why in the memo: 1200 Trade receivables is kept by the system."));
+    expect(await journals()).toEqual([]);
+    expect(await postJournals([manual("6600", "1200", own)], founder)).toMatchObject({ ok: true });
+    expect(await postJournals([manual("6600", "4020", own)], finance)).toMatchObject({ ok: true });
   });
 
   it("one control account in a batch stops the whole batch", async () => {

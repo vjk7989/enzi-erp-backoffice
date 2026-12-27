@@ -32,6 +32,7 @@ describe("Opening balances page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Post opening balances" }));
     const alert = await screen.findByRole("alert", { name: "Opening balance problems" });
     expect(within(alert).getAllByRole("listitem")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await type("Credit 3000 Share capital", "500000");
     fireEvent.click(screen.getByRole("button", { name: "Post opening balances" }));
     expect(await screen.findByRole("table", { name: "Posted opening balances" })).toBeInTheDocument();

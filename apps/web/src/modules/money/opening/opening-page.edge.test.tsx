@@ -29,6 +29,8 @@ const as = (user: string, ui: React.ReactElement) => {
   return render(ui, { wrapper: AppProviders });
 };
 const type = async (label: string, value: string) => fireEvent.change(await screen.findByLabelText(label), { target: { value } });
+// 27 accounts since 1200 (E25.4): 3000 and 3100 are on the second page of the 25-row table.
+const turn = (to: "Next" | "Previous") => fireEvent.click(screen.getByRole("button", { name: to }));
 const totals = () => screen.getByRole("group", { name: "Opening totals" });
 const openings = async (companyId = "co-in") =>
   (await journalRepo.list({ pageSize: 1000 })).items.filter((j) => j.companyId === companyId && j.source !== "manual" && j.source.type === "opening-balance");
@@ -43,6 +45,7 @@ const enterR1Example = async () => {
   await type("Debit 1100 Bank", "800000");
   await type("Debit 1300 Inventory finished goods", "450000");
   await type("Credit 2000 Trade payables", "300000");
+  turn("Next");
   await type("Credit 3000 Share capital", "1000000");
 };
 
@@ -59,6 +62,7 @@ describe("Opening balances page: live totals (AC1)", () => {
     expect(totals()).toHaveTextContent("Total debits ₹0.00");
     expect(totals()).toHaveTextContent("Difference ₹0.00");
     await type("Debit 1100 Bank", "1250");
+    turn("Next");
     await type("Credit 3000 Share capital", "1250.00");
     expect(totals()).toHaveTextContent("Total debits ₹1,250.00");
     expect(totals()).toHaveTextContent("Total credits ₹1,250.00");
@@ -71,9 +75,8 @@ describe("Opening balances page: live totals (AC1)", () => {
     await type("Debit 1300 Inventory finished goods", "12a");
     await type("Debit 2000 Trade payables", "1.234");
     await type("Credit 2000 Trade payables", "-5");
+    turn("Next");
     await type("Credit 3000 Share capital", "1e3");
-    // 26 accounts since 2170 (E20.2): 3100 sits on page 2 of the 25-row table.
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await type("Credit 3100 Retained earnings", "");
     expect(totals()).not.toHaveTextContent("NaN");
     expect(totals()).toHaveTextContent("Total debits ₹100.50");
@@ -85,6 +88,7 @@ describe("Opening balances page: live totals (AC1)", () => {
     as("usr-farah", <OpeningBalancesPage companyId="co-in" />);
     await type("Debit 1100 Bank", "0.1");
     await type("Debit 1300 Inventory finished goods", "0.2");
+    turn("Next");
     await type("Credit 3000 Share capital", "1");
     expect(totals()).toHaveTextContent("Total debits ₹0.30");
     expect(totals()).toHaveTextContent("Difference ₹0.70");
@@ -117,17 +121,20 @@ describe("Opening balances page: form layout (AC1)", () => {
     expect(screen.getByLabelText("Debit 1100 Bank")).toHaveAttribute("id", "ob-dr-1100");
     expect(screen.getByLabelText("Credit 1100 Bank")).toHaveAttribute("id", "ob-cr-1100");
     const table = screen.getByRole("table", { name: "Opening balances" });
-    // 1330 Work in progress (E18.2) and 2170 TDS payable (E20.2) join the form: 26 accounts, so the 26th
-    // (3100 Retained earnings) sits on page 2 of the default 25-row page.
+    // 1330 Work in progress (E18.2) and 2170 TDS payable (E20.2) joined the form, then 1200 Trade receivables (E25.4): 27 accounts,
+    // so 3000 and 3100 sit on page 2 of the default 25-row page.
     expect(within(table).getAllByLabelText(/^Debit /)).toHaveLength(25);
     expect(within(table).getAllByLabelText(/^Credit /)).toHaveLength(25);
+    expect(within(table).getByLabelText("Debit 1200 Trade receivables")).toHaveAttribute("id", "ob-dr-1200");
     expect(within(table).getByLabelText("Debit 1330 Work in progress")).toHaveAttribute("id", "ob-dr-1330");
     expect(within(table).getByLabelText("Credit 2170 TDS payable")).toHaveAttribute("id", "ob-cr-2170");
+    expect(within(table).queryByLabelText("Debit 3000 Share capital")).not.toBeInTheDocument();
     expect(within(table).queryByLabelText("Debit 3100 Retained earnings")).not.toBeInTheDocument();
     const next = screen.getByRole("button", { name: "Next" });
     expect(next).toBeEnabled();
     fireEvent.click(next);
-    expect(within(table).getAllByLabelText(/^Debit /)).toHaveLength(1);
+    expect(within(table).getAllByLabelText(/^Debit /)).toHaveLength(2);
+    expect(within(table).getByLabelText("Debit 3000 Share capital")).toHaveAttribute("id", "ob-dr-3000");
     expect(within(table).getByLabelText("Debit 3100 Retained earnings")).toHaveAttribute("id", "ob-dr-3100");
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
@@ -151,8 +158,7 @@ describe("Opening balances page: problems list", () => {
     expect(within(alert).getAllByRole("listitem").map((li) => li.textContent)).toEqual([R15_FIRST, R15_SECOND]);
     expect(await openings()).toHaveLength(0);
 
-    // 3100 is the 26th account since 2170 (E20.2), on page 2; the page-1 amounts must still count.
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    // 3100 is on page 2 with 3000; the page-1 amounts must still count.
     await type("Debit 3100 Retained earnings", "50000");
     expect(totals()).toHaveTextContent("Difference ₹0.00");
     fireEvent.click(screen.getByRole("button", POST));
@@ -168,7 +174,10 @@ describe("Opening balances page: problems list", () => {
 
   it("lists several bad rows each in its own item, in code order", async () => {
     as("usr-farah", <OpeningBalancesPage companyId="co-in" />);
+    await screen.findByLabelText("Debit 1100 Bank");
+    turn("Next");
     await type("Credit 3000 Share capital", "abc");
+    turn("Previous");
     await type("Debit 1100 Bank", "100");
     await type("Credit 1100 Bank", "100");
     await type("Debit 2000 Trade payables", "1.234");
@@ -198,6 +207,7 @@ describe("Opening balances page: problems list", () => {
   it("posts once on a double click of Post", async () => {
     as("usr-farah", <OpeningBalancesPage companyId="co-in" />);
     await type("Debit 1100 Bank", "100");
+    turn("Next");
     await type("Credit 3000 Share capital", "100");
     const button = screen.getByRole("button", POST);
     fireEvent.click(button);

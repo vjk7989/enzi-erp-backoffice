@@ -17,32 +17,32 @@ const none = new Set<string>();
 // §5 A2 starter mapping, written out from the spec.
 const A2: Record<string, string> = {
   "1100": "cash", "1110": "cash", "1120": "cash", "1130": "cash", "1140": "cash",
-  "1250": "receivable",
+  "1200": "receivable", "1250": "receivable",
   "1300": "inventory", "1310": "inventory", "1320": "inventory", "1330": "inventory",
   "1400": "current-asset", "1410": "current-asset",
   "2000": "payable", "2100": "payable", "2150": "payable", "2500": "payable",
   "2160": "tax", "2170": "tax", "2200": "tax", "2210": "tax", "2220": "tax",
   "2300": "current-liability", "2400": "current-liability", "2410": "current-liability",
   "3000": "equity", "3100": "equity",
-  "4000": "sales", "4010": "sales", "4100": "sales",
+  "4000": "sales", "4010": "sales", "4020": "sales", "4100": "sales",
   "4050": "sales-returns",
   "4200": "other-income",
   "4900": "exchange-gain",
   "5000": "cost-of-sales", "5010": "cost-of-sales",
   "5100": "price-variance",
-  "6000": "operating-expense", "6010": "operating-expense", "6100": "operating-expense", "6200": "operating-expense", "6210": "operating-expense",
+  "6000": "operating-expense", "6010": "operating-expense", "6100": "operating-expense", "6200": "operating-expense", "6210": "operating-expense", "6600": "operating-expense",
   "6900": "exchange-loss",
   "5300": "cost-of-sales",
 };
 
 describe("starter chart against A2 and R1", () => {
-  it("A2 lists exactly the 42 starter codes, in the same order as the chart", () => {
-    expect(Object.keys(A2)).toHaveLength(42);
+  it("A2 lists exactly the 45 starter codes, in the same order as the chart", () => {
+    expect(Object.keys(A2)).toHaveLength(45);
     expect([...STARTER_CHART.map((c) => c.code)].sort()).toEqual(Object.keys(A2).sort());
-    // The first 38 stay in code order; 5300 (E9.1), 1330 (E18.2), then 6010 and 6210 (E35.1) are appended last, not slotted in.
+    // The first 38 stay in code order; 5300 (E9.1), 1330 (E18.2), 6010 and 6210 (E35.1), then 1200, 4020 and 6600 (E25.4) are appended last, not slotted in.
     const codes = STARTER_CHART.map((c) => c.code);
     expect(codes.slice(0, 38)).toEqual([...codes.slice(0, 38)].sort());
-    expect(codes.slice(38)).toEqual(["5300", "1330", "6010", "6210"]);
+    expect(codes.slice(38)).toEqual(["5300", "1330", "6010", "6210", "1200", "4020", "6600"]);
   });
   it.each(STARTER_CHART.map((c) => [c.code, c] as const))("%s has its A2 sub-type under its own type", (code, c) => {
     expect(c.subType).toBe(A2[code]);
@@ -136,7 +136,7 @@ describe("AccountSchema bounds", () => {
 describe("chartFrom edges", () => {
   it("empty records equal the starter chart field by field, all active", () => {
     const c = chartFrom([]);
-    expect(c).toHaveLength(42);
+    expect(c).toHaveLength(45);
     // chartFrom sorts by code, so 5300 sits after 5100 and 1330 after 1320 rather than last as in STARTER_CHART.
     const sorted = [...STARTER_CHART].sort((x, y) => (x.code < y.code ? -1 : x.code > y.code ? 1 : 0));
     c.forEach((x, i) => expect(x).toEqual({ ...sorted[i], status: "active" }));
@@ -155,7 +155,7 @@ describe("chartFrom edges", () => {
   it("two records with one system code still give one entry", () => {
     const c = chartFrom([rec({ id: "s1", code: "1100", name: "Bank A" }), rec({ id: "s2", code: "1100", name: "Bank B" })]);
     expect(c.filter((x) => x.code === "1100")).toHaveLength(1);
-    expect(c).toHaveLength(42);
+    expect(c).toHaveLength(45);
   });
   it("an orphan parentId leaves no parentCode", () => {
     const c = chartFrom([rec({ id: "k", code: "6310", parentId: "gone" })]);
@@ -169,7 +169,7 @@ describe("chartFrom edges", () => {
         subType: ({ "1": "current-asset", "2": "payable" } as Record<string, string>)[code[0]!] ?? "operating-expense" }),
     );
     const codes = chartFrom(recs).map((x) => x.code);
-    expect(codes).toHaveLength(47);
+    expect(codes).toHaveLength(50);
     expect(codes).toEqual([...codes].sort());
     expect(codes.indexOf("1500")).toBe(codes.indexOf("1410") + 1);
   });

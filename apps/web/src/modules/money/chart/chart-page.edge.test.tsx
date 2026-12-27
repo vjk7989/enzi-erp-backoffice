@@ -103,7 +103,7 @@ describe("Add account (AC2, AC7)", () => {
 
   it("the heading list holds only active, unposted, top-level founder accounts of the same type and sub-type", async () => {
     await accountRepo.create({ code: "1500", name: "Deposits", type: "asset", subType: "current-asset", status: "active" });
-    await accountRepo.create({ code: "6600", name: "Old heading", type: "expense", subType: "operating-expense", status: "retired" });
+    await accountRepo.create({ code: "6700", name: "Old heading", type: "expense", subType: "operating-expense", status: "retired" });
     await post("6500", 100);
     as("usr-farah", <ChartPage />);
     await rowOf("1100");
@@ -119,6 +119,7 @@ describe("Add account (AC2, AC7)", () => {
 
   it.each([
     ["system", "1100", "Asset", "Cash and bank"],
+    ["new system (E25.4)", "6600", "Expense", "Operating expense"],
     ["founder", "6500", "Expense", "Operating expense"],
   ])("a code clash with a %s code shows the accountProblem sentence and saves nothing", async (_k, code, type, sub) => {
     as("usr-farah", <ChartPage />);
@@ -128,7 +129,7 @@ describe("Add account (AC2, AC7)", () => {
     fill(code, "Clash");
     submit(dialog);
     expect(await within(dialog).findByText(`Code ${code} is already in the chart.`)).toBeInTheDocument();
-    expect(await all()).toHaveLength(50);
+    expect(await all()).toHaveLength(53);
     expect(await lines()).toHaveLength(0);
     expect(toast).not.toHaveBeenCalled();
   });
@@ -146,7 +147,7 @@ describe("Add account (AC2, AC7)", () => {
     fill(code, "Store security");
     submit(dialog);
     expect(await within(dialog).findByText(sentence)).toBeInTheDocument();
-    expect(await all()).toHaveLength(50);
+    expect(await all()).toHaveLength(53);
     expect(await lines()).toHaveLength(0);
   });
 
@@ -160,7 +161,7 @@ describe("Add account (AC2, AC7)", () => {
     fill("6340", name);
     submit(dialog);
     expect(await within(dialog).findByText("Enter a name of up to 60 letters.")).toBeInTheDocument();
-    expect(await all()).toHaveLength(50);
+    expect(await all()).toHaveLength(53);
     expect(await lines()).toHaveLength(0);
   });
 
@@ -179,7 +180,7 @@ describe("Add account (AC2, AC7)", () => {
     submit(dialog);
     await waitFor(async () => expect(await lines()).toHaveLength(1));
     const records = await all();
-    expect(records).toHaveLength(51);
+    expect(records).toHaveLength(54);
     const added = records.find((r) => r.code === "6340");
     expect(added).toMatchObject({ name: "Store security", type: "expense", subType: "operating-expense", status: "active" });
     expect(added?.parentId).toBeUndefined();
@@ -194,7 +195,7 @@ describe("Add account (AC2, AC7)", () => {
     fill("6340", "Store security");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await all()).toHaveLength(50);
+    expect(await all()).toHaveLength(53);
     expect(await lines()).toHaveLength(0);
   });
 });
@@ -245,7 +246,7 @@ describe("Edit (AC3)", () => {
     await waitFor(async () => expect(await find("6510")).toBeDefined());
     expect((await find("6510"))?.id).toBe("acc-6500");
     expect(await find("6500")).toBeUndefined();
-    expect(await all()).toHaveLength(50);
+    expect(await all()).toHaveLength(53);
     expect((await lines()).map((l) => l.text)).toEqual(["Edited account 6510 Bank charges"]);
   });
 
@@ -270,7 +271,7 @@ describe("Edit (AC3)", () => {
     submit(dialog, "Save changes");
     await waitFor(async () => expect((await find("6500"))?.name).toBe("Bank fees"));
     expect(await lines()).toEqual([expect.objectContaining({ recordId: "acc-6500", text: "Edited account 6500 Bank fees" })]);
-    expect(await all()).toHaveLength(50);
+    expect(await all()).toHaveLength(53);
   });
 
   it("a heading with children cannot change its sub-type (child sentence) or go under another heading", async () => {
@@ -436,24 +437,29 @@ describe("Permissions (AC5, AC6)", () => {
 describe("Tree, pills and links (AC1, AC5)", () => {
   const codesOnPage = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelector("td")?.textContent ?? "");
 
-  it("children sit under their heading and only the 42 system accounts carry the System pill", async () => {
+  it("children sit under their heading and only the 45 system accounts carry the System pill", async () => {
     await accountRepo.update("acc-6000", { parentId: "acc-6500" });
     as("usr-farah", <ChartPage />);
     await rowOf("1100");
     const table = screen.getByRole("table", { name: "Chart of accounts" });
-    const pills = () => within(table).queryAllByText("System").length;
+    // 53 rows are three pages of 25: the codes with the pill are read on each page.
+    const withPill = () => within(table).queryAllByText("System").map((p) => p.closest("tr")!.querySelector("td")!.textContent);
     const order = codesOnPage();
-    let system = pills();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await waitFor(() => expect(codesOnPage()[0]).not.toBe(order[0]));
-    order.push(...codesOnPage());
-    system += pills();
-    expect(order).toHaveLength(50);
-    expect(system).toBe(42);
-    for (const founder of ["6300", "6310", "6320", "6330", "6400", "6410", "6420", "6500"])
-      expect(within(await rowOf(founder)).queryByText("System")).not.toBeInTheDocument();
+    const system = withPill();
+    for (const size of [25, 3]) {
+      const first = codesOnPage()[0];
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      await waitFor(() => expect(codesOnPage()[0]).not.toBe(first));
+      expect(codesOnPage()).toHaveLength(size);
+      order.push(...codesOnPage());
+      system.push(...withPill());
+    }
+    expect(order).toHaveLength(53);
+    expect(new Set(order).size).toBe(53);
+    expect(system).toHaveLength(45);
+    for (const founder of ["6300", "6310", "6320", "6330", "6400", "6410", "6420", "6500"]) expect(system).not.toContain(founder);
     expect(order.slice(order.indexOf("6300"), order.indexOf("6300") + 4)).toEqual(["6300", "6310", "6320", "6330"]);
-    expect(order.slice(order.indexOf("6500"), order.indexOf("6500") + 3)).toEqual(["6500", "6000", "6900"]);
+    expect(order.slice(order.indexOf("6500"), order.indexOf("6500") + 4)).toEqual(["6500", "6000", "6600", "6900"]);
     expect(within(await rowOf("6000")).getByText("6500 Bank charges")).toBeInTheDocument();
     expect(within(await rowOf("6000")).getByText("System")).toBeInTheDocument();
   });
@@ -477,7 +483,10 @@ describe("Tree, pills and links (AC1, AC5)", () => {
     await retireIn("6500");
     as("usr-farah", <BookDetail id="co-in" />);
     const table = await screen.findByRole("table", { name: "Chart of accounts" });
-    fireEvent.click(within(table.parentElement!.parentElement!).getByRole("button", { name: "Next" }));
+    // 6500 is row 51 of 53, so it is on the third page of 25.
+    const next = within(table.parentElement!.parentElement!).getByRole("button", { name: "Next" });
+    fireEvent.click(next);
+    fireEvent.click(next);
     const row = (await within(table).findByText("6500", { selector: "td" })).closest("tr") as HTMLElement;
     expect(within(row).getByText("Retired")).toBeInTheDocument();
     expect(within(row).getByText("Operating expense")).toBeInTheDocument();

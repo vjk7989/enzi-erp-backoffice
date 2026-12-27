@@ -20,7 +20,7 @@ describe("Opening balances page: paging", () => {
       fireEvent.change(screen.getByLabelText("Debit 3100 Retained earnings"), { target: { value } });
       // The table resets its page after the render, so give it the chance to.
       await new Promise((done) => setTimeout(done, 20));
-      expect(screen.getByText("26–26 of 26")).toBeInTheDocument();
+      expect(screen.getByText("26–27 of 27")).toBeInTheDocument();
     }
     expect(screen.getByLabelText("Debit 3100 Retained earnings")).toHaveValue("50000");
   });

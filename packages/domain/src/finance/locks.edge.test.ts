@@ -17,7 +17,7 @@ describe("R1 modules", () => {
   // The lists of R1, with the stock types spelled out as the posting run names them.
   const R1: Record<Exclude<LockModule, "money">, string[]> = {
     buying: ["receipt", "supplier-invoice", "jobber-bill", "debit-note", "landed-cost", "expense"],
-    selling: ["pos-invoice", "web-payment", "web-invoice", "credit-note", "credit-issue", "points", "till-close"],
+    selling: ["pos-invoice", "business-invoice", "web-payment", "web-invoice", "credit-note", "credit-issue", "points", "till-close"],
     stock: ["stock-adjustment", "stock-count", "cogs", "cogs-return", "capitalisation", "stock-conversion", "wip-clearance", "wip-write-off", "customs-transfer", "customs-transfer-in"],
   };
   const inTable = (m: LockModule) => Object.keys(MODULE_BY_SOURCE).filter((t) => MODULE_BY_SOURCE[t] === m).sort();
@@ -27,7 +27,7 @@ describe("R1 modules", () => {
   });
 
   it("money holds its named types, and also manual journals, reversals and any unlisted type", () => {
-    for (const t of ["opening-balance", "payment", "supplier-advance", "credit-settlement", "vendor-refund", "deposit", "settlement", "fx-revaluation"]) expect(MODULE_BY_SOURCE[t], t).toBe("money");
+    for (const t of ["opening-balance", "payment", "supplier-advance", "credit-settlement", "vendor-refund", "deposit", "settlement", "fx-revaluation", "customer-receipt", "customer-receipt-cancel", "customer-write-off"]) expect(MODULE_BY_SOURCE[t], t).toBe("money");
     for (const t of ["manual", "", "something-new"]) expect(moduleOf(t), t).toBe("money");
   });
 
@@ -37,10 +37,10 @@ describe("R1 modules", () => {
       .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && f !== "locks.ts")
       .map((f) => readFileSync(new URL(f, dir), "utf8"))
       .join("\n");
-    const patterns = [/sourceKey\("([a-z-]+)"/g, /\{ type: "([a-z-]+)", id\b/g, /\bdraft\([^,()]+, [^,()]+, "([a-z-]+)"/g, /OPENING_SOURCE = "([a-z-]+)"/g];
+    const patterns = [/sourceKey\("([a-z-]+)"/g, /\{ type: "([a-z-]+)", id\b/g, /\bdraft\([^,()]+, [^,()]+, "([a-z-]+)"/g, /OPENING_SOURCE = "([a-z-]+)"/g, /\bpost\([^,()]+, "([a-z-]+)"/g];
     const found = new Set(patterns.flatMap((p) => [...text.matchAll(p)].map((m) => m[1]!)));
     // One per pattern, so a pattern that stops matching fails here instead of passing on nothing.
-    for (const t of ["expense", "customs-transfer-in", "supplier-invoice", "opening-balance"]) expect([...found]).toContain(t);
+    for (const t of ["expense", "customs-transfer-in", "supplier-invoice", "opening-balance", "business-invoice"]) expect([...found]).toContain(t);
     expect([...found].filter((t) => !Object.hasOwn(MODULE_BY_SOURCE, t))).toEqual([]);
   });
 });

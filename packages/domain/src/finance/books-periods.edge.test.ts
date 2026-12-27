@@ -50,6 +50,9 @@ const PLAN_CHART: readonly [string, string][] = [
   ["1330", "Work in progress"],
   ["6010", "Goodwill to customers"],
   ["6210", "Store petty expenses"],
+  ["1200", "Trade receivables"],
+  ["4020", "Sales business"],
+  ["6600", "Bad debts"],
 ];
 
 const book: Book = {
@@ -69,7 +72,7 @@ const facts = { today: "2027-12-14", pending: 0, drafts: 0, exceptions: 0, place
 const close = (p: Period): Period => ({ ...p, status: "closed" });
 
 describe("STARTER_CHART edges", () => {
-  it("matches the plan's 42 codes and names in order (5300 appended by E9.1, 1330 by E18.2, then 6010 and 6210 by E35.1)", () => {
+  it("matches the plan's 45 codes and names in order (5300 appended by E9.1, 1330 by E18.2, 6010 and 6210 by E35.1, then 1200, 4020 and 6600 by E25.4)", () => {
     expect(STARTER_CHART.map((c) => [c.code, c.name])).toEqual(PLAN_CHART);
   });
   it("has unique 4-digit codes", () => {
