@@ -3,7 +3,7 @@
 import { can } from "@enzi/domain/access";
 import { nextNumber } from "@enzi/domain";
 import { canReceive, lineRemaining } from "@enzi/domain/procurement/purchase-order";
-import { ARRIVAL_DOCUMENTS, ArrivalSchema, type Arrival } from "@enzi/domain/warehouse/arrival";
+import { ARRIVAL_DOCUMENTS, ArrivalSchema, requiredDocuments, type Arrival } from "@enzi/domain/warehouse/arrival";
 import type { IncomingShipment } from "@enzi/domain/warehouse/incoming";
 import { localToday } from "@enzi/domain/dates";
 import { Button, Card, CardContent, EmptyState, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Textarea, toast } from "@enzi/ui";
@@ -141,7 +141,7 @@ function FormBody({ shipment, initialPoId = "" }: { shipment?: IncomingShipment;
           </div>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium">Documents that came with it</legend>
-            {ARRIVAL_DOCUMENTS.map((d) => (
+            {ARRIVAL_DOCUMENTS.filter((d) => !shipment || requiredDocuments(shipment.crossBorder).includes(d.key)).map((d) => (
               <label key={d.key} className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"

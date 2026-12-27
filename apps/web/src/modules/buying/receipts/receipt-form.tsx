@@ -123,7 +123,7 @@ export function ReceiptForm() {
   return <FormBody key={po.id} po={po} arrivalId={arrival?.id} expected={expected} />;
 }
 
-/** `expected`: what the arrival's shipment still has on the way per order line; "Shipped" starts from it. */
+/** `expected`: what the arrival's shipment still has on the way per order line; "Received" and "Shipped" start from it. */
 function FormBody({ po, arrivalId, expected }: { po: PurchaseOrder; arrivalId?: string; expected?: ReadonlyMap<string, number> }) {
   const router = useRouter();
   const { user } = useSession();
@@ -136,14 +136,14 @@ function FormBody({ po, arrivalId, expected }: { po: PurchaseOrder; arrivalId?: 
   const { data: prodOrders } = productionOrderHooks.useList(ALL_ROWS);
   const { data: inspections } = inspectionHooks.useList(ALL_ROWS);
   const { data: receipts } = receiptHooks.useList(ALL_ROWS);
-  const [qtys, setQtys] = useState<string[]>(() => open.map((l) => String(l.qty)));
+  const startOf = (l: (typeof open)[number]) => (expected ? (expected.get(l.poLineId) ?? 0) : l.qty);
+  const [qtys, setQtys] = useState<string[]>(() => open.map((l) => String(startOf(l))));
   const [units, setUnits] = useState<Unit[]>(() => open.map((l) => l.uom));
-  const shippedStart = (l: (typeof open)[number]) => (expected ? (expected.get(l.poLineId) ?? 0) : l.qty);
-  const [shipped, setShipped] = useState<string[]>(() => open.map((l) => String(shippedStart(l))));
+  const [shipped, setShipped] = useState<string[]>(() => open.map((l) => String(startOf(l))));
   const [damaged, setDamaged] = useState<string[]>(() => open.map(() => "0"));
   /** The exact PO-unit number of each field the user has not typed in (the prefill); typing in a field drops it. */
   const [exact, setExact] = useState<Record<string, number>>(() =>
-    Object.fromEntries(open.flatMap((l, i) => [[`qty-${i}`, l.qty], [`shipped-${i}`, shippedStart(l)], [`damaged-${i}`, 0]])),
+    Object.fromEntries(open.flatMap((l, i) => [[`qty-${i}`, startOf(l)], [`shipped-${i}`, startOf(l)], [`damaged-${i}`, 0]])),
   );
   const typed = (key: string, set: (f: (q: string[]) => string[]) => void, i: number, value: string) => {
     setExact((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== `${key}-${i}`)));
@@ -302,7 +302,7 @@ function FormBody({ po, arrivalId, expected }: { po: PurchaseOrder; arrivalId?: 
       <PageHeader
         eyebrow={po.number}
         title={`Record what arrived from ${supplier?.name ?? "the supplier"}`}
-        subtitle="Quantities start at what is still owed. Change them to what was actually counted."
+        subtitle={`Quantities start at what ${expected ? "the shipment still has on the way" : "is still owed"}. Change them to what was actually counted.`}
         back={{ label: "Buying · Receipts", href: "/buying/receipts" }}
       />
       {errors.length > 0 ? (

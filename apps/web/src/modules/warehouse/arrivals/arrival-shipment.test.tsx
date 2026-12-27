@@ -25,11 +25,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-/** 1,000 m of Ember jersey (kept in kilos) in one line, 400 of them on a shipment. */
-async function shipment() {
+/** 1,000 m of Ember jersey (kept in kilos) in one line, 400 of them on a shipment; `extra` adds a line that is not on it. */
+async function shipment(extra = false) {
   const base = (await poRepo.get("po-in-000212"))!;
   const line = { ...base.lines[0]!, id: "po-x-l1", uom: "m" as const, qty: 1000, receivedQty: 0 };
-  await poRepo.createWithId("po-x", { ...base, number: "PO-IN-900001", status: "confirmed", lines: [line] });
+  await poRepo.createWithId("po-x", { ...base, number: "PO-IN-900001", status: "confirmed", lines: extra ? [line, { ...line, id: "po-x-l2", qty: 50 }] : [line] });
   const made = await createIncomingNow({ mode: "road", carrier: "Gati", transportNo: "G-1", lines: [{ poId: "po-x", poLineId: "po-x-l1", qty: 400 }], planned: { departed: "2026-12-16", landed: "2026-12-17", cleared: "2026-12-18", arrives: "2026-12-20" } }, founder());
   if (!made.ok) throw new Error(made.error);
   return made.patch;
@@ -49,7 +49,7 @@ const receiptOf = async (arrivalId: string) => (await receiptRepo.list(ALL)).ite
 
 describe("arrival and receipt from a shipment", () => {
   it("receipt form: 400 shipped, 390 received is 10 short; the shipment reads Received; a second truck can follow", async () => {
-    const s = await shipment();
+    const s = await shipment(true);
     await recordArrival(s.id);
     await waitFor(async () => expect(await mine(s.id)).toHaveLength(1));
     const [a] = await mine(s.id);
@@ -59,6 +59,9 @@ describe("arrival and receipt from a shipment", () => {
     search = `po=po-x&arrival=${a!.id}`;
     renderAs(<ReceiptForm />, "usr-rajesh");
     expect(await screen.findByLabelText("Shipped per dispatch note, line 1")).toHaveValue("400");
+    expect(screen.getByLabelText("Quantity received, line 1")).toHaveValue("400");
+    expect(screen.getByLabelText("Quantity received, line 2")).toHaveValue("0");
+    expect(screen.getByLabelText("Shipped per dispatch note, line 2")).toHaveValue("0");
     fireEvent.change(screen.getByLabelText("Quantity received, line 1"), { target: { value: "390" } });
     fireEvent.click(screen.getByRole("button", { name: "Post this receipt" }));
     await waitFor(async () => expect((await receiptOf(a!.id))?.status).toBe("posted"), { timeout: 5000 });
@@ -90,6 +93,15 @@ describe("arrival and receipt from a shipment", () => {
     await waitFor(async () => expect((await receiptOf(a!.id))?.status).toBe("posted"), { timeout: 5000 });
     expect(claimTotals((await receiptOf(a!.id))!).short).toBe(10);
   }, 60_000);
+
+  it.each([
+    ["ish-seed-1", "po-in-000213", 3],
+    ["ish-seed-2", "po-sg-000003", 7],
+  ])("lists the papers of %s as its page does: %s asks for %i", async (id, po, n) => {
+    search = `shipment=${id}&po=${po}`;
+    renderAs(<ArrivalForm />);
+    expect(await screen.findAllByRole("checkbox")).toHaveLength(n);
+  });
 
   it("refuses to save when the shipment was cancelled meanwhile", async () => {
     const s = await shipment();
