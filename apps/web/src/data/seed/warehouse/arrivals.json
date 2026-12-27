@@ -22,6 +22,7 @@
   },
   {
     "id": "arr-seed-2",
+    "shipmentId": "ish-seed-1",
     "number": "ARR-000002",
     "poId": "po-in-000213",
     "arrivedAt": "2026-12-10",

@@ -1,0 +1,196 @@
+[
+  {
+    "id": "ish-seed-1",
+    "number": "ISH-000001",
+    "supplierId": "sup-kavya",
+    "companyId": "co-in",
+    "currency": "INR",
+    "deliverToId": "loc-bhiwandi",
+    "mode": "road",
+    "crossBorder": false,
+    "carrier": "Gati",
+    "transportNo": "GATI-55831",
+    "lines": [
+      {
+        "poId": "po-in-000213",
+        "poLineId": "po-in-000213-l1",
+        "qty": 500
+      }
+    ],
+    "dates": {
+      "departed": {
+        "planned": "2026-12-08",
+        "actual": "2026-12-08"
+      },
+      "arrives": {
+        "planned": "2026-12-10"
+      }
+    },
+    "documents": {
+      "commercialInvoice": true,
+      "packingList": true,
+      "transportDocument": true,
+      "certificateOfOrigin": false,
+      "billOfEntry": false,
+      "insurance": false,
+      "inspectionCertificate": false
+    },
+    "status": "open",
+    "history": [
+      {
+        "at": "2026-12-05T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao created the shipment."
+      }
+    ]
+  },
+  {
+    "id": "ish-seed-2",
+    "number": "ISH-000002",
+    "supplierId": "sup-valbiella",
+    "companyId": "co-sg",
+    "currency": "EUR",
+    "deliverToId": "loc-kavya",
+    "mode": "sea",
+    "crossBorder": true,
+    "carrier": "Maersk",
+    "transportNo": "MAEU-204417",
+    "lines": [
+      {
+        "poId": "po-sg-000003",
+        "poLineId": "po-sg-000003-l1",
+        "qty": 250
+      }
+    ],
+    "dates": {
+      "departed": {
+        "planned": "2026-11-26",
+        "actual": "2026-11-27"
+      },
+      "landed": {
+        "planned": "2026-12-16"
+      },
+      "cleared": {
+        "planned": "2026-12-18"
+      },
+      "arrives": {
+        "planned": "2026-12-19"
+      }
+    },
+    "documents": {
+      "commercialInvoice": true,
+      "packingList": true,
+      "transportDocument": true,
+      "certificateOfOrigin": true,
+      "billOfEntry": false,
+      "insurance": true,
+      "inspectionCertificate": false
+    },
+    "status": "open",
+    "history": [
+      {
+        "at": "2026-11-24T09:00:00.000Z",
+        "by": "Sujith",
+        "text": "Sujith created the shipment."
+      }
+    ]
+  },
+  {
+    "id": "ish-seed-3",
+    "number": "ISH-000003",
+    "supplierId": "sup-valbiella",
+    "companyId": "co-sg",
+    "currency": "EUR",
+    "deliverToId": "loc-kavya",
+    "mode": "air",
+    "crossBorder": true,
+    "carrier": "Emirates SkyCargo",
+    "lines": [
+      {
+        "poId": "po-sg-000003",
+        "poLineId": "po-sg-000003-l1",
+        "qty": 150
+      }
+    ],
+    "dates": {
+      "departed": {
+        "planned": "2026-12-18"
+      },
+      "landed": {
+        "planned": "2026-12-19"
+      },
+      "cleared": {
+        "planned": "2026-12-21"
+      },
+      "arrives": {
+        "planned": "2026-12-22"
+      }
+    },
+    "documents": {
+      "commercialInvoice": false,
+      "packingList": false,
+      "transportDocument": false,
+      "certificateOfOrigin": false,
+      "billOfEntry": false,
+      "insurance": false,
+      "inspectionCertificate": false
+    },
+    "status": "open",
+    "history": [
+      {
+        "at": "2026-12-08T09:00:00.000Z",
+        "by": "Sujith",
+        "text": "Sujith created the shipment."
+      }
+    ]
+  },
+  {
+    "id": "ish-seed-4",
+    "number": "ISH-000004",
+    "supplierId": "sup-douro",
+    "companyId": "co-sg",
+    "currency": "EUR",
+    "deliverToId": "loc-saigon",
+    "mode": "sea",
+    "crossBorder": true,
+    "carrier": "CMA CGM",
+    "lines": [
+      {
+        "poId": "po-sg-000004",
+        "poLineId": "po-sg-000004-l1",
+        "qty": 900
+      }
+    ],
+    "dates": {
+      "departed": {
+        "planned": "2026-12-16"
+      },
+      "landed": {
+        "planned": "2026-12-29"
+      },
+      "cleared": {
+        "planned": "2026-12-30"
+      },
+      "arrives": {
+        "planned": "2026-12-31"
+      }
+    },
+    "documents": {
+      "commercialInvoice": false,
+      "packingList": false,
+      "transportDocument": false,
+      "certificateOfOrigin": false,
+      "billOfEntry": false,
+      "insurance": false,
+      "inspectionCertificate": false
+    },
+    "status": "open",
+    "history": [
+      {
+        "at": "2026-12-10T09:00:00.000Z",
+        "by": "Aditi Rao",
+        "text": "Aditi Rao created the shipment."
+      }
+    ]
+  }
+]

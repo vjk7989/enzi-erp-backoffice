@@ -184,10 +184,10 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Quotes" })).toBeInTheDocument();
   });
 
-  it("renders all 17 Buying child links inside /buying", () => {
+  it("renders all 18 Buying child links inside /buying", () => {
     at("/buying");
     const buyingLi = screen.getByRole("link", { name: "Buying" }).closest("li")!;
-    expect(within(buyingLi).getAllByRole("link")).toHaveLength(18);
+    expect(within(buyingLi).getAllByRole("link")).toHaveLength(19);
   });
 
   it("icons are hidden from assistive tech", () => {

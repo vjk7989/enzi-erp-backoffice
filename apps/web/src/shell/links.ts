@@ -28,6 +28,7 @@ export type RecordKind =
   | "tax-invoices"
   | "credit-notes"
   | "arrivals"
+  | "incoming-shipments"
   | "transfer-batches"
   | "manifests"
   | "promotions"
@@ -55,7 +56,7 @@ const MONEY_KINDS: readonly RecordKind[] = ["journals", "payment-runs", "landed-
 const base = (kind: RecordKind) =>
   STOCK_KINDS.includes(kind) ? "/stock" : SELLING_KINDS.includes(kind) ? "/selling" : WAREHOUSE_KINDS.includes(kind) ? "/warehouse" : MAKING_KINDS.includes(kind) ? "/making" : MONEY_KINDS.includes(kind) ? "/money" : "/buying";
 
-export const recordHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/${kind}/view`, id);
+export const recordHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/${kind === "incoming-shipments" ? "shipments" : kind}/view`, id);
 export const editHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/${kind}/edit`, id);
 /** The new corrective action form, filled in from where the problem was found. */
 export const newActionHref = (from: { supplier?: string; problem: string; type: "inspection" | "receipt" | "roll"; source: string }) =>
