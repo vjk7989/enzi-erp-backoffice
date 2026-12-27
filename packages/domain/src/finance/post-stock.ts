@@ -138,12 +138,12 @@ export function postShrinkage(
   return { drafts };
 }
 
-const SALE_REFS = ["pos-sale", "sales-order"];
+export const SALE_REFS = ["pos-sale", "sales-order", "business-delivery"];
 
 /** Cost of goods sold on sales (Dr 5000 / Cr 1300) and back on customer returns (Dr 1300 / Cr 5000), at the average on each movement's local date. Rows without a sale reference (seeded history) post nothing. */
 export function postCogs(movements: readonly StockMovement[], costEvents: readonly CostEvent[], styles?: readonly Style[]): StockPosting {
   const sales = movements.filter((m) => m.kind === "sale" && m.refType !== undefined && SALE_REFS.includes(m.refType));
-  const returns = movements.filter((m) => m.kind === "sale-return" && m.refType === "customer-return");
+  const returns = movements.filter((m) => m.kind === "sale-return" && (m.refType === "customer-return" || m.refType === "business-return"));
   const a = postGroups(sales, costEvents, styles, "cogs", (g) => `COGS ${g.refId}`, () => ["5000", "1300"]);
   if ("refusal" in a) return a;
   const b = postGroups(returns, costEvents, styles, "cogs-return", (g) => `COGS return ${g.refId}`, () => ["1300", "5000"]);

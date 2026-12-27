@@ -320,6 +320,30 @@
     "status": "active"
   },
   {
+    "id": "acc-1200",
+    "code": "1200",
+    "name": "Trade receivables",
+    "type": "asset",
+    "subType": "receivable",
+    "status": "active"
+  },
+  {
+    "id": "acc-4020",
+    "code": "4020",
+    "name": "Sales business",
+    "type": "income",
+    "subType": "sales",
+    "status": "active"
+  },
+  {
+    "id": "acc-6600",
+    "code": "6600",
+    "name": "Bad debts",
+    "type": "expense",
+    "subType": "operating-expense",
+    "status": "active"
+  },
+  {
     "id": "acc-6900",
     "code": "6900",
     "name": "Exchange loss",

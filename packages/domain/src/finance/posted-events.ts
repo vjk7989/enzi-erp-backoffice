@@ -2,7 +2,7 @@ import type { PointEntry } from "../sales/loyalty";
 import type { CreditEntry } from "../sales/store-credit";
 import type { Movement } from "../stock/ledger";
 import { sourceKey, type Journal, type NewJournal } from "./journal";
-import { dayOf } from "./post-stock";
+import { dayOf, SALE_REFS } from "./post-stock";
 
 /**
  * The events that have no journal yet. The one rule for everything that can happen several times to one order.
@@ -41,12 +41,10 @@ export const coversOne = <E extends { draft: NewJournal }>(old: Journal, left: r
   return hit ? [hit] : [];
 };
 
-const SALE_REFS = ["pos-sale", "sales-order"];
-
 /**
  * Sale rows not yet in cost of sales, one item per order, owner and shipping action (rows with the same `at`), as openEvents gives them.
  * Used by posting AND by the landed-cost split, so both always agree on what is in the books.
- * Only rows with refType pos-sale or sales-order; old journals cover the rows recorded and dated up to them.
+ * Only rows with a refType in SALE_REFS; old journals cover the rows recorded and dated up to them.
  */
 export function openSales(
   movements: readonly Movement[],

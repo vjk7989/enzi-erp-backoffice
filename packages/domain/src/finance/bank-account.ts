@@ -27,7 +27,7 @@ export function nextLedgerCode(chart: readonly ChartAccount[]): { ok: true; code
   return { ok: false, error: "All bank account codes 1150-1199 are used." };
 }
 
-export const CONTROL_ACCOUNTS: readonly string[] = ["1250", "2000", "2100", "2300", "2400", "2410", "2500"];
+export const CONTROL_ACCOUNTS: readonly string[] = ["1200", "1250", "2000", "2100", "2300", "2400", "2410", "2500"];
 /** Inventory accounts and the control list: only the system, or the founder with a reason, posts here. */
 export const isControlAccount = (a: Pick<ChartAccount, "code" | "subType">): boolean => a.subType === "inventory" || CONTROL_ACCOUNTS.includes(a.code);
 
