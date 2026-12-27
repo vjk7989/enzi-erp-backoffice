@@ -11,6 +11,7 @@ import { CUSTOMS_FROM, CUSTOMS_TO, skuIdFor } from "@enzi/domain/stock/receipt-s
 import { ledgerRepo } from "@/src/modules/stock/ledger/data";
 import { materialRepo } from "../materials/data";
 import { poRepo } from "../purchase-orders/data";
+import { receiptRepo } from "../receipts/data";
 
 export const returnRepo = createLocalRepository<ReturnNote>({
   name: "returns",
@@ -77,11 +78,13 @@ export function sendReturnNow(noteId: string, rows: readonly SendRow[], location
     if (!po) return { ok: false, error: "We could not find the purchase order." };
     const skuIdsByLine = skuIdsOfLines(note.lines, (await materialRepo.list({ pageSize: 10_000 })).items);
     const ledger = (await ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER })).items;
+    // the order's receipts say what each line's quantity is in stock (E40.3)
+    const receipts = (await receiptRepo.list({ pageSize: 10_000 })).items.filter((r) => r.poId === note.poId);
     const gone = ledger.filter((m) => m.kind === "supplier-return" && m.refId === noteId);
 
     if (gone.length > 0) {
       const left = gone.map((m) => ({ skuId: m.skuId, state: m.state as SendRow["state"], have: -m.qty, qty: -m.qty }));
-      const done = sendReturn(note, left, { ownerId: gone[0]!.ownerId, locationId: gone[0]!.locationId, skuIdsByLine }, { ...ctx, at: gone[0]!.at });
+      const done = sendReturn(note, left, { ownerId: gone[0]!.ownerId, locationId: gone[0]!.locationId, skuIdsByLine, receipts }, { ...ctx, at: gone[0]!.at });
       if (!done.ok) return done;
       return { ok: true, patch: await returnRepo.update(noteId, done.patch.patch) };
     }
@@ -97,7 +100,7 @@ export function sendReturnNow(noteId: string, rows: readonly SendRow[], location
       ...r,
       have: stock.find((b) => b.skuId === r.skuId && b.state === r.state && (b.binId ?? "") === (r.binId ?? "") && (b.lotId ?? "") === (r.lotId ?? ""))?.qty ?? 0,
     }));
-    const r = sendReturn(note, fresh, { ownerId, locationId, skuIdsByLine }, ctx);
+    const r = sendReturn(note, fresh, { ownerId, locationId, skuIdsByLine, receipts }, ctx);
     if (!r.ok) return r;
     try {
       await ledgerRepo.append(r.patch.movements);

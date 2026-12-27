@@ -1,8 +1,8 @@
 "use client";
 
-import { sendRows, type ReturnNote, type SendRow } from "@enzi/domain/procurement/return-note";
+import { lineInStock, sendRows, type ReturnNote, type SendRow } from "@enzi/domain/procurement/return-note";
 import { skusOf } from "@enzi/domain/product/style";
-import { round3 } from "@enzi/domain/stock/ledger";
+import { isMaterialSku, round3 } from "@enzi/domain/stock/ledger";
 import { Button, DataTable, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Field, FieldError, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, toast } from "@enzi/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -47,7 +47,7 @@ export function SendDialog({ note, onClose }: { note: ReturnNote; onClose: () =>
   const qc = useQueryClient();
   const { ctx } = useActor();
   const { data: po } = poHooks.useOne(note.poId);
-  const { data: receipt, isLoading: loadingReceipt } = receiptHooks.useOne(note.receiptId);
+  const { data: allReceipts } = receiptHooks.useList({ pageSize: 10_000 });
   const { data: movements } = useMovements();
   const { data: returns } = returnHooks.useList(ALL_ROWS);
   const { data: styles } = stylesHooks.useList(ALL_STYLES);
@@ -57,9 +57,11 @@ export function SendDialog({ note, onClose }: { note: ReturnNote; onClose: () =>
   const [sending, setSending] = useState(false);
   const skus = useMemo(() => new Map((styles?.items ?? []).flatMap((s) => skusOf(s).map((k) => [k.id, { item: `${s.name} · ${k.colour.name}`, size: k.size }] as const))), [styles]);
 
-  const ready = !m.loading && po && movements && returns && styles && !loadingReceipt;
+  const receipts = allReceipts?.items.filter((r) => r.poId === note.poId) ?? [];
+  const receipt = receipts.find((r) => r.id === note.receiptId);
+  const ready = !m.loading && po && movements && returns && styles && allReceipts;
   const skuIds = skuIdsOfLines(note.lines, m.materials);
-  const rowsAt = (locationId: string) => (ready ? sendRows(note, skuIds, movements, locationId, po.companyId, returns.items) : []);
+  const rowsAt = (locationId: string) => (ready ? sendRows(note, skuIds, movements, locationId, po.companyId, returns.items, receipts) : []);
   const place = chosen || receipt?.locationId || m.locations.find((l) => rowsAt(l.id).length > 0)?.id || "";
   const name = (skuId: string) => skus.get(skuId) ?? { item: m.materialLabel(skuId), size: "" };
   // An earlier try took the stock but did not save the note: sending again only completes it.
@@ -82,7 +84,10 @@ export function SendDialog({ note, onClose }: { note: ReturnNote; onClose: () =>
     };
   });
   const total = round3(lines.reduce((s, l) => s + (Number(l.typed) || 0), 0));
-  const raised = round3(note.lines.reduce((s, l) => s + l.qty, 0));
+  // both totals are in the stock unit; it is named when every line is a material counted in the same one
+  const inStock = note.lines.map((l) => lineInStock(l, receipts, note.receiptId));
+  const raised = round3(inStock.reduce((s, l) => s + l.qty, 0));
+  const unit = skuIds.flat().every(isMaterialSku) && new Set(inStock.map((l) => l.uom)).size === 1 ? ` ${inStock[0]!.uom}` : "";
   const nothing = !left && !cleared && lines.length === 0;
 
   /** The rules name stock by its code; people know it by name. Longest first, so no code is replaced inside another. */
@@ -142,7 +147,7 @@ export function SendDialog({ note, onClose }: { note: ReturnNote; onClose: () =>
               <>
                 <DataTable data={lines} columns={COLUMNS} caption="Stock that can be sent" />
                 <p className="text-sm font-medium">
-                  {total} of {raised} raised
+                  {total} of {raised}{unit} raised
                 </p>
               </>
             )}

@@ -3,6 +3,7 @@ import { balances, onHand, ownerChange, type NewMovement, type StockState } from
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ledgerRepo } from "@/src/modules/stock/ledger/data";
 import { materialRepo } from "../materials/data";
+import { receiptRepo } from "../receipts/data";
 import { ALL_ROWS, returnRepo, sendReturnNow } from "./data";
 
 const ID = "ret-grt-1";
@@ -160,5 +161,36 @@ describe("stored notes and the ledger as a whole", () => {
     expect((await send(rows)).ok).toBe(true);
     expect(balances(await ledger(), { skuId: FAB })).toEqual([]);
     expect(ReturnNoteSchema.parse(await returnRepo.get(ID)).sent).toEqual({ on: "2026-12-10", locationId: LOC });
+  });
+});
+
+describe("sendReturnNow: ordered in metres, kept in kilos (E40.3)", () => {
+  it.each([
+    { name: "in full, 0.002 kg short of 21.739", kg: 21.737, metres: 100 },
+    { name: "in part", kg: 10, metres: 46 },
+  ])("a half-finished send ends as an unbroken one does: $name", async ({ kg, metres }) => {
+    const { id: _, createdAt: _c, updatedAt: _u, ...like } = (await receiptRepo.get("rcp-000007"))!;
+    const receipt = await receiptRepo.create({
+      ...like, number: "GRN-009041", status: "posted", poId: "po-in-000206",
+      lines: [{ poLineId: "edge-l1", materialId: FAB, uom: "m", qty: 300, qc: "passed", stock: { qty: 65.217, uom: "kg" } }],
+    });
+    const lines = [{ ...line(100), poLineId: "edge-l1" }];
+    for (const id of [ID, "ret-grt-2"]) {
+      await raise(lines, "po-in-000206", id);
+      await returnRepo.update(id, { receiptId: receipt.id });
+    }
+    await ledgerRepo.append([opening(65.217)]);
+    const whole = await send([row(kg)], ctx(), "ret-grt-2");
+    if (!whole.ok) throw new Error(whole.error);
+
+    vi.spyOn(returnRepo, "update").mockRejectedValueOnce(new Error("disk full"));
+    await expect(send([row(kg)])).rejects.toThrow("disk full");
+    expect(await returnRepo.get(ID)).toMatchObject({ status: "raised", lines: [{ qty: 100 }] });
+    // finished a day later, whatever is typed
+    const done = await send([], ctx({ at: "2026-12-11T09:00:00.000Z" }));
+    if (!done.ok) throw new Error(done.error);
+    expect(done.patch.lines).toEqual([{ ...lines[0], qty: metres }]);
+    expect([done.patch.status, done.patch.lines, done.patch.sent]).toEqual([whole.patch.status, whole.patch.lines, whole.patch.sent]);
+    expect((await sends()).filter((m) => m.refId === ID).map((m) => m.qty)).toEqual([-kg]);
   });
 });

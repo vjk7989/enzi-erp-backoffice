@@ -228,3 +228,22 @@ it("ADR-217: a sent return lowers 2000 in the books and is not in open credits, 
     statement,
   }).toEqual({ openCredits: [], aging: [], statement: { opening: 0, rows: [], closing: 0 } });
 });
+
+it("E40.3: fabric bought in metres and kept in kilos leaves at the cost of the kilos that left", async () => {
+  // 300 m at Rs 300 = Rs 90,000 = 65.217 kg.
+  const lines = [{ materialId: FABRIC, rate: 300, qty: 300 }];
+  const po = order("co-in", "INR", lines);
+  const rc = received("r", "2026-11-30", lines);
+  const inMetres = { ...po, lines: po.lines.map((l) => ({ ...l, uom: "m" as const })) };
+  const inKilos = { ...rc, lines: rc.lines.map((l) => ({ ...l, uom: "m" as const, stock: { qty: 65.217, uom: "kg" as const } })) };
+  const raised = grt("INR", [{ ...back(100, 300, 5, FABRIC), uom: "m" }], { status: "raised", sent: undefined, receiptId: "r" });
+  const after = async (kg: number) => {
+    const r = sendReturn(raised, [{ skuId: FABRIC, state: "rejected", have: 21.739, qty: kg }], { ownerId: "co-in", locationId: "loc-bhiwandi", skuIdsByLine: [[FABRIC]], receipts: [inKilos] }, { ...finance, at: "2026-12-10T06:00:00.000Z" });
+    if (!r.ok) throw new Error(r.error);
+    return booked(await world({ pos: [inMetres], receipts: [inKilos], notes: [{ ...raised, ...r.patch.patch }], movements: r.patch.movements.map((m) => ({ ...left(FABRIC, kg), ...m })) }));
+  };
+  // One roll of three: cost a third, Rs 30,000, and the credit 100 x 300 is the same. 3150000 / 62 = 50806.45.
+  expect(await after(21.739)).toEqual({ "co-in": { "2500": 3_150_000, "1400": -150_000, "1310": -3_000_000 }, "co-sg": { "2000": 50_806, "1250": -50_806 } });
+  // 10 kg = 46 m: cost 9000000 x 10 / 65.217 = 1380008.3; credit 46 x 300 = 1380000 + 69000 tax; 8 short. 1449000 / 62 = 23371.0.
+  expect(await after(10)).toEqual({ "co-in": { "2500": 1_449_000, "1400": -69_000, "1310": -1_380_008, "5100": 8 }, "co-sg": { "2000": 23_371, "1250": -23_371 } });
+});

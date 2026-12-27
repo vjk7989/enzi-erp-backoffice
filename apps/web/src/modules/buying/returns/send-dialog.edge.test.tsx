@@ -2,11 +2,12 @@
 import { localToday } from "@enzi/domain/dates";
 import { onHand, ownerChange, type NewMovement } from "@enzi/domain/stock/ledger";
 import { formatDate, toast } from "@enzi/ui";
-import { configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ledgerRepo } from "@/src/modules/stock/ledger/data";
 import { materialRepo } from "../materials/data";
 import { renderAs } from "../purchase-orders/test-utils";
+import { receiptRepo } from "../receipts/data";
 import { returnRepo } from "./data";
 import { ReturnDetail } from "./return-detail";
 import { ReturnList } from "./return-list";
@@ -91,7 +92,7 @@ describe("the place", () => {
     ]);
     const d = await open();
     expect(place(d)).toHaveTextContent("Delhi Khan Market store");
-    expect(d.getByText("12 of 40 raised")).toBeInTheDocument();
+    expect(d.getByText("12 of 40 m raised")).toBeInTheDocument();
   });
 
   it("changing it drops what was typed and the refusal, and the goods leave from the place chosen last", async () => {
@@ -103,7 +104,7 @@ describe("the place", () => {
     await choose(d, "ENZI head office Mumbai");
     expect(d.queryByRole("alert")).toBeNull();
     expect(values(d)).toEqual(["20"]);
-    expect(d.getByText("20 of 40 raised")).toBeInTheDocument();
+    expect(d.getByText("20 of 40 m raised")).toBeInTheDocument();
     await choose(d, "Bhiwandi warehouse");
     expect(values(d)).toEqual(["40"]);
     await choose(d, "ENZI head office Mumbai");
@@ -131,10 +132,10 @@ describe("the quantities", () => {
     ]);
     const d = await open();
     expect(values(d)).toEqual(["10.255", "12.5", "17.245"]);
-    expect(d.getByText("40 of 40 raised")).toBeInTheDocument();
+    expect(d.getByText("40 of 40 m raised")).toBeInTheDocument();
     type(d.getByRole("textbox", { name: `Send ${FAB_NAME} Ready A-01-01` }), "");
     type(d.getByRole("textbox", { name: `Send ${FAB_NAME} Held R-2` }), "0.125");
-    expect(d.getByText("10.38 of 40 raised")).toBeInTheDocument();
+    expect(d.getByText("10.38 of 40 m raised")).toBeInTheDocument();
     send(d);
     await isSent();
     expect((await sends()).map((m) => [m.lotId, m.qty])).toEqual([["R-1", -10.255], ["R-2", -0.125]]);
@@ -202,6 +203,55 @@ describe("the quantities", () => {
   });
 });
 
+describe("fabric ordered in metres and kept in kilos (E40.3)", () => {
+  const JER = "mat-jer-ember";
+  const L1 = "po-line-edge";
+  /** 300 m received as 65.217 kg on the note's own order; 100 m of it raised, one roll rejected and two ready. */
+  const plant = async (extra: Awaited<ReturnType<typeof note>>["lines"] = []) => {
+    const { id: _, createdAt: _c, updatedAt: _u, ...like } = (await receiptRepo.get("rcp-000007"))!;
+    const lines = [{ poLineId: L1, materialId: JER, uom: "m" as const, qty: 300, qc: "passed" as const, stock: { qty: 65.217, uom: "kg" as const } }];
+    const receipt = await receiptRepo.create({ ...like, number: "GRN-009040", status: "posted", locationId: BHIWANDI, lines });
+    await returnRepo.update(ID, { receiptId: receipt.id, lines: [{ ...line(100, JER), poLineId: L1 }, ...extra] });
+    await ledgerRepo.append([
+      opening(21.739, { skuId: JER, lotId: "E-1", refType: "receipt", refId: receipt.id }),
+      opening(43.478, { skuId: JER, lotId: "E-2", state: "ready" }),
+    ]);
+  };
+  const rejectedBox = (d: Dialog) => d.getByRole("textbox", { name: /Rejected E-1$/ });
+  const readyBox = (d: Dialog) => d.getByRole("textbox", { name: /Ready E-2$/ });
+
+  it("prefills kilos, totals in kg, refuses past the gap in kg, and a part send leaves the note in metres", async () => {
+    await plant();
+    const d = await open();
+    expect([rejectedBox(d), readyBox(d)].map((b) => (b as HTMLInputElement).value)).toEqual(["21.739", "0"]);
+    expect(d.getByText("21.739 of 21.739 kg raised")).toBeInTheDocument();
+    type(readyBox(d), "0.003");
+    send(d);
+    expect(await d.findByRole("alert")).toHaveTextContent(/: that is 0\.003 kg more than GRT-000001 returns\.$/);
+    expect(await sends()).toEqual([]);
+    await waitFor(() => expect(sendButton(d)).toBeEnabled());
+    type(readyBox(d), "0");
+    type(rejectedBox(d), "10");
+    expect(d.getByText("10 of 21.739 kg raised")).toBeInTheDocument();
+    send(d);
+    await isSent();
+    expect((await sends()).map((m) => [m.lotId, m.qty])).toEqual([["E-1", -10]]);
+    expect((await note()).lines).toMatchObject([{ qty: 46, uom: "m", rate: 100 }]);
+  });
+
+  it("names no unit when the lines are counted in different ones, or for garments", async () => {
+    await plant([line(5)]); // 5 m of twill stays in metres
+    await ledgerRepo.append([opening(5)]);
+    let d = await open();
+    expect(d.getByText("26.739 of 26.739 raised")).toBeInTheDocument();
+    cleanup();
+    await returnRepo.update(ID, { lines: [line(3, TEE, "pcs")] });
+    await ledgerRepo.append([opening(3, { skuId: "sku-pace-tee-ember-l" })]);
+    d = await open();
+    expect(d.getByText("3 of 3 raised")).toBeInTheDocument();
+  });
+});
+
 describe("sending", () => {
   it("a double click sends once and says so once", async () => {
     await ledgerRepo.append([opening(100)]);
@@ -261,7 +311,7 @@ describe("sending", () => {
     send(d);
     expect(await d.findByRole("alert")).toHaveTextContent(`${FAB_NAME}: send between 0 and 30.`);
     await waitFor(() => expect(values(d)).toEqual(["30"]));
-    expect(d.getByText("30 of 40 raised")).toBeInTheDocument();
+    expect(d.getByText("30 of 40 m raised")).toBeInTheDocument();
     send(d);
     await isSent();
     expect(onHand(await ledger(), { skuId: FAB })).toBe(0);

@@ -33,7 +33,7 @@ describe("send dialog", () => {
     expect(box).toHaveValue("999");
 
     fireEvent.change(box, { target: { value: "35" } });
-    expect(d.getByText(/35 of 40 raised/)).toBeInTheDocument();
+    expect(d.getByText(/35 of 40 m raised/)).toBeInTheDocument();
     for (const other of d.getAllByRole("textbox")) if (other !== box) fireEvent.change(other, { target: { value: "" } });
     fireEvent.click(d.getByRole("button", { name: "Send" }));
     await waitFor(async () => expect((await returnRepo.get("ret-grt-1"))?.status).toBe("sent"));
