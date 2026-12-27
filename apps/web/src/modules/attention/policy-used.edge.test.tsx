@@ -105,12 +105,12 @@ describe("open screens follow a change without a reload", () => {
   });
 });
 
-it("changing all 16 policies writes only the policies and the audit trail, and no entry waiting for the books moves", async () => {
+it("changing all 17 policies writes only the policies and the audit trail, and no entry waiting for the books moves", async () => {
   const books = async () => JSON.stringify(pendingPostings(await loadPostingData()));
   const stored = () => Object.fromEntries(Object.entries({ ...localStorage }).filter(([k]) => k !== POLICIES_KEY && k !== AUDIT_KEY));
   const before = { books: await books(), stored: stored() };
   for (const key of Object.keys(POLICIES) as PolicyKey[]) await save(key, POLICIES[key].max);
-  expect(JSON.parse(localStorage.getItem(POLICIES_KEY)!)).toHaveLength(16);
+  expect(JSON.parse(localStorage.getItem(POLICIES_KEY)!)).toHaveLength(17);
   expect(await books()).toBe(before.books);
   expect(stored()).toEqual(before.stored);
 });

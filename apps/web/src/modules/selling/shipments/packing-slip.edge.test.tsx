@@ -71,7 +71,7 @@ async function makeShipment(id: string, patch: Record<string, unknown> = {}) {
 describe("status gate", () => {
   it("the two lists cover every shipment status once", () => {
     expect([...SLIP_STATUSES, ...NOT_PACKED].sort()).toEqual([...SHIPMENT_STATUSES].sort());
-    expect(SLIP_STATUSES).toHaveLength(7);
+    expect(SLIP_STATUSES).toHaveLength(8);
   });
 
   it.each(SLIP_STATUSES)("%s → the slip is shown", async (status) => {

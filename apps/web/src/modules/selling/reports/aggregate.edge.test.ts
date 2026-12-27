@@ -332,6 +332,11 @@ describe("returns rate, 30 days", () => {
     expect(r).toEqual({ returned: 3, shipped: 10, rate: 0.3 });
   });
 
+  it("a lost parcel is not a return, before or after its refund, while its pieces still count as shipped", () => {
+    const r = returnsRate([ret("lost", "2026-12-05T05:00:00Z", 4, "inspected", "other"), ret("lost", "2026-12-05T05:00:00Z", 4, "refunded", "other"), ret("rto", "2026-12-05T05:00:00Z", 1, "received", "other")], [shp("2026-12-01", 10)], today);
+    expect(r).toEqual({ returned: 1, shipped: 10, rate: 0.1 });
+  });
+
   it("records: returns of pieces shipped before the window still count, so the rate can pass 100%", () => {
     const r = returnsRate([ret("web", "2026-12-10T05:00:00Z", 3)], [shp("2026-12-01", 2)], today);
     expect(r).toEqual({ returned: 3, shipped: 2, rate: 1.5 });
@@ -360,6 +365,15 @@ describe("returns by reason", () => {
   it("only declined returns gives no rows; store returns are listed (it is a report of all returns)", () => {
     expect(returnsByReason([ret("web", "2026-12-05T05:00:00Z", 2, "declined")], () => 1, "", "")).toEqual([]);
     expect(returnsByReason([ret("store", "2026-12-05T05:00:00Z", 2)], () => 1, "", "")).toEqual([{ type: "store", reason: "defect", pieces: 2, value: 2 }]);
+  });
+
+  it("a lost parcel has its own row with its value, after the other types", () => {
+    const rows = returnsByReason([ret("lost", "2026-12-05T05:00:00Z", 1, "inspected", "other"), ret("store", "2026-12-05T05:00:00Z", 1), ret("rto", "2026-12-05T05:00:00Z", 1, "received", "other")], () => 2100, "2026-12-05", "2026-12-05");
+    expect(rows).toEqual([
+      { type: "rto", reason: "other", pieces: 1, value: 2100 },
+      { type: "store", reason: "defect", pieces: 1, value: 2100 },
+      { type: "lost", reason: "other", pieces: 1, value: 2100 },
+    ]);
   });
 
   it("sorted by type (web, rto, store) then reason order", () => {

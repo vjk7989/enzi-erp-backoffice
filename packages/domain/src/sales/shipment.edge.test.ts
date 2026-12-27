@@ -1,13 +1,15 @@
 // S3.3.3 edge: shipment domain (create, pick list, transitions, order status, cancel/resize while held).
 // From the diff + plan S3.3.3, ADR-032 + addenda, ADR-034 d1-2 and the accepted spec.
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { binMove, onHand, stateChange, validateMovementBatch, type Movement, type NewMovement } from "../stock/ledger";
 import { policy } from "../policy";
 import { cancelLines, changeSize, ORDER_REF, orderStatus, reserve, WEB_LOCATION_ID, WEB_OWNER_ID, type Order } from "./order";
 import {
   confirmPicked,
   createShipment,
+  daysWithoutNews,
   markDelivered,
+  markLost,
   markUndelivered,
   nextShipmentNumber,
   outForDelivery,
@@ -82,8 +84,8 @@ const deepFreeze = <T>(x: T): T => {
 };
 
 describe("edge: constants and numbering", () => {
-  it("has the nine statuses in order and 3 delivery attempts", () => {
-    expect(SHIPMENT_STATUSES).toEqual(["pick", "picked", "packed", "shipped", "out-for-delivery", "delivered", "undelivered", "rto-in-transit", "rto-received"]);
+  it("has the ten statuses in order and 3 delivery attempts", () => {
+    expect(SHIPMENT_STATUSES).toEqual(["pick", "picked", "packed", "shipped", "out-for-delivery", "delivered", "undelivered", "rto-in-transit", "rto-received", "lost"]);
     expect(policy("selling.deliveryAttempts")).toBe(3);
   });
 
@@ -804,5 +806,107 @@ describe("edge: inputs are never mutated", () => {
     expect(r.patch.attempts).not.toBe(s.attempts);
     expect(s.attempts).toHaveLength(2);
     expect(r.patch.history).not.toBe(s.history);
+  });
+});
+
+// E33.9, rule R17 of docs/bmad/epics/e33-incoming-shipments.md.
+describe("edge: a lost parcel", () => {
+  const UNDER_WAY: ShipmentStatus[] = ["shipped", "out-for-delivery", "undelivered", "rto-in-transit"];
+  /** Four of s1 in two parcels of two, both shipped; s2 still reserved. */
+  const twoParcels = () => {
+    const { order, ledger } = setup();
+    const a = doShip(order, ledger, toPacked(order, mk(order, ledger, [{ skuId: "s1", qty: 2 }])));
+    const b = doShip(a.order, a.ledger, toPacked(a.order, mk(a.order, a.ledger, [{ skuId: "s1", qty: 2 }], [a.s])));
+    return { a: a.s, b: b.s, order: b.order, ledger: b.ledger };
+  };
+
+  it("from every state under way it is lost with no movement, message or order change, and tracking and attempts are kept", () => {
+    const { a } = twoParcels();
+    const attempts = [{ at: AT, reason: "Nobody home" }];
+    for (const status of UNDER_WAY) {
+      const s = deepFreeze(at(a, status, attempts));
+      const r = ok(markLost(s, "Courier cannot find it", ctx));
+      expect(r.movements, status).toEqual([]);
+      expect(r.messages, status).toEqual([]);
+      expect(r.orderPatch, status).toBeUndefined();
+      const after = { ...s, ...r.patch };
+      expect(after, status).toMatchObject({ status: "lost", carrier: "Delhivery", trackingNo: "DLV123", shippedAt: "2026-12-11", attempts });
+      expect(after.history, status).toHaveLength(s.history.length + 1);
+      expect(after.history.at(-1), status).toMatchObject({ at: AT, by: "Neha" });
+      expect(ShipmentSchema.safeParse(after).success, status).toBe(true);
+    }
+  });
+
+  it("is refused in every other state, also with a good reason, and so is a second time", () => {
+    const { a } = twoParcels();
+    for (const status of SHIPMENT_STATUSES.filter((x) => !UNDER_WAY.includes(x))) expect(markLost(at(a, status), "gone", ctx).ok, status).toBe(false);
+    const lost = apply(a, markLost(a, "gone", ctx));
+    expect(markLost(lost, "gone again", ctx).ok).toBe(false);
+  });
+
+  it("needs a reason that is more than spaces, tabs and line breaks", () => {
+    const { a } = twoParcels();
+    for (const why of ["", "   ", "\n\t"]) expect(markLost(a, why, ctx).ok, JSON.stringify(why)).toBe(false);
+  });
+
+  it("does not wait for the policy's days: a parcel shipped today can be marked lost", () => {
+    const { a } = twoParcels();
+    expect(daysWithoutNews(a, "2026-12-11")).toBe(0);
+    expect(markLost(a, "Courier van burnt down", ctx).ok).toBe(true);
+  });
+
+  it("nothing can happen to it afterwards", () => {
+    const { a, order, ledger } = twoParcels();
+    const lost = at(a, "lost");
+    for (const r of [confirmPicked(lost, ctx), packShipment(lost, order, ctx), shipShipment(lost, order, ledger, ship, ctx), outForDelivery(lost, order, ctx), markDelivered(lost, order, ctx), markUndelivered(lost, "x", ctx), receiveRto(lost, ctx)])
+      expect(r.ok).toBe(false);
+  });
+
+  it("one of two parcels lost: the other goes on, and the order stays Shipped, never Delivered", () => {
+    const { a, b, order } = twoParcels();
+    const sent = { lines: [order.lines[0]] };
+    const lost = apply(a, markLost(a, "gone", ctx));
+    expect(orderStatus(sent, [lost, b])).toBe("shipped");
+    const out = apply(b, outForDelivery(b, order, ctx));
+    const delivered = apply(out, markDelivered(out, order, ctx));
+    expect(orderStatus(sent, [lost, delivered])).toBe("shipped");
+    expect(orderStatus(sent, [lost, at(b, "lost")])).toBe("shipped");
+    expect(orderStatus(sent, [at(a, "delivered"), delivered])).toBe("delivered");
+    expect(orderStatus(order, [lost, delivered])).toBe("partly-shipped"); // s2 is still to be sent
+  });
+
+  it("its pieces cannot be sent again on the same order; the other line still can", () => {
+    const { a, b, order, ledger } = twoParcels();
+    const ships = [at(a, "lost"), b];
+    expect(create(order, ledger, [{ skuId: "s1", qty: 1 }], ships).ok).toBe(false);
+    expect(create(order, ledger, [{ skuId: "s2", qty: 2 }], ships).ok).toBe(true);
+  });
+
+  describe("days without news", () => {
+    const tz = process.env.TZ;
+    beforeAll(() => {
+      process.env.TZ = "Asia/Kolkata";
+    });
+    afterAll(() => {
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    });
+    const news = (...days: string[]) => ({ ...twoParcels().a, history: days.map((d) => ({ at: d, by: "Neha", text: "News" })) });
+
+    it("counts from the last entry, over a year end, and starts again with new news", () => {
+      expect(daysWithoutNews(news("2026-12-01T06:30:00.000Z", "2026-12-28T06:30:00.000Z"), "2027-01-07")).toBe(10);
+      expect(daysWithoutNews(news("2026-12-28T06:30:00.000Z", "2027-01-06T06:30:00.000Z"), "2027-01-07")).toBe(1);
+    });
+
+    it("counts days in India, not 24 hours: news at 23:30 is one day old an hour later, news at 00:30 is not", () => {
+      expect(daysWithoutNews(news("2026-12-10T18:00:00.000Z"), "2026-12-11")).toBe(1);
+      expect(daysWithoutNews(news("2026-12-10T19:00:00.000Z"), "2026-12-11")).toBe(0);
+    });
+
+    it("has a number only while under way, and none for an old row without history", () => {
+      const s = news("2026-12-01T06:30:00.000Z");
+      for (const status of SHIPMENT_STATUSES) expect(daysWithoutNews(at(s, status), "2026-12-11"), status).toBe(UNDER_WAY.includes(status) ? 10 : undefined);
+      expect(daysWithoutNews(news(), "2026-12-11")).toBeUndefined();
+    });
   });
 });

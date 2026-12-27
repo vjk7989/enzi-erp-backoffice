@@ -18,6 +18,7 @@ import {
   RETURN_REASONS,
   RETURN_STATUSES,
   ReturnLineSchema,
+  startLost,
   startRto,
   startStoreReturn,
   type CustomerReturn,
@@ -721,5 +722,94 @@ describe("edge: movements against the real seeded ledger after a seeded shipment
     const ledger = [...s.ledger, ...stamp(x.movements)];
     expect(qty(ledger, skuId, "awaiting-inspection")).toBe(before);
     expect(balances(ledger, { skuId, locationId: "loc-store-bandra", state: "awaiting-inspection" }).reduce((t, b) => t + b.qty, 0)).toBeGreaterThanOrEqual(2);
+  });
+});
+
+// E33.9: the refund behind a lost parcel (R16, R18, money example B in section 4 of docs/bmad/epics/e33-incoming-shipments.md).
+describe("edge: a lost parcel is refunded like an RTO, without stock", () => {
+  const lose = (o: ReturnOrder, lines: ReturnLine[], id = "lost1") => ok(startLost(o, { id, lines }));
+  const rtoInspected = (o: ReturnOrder, lines: ReturnLine[], id = "lost1") => {
+    const r = ok(startRto(o, { id, lines })).ret;
+    const received = { ...r, ...ok(receive(r, customer, ctx)).patch };
+    return { ...received, ...ok(inspect(received, lines.map((l) => ({ skuId: l.skuId, ready: l.qty, rework: 0, rejected: 0 })), ctx)).patch };
+  };
+  const earned = (o: ReturnOrder, earn: number, redeem: number): PointEntry[] => [
+    { at: "2026-12-01", customerId: "c1", kind: "earn", points: earn, ref: o.number },
+    { at: "2026-12-01", customerId: "c1", kind: "redeem", points: redeem, ref: o.number },
+  ];
+
+  it("example B: one garment of 2,100 gives 2,100 store credit and a credit note line of 2,100, with no claim or receipt first", () => {
+    const o = order({ lines: [line("s1", 1, { unitPrice: 2100 })], payment: pay(2100) });
+    const { ret, ...rest } = lose(o, [L("s1", 1, "other")]);
+    expect(ret).toMatchObject({ type: "lost", status: "inspected", orderId: "o1", customerId: "c1" });
+    expect("movements" in rest).toBe(false);
+    const x = ok(refund(o, ret, refundArgs(), ctx));
+    expect(x.creditEntry).toEqual({ at: "2026-12-11", customerId: "c1", kind: "issue", amount: 2100, ref: "lost1" });
+    expect(x.creditNoteLines).toEqual([{ skuId: "s1", hsn: "6109", description: "Pace Tee", qty: 1, unitPrice: 2100 }]);
+    expect("movements" in x).toBe(false);
+    expect(CustomerReturnSchema.safeParse(withTimes({ ...ret, ...x.patch })).success).toBe(true);
+  });
+
+  it("two parcels lost one after the other: cash, store credit and points come back to the paisa", () => {
+    // Value 999 + 2 x 1001 = 3001, paid 1000.25 cash + 500.75 credit + 1500 points: 1501.00 to give back.
+    // First 1501 x 999 / 3001 = 499.67, then the rest 1001.33. Points: 3 of 10 and 499 of 1500, then 7 and 1001.
+    const o = order({ lines: [line("s1", 1, { unitPrice: 999 }), line("s2", 2, { unitPrice: 1001 })], payment: pay(1000.25, 500.75, 1500) });
+    const points = earned(o, 10, 1500);
+    const a = lose(o, [L("s1", 1, "other")], "lostA");
+    const xa = ok(refund(o, a.ret, refundArgs([], points), ctx));
+    expect(xa.amount).toBe(499.67);
+    expect(xa.pointEntries.map((e) => [e.kind, e.points])).toEqual([["reverse", 3], ["restore", 499]]);
+
+    const o2 = { ...o, lines: a.orderPatch.lines };
+    const b = lose(o2, [L("s2", 2, "other")], "lostB");
+    const xb = ok(refund(o2, b.ret, refundArgs([{ ...a.ret, ...xa.patch }], [...points, ...xa.pointEntries]), ctx));
+    expect(xb.amount).toBe(1001.33);
+    expect(xb.pointEntries.map((e) => [e.kind, e.points])).toEqual([["reverse", 7], ["restore", 1001]]);
+  });
+
+  it("gives exactly what an RTO of the same lines gives", () => {
+    const o = order({ payment: pay(2500.5, 499.5, 1000) });
+    const lines = [L("s1", 2, "other"), L("s2", 1, "other")];
+    const args = refundArgs([], earned(o, 25, 1000));
+    const x = ok(refund(o, lose(o, lines).ret, args, ctx));
+    expect(x.amount).toBe(2250); // 3 of 4 pieces of 3,000 paid
+    expect(x).toEqual(ok(refund(o, rtoInspected(o, lines), args, ctx)));
+  });
+
+  it("the pieces cannot come back a second time in any way, before or after the refund", () => {
+    const o = order();
+    const a = lose(o, [L("s1", 3, "other"), L("s2", 1, "other")]);
+    const o2 = { ...o, lines: a.orderPatch.lines };
+    const again = [L("s1", 1, "other")];
+    expect(err(startLost(o2, { id: "r2", lines: again }))).toMatch(/Only 0/);
+    expect(err(startRto(o2, { id: "r2", lines: again }))).toMatch(/Only 0/);
+    expect(err(req(o2, again))).toMatch(/Only 0/);
+    expect(err(startStoreReturn(o2, { id: "r2", lines: again, storeId: "loc-store-bandra" }, customer, ctx))).toMatch(/Only 0/);
+    const paid = { ...a.ret, ...ok(refund(o2, a.ret, refundArgs(), ctx)).patch };
+    expect(refund(o2, paid, refundArgs([paid]), ctx).ok).toBe(false);
+  });
+
+  it("claims only its own pieces: the other parcel's piece can still be returned, once", () => {
+    const o = order({ lines: [line("s1", 2)], payment: pay(2000) });
+    const a = lose(o, [L("s1", 1, "other")]);
+    const o2 = { ...o, lines: a.orderPatch.lines };
+    const b = ok(req(o2, [L("s1", 1)], undefined, undefined, "r2"));
+    expect(b.orderPatch.lines[0].returnedQty).toBe(2);
+    expect(err(req(o2, [L("s1", 2)]))).toMatch(/Only 1/);
+    expect(o.lines[0].returnedQty).toBe(0);
+  });
+
+  it("no step but the refund takes it, so no stock can move", () => {
+    const { ret } = lose(order(), [L("s1", 1, "other")]);
+    expect(approve(ret).ok).toBe(false);
+    expect(decline(order({ lines: [line("s1", 3, { returnedQty: 1 })] }), ret, "found it").ok).toBe(false);
+    expect(markInTransit(ret).ok).toBe(false);
+    expect(receive(ret, customer, ctx).ok).toBe(false);
+    expect(inspect(ret, [{ skuId: "s1", ready: 1, rework: 0, rejected: 0 }], ctx).ok).toBe(false);
+  });
+
+  it("refuses nothing chosen, zero, a part piece, an unknown item, too many and pieces never shipped", () => {
+    const o = order({ lines: [line("s1", 3), line("s2", 1, { shippedQty: 0, reservedQty: 1 })] });
+    for (const lines of [[], [L("s1", 0)], [L("s1", 0.5)], [L("zz", 1)], [L("s1", 4)], [L("s1", 2), L("s1", 2)], [L("s2", 1)]]) expect(startLost(o, { id: "x", lines }).ok, JSON.stringify(lines)).toBe(false);
   });
 });

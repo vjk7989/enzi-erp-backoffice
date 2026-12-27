@@ -53,6 +53,16 @@ describe("pointStartFrom (edges)", () => {
     expect(start(o, back, back)).toBeNull();
   });
 
+  it("a lost parcel is not waited for: the day the other one arrived; all lost, or a piece or parcel still to come: no date", () => {
+    const o = order(line(2, 2));
+    const lost = parcel("lost", "2026-12-20T06:30:00.000Z");
+    expect(start(o, parcel("delivered"), lost)).toBe("2026-12-04");
+    expect(start(o, lost, parcel("delivered"))).toBe("2026-12-04");
+    expect(start(o, lost, lost)).toBeNull();
+    expect(start(o, lost, parcel("shipped"))).toBeNull();
+    expect(start(order(line(3, 2)), parcel("delivered"), lost)).toBeNull();
+  });
+
   it("a cancelled line or piece is not waited for; an order cancelled whole has no date", () => {
     expect(start(order(line(2, 0, 2), line(3, 2, 1)), parcel("delivered"))).toBe("2026-12-04");
     expect(start(order(line(2, 0, 2)))).toBeNull();

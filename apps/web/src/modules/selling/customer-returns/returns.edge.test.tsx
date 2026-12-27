@@ -1,4 +1,5 @@
 // S3.4.1 edge cases: web and RTO customer returns (actions, window, claims, refund invoice choice, exchange, roles, screens).
+import { startLost } from "@enzi/domain/sales/customer-return";
 import { skusOf, type Style } from "@enzi/domain/product/style";
 import { priceFor } from "@enzi/domain/sales/pricing";
 import { creditBalance } from "@enzi/domain/sales/store-credit";
@@ -719,5 +720,50 @@ describe("screens", () => {
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith(expect.stringContaining("/selling/customer-returns/view?id=")));
     expect((await returns()).length).toBe(before + 1);
     expect(nav.push).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a lost parcel (E33.9)", () => {
+  /** ENZ-100263 has two hoodies of 3,999; SHP-000010 holds one. Paid 6,000.25 cash, 998.75 credit and 999 points; 60 points earned. */
+  async function lostHoodie() {
+    const seeded = (await orderRepo.get("ord-seed-34"))!;
+    await orderRepo.update(seeded.id, { payment: { ...seeded.payment, amount: 6000.25, storeCredit: 998.75, points: 999 } });
+    for (const [kind, points] of [["earn", 60], ["redeem", 999]] as const) await pointsRepo.create({ at: "2026-12-05", customerId: seeded.customerId, kind, points, ref: seeded.number });
+    const order = (await orderRepo.get(seeded.id))!;
+    const started = startLost(order, { id: "ret-lost", lines: [{ skuId: HOODIE, qty: 1, reason: "other" }] });
+    if (!started.ok) throw new Error(started.error);
+    const { id, ...row } = started.ret;
+    await customerReturnRepo.createWithId(id, { ...row, number: "RET-000901", shipmentId: "shp-seed-10" } as never);
+    await orderRepo.update(order.id, started.orderPatch);
+    await shipmentRepo.update("shp-seed-10", { status: "lost" });
+    return order;
+  }
+
+  it("a double click refunds once: half the paid money, half the points, the whole invoice credited, no stock moved", async () => {
+    const order = await lostHoodie();
+    const before = await count();
+    const { act } = actor(SUPPORT);
+    const [a, b] = await Promise.all([act({ kind: "refund", id: "ret-lost" }), act({ kind: "refund", id: "ret-lost" })]);
+    expect(a).toMatchObject({ ok: true });
+    expect(b).toEqual(a);
+    expect(await count()).toEqual({ ...before, credit: before.credit + 1, points: before.points + 2, notes: before.notes + 1, messages: before.messages + 1 });
+
+    const row = await ret("ret-lost");
+    expect(row).toMatchObject({ type: "lost", status: "refunded", refund: { value: 3999, amount: 3499.5 } });
+    expect((await creditRepo.list(ALL)).items.filter((c) => c.ref === "ret-lost")).toEqual([expect.objectContaining({ kind: "issue", customerId: order.customerId, amount: 3499.5 })]);
+    const points = (await pointsRepo.list(ALL)).items.filter((p) => p.ref === order.number && (p.kind === "reverse" || p.kind === "restore"));
+    expect(points.map((p) => [p.kind, p.points]).sort()).toEqual([["restore", 500], ["reverse", 30]]);
+    const note = (await creditNoteRepo.get(row.creditNoteId!))!;
+    expect(note.originalInvoiceNumber).toBe("MH-W-2627-000010");
+    expect(note.totals).toMatchObject({ taxable: 3388.98, cgst: 0, sgst: 0, igst: 610.02, total: 3999 });
+  });
+
+  it("the returns list has a Lost chip that shows it, ready to refund", async () => {
+    await lostHoodie();
+    renderAs(<ReturnsList />, FOUNDER);
+    await screen.findByText("9 of 9 returns");
+    fireEvent.click(screen.getByRole("radio", { name: "Lost" }));
+    await screen.findByText("1 of 9 returns");
+    expect(screen.getByRole("row", { name: /RET-000901/ })).toHaveTextContent("Inspected, to refund");
   });
 });

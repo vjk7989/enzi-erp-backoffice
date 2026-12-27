@@ -635,3 +635,29 @@ describe("lists", () => {
     for (const n of ["ENZ-100267", "ENZ-100268", "ENZ-100269"]) expect(screen.getByRole("link", { name: n })).toBeInTheDocument();
   });
 });
+
+describe("a lost parcel in the lists (E33.9)", () => {
+  it("the shipments list shows it as lost under Failed delivery, no longer under Shipped, RTO or Delivered", async () => {
+    await shipmentRepo.update("shp-seed-10", { status: "lost" });
+    renderAs(<ShipmentList />, FOUNDER);
+    await screen.findByText("16 of 16 shipments");
+    for (const [name, n] of [["Shipped", 3], ["RTO", 2], ["Delivered", 5], ["Failed delivery", 3]] as const) {
+      fireEvent.click(screen.getByRole("radio", { name }));
+      await screen.findByText(`${n} of 16 shipments`);
+    }
+    expect(screen.getByRole("row", { name: /SHP-000010/ })).toHaveTextContent("Lost by courier");
+  });
+
+  it("an order with one parcel delivered and one lost is Shipped under Failed delivery, not Delivered", async () => {
+    const { id: _i, createdAt: _c, updatedAt: _u, ...first } = await shipment("shp-seed-01");
+    await shipmentRepo.createWithId("shp-edge-lost", { ...first, number: "SHP-000901", invoiceId: undefined, status: "lost" } as never);
+    renderAs(<OrderList />, FOUNDER);
+    await screen.findByText(/of 40 orders/);
+    fireEvent.click(screen.getByRole("radio", { name: "Delivered" }));
+    await screen.findByText("3 of 40 orders");
+    expect(screen.queryByText("ENZ-100254")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Failed delivery" }));
+    await screen.findByText("5 of 40 orders");
+    expect(screen.getByRole("row", { name: /ENZ-100254/ })).toHaveTextContent("Shipped");
+  });
+});

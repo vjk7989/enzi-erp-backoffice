@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ROLES, can, rightProblem, setOverrideSource, type Right } from "./access";
 import { POLICIES, policy, policyProblem, setPolicySource, type PolicyKey } from "./policy";
 
-// Written out from section 2 of docs/bmad/epics/e36-policies.md, section E38.8 of e38-leftovers.md and section E35.3 of e35-store-sales-topup.md, not read back from policy.ts.
+// Written out from section 2 of docs/bmad/epics/e36-policies.md, section E38.8 of e38-leftovers.md, section E35.3 of e35-store-sales-topup.md and story E33.9 of e33-incoming-shipments.md, not read back from policy.ts.
 const SPEC: Record<PolicyKey, [label: string, value: number]> = {
   "invoice.tolerancePct": ["Invoice difference allowed (%)", 0.5],
   "invoice.toleranceInr": ["Invoice difference allowed on rupee orders (₹)", 500],
@@ -14,6 +14,7 @@ const SPEC: Record<PolicyKey, [label: string, value: number]> = {
   "selling.onlineBuffer": ["Pieces kept back from the website", 2],
   "selling.returnWindowDays": ["Customer returns accepted for (days)", 15],
   "selling.deliveryAttempts": ["Delivery attempts before return", 3],
+  "selling.lostAfterDays": ["Parcel may be lost after (days without news)", 10],
   "selling.shipWithinDays": ["Ship a paid order within (days)", 2],
   "selling.rupeesPerPoint": ["Rupees spent for one loyalty point", 100],
   "selling.foundingPointsTimes": ["Founding members earn points times", 2],
@@ -51,6 +52,11 @@ describe("policy register, edges", () => {
         expect(policy(key), `${key} ${value}`).toBe(SPEC[key][1]);
       }
     }
+  });
+
+  it("days without news before a parcel may be lost: 1 and 60 are allowed, 0 and 61 are not", () => {
+    for (const value of [1, 60]) expect(policyProblem("selling.lostAfterDays", value), `${value}`).toBeUndefined();
+    for (const value of [0, 61]) expect(policyProblem("selling.lostAfterDays", value), `${value}`).toBe("Enter a whole number from 1 to 60.");
   });
 
   it("takes two decimals on the invoice percent, whatever their binary form, and no more", () => {
