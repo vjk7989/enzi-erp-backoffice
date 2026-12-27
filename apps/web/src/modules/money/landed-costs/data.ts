@@ -164,7 +164,7 @@ const GATED: readonly Movement["kind"][] = ["sale", "sale-return", "adjustment",
 function movementKey(m: Movement, steps: ReadonlyMap<object, string>): string | undefined {
   const id = m.refId;
   if (id === undefined) return undefined;
-  if (m.kind === "sale-return" && m.refType === "customer-return") return sourceKey("cogs-return", id, m.ownerId);
+  if (m.kind === "sale-return" && (m.refType === "customer-return" || m.refType === "business-return")) return sourceKey("cogs-return", id, m.ownerId);
   if (m.kind === "adjustment" && m.refType === "adjustment") return sourceKey("stock-adjustment", id, m.ownerId);
   if (m.kind === "count-correction" && m.refType === "count") return sourceKey("stock-count", id, m.ownerId);
   if (m.kind === "conversion") return sourceKey("stock-conversion", id);

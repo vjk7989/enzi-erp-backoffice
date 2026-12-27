@@ -28,6 +28,8 @@ import {
   postWebPayment,
   type Posting,
 } from "@enzi/domain/finance/post-selling";
+import { postBusinessCreditNote, postBusinessInvoice, postCustomerReceipt, postReceiptCancel } from "@enzi/domain/finance/post-receivable";
+import type { CustomerReceipt } from "@enzi/domain/finance/receivables";
 import { postWipClearance, postWipWriteOff, wipClearanceDate } from "@enzi/domain/finance/post-wip";
 import { postConversion } from "@enzi/domain/finance/post-conversion";
 import type { Conversion } from "@enzi/domain/stock/conversion";
@@ -54,6 +56,7 @@ import { jobberBillRepo } from "../buying/jobber-bills/data";
 import { costEvents, landedCostRepo, landedSplit } from "./landed-costs/data";
 import { advanceRepo } from "./advances/data";
 import { claimRepo } from "./claims/data";
+import { receiptRepo as customerReceiptRepo } from "./receivables/data";
 import { creditEventRepo } from "./payables/credits";
 import { apBooked, toPayableAdvance, toPayableNote } from "./payment-runs/data";
 import { materialRepo } from "../buying/materials/data";
@@ -98,6 +101,8 @@ export type PostingData = {
   landedCosts?: readonly LandedCost[];
   /** Carrier claims: money received posts on the day it came (E33.7). */
   claims?: readonly Claim[];
+  /** Customer receipts and write-offs (E26.6); a cancelled one also posts its reverse. */
+  customerReceipts?: readonly CustomerReceipt[];
   taxInvoices: readonly StoredInvoice[];
   sales: readonly SaleRow[];
   orders: readonly Order[];
@@ -127,6 +132,7 @@ const HREF_KIND: Record<string, RecordKind> = {
   "pos-invoice": "tax-invoices",
   "web-payment": "orders",
   "web-invoice": "tax-invoices",
+  "business-invoice": "tax-invoices",
   "credit-note": "credit-notes",
   "till-close": "till-sessions",
   "landed-cost": "landed-costs",
@@ -134,7 +140,7 @@ const HREF_KIND: Record<string, RecordKind> = {
   "stock-count": "counts",
 };
 export const sourceHref = (type: string, id: string): string | undefined =>
-  type === "stock-conversion" ? conversionHref(id) : HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : type === "jobber-bill" ? "/buying/jobber-bills" : type === "wip-clearance" || type === "wip-write-off" ? "/making/wip" : type === "supplier-advance" ? "/buying/purchase-orders" : type === "credit-settlement" || type === "vendor-refund" ? "/money/payables" : type === "claim-recovery" ? "/money/claims" : undefined;
+  type === "stock-conversion" ? conversionHref(id) : HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : type === "jobber-bill" ? "/buying/jobber-bills" : type === "wip-clearance" || type === "wip-write-off" ? "/making/wip" : type === "supplier-advance" ? "/buying/purchase-orders" : type === "credit-settlement" || type === "vendor-refund" ? "/money/payables" : type === "claim-recovery" ? "/money/claims" : type === "customer-receipt" || type === "customer-write-off" || type === "customer-receipt-cancel" ? "/money/receivables" : undefined;
 
 type Outcome = { drafts: readonly (JournalDraft | NewJournal)[] } | { refusal: string } | undefined;
 const fromPosting = (p: Posting | undefined): Outcome => (p === undefined ? undefined : "refusal" in p ? p : { drafts: [p.draft] });
@@ -276,6 +282,8 @@ export function pendingPostings(data: PostingData): Pending {
         const sale = data.sales.find((s) => s.number === invoice.refId);
         return sale ? tagged(data, fromPosting(postPosInvoice(invoice, sale)), sale.storeId) : { refusal: `POS invoice ${invoice.number}: sale ${invoice.refId} is not in the data.` };
       });
+    } else if (invoice.refType === "business-delivery") {
+      add("business-invoice", invoice.id, `Business invoice ${invoice.number}`, invoice.date, IN, () => fromPosting(postBusinessInvoice(invoice)));
     } else {
       add("web-invoice", invoice.id, `Web invoice ${invoice.number}`, invoice.date, IN, () => fromPosting(postWebInvoice(invoice)));
     }
@@ -284,6 +292,12 @@ export function pendingPostings(data: PostingData): Pending {
     const p = order.payment;
     if (p.amount + p.storeCredit + p.points <= 0) continue;
     add("web-payment", order.id, `Web payment ${order.number}`, dayOf(p.paidAt), IN, () => fromPosting(postWebPayment(order)));
+  }
+  // The receipt on its day and, once cancelled, the reverse on the day it was cancelled: each day is judged by itself (R13).
+  for (const r of data.customerReceipts ?? []) {
+    const [type, name] = r.kind === "write-off" ? ["customer-write-off", "Write-off"] : ["customer-receipt", "Receipt"];
+    add(type!, r.id, `${name} ${r.number}`, r.on, IN, () => fromPosting(postCustomerReceipt(r)));
+    if (r.cancelled) add("customer-receipt-cancel", r.id, `${name} ${r.number} cancelled`, r.cancelled.on, IN, () => fromPosting(postReceiptCancel(r)));
   }
   const returnOfNote = (noteId: string) => data.returns.find((r) => r.creditNoteId === noteId);
   // Which "restore" entry belongs to which return's credit note, and which were given back by a cancel (E38.16).
@@ -298,6 +312,7 @@ export function pendingPostings(data: PostingData): Pending {
     data.orders.some((o) => o.number === number && o.payment.points > 0) || data.sales.some((s) => s.number === number && s.tenders.some((t) => t.method === "points" && t.amount > 0));
   for (const note of data.creditNotes) {
     add("credit-note", note.id, `Credit note ${note.number}`, note.date, IN, () => {
+      if (data.taxInvoices.some((i) => i.number === note.originalInvoiceNumber && i.refType === "business-delivery")) return fromPosting(postBusinessCreditNote(note));
       const ret = returnOfNote(note.id);
       const issued = ret ? data.creditEntries.filter((e) => e.kind === "issue" && e.ref === ret.id).reduce((s, e) => s + e.amount, 0) : 0;
       const restored = ret ? (restores.byReturn.get(ret.id) ?? 0) : 0;
@@ -483,19 +498,19 @@ const ALL = { pageSize: 10_000 } as const;
 export const POSTING_KEY = "money-posting";
 
 export async function loadPostingData(): Promise<PostingData> {
-  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances, creditEvents, conversions, locks, landedCosts, claims] =
+  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances, creditEvents, conversions, locks, landedCosts, claims, customerReceipts] =
     await Promise.all([
       bookRepo.list(ALL), fxRepo.list(ALL), periodRepo.list(ALL), journalRepo.list(ALL), materialRepo.list(ALL), styleRepo.list(ALL),
       poRepo.list(ALL), receiptRepo.list(ALL), invoiceRepo.list(ALL), returnRepo.list(ALL), taxInvoiceRepo.list(ALL), saleRepo.list(ALL),
       orderRepo.list(ALL), creditNoteRepo.list(ALL), creditRepo.list(ALL), pointsRepo.list(ALL), customerReturnRepo.list(ALL), sessionRepo.list(ALL),
-      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL), creditEventRepo.list(ALL), conversionRepo.list(ALL), lockRepo.list(ALL), landedCostRepo.list(ALL), claimRepo.list(ALL),
+      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL), creditEventRepo.list(ALL), conversionRepo.list(ALL), lockRepo.list(ALL), landedCostRepo.list(ALL), claimRepo.list(ALL), customerReceiptRepo.list(ALL),
     ]);
   return {
     books: books.items, rates: rates.items, periods: periods.items, journals: journals.items, materials: materials.items, styles: styles.items,
     pos: pos.items, receipts: receipts.items, invoices: invoices.items, jobberBills: jobberBills.items, productionOrders: productionOrders.items, advances: advances.items, creditEvents: creditEvents.items, notes: notes.items, taxInvoices: taxInvoices.items, sales: sales.items,
     orders: orders.items, creditNotes: creditNotes.items, creditEntries: creditEntries.items, pointEntries: pointEntries.items,
     returns: returns.items, sessions: sessions.items, movements: movements.items,
-    locations: locations.items, chart: chartFrom(accounts.items), conversions: conversions.items, locks: locks.items, landedCosts: landedCosts.items, claims: claims.items,
+    locations: locations.items, chart: chartFrom(accounts.items), conversions: conversions.items, locks: locks.items, landedCosts: landedCosts.items, claims: claims.items, customerReceipts: customerReceipts.items,
   };
 }
 
