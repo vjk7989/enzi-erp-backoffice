@@ -76,9 +76,9 @@ test("payables: the statement of a supplier with a paid run shows the payment an
   // The seeded run PMT-SG-0001 is paid on 2026-12-25, after "today", so the range has to reach past it.
   await fillStable(main.getByLabel("To", { exact: true }), "2026-12-31");
   const table = main.getByRole("table", { name: "Statement in INR" });
-  await expect(rowOf(table, "Payment").getByRole("cell").nth(3)).toHaveText("69440.00");
+  await expect(rowOf(table, "Payment").getByRole("cell").nth(3)).toHaveText("69,440.00");
   const closing = rowOf(table, "Closing balance").getByRole("cell").nth(5);
-  await expect(closing).toHaveText(/^-?\d+\.\d{2}$/);
+  await expect(closing).toHaveText(/^-?[\d,]+\.\d{2}$/);
   // The closing balance is the running balance after the last document.
   const rows = table.locator("tbody").getByRole("row");
   const last = await rows.nth((await rows.count()) - 2).getByRole("cell").nth(5).textContent();
