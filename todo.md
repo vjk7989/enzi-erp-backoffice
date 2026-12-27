@@ -3,13 +3,13 @@
 Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 
 ## Live board (updated by the orchestrator each time an agent starts or finishes)
-**Updated:** 2026-12-27 · **In build:** E40 (stock in the material's own unit) · E34 and E35 approved and published 2026-12-27 · **Approved, next:** E33 with E25+E26, then E39, then E29 (founder 2026-12-27: "Approve all six") · E38 approved and published 2026-12-27 (founder 2026-12-26: "finish all the remaining tasks"); E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
+**Updated:** 2026-12-27 · **Waiting for approval:** E40 (stock in the material's own unit; built, full run done) · E34 and E35 approved and published 2026-12-27 · **Approved, next:** E33 with E25+E26, then E39, then E29 (founder 2026-12-27: "Approve all six") · E38 approved and published 2026-12-27 (founder 2026-12-26: "finish all the remaining tasks"); E31.12 and E32 approved and published 2026-12-26; E31, E36 and E37 approved and published 2026-12-26; E23 approved 2026-12-25, E24 and E5 2026-12-24 · finished epics are listed under "Back-office initiative"
 
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Full run | E40 | all four stories | e24-3-rights | [.] |
+| Full run | E40 | done | – | [x] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
 
@@ -20,7 +20,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E40.4 Suggested buys and tech packs | L | [x] 0b0b76f8 |
 | E40.2 Rolls and inspection show the stock unit | M | [x] 51040e4c |
 | E40.3 Returns convert back | N | [x] 6fca61ef |
-| E40 full run | – | [.] |
+| E40 full run | – | [x] b9cfc3b1 |
 
 ### Kanban — main: E34 Buying and making top-up (docs/bmad/epics/e34-buying-making-topup.md)
 | Story | Dev | Status |
@@ -151,7 +151,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 - A failed save (storage full) shows nothing on the till sale, till return and exchange, customer returns, bank import, and material issue to a factory; twelve other places show a general sentence instead of the real one. Show the error once, app-wide (found in E37.2): done in E38.1 [x]
 - Founder question: a goods return lowers what we owe in the books (2000/2500) but is not on the supplier statement, aging or open credits (ADR-217, "not money off"). Either the supplier credits every return and all of them show it, or only a credit or debit note lowers the balance; also check a return plus a debit note for the same goods does not count twice (found in E31.3) [ ]
 - Work in progress shows material at the average rounded to 2 decimals, the books post the exact share: 14 paise apart on 60 kg (wip.ts `wipOf`, valuation.ts `cogs`; older than E40) [ ]
-- Fabric ordered in metres but kept in kilos goes into stock without conversion: receiving 400 m adds 400 kg (`receiptMovements` and the cost events take the order line's figure as it is; ten demo orders are like this). The value is right, but quantity, average cost per kilo, stock counts and the fabric cost of production orders are wrong. Suggested: turn it into the material's own unit when it goes into stock and cost, rolls included; building as E40 before E33 (found in E34.8, older than E34) [.]
+- Fabric ordered in metres but kept in kilos goes into stock without conversion: receiving 400 m adds 400 kg (`receiptMovements` and the cost events take the order line's figure as it is; ten demo orders are like this). The value is right, but quantity, average cost per kilo, stock counts and the fabric cost of production orders are wrong. Suggested: turn it into the material's own unit when it goes into stock and cost, rolls included; built as E40, waiting for approval (found in E34.8, older than E34) [.]
 - E32 small notes: customer returns, adjustments and counts can hold or reject goods with no reason; corrective actions are not in global search, nor listed on their inspection; the queue shows only the latest reason when one size is held twice; the Inspection subtitle names only garments though rolls appear.: done in E38.11 and E38.12 (adjustments and counts already ask for a reason) [x]
 - Average cost ignores goods that left: costEvents never emits `issue` rows, though averageCosts handles them and the approved rule is a moving average. Example: buy 10 at 100, 5 leave, buy 10 at 130: books 1,800, stock value 1,725. Affects sales, returns, write-offs. Fixed in E31.12 (531a8ec2) [x]
 - Inspection: one batch deciding two items of the same SKU from bins is refused whole (backToReceiving works each item out from the same start); fix before adding a "decide all" button (found in E31.7) ; not built: no screen can send such a batch (E38 FQ7) [x]

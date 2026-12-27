@@ -12,14 +12,14 @@
 
 ## In flight
 - **E34 (buying and making top-up) and E35 (store and sales top-up): built, approved and published 2026-12-27.** ADR-250 to ADR-258. Full run on 6fca4e38: domain 11,807, ui 538, web 15,648 of 15,649, lint, typecheck, both builds, e2e 237, pages 2. The one failure (`money/posting-points.edge.test.tsx`) spent points inside the return window; its earning date was moved, no app code changed. The pages build is in `enzi-erp-backoffice.e24-3-rights/apps/web/out`.
-- **E40 (stock in the material's own unit, ADR-259) is in build** (docs/bmad/epics/e40-stock-units.md): fabric ordered in metres but kept in kilos went into stock and cost without conversion. E40.1 and E40.4 first, then E40.2 and E40.3.
+- **E40 (stock in the material's own unit, ADR-259): built and merged 2026-12-27, waiting for the founder's approval; not published.** docs/bmad/epics/e40-stock-units.md. Full run on 51040e4c: domain 11,880, ui 538, web 15,684, lint, typecheck, both builds, e2e 236 of 237, pages 2. The one failure (e19) expected jersey at the old cost per kilo; its figures were corrected and it passes (b9cfc3b1, test only). The pages build is in `enzi-erp-backoffice.e24-3-rights/apps/web/out`.
 - All six plans approved 2026-12-27 with default answers. Next: E33 beside E25+E26, then E39 (adds accounts after E25+E26; E39.1 first closes two leaks), E29 last. ADRs from 259 when a build starts.
 - E32 and E31.12 gate green 2026-12-26 (code 5b93427c, test fix 818062b3): domain 11,437, ui 490, web 15,159, lint, typecheck, e2e 230, pages 2. Two web files timed out under load and passed alone; one e2e was updated for the Late actions column. The pages build is ready in `enzi-erp-backoffice.e24-3-rights/apps/web/out`. Approved and published 2026-12-26.
 - Leftover work folders (merged stories stay on disk): founder runs `cleanup-old-worktrees.ps1 -Delete`. A build needs about 0.5 GB.
 - By hand still (founder): one real Excel round trip for E5.
 
 ## Next step
-1. Finish E40 (full run, founder approval), then start E33 beside E25+E26.
+1. After the founder approves E40: publish the ready pages build, then start E33 beside E25+E26.
    Waiting for the founder: does a goods return always lower what we owe (ADR-217)? A real server and database? CI actions on Node 24 (R7)?
    For the accountant: E31 FQ2 and FQ8, late freight on used fabric, import IGST, waste as garment cost (ADR-252), goodwill without GST (ADR-255), rounding on credit notes of points orders (ADR-249).
 2. Follow-ups:
@@ -31,6 +31,7 @@
    - Money posting counts customs transfer costs and Finance stock value counts landed costs; neither counts both.
 
 ## Lessons this phase
+- **Units (E40):** stock and cost are in the material's own unit; a receipt line carries `stock` only when it was converted (`stockQtyOf`, `stockUomOf`). Ember jersey costs ₹1,435.20 a kg in the seed (₹312 a metre).
 - **Points rule (E35.5):** a test or e2e that spends points must earn them before the 15-day return window. The till, customer page and order form wait for orders and shipments before they offer points.
 - **Rolls (ADR-258):** a roll keeps its number at the factory; only a leftover return keeps it on the way back, a write-off comes back loose. Material cost is worked out per material and day (`perDay`), never per roll.
 - **Stacked stories:** run the joint tests on the top branch before merging the lower ones; a signature change (E34.6) broke an edge test of the story below (E34.5).
