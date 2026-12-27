@@ -1,6 +1,6 @@
 "use client";
 
-import { AGEING_BUCKETS, type AgeingBucket, type CurrencyAgeing } from "@enzi/domain/finance/payables";
+import { AGEING_BUCKETS, type AgeingBucket, type ageingOf, type CurrencyAgeing } from "@enzi/domain/finance/payables";
 import { formatMinor } from "@enzi/domain/finance/money";
 import { EmptyState } from "@enzi/ui";
 
@@ -14,9 +14,34 @@ const HEAD: Record<AgeingBucket | "total", string> = {
 };
 const COLS = [...AGEING_BUCKETS, "total"] as const;
 
-/** What is owed, per currency and supplier, by days past due. */
+/** What we owe, per currency and supplier, by days past due. */
 export function Ageing({ ageing, supplierName }: { ageing: CurrencyAgeing[]; supplierName: (id: string) => string }) {
-  if (ageing.length === 0) return <EmptyState title="Nothing is owed" description="No approved or held invoices and no open credits." />;
+  return (
+    <AgeingTables
+      ageing={ageing.map((c) => ({ ...c, parties: c.suppliers.map((s) => ({ ...s, partyId: s.supplierId })) }))}
+      partyName={supplierName}
+      heading="Supplier"
+      caption="AP ageing"
+      empty={{ title: "Nothing is owed", description: "No approved or held invoices and no open credits." }}
+    />
+  );
+}
+
+/** One ageing table per currency. `heading` names the party column; `caption` names the table for screen readers. */
+export function AgeingTables({
+  ageing,
+  partyName,
+  heading,
+  caption,
+  empty,
+}: {
+  ageing: ReturnType<typeof ageingOf>;
+  partyName: (id: string) => string;
+  heading: string;
+  caption: string;
+  empty: { title: string; description: string };
+}) {
+  if (ageing.length === 0) return <EmptyState {...empty} />;
   return (
     <div className="flex flex-col gap-6">
       {ageing.map((c) => (
@@ -24,10 +49,10 @@ export function Ageing({ ageing, supplierName }: { ageing: CurrencyAgeing[]; sup
           <h3 className="mb-2 text-sm font-semibold">{c.currency}</h3>
           <div className="overflow-x-auto rounded-md border border-border">
             <table className="w-full text-sm">
-              <caption className="sr-only">{`AP ageing in ${c.currency}`}</caption>
+              <caption className="sr-only">{`${caption} in ${c.currency}`}</caption>
               <thead>
                 <tr className="bg-track text-left">
-                  <th className="px-3 py-2">Supplier</th>
+                  <th className="px-3 py-2">{heading}</th>
                   {COLS.map((k) => (
                     <th key={k} className="px-3 py-2 text-right">
                       {HEAD[k]}
@@ -36,9 +61,9 @@ export function Ageing({ ageing, supplierName }: { ageing: CurrencyAgeing[]; sup
                 </tr>
               </thead>
               <tbody>
-                {c.suppliers.map((s) => (
-                  <tr key={s.supplierId} className="border-t border-border">
-                    <td className="px-3 py-2">{supplierName(s.supplierId)}</td>
+                {c.parties.map((s) => (
+                  <tr key={s.partyId} className="border-t border-border">
+                    <td className="px-3 py-2">{partyName(s.partyId)}</td>
                     {COLS.map((k) => (
                       <td key={k} className="px-3 py-2 text-right tabular-nums">
                         {formatMinor(s[k], c.currency)}

@@ -2,7 +2,7 @@
 
 import { localToday } from "@enzi/domain/dates";
 import { formatMinor, fromMinor } from "@enzi/domain/finance/money";
-import { vendorStatement, type StatementKind, type VendorStatement } from "@enzi/domain/finance/vendor-statement";
+import { vendorStatement, type StatementKind } from "@enzi/domain/finance/vendor-statement";
 import { Button, DataTable, EmptyState, ErrorState, Field, Input, SelectFilter, formatDate } from "@enzi/ui";
 import { useState, type ComponentProps } from "react";
 
@@ -36,9 +36,17 @@ interface Line {
   balance: number;
 }
 
-const linesOf = (s: VendorStatement, from: string, to: string): Line[] => [
+/** One currency's statement, each row already named by its kind of document. */
+export interface CurrencyStatement {
+  currency: string;
+  opening: number;
+  rows: { date: string; document: string; reference: string; debit: number; credit: number; balance: number }[];
+  closing: number;
+}
+
+const linesOf = (s: CurrencyStatement, from: string, to: string): Line[] => [
   { date: from, document: "Opening balance", reference: "", balance: s.opening },
-  ...s.rows.map((r) => ({ date: r.date, document: DOCUMENT[r.kind], reference: r.reference, debit: r.debit || undefined, credit: r.credit || undefined, balance: r.balance })),
+  ...s.rows.map((r) => ({ date: r.date, document: r.document, reference: r.reference, debit: r.debit || undefined, credit: r.credit || undefined, balance: r.balance })),
   { date: to, document: "Closing balance", reference: "", balance: s.closing },
 ];
 
@@ -59,6 +67,35 @@ const columnsFor = (ccy: string): ComponentProps<typeof DataTable<Line>>["column
     money("balance", "Balance"),
   ];
 };
+
+/** One table per currency with opening and closing balance, each with its CSV download. */
+export function StatementTables({ partyId, from, to, statements }: { partyId: string; from: string; to: string; statements: CurrencyStatement[] }) {
+  const download = (currency: string, lines: Line[]) => {
+    const plain = (minor: number | undefined) => (minor === undefined ? "" : fromMinor(minor, currency));
+    downloadCsv(
+      `statement-${partyId}-${currency}-${from}-${to}.csv`,
+      toCsv(
+        ["Date", "Document", "Reference", "Debit", "Credit", "Balance"],
+        lines.map((l) => [l.date, l.document, l.reference, plain(l.debit), plain(l.credit), plain(l.balance)]),
+      ),
+    );
+  };
+
+  return statements.map((s) => {
+    const lines = linesOf(s, from, to);
+    return (
+      <section key={s.currency} aria-label={`Statement in ${s.currency}`} className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold">{s.currency}</h3>
+          <Button size="sm" variant="outline" onClick={() => download(s.currency, lines)}>
+            Download CSV
+          </Button>
+        </div>
+        <DataTable caption={`Statement in ${s.currency}`} data={lines} columns={columnsFor(s.currency)} />
+      </section>
+    );
+  });
+}
 
 /** Money › Payables › Statement: one supplier's invoices, credits, payments and refunds with a running balance, one statement per currency (ADR-217). */
 export function SupplierStatement({ supplier }: { supplier?: string }) {
@@ -95,21 +132,10 @@ export function SupplierStatement({ supplier }: { supplier?: string }) {
     ].map((d) => d.currency),
   );
   const currencies = used.size > 0 ? [...used].sort() : chosen ? [chosen.currency] : [];
-  const statements = currencies.map((currency) => ({
-    currency,
-    lines: linesOf(vendorStatement({ invoices: payInvoices, notes: owed.all, runs: runList, events: events.data?.items ?? [], supplierId, currency, from, to }), from, to),
-  }));
-
-  const download = (currency: string, lines: Line[]) => {
-    const plain = (minor: number | undefined) => (minor === undefined ? "" : fromMinor(minor, currency));
-    downloadCsv(
-      `statement-${supplierId}-${currency}-${from}-${to}.csv`,
-      toCsv(
-        ["Date", "Document", "Reference", "Debit", "Credit", "Balance"],
-        lines.map((l) => [l.date, l.document, l.reference, plain(l.debit), plain(l.credit), plain(l.balance)]),
-      ),
-    );
-  };
+  const statements = currencies.map((currency) => {
+    const s = vendorStatement({ invoices: payInvoices, notes: owed.all, runs: runList, events: events.data?.items ?? [], supplierId, currency, from, to });
+    return { ...s, currency, rows: s.rows.map((r) => ({ ...r, document: DOCUMENT[r.kind] })) };
+  });
 
   return (
     <>
@@ -137,17 +163,7 @@ export function SupplierStatement({ supplier }: { supplier?: string }) {
         ) : loading ? (
           <DataTable caption="Statement" data={[]} columns={columnsFor("INR")} loading />
         ) : (
-          statements.map((s) => (
-            <section key={s.currency} aria-label={`Statement in ${s.currency}`} className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold">{s.currency}</h3>
-                <Button size="sm" variant="outline" onClick={() => download(s.currency, s.lines)}>
-                  Download CSV
-                </Button>
-              </div>
-              <DataTable caption={`Statement in ${s.currency}`} data={s.lines} columns={columnsFor(s.currency)} />
-            </section>
-          ))
+          <StatementTables partyId={supplierId} from={from} to={to} statements={statements} />
         )}
       </div>
     </>

@@ -35,6 +35,23 @@ export interface StatementInput {
   to: string;
 }
 
+/**
+ * Opening balance, the rows in the period with the balance after each, and the closing balance, from dated rows already in order.
+ * `side` says which column raises the balance.
+ */
+export function runningStatement<T extends { date: string; debit: number; credit: number }>(
+  rows: readonly T[],
+  from: string,
+  to: string,
+  side: "credit" | "debit",
+): { opening: number; rows: (T & { balance: number })[]; closing: number } {
+  const change = (r: T) => (side === "credit" ? r.credit - r.debit : r.debit - r.credit);
+  const opening = rows.filter((r) => r.date < from).reduce((s, r) => s + change(r), 0);
+  let balance = opening;
+  const inPeriod = rows.filter((r) => r.date >= from && r.date <= to).map((r) => ({ ...r, balance: (balance += change(r)) }));
+  return { opening, rows: inPeriod, closing: balance };
+}
+
 /** A goods return is not money off; a credit note request counts once the supplier has credited it. */
 const isDebit = (n: PayableNote): n is PayableNote & { type: CreditType } =>
   (n.status === "acknowledged" || n.status === "settled") && (n.type === "debit-note" || n.type === "advance" || (n.type === "credit-note-request" && n.credited === true));
@@ -68,8 +85,5 @@ export function vendorStatement({ invoices, notes, runs, events, supplierId, cur
       ),
   ].sort((a, b) => a.date.localeCompare(b.date) || RANK(a.kind) - RANK(b.kind) || a.reference.localeCompare(b.reference));
 
-  const opening = all.filter((r) => r.date < from).reduce((s, r) => s + r.credit - r.debit, 0);
-  let balance = opening;
-  const rows = all.filter((r) => r.date >= from && r.date <= to).map((r) => ({ ...r, balance: (balance += r.credit - r.debit) }));
-  return { opening, rows, closing: balance };
+  return runningStatement(all, from, to, "credit");
 }

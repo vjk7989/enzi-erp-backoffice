@@ -105,26 +105,42 @@ export function bucketOf(due: string, asOf: string): AgeingBucket {
   return "d90plus";
 }
 
+/** Amounts per party and currency by days past due: currencies in code order, parties in id order. */
+export function ageingOf(
+  rows: readonly { partyId: string; currency: string; due: string; minor: number }[],
+  asOf: string,
+): { currency: string; parties: (AgeingRow & { partyId: string })[]; totals: AgeingRow }[] {
+  const byCcy = new Map<string, Map<string, AgeingRow>>();
+  for (const { partyId, currency, due, minor } of rows) {
+    const parties = byCcy.get(currency) ?? new Map<string, AgeingRow>();
+    byCcy.set(currency, parties);
+    const row = parties.get(partyId) ?? blank();
+    parties.set(partyId, row);
+    row[bucketOf(due, asOf)] += minor;
+    row.total += minor;
+  }
+  return [...byCcy.keys()].sort().map((currency) => {
+    const parties = [...byCcy.get(currency)!].sort(([a], [b]) => a.localeCompare(b)).map(([partyId, row]) => ({ partyId, ...row }));
+    const totals = blank();
+    for (const p of parties) for (const k of [...AGEING_BUCKETS, "total"] as const) totals[k] += p[k];
+    return { currency, parties, totals };
+  });
+}
+
 /**
  * What we owe each supplier on `asOf`, by days past the due date, per currency. Approved and on-hold invoices count;
  * open debit notes count as negative amounts, aged from the day they were raised. Suppliers in id order.
  */
 export function apAgeing(invoices: readonly PayableInvoice[], notes: readonly PayableNote[], asOf: string): CurrencyAgeing[] {
-  const byCcy = new Map<string, Map<string, AgeingRow>>();
-  const add = (ccy: string, supplierId: string, due: string, minor: number) => {
-    const suppliers = byCcy.get(ccy) ?? new Map<string, AgeingRow>();
-    byCcy.set(ccy, suppliers);
-    const row = suppliers.get(supplierId) ?? blank();
-    suppliers.set(supplierId, row);
-    row[bucketOf(due, asOf)] += minor;
-    row.total += minor;
-  };
-  for (const i of invoices) if (i.status === "approved" || i.status === "on-hold") add(i.currency, i.supplierId, i.dueDate, i.totalMinor);
-  for (const n of notes) if (isOpenCredit(n)) add(n.currency, n.supplierId, n.raisedOn, -n.totalMinor);
-  return [...byCcy.keys()].sort().map((currency) => {
-    const suppliers = [...byCcy.get(currency)!].sort(([a], [b]) => a.localeCompare(b)).map(([supplierId, row]) => ({ supplierId, ...row }));
-    const totals = blank();
-    for (const s of suppliers) for (const k of [...AGEING_BUCKETS, "total"] as const) totals[k] += s[k];
-    return { currency, suppliers, totals };
-  });
+  const rows = [
+    ...invoices
+      .filter((i) => i.status === "approved" || i.status === "on-hold")
+      .map((i) => ({ partyId: i.supplierId, currency: i.currency, due: i.dueDate, minor: i.totalMinor })),
+    ...notes.filter(isOpenCredit).map((n) => ({ partyId: n.supplierId, currency: n.currency, due: n.raisedOn, minor: -n.totalMinor })),
+  ];
+  return ageingOf(rows, asOf).map(({ currency, parties, totals }) => ({
+    currency,
+    suppliers: parties.map(({ partyId, ...row }) => ({ supplierId: partyId, ...row })),
+    totals,
+  }));
 }
