@@ -1,6 +1,6 @@
 import { isNegative, type Review } from "@enzi/domain/sales/review";
 import type { Order } from "@enzi/domain/sales/order";
-import type { Shipment } from "@enzi/domain/sales/shipment";
+import { daysWithoutNews, type Shipment } from "@enzi/domain/sales/shipment";
 import { TENDER_METHODS } from "@enzi/domain/sales/till";
 import { formatINR } from "@enzi/ui";
 import { recordHref } from "@/src/shell/links";
@@ -85,6 +85,37 @@ function failedDeliveryItems(d: AttentionData & SellingData, today: string): Att
     });
 }
 
+/** A parcel under way with no news for the policy's days: support asks the courier. Clears on news, delivery or when marked lost. */
+function parcelNoNewsItems(d: AttentionData & SellingData, today: string): Attention[] {
+  const limit = policy("selling.lostAfterDays");
+  return (d.shipments ?? []).flatMap((s) => {
+    const quiet = daysWithoutNews(s, today);
+    if (quiet === undefined || quiet < limit) return [];
+    const href = recordHref("shipments", s.id);
+    const orderNo = d.orders?.find((o) => o.id === s.orderId)?.number ?? "the order";
+    return [
+      make(
+        {
+          id: `shipment-${s.id}-no-news`,
+          kind: "parcel-no-news",
+          title: `No news for ${dayCount(quiet)}: ask the courier (shipment ${s.number} for ${orderNo})`,
+          detail: s.number,
+          recordHref: href,
+          ownerId: ownerFor(d.users, "support"),
+          dueAt: addDays(today, limit - quiet),
+          severity: "warning",
+          pill: "No news",
+          recordId: s.id,
+          ref: s.number,
+          body: `Ask ${s.carrier ?? "the courier"} about tracking number ${s.trackingNo ?? "(none)"}. If the parcel is lost, mark it as lost on the shipment.`,
+          actions: [{ label: "Open the shipment", variant: "primary", href }],
+        },
+        today,
+      ),
+    ];
+  });
+}
+
 /** A 1 or 2 star review nobody has handled; support replies by the next day. */
 function negativeReviewItems(d: AttentionData & SellingData, today: string): Attention[] {
   return (d.reviews ?? [])
@@ -152,6 +183,7 @@ function tillDifferenceItems(d: AttentionData & SellingData, today: string): Att
 export const sellingItems = (d: AttentionData & SellingData, today: string): Attention[] => [
   ...lateShipmentItems(d, today),
   ...failedDeliveryItems(d, today),
+  ...parcelNoNewsItems(d, today),
   ...negativeReviewItems(d, today),
   ...tillDifferenceItems(d, today),
 ];

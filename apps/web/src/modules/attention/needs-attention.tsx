@@ -38,6 +38,7 @@ const KIND_LABEL: Record<(typeof ATTENTION_KINDS)[number], string> = {
   "receipt-claim": "Carrier claims to raise",
   "shipment-late": "Shipments running late",
   "delivery-failed": "Failed deliveries",
+  "parcel-no-news": "Parcels without news",
   "review-negative": "Negative reviews",
   "till-difference": "Till differences",
   "pick-short": "Pick shorts to count",

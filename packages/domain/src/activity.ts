@@ -46,6 +46,7 @@ export const ATTENTION_KINDS = [
   "receipt-claim",
   "shipment-late",
   "delivery-failed",
+  "parcel-no-news",
   "review-negative",
   "till-difference",
   "pick-short",

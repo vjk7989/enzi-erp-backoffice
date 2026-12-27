@@ -177,3 +177,14 @@ describe("the seed, on 10 Dec 2026", () => {
     expect(late.map((i) => i.ref)).not.toContain("ENZ-100254");
   });
 });
+
+describe("parcel-no-news", () => {
+  const quiet = (status: string) => shipment(status, [], { history: [{ at: "2026-12-05T12:00:00.000Z", by: "A", text: "Shipped" }] });
+  it("is raised for support from the policy's day on, and not once the parcel is lost", () => {
+    expect(kind(build({ shipments: [quiet("shipped")] }, "2026-12-14"), "parcel-no-news")).toHaveLength(0);
+    const [i] = kind(build({ shipments: [quiet("shipped")] }, "2026-12-17"), "parcel-no-news");
+    expect(i).toMatchObject({ ownerId: sup.id, dueAt: "2026-12-15" });
+    expect(i.title).toContain("No news for 12 days: ask the courier");
+    expect(kind(build({ shipments: [quiet("lost")] }, "2026-12-17"), "parcel-no-news")).toHaveLength(0);
+  });
+});

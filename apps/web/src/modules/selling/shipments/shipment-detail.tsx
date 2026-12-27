@@ -1,16 +1,19 @@
 "use client";
 
 import { can } from "@enzi/domain/access";
-import { type ShipmentLine } from "@enzi/domain/sales/shipment";
+import { daysWithoutNews, type ShipmentLine } from "@enzi/domain/sales/shipment";
 import { Button, DataTable, DetailPanel, EmptyState, Field, formatDateTime, HistoryTimeline, Input, Skeleton, StatusPill, statusTone, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRef, useState, type ComponentProps } from "react";
+import { localToday } from "@enzi/domain/dates";
 import { useSession } from "@/src/data/session";
 import { packingSlipHref, recordHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
 import { ALL as ALL_STYLES, skuLabel, stylesHooks } from "@/src/modules/stock/styles/data";
+import { useReturnAction, type ReturnOp } from "../customer-returns/actions";
+import { customerReturnHooks } from "../customer-returns/data";
 import { MessagesPanel } from "../messages/messages-panel";
-import { orderHooks, type Outcome } from "../orders/data";
+import { ALL, orderHooks, type Outcome } from "../orders/data";
 import { useTaxInvoice } from "../tax-invoices/data";
 import { shipmentHooks, useShipmentAction, type ShipmentOp } from "./data";
 import { SHIPMENT_STATUS } from "./shipments-list";
@@ -25,6 +28,9 @@ export function ShipmentDetail({ id }: { id: string }) {
   const { data: styles } = stylesHooks.useList(ALL_STYLES);
   const { data: invoice } = useTaxInvoice(shipment?.invoiceId);
   const act = useShipmentAction();
+  const lose = useReturnAction();
+  const { data: returns } = customerReturnHooks.useList(ALL);
+  const [lostReason, setLostReason] = useState("");
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -48,13 +54,14 @@ export function ShipmentDetail({ id }: { id: string }) {
   const meta = SHIPMENT_STATUS[s.status];
   const may = can(user, "shipment.update");
   const attempt = s.attempts.length + 1;
+  const lostReturn = s.status === "lost" ? returns?.items.find((r) => r.shipmentId === s.id) : undefined;
 
-  const run = async (op: ShipmentOp, done: string) => {
+  const run = async (op: ShipmentOp | Extract<ReturnOp, { kind: "lost" }>, done: string) => {
     if (working.current) return;
     working.current = true;
     setBusy(true);
     try {
-      const res: Outcome = await act(op);
+      const res: Outcome = await (op.kind === "lost" ? lose(op) : act(op));
       if (!res.ok) {
         setError(res.error);
         toast(res.error);
@@ -116,6 +123,24 @@ export function ShipmentDetail({ id }: { id: string }) {
             </div>
           )}
           {s.status === "rto-in-transit" && <p className="text-sm text-muted-foreground">{["", "One attempt", "Two attempts", "Three attempts"][s.attempts.length] ?? `${s.attempts.length} attempts`} failed. The parcel is on its way back.</p>}
+          {may && daysWithoutNews(s, localToday()) !== undefined && (
+            <div className="flex flex-wrap items-end gap-4">
+              <Field label="Why the parcel is lost" htmlFor="shp-lost" className="min-w-64 flex-1">
+                <Input id="shp-lost" value={lostReason} onChange={(e) => setLostReason(e.target.value)} />
+              </Field>
+              <Button variant="outline" disabled={busy} onClick={() => run({ kind: "lost", shipmentId: s.id, reason: lostReason }, "Marked as lost. The customer can now be refunded.")}>
+                Mark as lost
+              </Button>
+            </div>
+          )}
+          {lostReturn && (
+            <p className="text-sm">
+              Lost by the courier.{" "}
+              <Link href={recordHref("customer-returns", lostReturn.id)} className="text-primary-text underline">
+                Open the return to refund the customer
+              </Link>
+            </p>
+          )}
           {s.status !== "pick" && s.status !== "picked" && (
             <div>
               <Button asChild variant="outline">

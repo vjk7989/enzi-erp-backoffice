@@ -3,10 +3,10 @@
 import { ValidationError } from "@enzi/domain";
 import { localToday } from "@enzi/domain/dates";
 import { skusOf } from "@enzi/domain/product/style";
-import { approve, decline, inspect, markInTransit, planExchange, receive, refund, requestReturn, startRto, type Inspection, type ReturnLine, type ReturnOrder } from "@enzi/domain/sales/customer-return";
+import { approve, decline, inspect, markInTransit, planExchange, receive, refund, requestReturn, startLost, startRto, type Inspection, type ReturnLine, type ReturnOrder } from "@enzi/domain/sales/customer-return";
 import type { Order, PAYMENT_METHODS } from "@enzi/domain/sales/order";
 import { priceFor } from "@enzi/domain/sales/pricing";
-import { receiveRto, type Shipment } from "@enzi/domain/sales/shipment";
+import { markLost, receiveRto, type Shipment } from "@enzi/domain/sales/shipment";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession, type SessionUser } from "@/src/data/session";
 import { ledgerRepo } from "@/src/modules/stock/ledger/data";
@@ -27,7 +27,8 @@ export type ReturnOp =
   | { kind: "receive"; id: string }
   | { kind: "inspect"; id: string; results: Inspection[] }
   | { kind: "refund"; id: string }
-  | { kind: "rto"; shipmentId: string };
+  | { kind: "rto"; shipmentId: string }
+  | { kind: "lost"; shipmentId: string; reason: string };
 export type ReturnOutcome = { ok: true; id: string; note?: string } | { ok: false; error: string };
 
 const fail = (error: string) => ({ ok: false as const, error });
@@ -75,15 +76,20 @@ async function request(op: Extract<ReturnOp, { kind: "request" }>, ctx: { at: st
     if (!d) return fail(`${l.skuId} has not been delivered yet.`);
     days.push(d);
   }
-  // Only delivered pieces can come back, so the order is shown to the domain with its delivered quantities.
-  const seen = { ...returnOrderOf(order), lines: order.lines.map((l) => ({ ...l, shippedQty: delivered.qty.get(l.skuId) ?? 0 })) };
+  // Only delivered pieces can come back, less those already asked back. Lost and RTO returns claim pieces of other parcels, so they do not count.
+  const returns = (await customerReturnRepo.list(ALL)).items;
+  const asked = new Map<string, number>();
+  for (const r of returns.filter((x) => x.orderId === order.id && x.type !== "rto" && x.type !== "lost" && x.status !== "declined")) {
+    for (const l of r.lines) asked.set(l.skuId, (asked.get(l.skuId) ?? 0) + l.qty);
+  }
+  const seen = { ...returnOrderOf(order), lines: order.lines.map((l) => ({ ...l, shippedQty: delivered.qty.get(l.skuId) ?? 0, returnedQty: asked.get(l.skuId) ?? 0 })) };
   const id = `ret-${globalThis.crypto.randomUUID()}`;
   const res = requestReturn(seen, { id, lines: op.lines, deliveredOn: days.sort()[0] ?? ctx.today }, ctx);
   if (!res.ok) return res;
-  const number = nextReturnNumber((await customerReturnRepo.list(ALL)).items.map((r) => r.number));
+  const number = nextReturnNumber(returns.map((r) => r.number));
   const { id: _id, ...row } = res.ret;
   await customerReturnRepo.createWithId(id, { ...row, number });
-  await orderRepo.update(order.id, { lines: order.lines.map((l, i) => ({ ...l, returnedQty: res.orderPatch.lines[i].returnedQty })) });
+  await orderRepo.update(order.id, { lines: order.lines.map((l, i) => ({ ...l, returnedQty: l.returnedQty + res.orderPatch.lines[i].returnedQty - seen.lines[i].returnedQty })) });
   return { ok: true, id };
 }
 
@@ -123,6 +129,26 @@ async function rto(shipmentId: string, user: SessionUser, ctx: { at: string; tod
   const { id: _id, ...row } = { ...started.ret, ...arrived.patch };
   await customerReturnRepo.createWithId(id, { ...row, number: nextReturnNumber(earlier.map((r) => r.number)), shipmentId: shipment.id });
   for (const m of arrived.messages) await messageRepo.create(m);
+  return { ok: true, id };
+}
+
+/** The courier lost the parcel: the shipment is marked lost and a return waits for the refund. Nothing comes back, so no stock moves. */
+async function lost(op: Extract<ReturnOp, { kind: "lost" }>, ctx: { at: string; by: string }): Promise<ReturnOutcome> {
+  const shipment = await shipmentRepo.get(op.shipmentId);
+  if (!shipment) return fail("We can't find that shipment.");
+  const order = await orderRepo.get(shipment.orderId);
+  if (!order) return fail("We can't find this shipment's order.");
+  const earlier = (await customerReturnRepo.list(ALL)).items;
+  if (earlier.some((r) => r.shipmentId === shipment.id)) return fail("This parcel already has a return.");
+  const gone = markLost(shipment, op.reason, ctx);
+  if (!gone.ok) return fail(gone.error);
+  const id = `ret-${globalThis.crypto.randomUUID()}`;
+  const started = startLost(returnOrderOf(order), { id, lines: shipment.lines.map((l) => ({ ...l, reason: "other" as const })) });
+  if (!started.ok) return started;
+  await shipmentRepo.update(shipment.id, gone.patch);
+  await orderRepo.update(order.id, started.orderPatch);
+  const { id: _id, ...row } = started.ret;
+  await customerReturnRepo.createWithId(id, { ...row, number: nextReturnNumber(earlier.map((r) => r.number)), shipmentId: shipment.id });
   return { ok: true, id };
 }
 
@@ -166,11 +192,12 @@ async function refundOne(ret: ReturnRow, ctx: { at: string; today: string; by: s
 }
 
 async function run(op: ReturnOp, user: SessionUser, can: (a: string) => boolean): Promise<ReturnOutcome> {
-  if (!can(MANAGE.has(op.kind) ? "salesReturn.manage" : "salesReturn.inspect")) return fail(NOT_ALLOWED);
+  if (!can(op.kind === "lost" ? "shipment.update" : MANAGE.has(op.kind) ? "salesReturn.manage" : "salesReturn.inspect")) return fail(NOT_ALLOWED);
   const now = new Date();
   const ctx = { at: now.toISOString(), today: localToday(now), by: user.name };
   if (op.kind === "request") return request(op, ctx);
   if (op.kind === "rto") return rto(op.shipmentId, user, ctx);
+  if (op.kind === "lost") return lost(op, ctx);
 
   const ret = await customerReturnRepo.get(op.id);
   if (!ret) return fail("We can't find that return.");

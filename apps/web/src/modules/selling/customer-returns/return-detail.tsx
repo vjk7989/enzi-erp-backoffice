@@ -105,6 +105,7 @@ export function ReturnDetail({ id }: { id: string }) {
       <div className="flex items-center gap-3">
         <StatusPill tone={statusTone(meta.state)}>{meta.label}</StatusPill>
       </div>
+      {ret.type === "lost" && <p className="text-sm text-muted-foreground">Lost by the courier, nothing comes back.</p>}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -209,7 +210,7 @@ export function ReturnDetail({ id }: { id: string }) {
               ),
             },
             { label: "Customer", value: customer ? <Link href={recordHref("customers", customer.id)} className="text-primary-text underline">{customer.name ?? customer.phone}</Link> : "—" },
-            { label: "Returns to", value: ret.locationId === "loc-bhiwandi" ? "Bhiwandi" : ret.locationId },
+            ...(ret.type === "lost" ? [] : [{ label: "Returns to", value: ret.locationId === "loc-bhiwandi" ? "Bhiwandi" : ret.locationId }]),
             ...(ret.declineReason ? [{ label: "Declined because", value: ret.declineReason }] : []),
             ...(ret.refund ? [{ label: "Value", value: formatINR(ret.refund.value) }, { label: "Store credit", value: formatINR(ret.refund.amount) }] : []),
             ...(ret.creditNoteId ? [{ label: "Credit note", value: <Link href={recordHref("credit-notes", ret.creditNoteId)} className="text-primary-text underline">{note?.number ?? "Open credit note"}</Link> }] : []),

@@ -233,7 +233,7 @@ export function markLost(s: Shipment, reason: string, ctx: OrderCtx): ShipmentSt
 
 /** Days since the last history entry of a parcel still under way; undefined for the other states. */
 export function daysWithoutNews(s: Shipment, today: string): number | undefined {
-  const last = s.history.at(-1);
+  const last = s.history?.at(-1);
   if (!last || !UNDER_WAY.includes(s.status)) return undefined;
   return Math.round((Date.parse(today) - Date.parse(localDay(last.at))) / 86_400_000);
 }
