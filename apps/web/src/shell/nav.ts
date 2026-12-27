@@ -164,6 +164,7 @@ export const nav: NavItem[] = [
       { label: "Periods", href: "/money/periods" },
       { label: "Books", href: "/money/books" },
       { label: "Payables", href: "/money/payables" },
+      { label: "Receivables", href: "/money/receivables" },
       { label: "Payment runs", href: "/money/payment-runs" },
       { label: "Bank and cash", href: "/money/bank" },
       { label: "Landed cost", href: "/money/landed-costs" },

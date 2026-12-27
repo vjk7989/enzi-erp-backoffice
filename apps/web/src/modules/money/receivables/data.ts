@@ -1,13 +1,18 @@
+import { useMemo } from "react";
+
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 
 import { nextNumber } from "@enzi/domain";
 import { can } from "@enzi/domain/access";
 import { localToday } from "@enzi/domain/dates";
-import { BAD_DEBTS, CustomerReceiptSchema, openInvoices, receiptProblem, type Allocation, type CustomerReceipt, type ReceiptDraft } from "@enzi/domain/finance/receivables";
+import { fromMinor } from "@enzi/domain/finance/money";
+import { BAD_DEBTS, CustomerReceiptSchema, openInvoices, receiptProblem, unusedMinor, type Allocation, type CustomerReceipt, type ReceiptDraft } from "@enzi/domain/finance/receivables";
+import { advanceMoney } from "@enzi/domain/finance/supplier-advance";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 
-import { creditNoteRepo, taxInvoiceRepo } from "../../selling/tax-invoices/data";
+import { businessHooks } from "../../selling/business-customers/data";
+import { creditNoteRepo, taxInvoiceRepo, useCreditNotes, useTaxInvoices } from "../../selling/tax-invoices/data";
 import { bankRepo } from "../bank/data";
 
 /** Receipts and write-offs. Their journals are posted by the runner (Money › Overview → Post new events). */
@@ -18,6 +23,33 @@ export type ReceiptInput = Omit<ReceiptDraft, "kind">;
 export type ReceiptResult = { ok: true; receipt: CustomerReceipt } | { ok: false; error: string };
 
 const ALL = { pageSize: Number.MAX_SAFE_INTEGER };
+
+/** Paise as the screens show money. */
+export const rupees = (minor: number) => advanceMoney(fromMinor(minor, "INR"), "INR");
+
+/** What the receivables screens read: the stored papers and every business invoice with what is open on it. */
+export function useReceivables() {
+  const invoices = useTaxInvoices();
+  const notes = useCreditNotes();
+  const receipts = receiptHooks.useList(ALL);
+  const customers = businessHooks.useList(ALL);
+  const today = localToday();
+  const queries = [invoices, notes, receipts, customers];
+  const open = useMemo(() => openInvoices(invoices.data ?? [], notes.data ?? [], receipts.data?.items ?? [], today), [invoices.data, notes.data, receipts.data, today]);
+  const list = customers.data?.items ?? [];
+  return {
+    today,
+    open,
+    invoices: invoices.data ?? [],
+    notes: notes.data ?? [],
+    receipts: receipts.data?.items ?? [],
+    customers: list,
+    nameOf: (id: string) => list.find((c) => c.id === id)?.name ?? id,
+    loading: queries.some((q) => q.isPending),
+    failed: queries.some((q) => q.isError),
+    refetch: () => queries.forEach((q) => void q.refetch()),
+  };
+}
 const NOT_FOUND = "We can't find that receipt.";
 
 // One at a time with fresh reads, so two saves cannot overfill an invoice; a double click joins the first request.
@@ -88,7 +120,7 @@ export function cancelReceipt(id: string, reason: string, ctx: Ctx): Promise<Rec
   });
 }
 
-/** Closes what is open on one invoice, dated today (R14). */
+/** Closes what is open on one invoice, dated today (R14). Money the customer has not used yet goes on the invoice first. */
 export function writeOff(invoiceId: string, reason: string, ctx: Ctx): Promise<ReceiptResult> {
   return queued(["write-off", invoiceId], async () => {
     const d = await load(ctx);
@@ -97,6 +129,9 @@ export function writeOff(invoiceId: string, reason: string, ctx: Ctx): Promise<R
     const amountMinor = invoice.openMinor;
     const draft: ReceiptDraft = { customerId: invoice.customerId, kind: "write-off", on: d.check.today, amountMinor, ledgerCode: BAD_DEBTS, note: reason.trim(), allocations: [{ invoiceId, amountMinor }] };
     const problem = receiptProblem(draft, d.check);
-    return problem ? { ok: false, error: problem } : create(draft, d.receipts);
+    if (problem) return { ok: false, error: problem };
+    const advance = d.receipts.filter((r) => r.customerId === invoice.customerId).reduce((s, r) => s + unusedMinor(r), 0);
+    if (advance > 0) return { ok: false, error: `Use this customer's advance of ${rupees(advance)} on an invoice first, then write off what is left.` };
+    return create(draft, d.receipts);
   });
 }

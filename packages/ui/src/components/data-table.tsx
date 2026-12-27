@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { flushSync } from "react-dom";
 import {
   flexRender,
   getCoreRowModel,
@@ -161,6 +162,30 @@ function DataTable<T>({
     setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
   }, [globalFilter, columnFilters]);
 
+  // A printed table holds every row: all on one page while printing, then back to what the person had.
+  // flushSync, because the browser prints as soon as the event returns.
+  const beforePrint = React.useRef<typeof pagination>(undefined);
+  React.useEffect(() => {
+    const showAll = () =>
+      flushSync(() =>
+        setPagination((p) => {
+          beforePrint.current ??= p;
+          return { pageIndex: 0, pageSize: Math.max(data.length, 1) };
+        }),
+      );
+    const restore = () => {
+      const saved = beforePrint.current;
+      beforePrint.current = undefined;
+      if (saved) setPagination(saved);
+    };
+    window.addEventListener("beforeprint", showAll);
+    window.addEventListener("afterprint", restore);
+    return () => {
+      window.removeEventListener("beforeprint", showAll);
+      window.removeEventListener("afterprint", restore);
+    };
+  }, [data.length]);
+
   const fmt = (n: number) => n.toLocaleString("en-IN");
 
   return (
@@ -278,7 +303,7 @@ function DataTable<T>({
         {!loading && total === 0 ? <EmptyState title={emptyText} /> : null}
       </div>
       {total > 0 && !loading ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground print:hidden">
           <span data-numeric>
             {fmt(from)}–{fmt(to)} of {fmt(total)}
           </span>

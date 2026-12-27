@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 
 import { issueTaxInvoice } from "../../selling/tax-invoices/data";
-import { cancelReceipt, receiptRepo, saveReceipt, splitReceipt as splitReceipt, writeOff } from "./data";
+import { cancelReceipt, receiptRepo, saveReceipt, splitReceipt, writeOff } from "./data";
 
 const AT = "2026-12-19T04:30:00.000Z";
 const finance: Ctx = { user: { id: "usr-farah", name: "Farah Khan", role: "finance" }, at: AT };
@@ -34,5 +34,13 @@ describe("receipts", () => {
     const w = await writeOff(id, "Closed down", founder);
     expect(w.ok && w.receipt.amountMinor).toBe(3_400_000);
     expect((await receiptRepo.list({ pageSize: 10 })).items).toHaveLength(3);
+  });
+
+  it("does not write off while the customer has unused money", async () => {
+    const { id } = await invoice();
+    expect((await saveReceipt({ ...input(id, 100_000, "a"), allocations: [] }, finance)).ok).toBe(true);
+    expect(await writeOff(id, "Closed down", founder)).toEqual({ ok: false, error: "Use this customer's advance of ₹1,000.00 on an invoice first, then write off what is left." });
+    expect((await splitReceipt("rct-000001", [{ invoiceId: id, amountMinor: 100_000 }], finance)).ok).toBe(true);
+    expect((await writeOff(id, "Closed down", founder)).ok).toBe(true);
   });
 });

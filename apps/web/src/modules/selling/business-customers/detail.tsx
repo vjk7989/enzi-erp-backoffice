@@ -5,6 +5,7 @@ import { STATE_NAMES } from "@enzi/domain/sales/gst";
 import { Badge, Button, DetailPanel, HistoryTimeline, formatDateTime, formatINR, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRef } from "react";
+import { CustomerBalance } from "@/src/modules/money/receivables/page";
 import { useSession } from "@/src/data/session";
 import { editHref } from "@/src/shell/links";
 import { PageHeader } from "@/src/shell/page-header";
@@ -87,6 +88,7 @@ export function BusinessCustomerDetail({ id }: { id: string }) {
           ]}
         />
       </div>
+      <CustomerBalance customerId={c.id} />
       <OrdersOf customerId={c.id} />
       {c.history.length > 0 && (
         <section className="flex flex-col gap-2" aria-label="History">
