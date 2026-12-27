@@ -63,6 +63,8 @@ const SELLING_CHILDREN: [string, string][] = [
   ["Customer returns", "/selling/customer-returns"],
   ["Till", "/selling/till"],
   ["Till sessions", "/selling/till-sessions"],
+  ["Business customers", "/selling/business-customers"],
+  ["Business orders", "/selling/business-orders"],
   ["Customers and members", "/selling/customers"],
   ["Promotions", "/selling/promotions"],
   ["Customer cases", "/selling/cases"],
