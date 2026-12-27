@@ -24,7 +24,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E33.1 Shipment rules | A | [x] 8e227537 |
 | E33.6 Claim rules and posting | B | [x] b4a6f429 |
 | E33.9 Lost parcel rules | C | [x] 5f5a29f4 |
-| E33.2 Shipment list and menu | H | tests [.] |
+| E33.2 Shipment list and menu | H | [x] bb3f09d4 |
 | E33.7 Claims page and posting | G | [x] 51a63d4a |
 | E33.10 Lost parcel screens | M | tests [.] |
 | E33.3 Shipment form and page | O | [.] |
@@ -36,17 +36,17 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E25+E26 Selling to businesses (docs/bmad/epics/e25-e26-b2b.md)
 | Story | Dev | Status |
 |---|---|---|
-| E25.1 Business customers | D | tests [.] |
+| E25.1 Business customers | D | on main, fix [.] |
 | E25.2 One ageing and one statement | E | [x] c62d29fb |
 | E25.3 Tax invoices with prices without GST | F | [x] 3706712d |
 | E25.5 Business orders | J | [x] 62dd0df9 |
 | E25.4 Accounts and journals | I | tests [.] |
 | E26.6 What customers owe: rules | K | [x] fae1d862 |
 | E26.7 Posting | N | [.] |
-| E26.9 Receivables screens | L | [.] |
-| E25.8 Deliver | P | [.] |
+| E26.9 Receivables screens | L | tests [.] |
+| E25.8 Deliver | P | tests [.] |
 | E26.11 Overdue item, sales reports and margin | – | [ ] after .7 |
-| E25.10 Goods back | – | [ ] after .8 |
+| E25.10 Goods back | S | [.] |
 | E26.12 E2e | – | [ ] after all |
 
 ### Kanban — main: E40 Stock in the material's own unit (docs/bmad/epics/e40-stock-units.md)
