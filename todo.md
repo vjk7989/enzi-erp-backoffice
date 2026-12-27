@@ -46,7 +46,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E26.9 Receivables screens | L | [x] d8752d66 |
 | E25.8 Deliver | P | [x] c2e4dbde |
 | E26.11 Overdue item, sales reports and margin | T | tests [.] |
-| E25.10 Goods back | S | tests [.] |
+| E25.10 Goods back | S | [x] c244b49e |
 | E26.12 E2e | – | [ ] after all |
 
 ### Kanban — main: E40 Stock in the material's own unit (docs/bmad/epics/e40-stock-units.md)
