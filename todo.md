@@ -8,8 +8,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Agents now
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
-| Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Test writer | tests E39.2 | staff list and record | e39-2-staff-list | [.] |
+| Orchestrator (Opus) | plans, briefs, merges, keeps docs | E33 and E25+E26 built, full run done on 4bee746d + e2e fix 5e25e1a3; waiting for founder approval to publish | main | [.] |
+| Developer V (Sonnet) | fixes E39.2 | four small points in the staff list | e39-2-staff-list | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
 
