@@ -2,7 +2,7 @@
 
 import { can } from "@enzi/domain/access";
 import { waitingQty, type OrderLine } from "@enzi/domain/sales/order";
-import { Button, Card, CardContent, CardHeader, CardTitle, DataTable, DetailPanel, Field, formatDate, formatDateTime, HistoryTimeline, Input, toast } from "@enzi/ui";
+import { Button, Card, CardContent, CardHeader, CardTitle, DataTable, DetailPanel, Field, formatDate, formatDateTime, HistoryTimeline, Input, SimpleTable, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRef, useState, type ComponentProps } from "react";
 import { useSession } from "@/src/data/session";
@@ -17,6 +17,7 @@ import { DeliverDialog } from "./deliver-dialog";
 import { ReturnDialog, stillOut } from "./return-dialog";
 import { orderValue, StatusOf } from "./list";
 import { money2 } from "../tax-invoices/format";
+import { useCreditNotes, useTaxInvoices } from "../tax-invoices/data";
 
 type Row = OrderLine & { id: string; item: string };
 const open = (l: OrderLine) => l.qty - l.cancelledQty - l.shippedQty;
@@ -38,6 +39,8 @@ export function BusinessOrderDetail({ id }: { id: string }) {
   const { data: styles } = stylesHooks.useList(ALL_STYLES);
   const { data: customer } = businessHooks.useOne(order?.customerId);
   const act = useBusinessOrderAction();
+  const { data: invoices = [] } = useTaxInvoices();
+  const { data: notes = [] } = useCreditNotes();
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -72,6 +75,12 @@ export function BusinessOrderDetail({ id }: { id: string }) {
 
   const toReturn = can(user, "salesReturn.manage") ? order.deliveries.filter((d) => stillOut(d).length > 0) : [];
   const delivery = order.deliveries.find((d) => d.id === returning);
+  const pieces = (lines: readonly { qty: number }[]) => lines.reduce((s, l) => s + l.qty, 0);
+  const paper = (kind: "tax-invoices" | "credit-notes", id: string) => (
+    <Link key={id} href={recordHref(kind, id)} className="text-primary-text underline">
+      {(kind === "tax-invoices" ? invoices : notes).find((p) => p.id === id)?.number ?? id}
+    </Link>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -111,6 +120,30 @@ export function BusinessOrderDetail({ id }: { id: string }) {
       {delivering && <DeliverDialog order={order} styles={styles.items} onClose={() => setDelivering(false)} />}
       {delivery && <ReturnDialog order={order} delivery={delivery} styles={styles.items} onClose={() => setReturning("")} />}
       <DataTable data={rows} columns={COLUMNS} caption={`${rows.length} ${rows.length === 1 ? "line" : "lines"} · ${money2(orderValue(order))} without GST`} />
+      {order.deliveries.length > 0 && (
+        <section className="flex flex-col gap-2" aria-label="Deliveries">
+          <h2 className="font-display text-base font-semibold">Deliveries</h2>
+          <SimpleTable
+            caption="Deliveries"
+            columns={[
+              { key: "number", header: "Delivery" },
+              { key: "on", header: "Date" },
+              { key: "pieces", header: "Pieces", align: "right" },
+              { key: "invoice", header: "Tax invoice" },
+              { key: "back", header: "Pieces back", align: "right" },
+              { key: "notes", header: "Credit notes" },
+            ]}
+            rows={order.deliveries.map((d) => ({
+              number: d.id,
+              on: formatDate(d.on),
+              pieces: pieces(d.lines),
+              invoice: paper("tax-invoices", d.invoiceId),
+              back: pieces(d.returns.flatMap((r) => r.lines)),
+              notes: d.returns.length > 0 ? <span className="flex flex-wrap gap-x-3">{d.returns.map((r) => paper("credit-notes", r.creditNoteId))}</span> : "—",
+            }))}
+          />
+        </section>
+      )}
       {mayCancel && (
         <Card>
           <CardHeader>
@@ -147,14 +180,11 @@ export function BusinessOrderDetail({ id }: { id: string }) {
               </Link>
             ),
           },
-          { label: "Their order number", value: order.poRef ?? "-" },
+          { label: "Their order number", value: order.poRef ?? "—" },
           { label: "Taken on", value: formatDate(order.createdAt) },
         ]}
       />
-      <section className="flex flex-col gap-2" aria-label="History">
-        <h2 className="font-display text-base font-semibold">History</h2>
-        <HistoryTimeline entries={order.history.map((h) => ({ at: formatDateTime(h.at), text: `${h.text} · ${h.by}` }))} />
-      </section>
+      <HistoryTimeline entries={[...order.history].reverse().map((h) => ({ at: formatDateTime(h.at), text: `${h.text} · ${h.by}` }))} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openInvoices, unusedMinor } from "@enzi/domain/finance/receivables";
 import { onHand } from "@enzi/domain/stock/ledger";
@@ -85,5 +85,19 @@ describe("goods back", () => {
     fireEvent.change(screen.getByLabelText(/Pieces back of/), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Take goods back" }));
     await waitFor(async () => expect(await notes()).toHaveLength(1));
+  });
+});
+
+describe("deliveries of an order", () => {
+  it("lists each delivery with its tax invoice, what came back and the credit note", async () => {
+    const { id, skuId, invoiceId, deliveryId } = await delivered(3);
+    await hook().current(id, deliveryId, { lines: [{ skuId, qty: 1, good: true }], note: "" });
+    render(<BusinessOrderDetail id={id} />, { wrapper: AppProviders });
+    const invoice = (await taxInvoiceRepo.get(invoiceId))!;
+    const note = (await notes())[0]!;
+    expect(await screen.findByRole("link", { name: invoice.number })).toHaveAttribute("href", `/selling/tax-invoices/view?id=${invoiceId}`);
+    expect(screen.getByRole("link", { name: note.number })).toHaveAttribute("href", `/selling/credit-notes/view?id=${note.id}`);
+    const cells = within(within(screen.getByRole("table", { name: "Deliveries" })).getAllByRole("row")[1]!).getAllByRole("cell").map((c) => c.textContent);
+    expect([cells[0], cells[2], cells[4]]).toEqual([deliveryId, "3", "1"]);
   });
 });

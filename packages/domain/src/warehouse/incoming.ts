@@ -50,6 +50,10 @@ const STEP_WORDS: Record<DateStep, string> = { departed: "departure", landed: "l
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const fail = (error: string) => ({ ok: false as const, error });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-12-10" as "10 Dec 2026", for the sentences in the history. */
+const written = (day: string) => `${Number(day.slice(8, 10))} ${MONTHS[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+
 const changed = (s: IncomingShipment, ctx: Ctx, text: string, patch: Patch): Result<Patch> => ({ ok: true, patch: { ...patch, history: [...s.history, historyEntry(ctx, text)] } });
 
 /** Why this person may not change this shipment, or null. */
@@ -195,7 +199,7 @@ export function moveDate(s: IncomingShipment, step: DateStep, planned: string, c
   const next = present[at + 1] && s.dates[present[at + 1]!];
   if (prev && planned < (("actual" in prev && prev.actual) || prev.planned)) return fail(`The planned ${STEP_WORDS[step]} date cannot be before the step before it.`);
   if (next && planned > next.planned) return fail(`The planned ${STEP_WORDS[step]} date cannot be after the step that follows; move that one first.`);
-  return changed(s, ctx, `${ctx.user.name} moved the planned ${STEP_WORDS[step]} date from ${current.planned} to ${planned}.`, {
+  return changed(s, ctx, `${ctx.user.name} moved the planned ${STEP_WORDS[step]} date from ${written(current.planned)} to ${written(planned)}.`, {
     dates: { ...s.dates, [step]: { ...current, planned } },
   });
 }
@@ -214,7 +218,7 @@ export function recordStep(s: IncomingShipment, step: Step, on: string, ctx: Ctx
   if (on > today) return fail(`The ${STEP_WORDS[step]} date cannot be in the future.`);
   if (earlier && on < earlier) return fail(`The ${STEP_WORDS[step]} date cannot be before the step before it.`);
   if (step === "cleared" && !(s.documents.billOfEntry && s.billOfEntryNo?.trim())) return fail("Tick the bill of entry and enter its number before customs can be marked cleared.");
-  return changed(s, ctx, `${ctx.user.name} recorded the ${STEP_WORDS[step]} on ${on}.`, { dates: { ...s.dates, [step]: { ...current, actual: on } } });
+  return changed(s, ctx, `${ctx.user.name} recorded the ${STEP_WORDS[step]} on ${written(on)}.`, { dates: { ...s.dates, [step]: { ...current, actual: on } } });
 }
 
 /** Saves the ticked papers, the bill of entry number and the transport number. */

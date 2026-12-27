@@ -1,7 +1,7 @@
 "use client";
 
 import { localToday } from "@enzi/domain/dates";
-import { formatMinor, fromMinor } from "@enzi/domain/finance/money";
+import { fromMinor } from "@enzi/domain/finance/money";
 import { vendorStatement, type StatementKind } from "@enzi/domain/finance/vendor-statement";
 import { Button, DataTable, EmptyState, ErrorState, Field, Input, SelectFilter, formatDate } from "@enzi/ui";
 import { useState, type ComponentProps } from "react";
@@ -51,12 +51,14 @@ const linesOf = (s: CurrencyStatement, from: string, to: string): Line[] => [
 ];
 
 const columnsFor = (ccy: string): ComponentProps<typeof DataTable<Line>>["columns"] => {
+  // Grouped as the rest of Money: Indian commas for rupees, western for the others. The CSV stays plain.
+  const grouped = (minor: number) => fromMinor(minor, ccy).toLocaleString(ccy === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const money = (id: "debit" | "credit" | "balance", header: string) => ({
     id,
     header,
     enableSorting: false,
     meta: { numeric: true },
-    accessorFn: (l: Line) => (l[id] === undefined ? "" : formatMinor(l[id], ccy)),
+    accessorFn: (l: Line) => (l[id] === undefined ? "" : grouped(l[id])),
   });
   return [
     { id: "date", header: "Date", enableSorting: false, accessorFn: (l) => formatDate(l.date) },

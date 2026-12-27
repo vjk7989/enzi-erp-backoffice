@@ -2,7 +2,7 @@
 
 import { can } from "@enzi/domain/access";
 import { daysWithoutNews, type ShipmentLine } from "@enzi/domain/sales/shipment";
-import { Button, DataTable, DetailPanel, EmptyState, Field, formatDateTime, HistoryTimeline, Input, Skeleton, StatusPill, statusTone, toast } from "@enzi/ui";
+import { Button, DataTable, DetailPanel, EmptyState, Field, formatDate, formatDateTime, HistoryTimeline, Input, Skeleton, StatusPill, statusTone, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRef, useState, type ComponentProps } from "react";
 import { localToday } from "@enzi/domain/dates";
@@ -179,7 +179,7 @@ export function ShipmentDetail({ id }: { id: string }) {
             { label: "Ship to", value: order ? `${order.shipTo.name}, ${order.shipTo.line}, ${order.shipTo.city} ${order.shipTo.pin}, ${order.shipTo.stateCode}` : "—" },
             { label: "Carrier", value: s.carrier ?? "—" },
             { label: "Tracking no.", value: s.trackingNo ?? "—" },
-            { label: "Shipped on", value: s.shippedAt ?? "—" },
+            { label: "Shipped on", value: s.shippedAt ? formatDate(s.shippedAt) : "—" },
             {
               label: "Invoice",
               value: s.invoiceId ? (

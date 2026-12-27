@@ -204,16 +204,20 @@ function DataTable<T>({
 
   // A printed table holds every row: all on one page while printing, then back to what the person had.
   // flushSync, because the browser prints as soon as the event returns.
+  // While printing, headings are plain text: a browser does not repeat a heading that holds a button on the next page.
+  const [printing, setPrinting] = React.useState(false);
   const beforePrint = React.useRef<typeof pagination>(undefined);
   React.useEffect(() => {
     const showAll = () =>
-      flushSync(() =>
+      flushSync(() => {
+        setPrinting(true);
         setPagination((p) => {
           beforePrint.current ??= p;
           return { pageIndex: 0, pageSize: Math.max(data.length, 1) };
-        }),
-      );
+        });
+      });
     const restore = () => {
+      setPrinting(false);
       const saved = beforePrint.current;
       beforePrint.current = undefined;
       if (saved) setPagination(saved);
@@ -237,7 +241,7 @@ function DataTable<T>({
           placeholder="Search"
           value={globalFilter}
           onChange={(e) => setGlobalFilter(e.target.value)}
-          className="max-w-xs"
+          className="max-w-xs print:hidden"
         />
       ) : null}
       <div className="overflow-x-auto rounded-lg bg-card text-card-foreground shadow-card">
@@ -259,7 +263,7 @@ function DataTable<T>({
                         numeric ? "text-right" : "text-left",
                       )}
                     >
-                      {header.isPlaceholder ? null : header.column.getCanSort() ? (
+                      {header.isPlaceholder ? null : header.column.getCanSort() && !printing ? (
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
@@ -270,11 +274,11 @@ function DataTable<T>({
                         >
                           {label}
                           {sorted === "asc" ? (
-                            <ChevronUp aria-hidden className="size-3.5" />
+                            <ChevronUp aria-hidden className="size-3.5 print:hidden" />
                           ) : sorted === "desc" ? (
-                            <ChevronDown aria-hidden className="size-3.5" />
+                            <ChevronDown aria-hidden className="size-3.5 print:hidden" />
                           ) : (
-                            <ChevronsUpDown aria-hidden className="size-3.5" />
+                            <ChevronsUpDown aria-hidden className="size-3.5 print:hidden" />
                           )}
                         </button>
                       ) : (

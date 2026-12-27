@@ -318,7 +318,7 @@ export function IncomingDetail({ id }: { id: string }) {
           { label: "Delivered to", value: m.location(s.deliverToId)?.name ?? "—" },
         ]}
       />
-      <HistoryTimeline entries={s.history.map((h) => ({ at: formatDateTime(h.at), text: h.text }))} />
+      <HistoryTimeline entries={[...s.history].reverse().map((h) => ({ at: formatDateTime(h.at), text: h.text }))} />
       {ask && <AskDialog ask={ask} onClose={() => setAsk(undefined)} />}
     </div>
   );

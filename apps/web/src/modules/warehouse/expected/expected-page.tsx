@@ -21,7 +21,7 @@ import { arrivalHooks } from "../arrivals/data";
 type Row = ExpectedRow & { supplier: string; place: string; stateLabel: string };
 
 const columns: ComponentProps<typeof ListScreen<Row>>["columns"] = [
-  { id: "number", header: "Number", accessorFn: (r) => r.number, cell: ({ row }) => <span className="font-mono text-[13px] font-semibold">{row.original.number}</span> },
+  { id: "number", header: "Number", accessorFn: (r) => r.number, cell: ({ row }) => <span className="whitespace-nowrap font-mono text-[13px] font-semibold">{row.original.number}</span> },
   { id: "supplier", header: "Supplier", accessorFn: (r) => r.supplier },
   { id: "place", header: "Deliver to", accessorFn: (r) => r.place },
   { id: "expected", header: "Expected", accessorFn: (r) => r.expectedOn, cell: ({ row }) => formatDate(row.original.expectedOn) },
@@ -32,7 +32,7 @@ const columns: ComponentProps<typeof ListScreen<Row>>["columns"] = [
     cell: ({ row }) => (row.original.daysLate > 0 ? <StatusPill tone="amber">{row.original.daysLate}</StatusPill> : "—"),
     meta: { numeric: true },
   },
-  { id: "state", header: "State", accessorFn: (r) => r.stateLabel },
+  { id: "state", header: "State", accessorFn: (r) => r.stateLabel, cell: ({ row }) => <span className="whitespace-nowrap">{row.original.stateLabel}</span> },
   { id: "papers", header: "Missing papers", accessorFn: (r) => r.missing.join(", "), cell: ({ row }) => row.original.missing.join(", ") || "—" },
 ];
 
