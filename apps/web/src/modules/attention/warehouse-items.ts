@@ -6,7 +6,7 @@ import { arrivalStatus, missingDocuments, type Arrival } from "@enzi/domain/ware
 import { expectedArrivals, type IncomingShipment } from "@enzi/domain/warehouse/incoming";
 import type { PickShort } from "@enzi/domain/warehouse/pick";
 import { putawayQueue } from "@enzi/domain/warehouse/putaway";
-import { incomingShipmentHref, recordHref } from "@/src/shell/links";
+import { recordHref } from "@/src/shell/links";
 import { addDays, firstWithRole, localDate, make, resolveOwner, type Attention, type AttentionData, type Person } from "./engine";
 
 /** Days after a short pick by which the bin should have been counted. Placeholder, ENZI to decide. */
@@ -151,7 +151,7 @@ function incomingItems(d: AttentionData & WarehouseData, today: string): Attenti
   const rows = expectedArrivals({ shipments, arrivals: d.arrivals ?? [], receipts: d.receipts ?? [], pos: [], today });
   return rows.flatMap((r) => {
     const s = shipments.find((x) => x.id === r.id)!;
-    const href = incomingShipmentHref(s.id);
+    const href = recordHref("incoming-shipments", s.id);
     const item = (key: "late" | "papers", pill: string, title: string, dueAt: string, body: string) =>
       make(
         {

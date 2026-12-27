@@ -7,7 +7,7 @@ import { Button, EmptyState, FilterChips, StatusPill, formatDate } from "@enzi/u
 import { useRouter } from "next/navigation";
 import { useState, type ComponentProps } from "react";
 
-import { incomingShipmentHref, recordHref } from "@/src/shell/links";
+import { recordHref } from "@/src/shell/links";
 import { ListScreen } from "@/src/shell/list-screen";
 
 import { useMasters } from "../../buying/masters";
@@ -89,7 +89,7 @@ export function ExpectedPage() {
       loading={loading}
       error={queries.some((q) => q.isError) ? "The expected arrivals could not be loaded." : undefined}
       onRetry={() => queries.forEach((q) => void q.refetch())}
-      onRowClick={(r) => router.push(r.kind === "shipment" ? incomingShipmentHref(r.id) : recordHref("purchase-orders", r.id))}
+      onRowClick={(r) => router.push(r.kind === "shipment" ? recordHref("incoming-shipments", r.id) : recordHref("purchase-orders", r.id))}
       emptyText="Nothing is expected at this place."
       empty={<EmptyState title="Nothing is expected." description="Shipments and due order quantities show here." />}
     />
