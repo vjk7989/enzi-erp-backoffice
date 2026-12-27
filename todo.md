@@ -18,10 +18,10 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E40 Stock in the material's own unit (docs/bmad/epics/e40-stock-units.md)
 | Story | Dev | Status |
 |---|---|---|
-| E40.1 Receipts post in the material's own unit | K | [.] built, edge tests |
-| E40.4 Suggested buys and tech packs | L | [.] built, edge tests |
-| E40.2 Rolls and inspection show the stock unit | M | [.] |
-| E40.3 Returns convert back | N | [.] |
+| E40.1 Receipts post in the material's own unit | K | [x] d6a39053 |
+| E40.4 Suggested buys and tech packs | L | [x] 0b0b76f8 |
+| E40.2 Rolls and inspection show the stock unit | M | [.] built, edge tests |
+| E40.3 Returns convert back | N | [x] 6fca61ef |
 | E40 full run | – | [ ] |
 
 ### Kanban — main: E34 Buying and making top-up (docs/bmad/epics/e34-buying-making-topup.md)
