@@ -40,9 +40,9 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E25.2 One ageing and one statement | E | [x] c62d29fb |
 | E25.3 Tax invoices with prices without GST | F | [x] 3706712d |
 | E25.5 Business orders | J | [.] |
-| E25.4 Accounts and journals | I | [.] |
+| E25.4 Accounts and journals | I | tests [.] |
 | E26.6 What customers owe: rules | K | [x] fae1d862 |
-| E26.7 Posting | – | [ ] after .4, .6 |
+| E26.7 Posting | N | [.] |
 | E26.9 Receivables screens | L | [.] |
 | E25.8 Deliver | – | [ ] after .5, .7 |
 | E26.11 Overdue item, sales reports and margin | – | [ ] after .7 |
