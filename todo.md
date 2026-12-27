@@ -9,18 +9,19 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Developer K (Sonnet) | builds E40.1 | receipts post in the own unit | e40-1-receipt-units | [.] |
-| Developer L (Sonnet) | builds E40.4 | suggested buys and tech packs | e40-4-buys-bom | [.] |
+| Developer M (Sonnet) | builds E40.2 | rolls and inspection | e40-2-rolls | [.] |
+| Developer N (Sonnet) | builds E40.3 | returns | e40-3-returns | [.] |
+| Test writers (Opus) | edge tests | E40.1 and E40.4 | e40-1, e40-4 | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
 
 ### Kanban — main: E40 Stock in the material's own unit (docs/bmad/epics/e40-stock-units.md)
 | Story | Dev | Status |
 |---|---|---|
-| E40.1 Receipts post in the material's own unit | K | [.] |
-| E40.4 Suggested buys and tech packs | L | [.] |
-| E40.2 Rolls and inspection show the stock unit | – | [ ] after E40.1 |
-| E40.3 Returns convert back | – | [ ] after E40.1 |
+| E40.1 Receipts post in the material's own unit | K | [.] built, edge tests |
+| E40.4 Suggested buys and tech packs | L | [.] built, edge tests |
+| E40.2 Rolls and inspection show the stock unit | M | [.] |
+| E40.3 Returns convert back | N | [.] |
 | E40 full run | – | [ ] |
 
 ### Kanban — main: E34 Buying and making top-up (docs/bmad/epics/e34-buying-making-topup.md)
