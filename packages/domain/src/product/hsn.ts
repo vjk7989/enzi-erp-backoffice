@@ -67,6 +67,12 @@ export function rateFor(rule: RateRule, price: number): number {
   return paise * 100 <= rule.upTo * 100 * (100 + rule.low) ? rule.low : rule.high;
 }
 
+/** GST percent for one piece at a price without tax: a flat rule's rate, or the low rate up to and including the band's limit. */
+export function rateForNet(rule: RateRule, price: number): number {
+  if (rule.kind === "flat") return rule.rate;
+  return Math.round(price * 100) <= rule.upTo * 100 ? rule.low : rule.high;
+}
+
 export function rateText(rule: RateRule): string {
   if (rule.kind === "flat") return `${rule.rate}%`;
   return `${rule.low}% up to ₹${rule.upTo.toLocaleString("en-IN")} a piece, else ${rule.high}%`;

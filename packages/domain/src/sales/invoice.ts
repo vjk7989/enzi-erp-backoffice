@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { GST_REGISTRATIONS, GSTIN_FORMAT, type GstRegistration } from "./gst";
 
-export const NUMBER_SERIES = ["W", "BD", "KM", "IN", "JH", "CN"] as const;
+export const NUMBER_SERIES = ["W", "BD", "KM", "IN", "JH", "B", "CN"] as const;
 export type NumberSeries = (typeof NUMBER_SERIES)[number];
-/** W = web tax invoice, BD, KM, IN, JH = till tax invoice of Bandra, Khan Market, Indiranagar, Jubilee Hills, CN = credit note. */
-const SEQ_WIDTH: Record<NumberSeries, number> = { W: 6, BD: 5, KM: 5, IN: 5, JH: 5, CN: 5 };
+/** W = web tax invoice, BD, KM, IN, JH = till tax invoice of Bandra, Khan Market, Indiranagar, Jubilee Hills, B = business tax invoice, CN = credit note. */
+const SEQ_WIDTH: Record<NumberSeries, number> = { W: 6, BD: 5, KM: 5, IN: 5, JH: 5, B: 6, CN: 5 };
 
 /** Indian financial year (April to March) of a YYYY-MM-DD date, e.g. 2026-12-11 gives "2627". */
 export function financialYear(date: string): string {
@@ -75,3 +75,29 @@ export const CreditNoteSchema = document.extend({
   originalInvoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 export type CreditNote = z.infer<typeof CreditNoteSchema>;
+
+type Amounts = { taxable: number; cgst: number; sgst: number; igst: number };
+const toPaise = (rupees: number) => Math.round(rupees * 100);
+
+/** One line from a price without GST. Taxable = price x qty exactly; tax rounded half up; CGST is the lower half. */
+export function netLine(price: number, qty: number, rate: number, inter: boolean): Amounts & { total: number } {
+  const taxable = toPaise(price) * qty;
+  const tax = Math.floor((taxable * rate * 2 + 100) / 200); // whole numbers only, so half a paisa goes up
+  const cgst = inter ? 0 : Math.floor(tax / 2);
+  return { taxable: taxable / 100, cgst: cgst / 100, sgst: inter ? 0 : (tax - cgst) / 100, igst: inter ? tax / 100 : 0, total: (taxable + tax) / 100 };
+}
+
+/** What a credit note takes for `qty` pieces of an invoice line, given earlier notes for it. The last pieces take exactly what is left (R15). */
+export function creditShare(line: Amounts & { qty: number }, credited: Amounts & { qty: number }, qty: number): Amounts & { total: number } {
+  const left = (k: keyof Amounts) => toPaise(line[k]) - toPaise(credited[k]);
+  const last = qty === line.qty - credited.qty;
+  const share = (all: number, rest: number) => (last ? rest : Math.min(rest, Math.round((all * qty) / line.qty)));
+  const taxable = share(toPaise(line.taxable), left("taxable"));
+  const igst = share(toPaise(line.igst), left("igst"));
+  const [cgstLeft, sgstLeft] = [left("cgst"), left("sgst")];
+  const tax = share(toPaise(line.cgst) + toPaise(line.sgst), cgstLeft + sgstLeft);
+  // an odd paisa goes to the half with more left (SGST when they are level), so both halves end exactly on the invoice
+  const half = cgstLeft > sgstLeft ? Math.ceil(tax / 2) : Math.floor(tax / 2);
+  const cgst = Math.max(tax - sgstLeft, Math.min(cgstLeft, half));
+  return { taxable: taxable / 100, cgst: cgst / 100, sgst: (tax - cgst) / 100, igst: igst / 100, total: (taxable + tax + igst) / 100 };
+}

@@ -1,8 +1,8 @@
 import { ValidationError } from "@enzi/domain";
 import { localToday } from "@enzi/domain/dates";
-import { hsnUseProblem, rateFor, ruleOn, type HsnCode } from "@enzi/domain/product/hsn";
+import { hsnUseProblem, rateFor, rateForNet, ruleOn, type HsnCode } from "@enzi/domain/product/hsn";
 import { registrationFor, type GstRegistration, STATE_CODES, STATE_NAMES, type StateAbbr } from "@enzi/domain/sales/gst";
-import { CreditNoteSchema, financialYear, InvoiceLineSchema, nextNumber, TaxInvoiceSchema, type NumberSeries, type TaxInvoice } from "@enzi/domain/sales/invoice";
+import { CreditNoteSchema, creditShare, financialYear, InvoiceLineSchema, netLine, nextNumber, TaxInvoiceSchema, type NumberSeries, type TaxInvoice } from "@enzi/domain/sales/invoice";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { createLocalRepository } from "@/src/data/local-store";
@@ -16,7 +16,7 @@ import { loadHsnCodes } from "@/src/modules/stock/tax/data";
 const stamps = { createdAt: z.string(), updatedAt: z.string() };
 /** Stored lines also keep the SKU, so a credit note can be matched to what was invoiced. */
 const lines = z.array(InvoiceLineSchema.extend({ skuId: z.string().min(1) })).min(1);
-const StoredInvoiceSchema = TaxInvoiceSchema.extend({ ...stamps, lines, refType: z.string().min(1), refId: z.string().min(1) });
+const StoredInvoiceSchema = TaxInvoiceSchema.extend({ ...stamps, lines, refType: z.string().min(1), refId: z.string().min(1), customerId: z.string().min(1).optional(), dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
 const StoredCreditNoteSchema = CreditNoteSchema.extend({ ...stamps, lines });
 export type StoredCreditNote = z.infer<typeof StoredCreditNoteSchema>;
 export type StoredInvoice = z.infer<typeof StoredInvoiceSchema>;
@@ -46,7 +46,7 @@ export const useCreditNote = (id: string | undefined) =>
   useQuery({ queryKey: [CREDIT_NOTES_KEY, "one", id], queryFn: async () => (await creditStore.get(id as string)) ?? null, enabled: !!id });
 
 /** Each store has its own till series. */
-export const STORE_SERIES: Record<string, Exclude<NumberSeries, "W" | "CN">> = { "loc-store-bandra": "BD", "loc-store-khan": "KM", "loc-store-indira": "IN", "loc-store-jubilee": "JH" };
+export const STORE_SERIES: Record<string, Exclude<NumberSeries, "W" | "B" | "CN">> = { "loc-store-bandra": "BD", "loc-store-khan": "KM", "loc-store-indira": "IN", "loc-store-jubilee": "JH" };
 
 export type SourceLine = { skuId: string; hsn: string; description: string; qty: number; unitPrice: number };
 export type InvoiceSource = {
@@ -58,7 +58,14 @@ export type InvoiceSource = {
   lines: SourceLine[];
   refType: string;
   refId: string;
+  /** The line prices are without GST (business invoices). */
+  netPrices?: true;
+  customerId?: string;
+  dueOn?: string;
 };
+
+/** A business invoice bills a delivery; its credit notes share out its own amounts (R15). */
+const BUSINESS_REF = "business-delivery";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -66,36 +73,44 @@ const refuse = (message: string): never => {
   throw new ValidationError({ _: [message] });
 };
 
-/** Web invoices come from Bhiwandi or HQ; a till series only from its own store. */
+/** Web invoices come from Bhiwandi or HQ; business invoices only from Bhiwandi; a till series only from its own store. */
 function checkSeries(series: InvoiceSource["series"], locationId: string) {
-  const ok = series === "W" ? locationId === "loc-bhiwandi" || locationId === "loc-hq" : STORE_SERIES[locationId] === series;
+  const ok = series === "W" ? locationId === "loc-bhiwandi" || locationId === "loc-hq" : series === "B" ? locationId === "loc-bhiwandi" : STORE_SERIES[locationId] === series;
   if (!ok) refuse(`Series ${series} cannot be issued from ${locationId}`);
 }
 
 /** The GST percent of each line: the master's rule on the document date, or a rate already fixed (a credit note copies its invoice). Refuses a code the master does not have. */
-function ratesOn(codes: HsnCode[], date: string, source: readonly (SourceLine & { rate?: number })[]): number[] {
+function ratesOn(codes: HsnCode[], date: string, source: readonly (SourceLine & { rate?: number })[], rateOf = rateFor): number[] {
   return source.map((l) => {
     if (l.rate !== undefined) return l.rate;
     const problem = hsnUseProblem(l.hsn, codes, "sale");
     if (problem) return refuse(problem);
     const hit = ruleOn(codes.find((c) => c.code === l.hsn.trim())!, date);
-    return "problem" in hit ? refuse(hit.problem) : rateFor(hit.rule, l.unitPrice);
+    return "problem" in hit ? refuse(hit.problem) : rateOf(hit.rule, l.unitPrice);
   });
 }
 
-/** One document body. GST is worked out on the line value in paise: the rate follows the per-piece price, the split follows the line, so CGST and SGST differ by at most one paisa. */
-function build(registrations: readonly GstRegistration[], gstin: string, number: string, date: string, recipient: TaxInvoice["recipient"], state: StateAbbr, source: readonly SourceLine[], rates: readonly number[]) {
+type Amounts = ReturnType<typeof netLine>;
+
+/** A price that already includes GST (web and till): GST is worked out on the line value in paise. The rate follows the per-piece price, the split follows the line, so CGST and SGST differ by at most one paisa. */
+function inclusiveLine(price: number, qty: number, rate: number, inter: boolean): Amounts {
+  const paise = Math.round(price * 100) * qty;
+  const taxable = Math.floor((paise * 100 * 2 + (100 + rate)) / (2 * (100 + rate)));
+  const tax = paise - taxable;
+  const cgst = inter ? 0 : Math.floor(tax / 2);
+  const sgst = inter ? 0 : tax - cgst;
+  const igst = inter ? tax : 0;
+  return { taxable: taxable / 100, cgst: cgst / 100, sgst: sgst / 100, igst: igst / 100, total: paise / 100 };
+}
+
+/** One document body, its line amounts from `amountsOf`. */
+function build(registrations: readonly GstRegistration[], gstin: string, number: string, date: string, recipient: TaxInvoice["recipient"], state: StateAbbr, source: readonly SourceLine[], rates: readonly number[], amountsOf: (l: SourceLine, rate: number, inter: boolean) => Amounts) {
   const reg = registrations.find((r) => r.gstin === gstin)!;
   const inter = state !== reg.state;
   const rows = source.map((l, i) => {
     const rate = rates[i];
-    const paise = Math.round(l.unitPrice * 100) * l.qty;
-    const taxable = Math.floor((paise * 100 * 2 + (100 + rate)) / (2 * (100 + rate)));
-    const tax = paise - taxable;
-    const cgst = inter ? 0 : Math.floor(tax / 2);
-    const sgst = inter ? 0 : tax - cgst;
-    const igst = inter ? tax : 0;
-    return { skuId: l.skuId, description: l.description, hsn: l.hsn, qty: l.qty, taxable: taxable / 100, rate, cgst: cgst / 100, sgst: sgst / 100, igst: igst / 100, total: paise / 100 };
+    const { taxable, cgst, sgst, igst, total } = amountsOf(l, rate, inter);
+    return { skuId: l.skuId, description: l.description, hsn: l.hsn, qty: l.qty, taxable, rate, cgst, sgst, igst, total };
   });
   const sum = (k: "taxable" | "cgst" | "sgst" | "igst" | "total") => r2(rows.reduce((a, r) => a + r[k], 0));
   return {
@@ -131,19 +146,36 @@ export async function issuedGstins(): Promise<Set<string>> {
   return new Set(docs.map((d) => d.supplierGstin));
 }
 
-/** Issues a tax invoice with the next number for its GSTIN, year and series. The same order, shipment or sale gets the one invoice it already has. */
+/** The one invoice already issued for this order, shipment, sale or delivery. */
+const issuedFor = async (source: InvoiceSource) => (await invoiceStore.list(ALL)).items.find((i) => i.refType === source.refType && i.refId === source.refId);
+
+/** The invoice as it would be stored. Writes nothing; throws what stops it. */
+async function draft(source: InvoiceSource) {
+  checkSeries(source.series, source.locationId);
+  const registrations = await loadRegistrations();
+  const net = source.netPrices;
+  const rates = ratesOn(await loadHsnCodes(), source.date, source.lines, net ? rateForNet : rateFor);
+  const reg = registrationFor(source.locationId, registrations);
+  const number = nextNumber({ gstin: reg.gstin, fy: financialYear(source.date), series: source.series }, await numbersOf(), registrations);
+  const doc = build(registrations, reg.gstin, number, source.date, source.recipient, source.placeOfSupplyState, source.lines, rates, (l, rate, inter) => (net ? netLine : inclusiveLine)(l.unitPrice, l.qty, rate, inter));
+  const { refType, refId, customerId, dueOn } = source;
+  return { ...doc, refType, refId, ...(customerId && { customerId }), ...(dueOn && { dueOn }) };
+}
+
+/** Issues a tax invoice with the next number for its GSTIN, year and series. The same order, shipment, sale or delivery gets the one invoice it already has. */
 export function issueTaxInvoice(source: InvoiceSource): Promise<StoredInvoice> {
-  return serialised(JSON.stringify(["inv", source.refType, source.refId]), async () => {
-    const existing = (await invoiceStore.list(ALL)).items.find((i) => i.refType === source.refType && i.refId === source.refId);
-    if (existing) return existing;
-    checkSeries(source.series, source.locationId);
-    const registrations = await loadRegistrations();
-    const rates = ratesOn(await loadHsnCodes(), source.date, source.lines);
-    const reg = registrationFor(source.locationId, registrations);
-    const number = nextNumber({ gstin: reg.gstin, fy: financialYear(source.date), series: source.series }, await numbersOf(), registrations);
-    const doc = build(registrations, reg.gstin, number, source.date, source.recipient, source.placeOfSupplyState, source.lines, rates);
-    return invoiceStore.create({ ...doc, refType: source.refType, refId: source.refId } as never);
-  });
+  return serialised(JSON.stringify(["inv", source.refType, source.refId]), async () => (await issuedFor(source)) ?? invoiceStore.create((await draft(source)) as never));
+}
+
+/** What issuing would refuse (GSTIN, HSN, rate), asked first; undefined when it can be issued. */
+export async function invoiceProblem(source: InvoiceSource): Promise<string | undefined> {
+  if (await issuedFor(source)) return undefined;
+  try {
+    await draft(source);
+    return undefined;
+  } catch (e) {
+    return e instanceof ValidationError ? e.fieldErrors._![0] : (e as Error).message;
+  }
 }
 
 const stateOf = (stateCode: string) => (Object.keys(STATE_CODES) as StateAbbr[]).find((k) => STATE_CODES[k] === stateCode)!;
@@ -153,6 +185,18 @@ const bySku = (lines: readonly { skuId: string; qty: number }[]) => {
   return m;
 };
 
+/** For a business invoice each credit takes its share of what the invoice charged, not a new sum from the price. */
+function creditedShares(invoice: StoredInvoice, notes: readonly StoredCreditNote[]) {
+  const sumFor = (rows: StoredInvoice["lines"], skuId: string) =>
+    rows.filter((l) => l.skuId === skuId).reduce((a, l) => ({ qty: a.qty + l.qty, taxable: r2(a.taxable + l.taxable), cgst: r2(a.cgst + l.cgst), sgst: r2(a.sgst + l.sgst), igst: r2(a.igst + l.igst) }), { qty: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0 });
+  const credited = notes.flatMap((c) => c.lines);
+  return (l: SourceLine, rate: number): Amounts => {
+    const share = creditShare(sumFor(invoice.lines, l.skuId), sumFor(credited, l.skuId), l.qty);
+    credited.push({ ...l, ...share, rate }); // a later line of the same SKU sees this one
+    return share;
+  };
+}
+
 /** Issues a credit note (series CN) for some lines of an issued invoice, naming it and keeping its place of supply. Refused when the invoice is unknown, the date is before the invoice, or a SKU would be credited beyond what was invoiced. */
 export function issueCreditNote(original: TaxInvoice, lines: SourceLine[], date = localToday()): Promise<StoredCreditNote> {
   return serialised(JSON.stringify(["cn", original.id, date, lines]), async () => {
@@ -161,7 +205,8 @@ export function issueCreditNote(original: TaxInvoice, lines: SourceLine[], date 
     if (invoice.number !== original.number || invoice.supplierGstin !== original.supplierGstin) refuse("That is not the invoice that was issued");
     if (date < invoice.date) refuse("A credit note cannot be dated before its invoice");
     const invoiced = bySku(invoice.lines);
-    const credited = bySku((await creditStore.list(ALL)).items.filter((c) => c.originalInvoiceNumber === invoice.number).flatMap((c) => c.lines));
+    const notes = (await creditStore.list(ALL)).items.filter((c) => c.originalInvoiceNumber === invoice.number);
+    const credited = bySku(notes.flatMap((c) => c.lines));
     for (const [sku, qty] of bySku(lines)) {
       if (qty + (credited.get(sku) ?? 0) > (invoiced.get(sku) ?? 0)) refuse(`Cannot credit ${qty} of ${sku}: only ${(invoiced.get(sku) ?? 0) - (credited.get(sku) ?? 0)} left to credit`);
     }
@@ -172,7 +217,8 @@ export function issueCreditNote(original: TaxInvoice, lines: SourceLine[], date 
     });
     const rates = ratesOn([], date, copied);
     const number = nextNumber({ gstin: invoice.supplierGstin, fy: financialYear(date), series: "CN" }, await numbersOf(), registrations);
-    const doc = build(registrations, invoice.supplierGstin, number, date, invoice.recipient, stateOf(invoice.placeOfSupply.stateCode), copied, rates);
+    const doc = build(registrations, invoice.supplierGstin, number, date, invoice.recipient, stateOf(invoice.placeOfSupply.stateCode), copied, rates,
+      invoice.refType === BUSINESS_REF ? creditedShares(invoice, notes) : (l, rate, inter) => inclusiveLine(l.unitPrice, l.qty, rate, inter));
     return creditStore.create({ ...doc, originalInvoiceNumber: invoice.number, originalInvoiceDate: invoice.date } as never);
   });
 }
