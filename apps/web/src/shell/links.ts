@@ -58,6 +58,8 @@ export const editHref = (kind: RecordKind, id: string) => withId(`${base(kind)}/
 /** The new corrective action form, filled in from where the problem was found. */
 export const newActionHref = (from: { supplier?: string; problem: string; type: "inspection" | "receipt" | "roll"; source: string }) =>
   `/making/actions/new?${new URLSearchParams(Object.entries(from).filter((e): e is [string, string] => !!e[1])).toString()}`;
+/** An incoming shipment of a supplier; "shipments" above are customer parcels. */
+export const incomingShipmentHref = (id: string) => withId("/buying/shipments/view", id);
 export const openingHref = (id: string) => withId("/stock/locations/opening", id);
 export const compareHref = (id: string) => withId("/buying/quotes/compare", id);
 export const taxInvoicePrintHref = (id: string) => withId("/selling/tax-invoices/print", id);

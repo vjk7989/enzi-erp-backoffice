@@ -42,6 +42,7 @@ import type { ReturnNote } from "@enzi/domain/procurement/return-note";
 import type { JobberBill } from "@enzi/domain/procurement/jobber-bill";
 import { postAdvance, type Advance } from "@enzi/domain/finance/supplier-advance";
 import { postCreditSettlement, postRefund, type CreditEvent } from "@enzi/domain/finance/vendor-credit";
+import { postClaimRecovery, type Claim } from "@enzi/domain/finance/claim";
 import { matchInvoice, type SupplierInvoice } from "@enzi/domain/procurement/supplier-invoice";
 import type { Order } from "@enzi/domain/sales/order";
 import type { PointEntry } from "@enzi/domain/sales/loyalty";
@@ -52,6 +53,7 @@ import { invoiceRepo } from "../buying/invoices/data";
 import { jobberBillRepo } from "../buying/jobber-bills/data";
 import { costEvents, landedCostRepo, landedSplit } from "./landed-costs/data";
 import { advanceRepo } from "./advances/data";
+import { claimRepo } from "./claims/data";
 import { creditEventRepo } from "./payables/credits";
 import { apBooked, toPayableAdvance, toPayableNote } from "./payment-runs/data";
 import { materialRepo } from "../buying/materials/data";
@@ -94,6 +96,8 @@ export type PostingData = {
   creditEvents?: readonly CreditEvent[];
   notes: readonly ReturnNote[];
   landedCosts?: readonly LandedCost[];
+  /** Carrier claims: money received posts on the day it came (E33.7). */
+  claims?: readonly Claim[];
   taxInvoices: readonly StoredInvoice[];
   sales: readonly SaleRow[];
   orders: readonly Order[];
@@ -130,7 +134,7 @@ const HREF_KIND: Record<string, RecordKind> = {
   "stock-count": "counts",
 };
 export const sourceHref = (type: string, id: string): string | undefined =>
-  type === "stock-conversion" ? conversionHref(id) : HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : type === "jobber-bill" ? "/buying/jobber-bills" : type === "wip-clearance" || type === "wip-write-off" ? "/making/wip" : type === "supplier-advance" ? "/buying/purchase-orders" : type === "credit-settlement" || type === "vendor-refund" ? "/money/payables" : undefined;
+  type === "stock-conversion" ? conversionHref(id) : HREF_KIND[type] ? recordHref(HREF_KIND[type]!, id) : type === "jobber-bill" ? "/buying/jobber-bills" : type === "wip-clearance" || type === "wip-write-off" ? "/making/wip" : type === "supplier-advance" ? "/buying/purchase-orders" : type === "credit-settlement" || type === "vendor-refund" ? "/money/payables" : type === "claim-recovery" ? "/money/claims" : undefined;
 
 type Outcome = { drafts: readonly (JournalDraft | NewJournal)[] } | { refusal: string } | undefined;
 const fromPosting = (p: Posting | undefined): Outcome => (p === undefined ? undefined : "refusal" in p ? p : { drafts: [p.draft] });
@@ -231,6 +235,10 @@ export function pendingPostings(data: PostingData): Pending {
         return postRefund({ ...env, credit, bookedMinor: -booked, date: e.date });
       });
     }
+  }
+  for (const claim of data.claims ?? []) {
+    if (!claim.recovered) continue;
+    add("claim-recovery", claim.id, `Recovery on claim ${claim.number}`, claim.recovered.on, claim.companyId, () => postClaimRecovery({ ...env, claim }));
   }
   for (const bill of (data.jobberBills ?? []).filter((b) => b.status === "approved")) {
     add("jobber-bill", bill.id, `Jobber bill ${bill.number}`, bill.billDate, bill.companyId, () => postJobberBill({ ...env, bill }));
@@ -475,19 +483,19 @@ const ALL = { pageSize: 10_000 } as const;
 export const POSTING_KEY = "money-posting";
 
 export async function loadPostingData(): Promise<PostingData> {
-  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances, creditEvents, conversions, locks, landedCosts] =
+  const [books, rates, periods, journals, materials, styles, pos, receipts, invoices, notes, taxInvoices, sales, orders, creditNotes, creditEntries, pointEntries, returns, sessions, movements, locations, accounts, jobberBills, productionOrders, advances, creditEvents, conversions, locks, landedCosts, claims] =
     await Promise.all([
       bookRepo.list(ALL), fxRepo.list(ALL), periodRepo.list(ALL), journalRepo.list(ALL), materialRepo.list(ALL), styleRepo.list(ALL),
       poRepo.list(ALL), receiptRepo.list(ALL), invoiceRepo.list(ALL), returnRepo.list(ALL), taxInvoiceRepo.list(ALL), saleRepo.list(ALL),
       orderRepo.list(ALL), creditNoteRepo.list(ALL), creditRepo.list(ALL), pointsRepo.list(ALL), customerReturnRepo.list(ALL), sessionRepo.list(ALL),
-      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL), creditEventRepo.list(ALL), conversionRepo.list(ALL), lockRepo.list(ALL), landedCostRepo.list(ALL),
+      ledgerRepo.list({ pageSize: Number.MAX_SAFE_INTEGER }), locationRepo.list(ALL), accountRepo.list(ALL), jobberBillRepo.list(ALL), productionOrderRepo.list(ALL), advanceRepo.list(ALL), creditEventRepo.list(ALL), conversionRepo.list(ALL), lockRepo.list(ALL), landedCostRepo.list(ALL), claimRepo.list(ALL),
     ]);
   return {
     books: books.items, rates: rates.items, periods: periods.items, journals: journals.items, materials: materials.items, styles: styles.items,
     pos: pos.items, receipts: receipts.items, invoices: invoices.items, jobberBills: jobberBills.items, productionOrders: productionOrders.items, advances: advances.items, creditEvents: creditEvents.items, notes: notes.items, taxInvoices: taxInvoices.items, sales: sales.items,
     orders: orders.items, creditNotes: creditNotes.items, creditEntries: creditEntries.items, pointEntries: pointEntries.items,
     returns: returns.items, sessions: sessions.items, movements: movements.items,
-    locations: locations.items, chart: chartFrom(accounts.items), conversions: conversions.items, locks: locks.items, landedCosts: landedCosts.items,
+    locations: locations.items, chart: chartFrom(accounts.items), conversions: conversions.items, locks: locks.items, landedCosts: landedCosts.items, claims: claims.items,
   };
 }
 
