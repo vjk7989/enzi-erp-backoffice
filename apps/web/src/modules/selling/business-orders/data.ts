@@ -21,7 +21,7 @@ import { skuLabel, styleRepo } from "@/src/modules/stock/styles/data";
 import { businessRepo } from "../business-customers/data";
 import { inLine, type Outcome } from "../orders/data";
 import { addDays } from "../reports/aggregate";
-import { creditNoteRepo, issueTaxInvoice, previewInvoice, TAX_INVOICES_KEY, taxInvoiceRepo, type InvoiceSource } from "../tax-invoices/data";
+import { creditNoteRepo, issueTaxInvoice, previewInvoice, TAX_INVOICES_KEY, taxInvoiceRepo, type InvoiceSource, type StoredInvoice } from "../tax-invoices/data";
 
 export const businessOrderRepo = createLocalRepository<BusinessOrder>({
   name: "business-orders",
@@ -92,6 +92,10 @@ export function useCreateBusinessOrder() {
   return (input: NewBusinessOrder) => inLine(() => run(input));
 }
 
+/** The invoice already made for the delivery this order saves next: there is one only after a save that stopped half way. */
+const unfinished = (order: BusinessOrder, invoices: readonly StoredInvoice[]) =>
+  invoices.find((i) => i.refType === "business-delivery" && i.refId === `${order.number}-${order.deliveries.length + 1}`);
+
 /** Cancel pieces, or set stock aside for the waiting lines, of the stored order; the ledger moves first. */
 export function useBusinessOrderAction() {
   const { user } = useSession();
@@ -101,6 +105,10 @@ export function useBusinessOrderAction() {
     const order = await businessOrderRepo.get(id);
     if (!order) return fail("We could not find this order.");
     if (op.kind === "reserve" && !can(user, "order.fulfil")) return fail("Only the founder and the warehouse can set stock aside.");
+    if (op.kind === "cancel") {
+      const issued = unfinished(order, (await taxInvoiceRepo.list(EVERYTHING)).items);
+      if (issued) return fail(`Invoice ${issued.number} is made but its delivery is not finished, so press Deliver to finish it before cancelling pieces.`);
+    }
     const at = new Date().toISOString();
     const stock = await stockNow();
     const step: OrderStep = op.kind === "cancel" ? cancelRest(order, op.cancels, stock, { user, at }) : reserveWaiting(order, stock, { at, by: user.name });
@@ -137,7 +145,7 @@ export async function readDelivery(orderId: string, lines: DeliveryInput["lines"
   ]);
   if (!customer) return "We could not find the customer of this order.";
   const refId = `${order.number}-${order.deliveries.length + 1}`;
-  const issued = invoices.items.find((i) => i.refType === "business-delivery" && i.refId === refId);
+  const issued = unfinished(order, invoices.items);
   const date = issued?.date ?? localToday(new Date(at));
   const hsn = new Map(styles.items.flatMap((s) => skusOf(s).map((k) => [k.id, s.hsn] as const)));
   const addressOf = (p: typeof customer.billing) => `${p.line}, ${p.city} ${p.pin}`;

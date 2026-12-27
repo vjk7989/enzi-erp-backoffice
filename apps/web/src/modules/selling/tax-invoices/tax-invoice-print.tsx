@@ -1,7 +1,8 @@
 "use client";
 
-import { Button, EmptyState, formatDate, Skeleton } from "@enzi/ui";
+import { Button, EmptyState, Skeleton } from "@enzi/ui";
 import Link from "next/link";
+import { formatDay } from "@/src/modules/buying/contracts/format";
 import { useGstRegistrations } from "@/src/modules/settings/gstins/data";
 import { recordHref } from "@/src/shell/links";
 import { ALL, businessOrderHooks } from "../business-orders/data";
@@ -56,12 +57,12 @@ export function TaxInvoicePrint({ id, credit = false }: { id: string; credit?: b
           <div className="text-right text-sm">
             <h1 className="font-display text-2xl font-semibold">{title} (demo – adviser confirms)</h1>
             <p className="font-mono">{inv.number}</p>
-            <p>Date {formatDate(inv.date)}</p>
-            {dueOn && <p>Due date {formatDate(dueOn)}</p>}
+            <p>Date {formatDay(inv.date)}</p>
+            {dueOn && <p>Due date {formatDay(dueOn)}</p>}
             {poRef && <p>Buyer&apos;s order number {poRef}</p>}
             {"originalInvoiceNumber" in inv ? (
               <p>
-                Against invoice <span className="font-mono">{inv.originalInvoiceNumber}</span> dated {formatDate(inv.originalInvoiceDate)}
+                Against invoice <span className="font-mono">{inv.originalInvoiceNumber}</span> dated {formatDay(inv.originalInvoiceDate)}
               </p>
             ) : null}
           </div>

@@ -30,7 +30,7 @@ export function DeliverDialog({ order, styles, onClose }: { order: BusinessOrder
   const working = useRef(false);
 
   const lines = toDeliver.map((l) => ({ skuId: l.skuId, qty: Number(qty[l.skuId]) })).filter((l) => l.qty !== 0);
-  const { data } = useQuery({
+  const { data, refetch } = useQuery({
     queryKey: ["delivery", order.id, lines],
     queryFn: () => readDelivery(order.id, lines, new Date().toISOString()),
     enabled: !invoiceId,
@@ -47,8 +47,14 @@ export function DeliverDialog({ order, styles, onClose }: { order: BusinessOrder
     working.current = true;
     setBusy(true);
     try {
-      const res = await deliver(order.id, { lines, ewb, overLimitReason: reason });
-      if (!res.ok) return setError(res.error);
+      // The e-way fields only show above the limit; what was typed before the total fell is not sent.
+      const sent = total > TRANSFER_DOC_THRESHOLD ? ewb : { vehicleNo: "", distanceKm: "", ewbNo: "" };
+      const res = await deliver(order.id, { lines, ewb: sent, overLimitReason: reason });
+      if (!res.ok) {
+        setError(res.error);
+        await refetch(); // the figures may have changed since they were read
+        return;
+      }
       setInvoiceId(res.invoiceId);
     } catch (e) {
       toastFailure(e);

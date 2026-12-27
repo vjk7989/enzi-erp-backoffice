@@ -17,13 +17,13 @@ const EVERY = { pageSize: Number.MAX_SAFE_INTEGER };
 const stock = async () => (await ledgerRepo.list(EVERY)).items;
 const business = async () => (await taxInvoiceRepo.list(EVERY)).items.filter((i) => i.refType === "business-delivery");
 
-async function order(qty: number) {
+async function order(qty: number, unitPrice = 800) {
   const rows = await stock();
   const at = { locationId: "loc-bhiwandi", ownerId: "co-in" };
   const skuId = rows.find((m) => onHand(rows, { ...at, skuId: m.skuId, state: "ready" }) > 10)!.skuId;
   await businessRepo.update("bc-001", { creditLimit: 100_000 });
   const create = renderHook(() => useCreateBusinessOrder(), { wrapper: AppProviders }).result;
-  const made = await create.current({ customerId: "bc-001", poRef: "PO-7", lines: [{ skuId, qty, unitPrice: 800 }] });
+  const made = await create.current({ customerId: "bc-001", poRef: "PO-7", lines: [{ skuId, qty, unitPrice }] });
   if (!made.ok) throw new Error(made.error);
   return { id: made.id, skuId };
 }
@@ -58,6 +58,23 @@ describe("deliver", () => {
     render(<TaxInvoicePrint id={res.invoiceId} />, { wrapper: AppProviders });
     expect(await screen.findByRole("heading", { name: "Delivered to" })).toBeInTheDocument();
     expect(screen.getByText(`Shed 9, Sample Yard, ${billing.city} ${billing.pin}`)).toBeInTheDocument();
+    const invoice = (await business())[0]!;
+    for (const [label, day] of [["Date", invoice.date], ["Due date", invoice.dueOn!]]) {
+      expect(screen.getByText(new RegExp(`^${label} \\d{1,2} \\w{3} ${day!.slice(0, 4)}$`))).toBeInTheDocument();
+    }
+  });
+
+  it("does not send e-way details that are no longer shown", async () => {
+    const { id } = await order(2, 30_000);
+    render(<BusinessOrderDetail id={id} />, { wrapper: AppProviders });
+    fireEvent.click(await screen.findByRole("button", { name: "Deliver" }));
+    fireEvent.change(await screen.findByLabelText("Vehicle number"), { target: { value: "not a number plate" } });
+    fireEvent.change(screen.getByLabelText(/^Pieces of/), { target: { value: "1" } });
+    await screen.findByText("Total with GST");
+    const buttons = screen.getAllByRole("button", { name: "Deliver" });
+    fireEvent.click(buttons[buttons.length - 1]!);
+    expect(await screen.findByRole("link", { name: "Print tax invoice" })).toBeInTheDocument();
+    expect((await businessOrderRepo.get(id))!.deliveries[0]!.ewb).toBeUndefined();
   });
 
   it("delivers from the screen and offers the print", async () => {

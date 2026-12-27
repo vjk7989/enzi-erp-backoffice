@@ -236,7 +236,7 @@ describe("view and print", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Credit note (demo – adviser confirms)");
     expect(screen.queryByText(/^Tax invoice/)).toBeNull();
     expect(screen.getByText(/Against invoice/)).toHaveTextContent(`Against invoice DL-KM-2627-00001 dated ${formatDate("2026-12-11")}`);
-    expect(screen.getByText(`Date ${formatDate("2026-12-12")}`)).toBeInTheDocument();
+    expect(screen.getByText("Date 12 Dec 2026")).toBeInTheDocument();
     for (const t of ["07AAEZD1234A1Z6", "Karnataka (29)", "Reverse charge: No", "Authorised signatory", "Asha Rao"]) expect(screen.getAllByText(new RegExp(t.replace(/[()]/g, "\\$&"))).length).toBeGreaterThan(0);
     expect(screen.getAllByText("₹47.57").length).toBeGreaterThan(0); // IGST
     expect(screen.getByRole("link", { name: "Back to the credit note" })).toHaveAttribute("href", expect.stringContaining(`/selling/credit-notes/view?id=${cn.id}`));

@@ -256,7 +256,7 @@ describe("where business orders show", () => {
     expect(numbers()).toEqual(["BO-000002", "BO-000001"]);
     const row = within(screen.getByRole("link", { name: "BO-000002" }).closest("tr")!);
     expect(row.getByText("85")).toBeInTheDocument();
-    expect(row.getByText("₹68,000")).toBeInTheDocument();
+    expect(row.getByText("₹68,000.00")).toBeInTheDocument();
     expect(await row.findByText("Sample Traders")).toBeInTheDocument();
   });
 
@@ -295,15 +295,15 @@ describe("the form", () => {
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Business customer" }), { key: "Enter" });
     expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Sample Traders", "Demo Retail Bengaluru"]);
     fireEvent.click(screen.getByRole("option", { name: "Sample Traders" }));
-    await waitFor(() => expect(totals()).toBe("Taxable value ₹80,000 · CGST ₹2,000 · SGST ₹2,000 · Total ₹84,000"));
-    expect(screen.getByText(/Credit limit ₹1,00,000, 30 days to pay/)).toBeInTheDocument();
+    await waitFor(() => expect(totals()).toBe("Taxable value ₹80,000.00 · CGST ₹2,000.00 · SGST ₹2,000.00 · Total ₹84,000.00"));
+    expect(screen.getByText(/Credit limit ₹1,00,000\.00, 30 days to pay/)).toBeInTheDocument();
     await pick("Business customer", "Demo Retail Bengaluru");
-    await waitFor(() => expect(totals()).toBe("Taxable value ₹80,000 · IGST ₹4,000 · Total ₹84,000"));
+    await waitFor(() => expect(totals()).toBe("Taxable value ₹80,000.00 · IGST ₹4,000.00 · Total ₹84,000.00"));
     // the low rate holds up to and including 2,500 a piece: 2,50,000 at 5% and 2,60,000 at 18%
     fireEvent.change(screen.getByLabelText("Price without GST (₹)"), { target: { value: "2,500" } });
-    expect(totals()).toBe("Taxable value ₹2,50,000 · IGST ₹12,500 · Total ₹2,62,500");
+    expect(totals()).toBe("Taxable value ₹2,50,000.00 · IGST ₹12,500.00 · Total ₹2,62,500.00");
     fireEvent.change(screen.getByLabelText("Price without GST (₹)"), { target: { value: "2600" } });
-    expect(totals()).toBe("Taxable value ₹2,60,000 · IGST ₹46,800 · Total ₹3,06,800");
+    expect(totals()).toBe("Taxable value ₹2,60,000.00 · IGST ₹46,800.00 · Total ₹3,06,800.00");
   });
 
   it("a second row of the same style takes over the price, and the same SKU twice is refused with nothing saved", async () => {
