@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Actor, PoLine, PurchaseOrder } from "../procurement/purchase-order";
-import { claimTotals, receiptProblems, setClaim, shortQty, type Receipt } from "../procurement/receipt";
+import { claimTotals, receiptProblems, shortQty, type Receipt } from "../procurement/receipt";
 import { balances, type Movement, type NewMovement } from "./ledger";
 import { customsOwnerChange, lineQcFromStock, lineSkuIds, reasonsFor, receiptMovements, receiptStock, releaseStock, skuIdFor } from "./receipt-stock";
 
@@ -150,16 +150,6 @@ describe("shipped, received and damaged", () => {
     const r = receipt({ lines: [{ ...receipt().lines[0], qty: 90, shippedQty: 100, damagedQty: 4 }, { ...receipt().lines[0], qty: 10, shippedQty: 10, damagedQty: 2 }] });
     expect(claimTotals(r)).toEqual({ short: 6, damaged: 6 });
   });
-  it("lets sourcing, finance and the founder set the claim, with history, and nobody else", () => {
-    const r = receipt({ lines: [{ ...receipt().lines[0], qty: 90, shippedQty: 100, damagedQty: 0 }] });
-    expect(setClaim(r, "claimed", actor("finance"), "2026-12-11T00:00:00.000Z")).toMatchObject({ claim: "claimed", history: [{ text: "Carrier claim: claimed" }] });
-    for (const role of ["warehouse", "qc", "store", "auditor"] as const) expect(() => setClaim(r, "claimed", actor(role), "t")).toThrow();
-  });
-  it("refuses a claim when nothing is short or damaged, or the receipt is a draft", () => {
-    expect(() => setClaim(receipt(), "claimed", actor("finance"), "t")).toThrow(/Nothing is short/);
-    const r = receipt({ status: "draft", lines: [{ ...receipt().lines[0], qty: 90, shippedQty: 100 }] });
-    expect(() => setClaim(r, "claimed", actor("finance"), "t")).toThrow(/Post the receipt/);
-  });
 });
 
 describe("round 1 rules", () => {
@@ -177,14 +167,6 @@ describe("round 1 rules", () => {
   it("refuses a SKU that is not in the catalogue", () => {
     expect(() => receiptMovements(receipt(), "co-in", [tee], "x", AT, () => false)).toThrow(/not in the style catalogue/);
     expect(receiptMovements(receipt(), "co-in", [tee], "x", AT, () => true)).toHaveLength(2);
-  });
-
-  it("claims only move none, claimed, then settled or written off", () => {
-    const r = (claim?: "none" | "claimed" | "settled" | "written-off") => receipt({ claim, lines: [{ ...line, qty: 90, shippedQty: 100 }] });
-    expect(setClaim(r(), "claimed", actor("finance"), AT).claim).toBe("claimed");
-    expect(setClaim(r("claimed"), "written-off", actor("finance"), AT).claim).toBe("written-off");
-    for (const [from, to] of [["none", "settled"], ["claimed", "none"], ["claimed", "claimed"], ["settled", "claimed"], ["written-off", "settled"]] as const)
-      expect(() => setClaim(r(from), to, actor("finance"), AT), `${from}>${to}`).toThrow(/cannot go to/);
   });
 
   it("releases and customs changes are whole pieces", () => {

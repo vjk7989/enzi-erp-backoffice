@@ -14,7 +14,7 @@ import { poRepo } from "../purchase-orders/data";
 import { nextNumber } from "@enzi/domain";
 import { localToday } from "@enzi/domain/dates";
 import { canReceive, type Actor, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
-import { postReceipt, receiptLinesFromPo, receiptProblems, setClaim, withStockQty, ReceiptSchema, type ClaimStatus, type Receipt, type SizeQty } from "@enzi/domain/procurement/receipt";
+import { postReceipt, receiptLinesFromPo, receiptProblems, withStockQty, ReceiptSchema, type Receipt, type SizeQty } from "@enzi/domain/procurement/receipt";
 import { receiptGate } from "@enzi/domain/production/gate";
 import { receiptMovements } from "@enzi/domain/stock/receipt-stock";
 
@@ -160,21 +160,5 @@ export function useReceiveGoods() {
       void qc.invalidateQueries({ queryKey: ["purchase-orders"] });
       void qc.invalidateQueries({ queryKey: [MOVEMENTS_KEY] });
     },
-  });
-}
-
-/** Finance sets where the carrier claim stands. */
-export function useSetClaim() {
-  const qc = useQueryClient();
-  const { user } = useSession();
-  return useMutation({
-    mutationFn: async ({ id, claim }: { id: string; claim: ClaimStatus }) => {
-      const receipt = await receiptRepo.get(id);
-      if (!receipt) throw new Error("That receipt no longer exists.");
-      const next = setClaim(receipt, claim, user, new Date().toISOString());
-      await receiptRepo.update(id, { claim: next.claim, history: next.history });
-      return next;
-    },
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["receipts"] }),
   });
 }

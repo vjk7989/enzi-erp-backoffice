@@ -12,6 +12,7 @@ import { PageHeader } from "@/src/shell/page-header";
 import { ALL as ALL_STYLES, skuLabel, stylesHooks } from "@/src/modules/stock/styles/data";
 import { useReturnAction, type ReturnOp } from "../customer-returns/actions";
 import { customerReturnHooks } from "../customer-returns/data";
+import { ClaimCard } from "../../money/claims/claim-card";
 import { MessagesPanel } from "../messages/messages-panel";
 import { ALL, orderHooks, type Outcome } from "../orders/data";
 import { useTaxInvoice } from "../tax-invoices/data";
@@ -140,6 +141,12 @@ export function ShipmentDetail({ id }: { id: string }) {
                 Open the return to refund the customer
               </Link>
             </p>
+          )}
+          {s.status === "lost" && (
+            <ClaimCard
+              source={{ type: "parcel", id: s.id }}
+              suggestion={{ companyId: "co-in", currency: "INR", against: s.carrier ?? "", about: `Parcel ${s.number} lost by the courier.`, value: invoice?.totals.total ?? 0 }}
+            />
           )}
           {s.status !== "pick" && s.status !== "picked" && (
             <div>

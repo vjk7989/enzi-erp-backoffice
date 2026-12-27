@@ -24,8 +24,8 @@ export const RECEIPT_STATUSES = ["draft", "posted"] as const;
 export const QC_STATES = ["awaiting-inspection", "passed", "held", "rejected"] as const;
 export type QcState = (typeof QC_STATES)[number];
 
+/** The old hand-set claim status (before E33.7): no longer written, kept so old rows still read. */
 export const CLAIM_STATUSES = ["none", "claimed", "settled", "written-off"] as const;
-export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 
 export const SizeQtySchema = z.object({ size: z.enum(STYLE_SIZES), qty: z.number().int().positive() });
 export type SizeQty = z.infer<typeof SizeQtySchema>;
@@ -241,22 +241,6 @@ export function claimTotals(receipt: Pick<Receipt, "lines">): { short: number; d
     short: round2(receipt.lines.reduce((s, l) => s + shortQty(l), 0)),
     damaged: round2(receipt.lines.reduce((s, l) => s + (l.damagedQty ?? 0), 0)),
   };
-}
-
-/** Finance records where the carrier claim stands. */
-export const canSetClaim = (user: Pick<Actor, "role"> | null | undefined) => can(user, "invoice.match");
-
-/** A claim only moves forward: none, then claimed, then settled or written off. */
-export const NEXT_CLAIMS: Record<ClaimStatus, readonly ClaimStatus[]> = { none: ["claimed"], claimed: ["settled", "written-off"], settled: [], "written-off": [] };
-
-export function setClaim(receipt: Receipt, claim: ClaimStatus, user: Actor, at: string): Receipt {
-  if (!canSetClaim(user)) throw new Error("Only finance, sourcing or the founder can change a carrier claim.");
-  if (receipt.status !== "posted") throw new Error("Post the receipt before claiming from the carrier.");
-  const { short, damaged } = claimTotals(receipt);
-  if (short + damaged <= 0) throw new Error("Nothing is short or damaged on this receipt.");
-  const from = receipt.claim ?? "none";
-  if (!NEXT_CLAIMS[from].includes(claim)) throw new Error(`A claim that is ${from.replace("-", " ")} cannot go to ${claim.replace("-", " ")}.`);
-  return { ...receipt, claim, history: [{ at, by: user.name, text: `Carrier claim: ${claim.replace("-", " ")}` }, ...receipt.history] };
 }
 
 /** Performance input from orders and their posted receipts: one entry per order line. */

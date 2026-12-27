@@ -215,30 +215,28 @@ test("a garment delivery on a work order is split by size; Meera passes some, ho
   await expect(line).toContainText("45 awaiting inspection · 25 ready · 30 held");
 });
 
-test("GRN-000018: Farah sees the carrier-claim item on Today, marks it claimed, and the item is gone", async ({ page }) => {
+test("GRN-000018: Farah sees the carrier-claim item on Today and raises a claim; the warehouse may not", async ({ page }) => {
   const m = main(page);
   const item = m.getByText(/^Receipt GRN-000018 short 2 \/ damaged 1: claim from the carrier$/);
 
-  // The warehouse may not set a claim.
+  // The warehouse may not raise a claim.
   await signInAs(page, "Rajesh Patil");
   await page.goto("/buying/receipts/view?id=rcp-000018");
-  await expect(m.getByText("Carrier claim", { exact: true })).toBeVisible();
-  await expect(m.getByRole("button", { name: /^Mark as / })).toHaveCount(0);
+  await expect(m.getByText("No claim is open.")).toBeVisible();
+  await expect(m.getByRole("button", { name: "Raise a claim" })).toHaveCount(0);
 
   await switchTo(page, "Farah Khan");
   await page.goto("/today");
   await expect(item).toBeVisible();
   await page.goto("/buying/receipts/view?id=rcp-000018");
-  await expect(m.getByRole("button", { name: /^Mark as / })).toHaveText(["Mark as claimed"]);
-  await m.getByRole("button", { name: "Mark as claimed" }).click();
-  await expect(m.getByRole("button", { name: /^Mark as / })).toHaveText(["Mark as settled", "Mark as written off"]);
+  await m.getByRole("button", { name: "Raise a claim" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Value claimed (INR)")).toHaveValue("285");
+  await dialog.getByLabel("Against (carrier, insurer or courier)").fill("Blue Freight");
+  await dialog.getByRole("button", { name: "Save claim" }).click();
+  await expect(m.getByText("CLM-000001")).toBeVisible();
   await reload(page);
-  await expect(m.getByRole("button", { name: /^Mark as / })).toHaveText(["Mark as settled", "Mark as written off"]);
-  await expect(m.getByText("Carrier claim: claimed").first()).toBeVisible();
-
-  await page.goto("/today");
-  await expect(m.getByRole("heading", { level: 1 })).toHaveText(/, Farah$/);
-  await expect(item).toHaveCount(0);
+  await expect(m.getByText("CLM-000001")).toBeVisible();
 });
 
 test("customs: Sujith moves Singapore-owned ready stock in India to ENZI India; the accounting view by owner follows", async ({ page }) => {

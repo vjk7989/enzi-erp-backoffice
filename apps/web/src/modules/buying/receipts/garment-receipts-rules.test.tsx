@@ -88,18 +88,25 @@ describe("the receipt form", () => {
 });
 
 describe("the carrier claim", () => {
-  it("offers only the next states, in order", async () => {
+  it("suggests the short and damaged pieces at the order rate", async () => {
+    renderAs(<ReceiptDetail id="rcp-000018" />, "usr-farah");
+    fireEvent.click(await screen.findByRole("button", { name: "Raise a claim" }));
+    expect(screen.getByLabelText("Value claimed (INR)")).toHaveValue(285); // 2 short + 1 damaged, at 95
+  });
+
+  it("an old claimed receipt shows its text and can still get a claim", async () => {
+    await receiptRepo.update("rcp-000018", { claim: "claimed" });
+    renderAs(<ReceiptDetail id="rcp-000018" />, "usr-farah");
+    expect(await screen.findByText("claimed")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Raise a claim" })).toBeInTheDocument();
+  });
+
+  it("there is no claim card when nothing is short or damaged", async () => {
     const rc = await draft();
-    await receiptRepo.update(rc.id, { status: "posted", lines: [{ ...rc.lines[0], shippedQty: 33 }] });
+    await receiptRepo.update(rc.id, { status: "posted" });
     renderAs(<ReceiptDetail id={rc.id} />, "usr-farah");
-    expect(await screen.findByRole("button", { name: "Mark as claimed" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Mark as settled" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Mark as claimed" }));
-    expect(await screen.findByRole("button", { name: "Mark as settled" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mark as written off" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Mark as claimed" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Mark as settled" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: /^Mark as/ })).toBeNull());
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("heading", { name: "Claim" })).toBeNull();
   });
 });
 

@@ -27,12 +27,14 @@ import { arrivalHooks } from "../../warehouse/arrivals/data";
 import { poHooks } from "../purchase-orders/data";
 import { Attachments } from "../attachments";
 import { lineMaxReceivable } from "@enzi/domain/procurement/purchase-order";
+import { goodsClaimValue } from "@enzi/domain/finance/claim";
+import { ClaimCard } from "../../money/claims/claim-card";
 import { materialLabel } from "../purchase-orders/format";
 import { useMasters } from "../masters";
 import { swatchOf, type Columns } from "../purchase-orders/ui";
-import { receiptHooks, usePostReceipt, useSetClaim } from "./data";
+import { receiptHooks, usePostReceipt } from "./data";
 import { canRaiseReturn, rejectedLines, rejectedStock } from "@enzi/domain/procurement/return-note";
-import { canPostReceipt, canSetClaim, claimTotals, NEXT_CLAIMS, receiptProblems, shortQty, type ClaimStatus, type ReceiptLine } from "@enzi/domain/procurement/receipt";
+import { canPostReceipt, claimTotals, receiptProblems, shortQty, type ReceiptLine } from "@enzi/domain/procurement/receipt";
 import { receiptRolls } from "@enzi/domain/stock/roll";
 import { round3 } from "@enzi/domain/stock/ledger";
 import { canRelease, lineSkuIds, receiptStock, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
@@ -57,7 +59,6 @@ export function ReceiptDetail({ id }: { id: string }) {
   const post = usePostReceipt();
   const remove = receiptHooks.useRemove();
   const update = receiptHooks.useUpdate();
-  const setClaim = useSetClaim();
   const release = useRelease();
   const { data: movements } = useMovements();
   const { data: returns } = returnHooks.useList(RETURN_ROWS);
@@ -116,14 +117,6 @@ export function ReceiptDetail({ id }: { id: string }) {
   const pass = async (l: ReceiptLine) => {
     const err = await decide(l, "ready");
     if (err) toast(err);
-  };
-  const claim = async (to: ClaimStatus) => {
-    try {
-      await setClaim.mutateAsync({ id: receipt.id, claim: to });
-      toast(`Carrier claim: ${to.replace("-", " ")}.`);
-    } catch (e) {
-      toastFailure(e);
-    }
   };
   const doDelete = async () => {
     await remove.mutateAsync(receipt.id);
@@ -345,24 +338,20 @@ export function ReceiptDetail({ id }: { id: string }) {
               items={[
                 { label: "Short", value: String(totals.short) },
                 { label: "Damaged", value: String(totals.damaged) },
-                { label: "Carrier claim", value: (receipt.claim ?? "none").replace("-", " ") },
-                ...(canSetClaim(user)
-                  ? [
-                      {
-                        label: "Set claim",
-                        value: (
-                          <span className="flex flex-wrap gap-2">
-                            {NEXT_CLAIMS[receipt.claim ?? "none"].map((c) => (
-                                <Button key={c} size="sm" variant="outline" onClick={() => void claim(c)}>
-                                  Mark as {c.replace("-", " ")}
-                                </Button>
-                              ))}
-                          </span>
-                        ),
-                      },
-                    ]
-                  : []),
+                ...(receipt.claim && receipt.claim !== "none" ? [{ label: "Carrier claim", value: receipt.claim.replace("-", " ") }] : []),
               ]}
+            />
+          ) : null}
+          {po && receipt.status === "posted" && totals.short + totals.damaged > 0 ? (
+            <ClaimCard
+              source={{ type: "receipt", id: receipt.id }}
+              suggestion={{
+                companyId: po.companyId,
+                currency: po.currency,
+                against: arrival?.carrier ?? "",
+                about: `Receipt ${receipt.number}: ${totals.short} short, ${totals.damaged} damaged.`,
+                value: goodsClaimValue(receipt.lines.map((l) => ({ poLineId: l.poLineId, qty: round3(shortQty(l) + (l.damagedQty ?? 0)) })), [po]),
+              }}
             />
           ) : null}
           <Attachments items={receipt.attachments} canEdit={canPostReceipt(user)} by={user.name} onChange={(attachments) => update.mutateAsync({ id: receipt.id, patch: { attachments } }).then(() => undefined)} />

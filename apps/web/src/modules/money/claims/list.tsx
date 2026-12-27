@@ -31,7 +31,7 @@ const STATUSES = [
 const LABELS = { open: "Open", recovered: "Recovered", closed: "Closed" } as const;
 const TONES = { open: "amber", recovered: "green", closed: "neutral" } as const;
 
-type Row = Claim & { sourceText: string; href: string; age: number };
+type Row = Claim & { sourceText: string; href: string; age: number | "" };
 
 /** Whole days since the claim was raised. */
 const daysSince = (at: string) => Math.round((Date.parse(localToday()) - Date.parse(localToday(new Date(at)))) / 86_400_000);
@@ -88,7 +88,7 @@ export function ClaimList() {
   const rows: Row[] = all
     .filter((c) => status === "all" || c.status === status)
     .sort((a, b) => b.number.localeCompare(a.number))
-    .map((c) => ({ ...c, ...sourceOf(c.source), age: daysSince(c.createdAt) }));
+    .map((c) => ({ ...c, ...sourceOf(c.source), age: c.status === "open" ? daysSince(c.createdAt) : ("" as const) }));
   const claimed = perCurrency(rows.map((r) => ({ currency: r.currency, amount: r.value })));
   const recovered = perCurrency(rows.flatMap((r) => (r.recovered ? [{ currency: r.currency, amount: r.recovered.amount }] : [])));
   const exportCsv = () =>

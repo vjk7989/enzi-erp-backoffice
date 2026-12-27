@@ -219,3 +219,15 @@ describe("lists", () => {
     await screen.findByText("5 of 40 orders");
   });
 });
+
+describe("the claim for a lost parcel", () => {
+  it("suggests the parcel's tax invoice total", async () => {
+    const parcel = (await shipments()).find((s) => s.invoiceId)!;
+    await shipmentRepo.update(parcel.id, { status: "lost" });
+    const invoice = (await taxInvoiceRepo.get(parcel.invoiceId!))!;
+    renderAs(<ShipmentDetail id={parcel.id} />, SUPPORT);
+    await screen.findByRole("link", { name: invoice.number });
+    fireEvent.click(await screen.findByRole("button", { name: "Raise a claim" }));
+    expect(screen.getByLabelText("Value claimed (INR)")).toHaveValue(invoice.totals.total);
+  });
+});
