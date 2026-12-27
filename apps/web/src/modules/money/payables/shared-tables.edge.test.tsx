@@ -37,7 +37,7 @@ it("the customer ageing shows its own wording and an advance as a negative under
   expect(screen.queryByText("Nothing is owed")).not.toBeInTheDocument();
 });
 
-it("each currency's statement downloads its own rows, and the export equals the screen", () => {
+it("each currency's statement downloads its own rows, and the export has the screen's amounts without commas", () => {
   render(
     <StatementTables
       partyId="c1"
@@ -52,8 +52,8 @@ it("each currency's statement downloads its own rows, and the export equals the 
   const inr = within(screen.getByRole("table", { name: "Statement in INR" })).getAllByRole("row");
   expect(inr.slice(1).map((r) => cells(r).slice(1))).toEqual([
     ["Opening balance", "", "", "", "-500.00"],
-    ["Tax invoice", "T-1", "84000.00", "", "83500.00"],
-    ["Closing balance", "", "", "", "83500.00"],
+    ["Tax invoice", "T-1", "84,000.00", "", "83,500.00"],
+    ["Closing balance", "", "", "", "83,500.00"],
   ]);
   for (const ccy of ["USD", "INR"]) fireEvent.click(within(screen.getByRole("region", { name: `Statement in ${ccy}` })).getByRole("button", { name: "Download CSV" }));
   const head = "Date,Document,Reference,Debit,Credit,Balance";
@@ -61,4 +61,28 @@ it("each currency's statement downloads its own rows, and the export equals the 
     { name: "statement-c1-USD-2026-12-01-2026-12-31.csv", text: [head, "2026-12-01,Opening balance,,,,12.5", "2026-12-31,Closing balance,,,,12.5"].join("\r\n") },
     { name: "statement-c1-INR-2026-12-01-2026-12-31.csv", text: [head, "2026-12-01,Opening balance,,,,-500", "2026-12-19,Tax invoice,T-1,84000,,83500", "2026-12-31,Closing balance,,,,83500"].join("\r\n") },
   ]);
+});
+
+it("dollar statements group the western way, with a balance below zero and at zero, and the export stays plain", () => {
+  csv.downloads.length = 0;
+  const rows = [
+    { date: "2026-12-10", document: "Invoice", reference: "A", debit: 123456789, credit: 0, balance: 0 },
+    { date: "2026-12-11", document: "Payment", reference: "B", debit: 0, credit: 100000, balance: -100000 },
+  ];
+  const statement = { opening: -123456789, rows, closing: -100000 };
+  render(<StatementTables partyId="s1" from="2026-12-01" to="2026-12-31" statements={["SGD", "USD"].map((currency) => ({ ...statement, currency }))} />);
+  for (const ccy of ["SGD", "USD"]) {
+    const shown = within(screen.getByRole("table", { name: `Statement in ${ccy}` })).getAllByRole("row").slice(1).map((r) => cells(r).slice(3));
+    expect(shown).toEqual([
+      ["", "", "-1,234,567.89"],
+      ["1,234,567.89", "", "0.00"],
+      ["", "1,000.00", "-1,000.00"],
+      ["", "", "-1,000.00"],
+    ]);
+    fireEvent.click(within(screen.getByRole("region", { name: `Statement in ${ccy}` })).getByRole("button", { name: "Download CSV" }));
+  }
+  for (const { text } of csv.downloads) {
+    expect(text.split("\r\n").slice(1).map((l) => l.split(",").slice(3))).toEqual([["", "", "-1234567.89"], ["1234567.89", "", "0"], ["", "1000", "-1000"], ["", "", "-1000"]]);
+  }
+  expect(csv.downloads).toHaveLength(2);
 });

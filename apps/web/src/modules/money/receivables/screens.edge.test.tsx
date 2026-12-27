@@ -288,18 +288,20 @@ describe("statement", () => {
     await waitFor(() => expect(screen.getByRole("table", { name: "Statement in INR" })).not.toHaveTextContent(a.number));
     const [head, ...rows] = cells(screen.getByRole("table", { name: "Statement in INR" }));
     expect(rows.map((r) => [r[1], r[3], r[4], r[5]])).toEqual([
-      ["Opening balance", "", "", "84000.00"],
-      ["Receipt", "", "50000.00", "34000.00"],
-      ["Credit note", "", "8400.00", "25600.00"],
-      ["Cancellation", "50000.00", "", "75600.00"],
-      ["Closing balance", "", "", "75600.00"],
+      ["Opening balance", "", "", "84,000.00"],
+      ["Receipt", "", "50,000.00", "34,000.00"],
+      ["Credit note", "", "8,400.00", "25,600.00"],
+      ["Cancellation", "50,000.00", "", "75,600.00"],
+      ["Closing balance", "", "", "75,600.00"],
     ]);
     click("Download CSV");
     expect(csv.downloads[0].name).toBe("statement-bc-001-INR-2026-12-10-2026-12-19.csv");
     const [csvHead, ...lines] = csv.downloads[0].text.split("\r\n").map((l) => l.split(","));
     expect(csvHead).toEqual(head);
+    // The screen has commas and the file does not (a comma would have split its cells above): the same numbers, two decimals on the screen.
     const money = (v: string) => (v === "" ? "" : Number(v).toFixed(2));
-    expect(lines.map(([d, doc, ref, ...m]) => [formatDate(d), doc, ref, ...m.map(money)])).toEqual(rows);
+    const plain = (v: string | null) => v!.replaceAll(",", "");
+    expect(lines.map(([d, doc, ref, ...m]) => [formatDate(d), doc, ref, ...m.map(money)])).toEqual(rows.map(([d, doc, ref, ...m]) => [d, doc, ref, ...m.map(plain)]));
   });
 
   it("Print puts every row on the paper, then the first page is back", async () => {

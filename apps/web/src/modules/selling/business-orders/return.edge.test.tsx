@@ -21,6 +21,7 @@ const FOUNDER = "usr-sujith";
 const SUPPORT = "usr-neha";
 const WAREHOUSE = "usr-rajesh";
 const FINANCE = "usr-farah";
+const AUDITOR = "usr-anil";
 const DELIVERED = "2026-12-19T04:30:00.000Z"; // 10:00 in India
 const BACK = "2026-12-24T04:30:00.000Z";
 const SKU = "sku-pace-tee-bone-m"; // HSN 6109: 5%
@@ -295,8 +296,56 @@ describe("the screen", () => {
     // All 3 are back, so there is nothing more to take.
     await waitFor(() => expect(screen.queryByRole("button", { name })).not.toBeInTheDocument());
     expect([(await notes()).length, (await count("rejected")) - rejected, await count("ready")]).toEqual([1, 3, 2]);
-    const cells = within(screen.getByRole("table")).getAllByRole("row")[1]!;
-    const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
+    const table = within(screen.getByRole("table", { name: /^1 line/ }));
+    const cells = table.getAllByRole("row")[1]!;
+    const heads = table.getAllByRole("columnheader").map((h) => h.textContent);
     expect(within(cells).getAllByRole("cell")[heads.indexOf("Back")]).toHaveTextContent(/^3$/);
+  });
+});
+
+describe("the papers and the history on the order", () => {
+  const cellsOf = (row: HTMLElement) => within(row).getAllByRole("cell").map((c) => c.textContent);
+
+  it("lists two deliveries, one with goods back twice; each number opens its own paper, for everyone who may see the page", async () => {
+    const { id, invoiceIds, deliveryIds } = await delivered([60, 40]);
+    const { back } = hooks();
+    for (const qty of [5, 3]) expect((await back(id, deliveryIds[0]!, pieces(qty, qty === 5))).ok).toBe(true);
+    const [first, second] = await Promise.all(invoiceIds.map(async (x) => (await taxInvoiceRepo.get(x))!));
+    const [a, b] = await notes();
+    for (const user of [FINANCE, WAREHOUSE, SUPPORT, AUDITOR]) {
+      const page = renderAs(<BusinessOrderDetail id={id} />, user);
+      const table = within(await screen.findByRole("table", { name: "Deliveries" }));
+      for (const [kind, paper] of [["tax-invoices", first!], ["tax-invoices", second!], ["credit-notes", a!], ["credit-notes", b!]] as const) {
+        expect(await table.findByRole("link", { name: paper.number })).toHaveAttribute("href", `/selling/${kind}/view?id=${paper.id}`);
+      }
+      expect(table.getAllByRole("link")).toHaveLength(4);
+      expect(table.getAllByRole("row").slice(1).map(cellsOf)).toEqual([
+        [deliveryIds[0], "19 Dec", "60", first!.number, "8", `${a!.number}${b!.number}`],
+        [deliveryIds[1], "19 Dec", "40", second!.number, "0", "—"],
+      ]);
+      expect(screen.queryAllByRole("button", { name: /^Goods back from/ })).toHaveLength(user === SUPPORT ? 2 : 0);
+      page.unmount();
+    }
+  });
+
+  it("has no deliveries table before the first delivery", async () => {
+    await stockIs(5);
+    const made = await hooks().create({ customerId: "bc-001", poRef: "", lines: [{ skuId: SKU, qty: 3, unitPrice: 800 }] });
+    if (!made.ok) throw new Error(made.error);
+    renderAs(<BusinessOrderDetail id={made.id} />);
+    expect(await screen.findByRole("table", { name: /^1 line/ })).toBeInTheDocument();
+    expect(screen.queryByText("Deliveries")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+  });
+
+  it("shows the newest history first, also for entries of the same minute, and leaves the stored order alone", async () => {
+    const { id, deliveryIds } = await delivered([6, 4]); // all at 10:00 on 19 December
+    renderAs(<BusinessOrderDetail id={id} />);
+    const list = (await screen.findByRole("heading", { name: "History" })).parentElement!;
+    const shown = within(list).getAllByRole("listitem").map((li) => li.textContent);
+    const texts = [`Delivered 4 pieces (${deliveryIds[1]}).`, `Delivered 6 pieces (${deliveryIds[0]}).`, "Set aside 10 of 10 pieces.", "Took the order."];
+    expect(shown).toHaveLength(4);
+    texts.forEach((text, i) => expect(shown[i]).toContain(text));
+    expect((await get(id)).history.map((h) => h.text)).toEqual([...texts].reverse());
   });
 });

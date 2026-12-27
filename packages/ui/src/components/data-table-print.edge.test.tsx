@@ -80,3 +80,38 @@ describe("DataTable printing edges (E26.9)", () => {
     expect(screen.getByText("Nothing to show here.")).toBeInTheDocument();
   });
 });
+
+describe("headings and search on paper", () => {
+  const heading = (name: string) => screen.getByRole("columnheader", { name });
+
+  it("has no button in any heading while printing, then sorts on from where the person was", () => {
+    render(<DataTable data={make(60)} columns={[...columns, { accessorKey: "id", header: "Id", enableSorting: false }]} caption="Rows" />);
+    const press = () => fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    press();
+    press();
+    expect(heading("Name")).toHaveAttribute("aria-sort", "descending");
+    fire("beforeprint");
+    fire("beforeprint");
+    expect(screen.getAllByRole("columnheader").map((h) => [h.textContent, h.querySelector("button, svg")])).toEqual([["Name", null], ["Group", null], ["Id", null]]);
+    expect(heading("Name")).toHaveAttribute("aria-sort", "descending");
+    expect(names()).toEqual(Array.from({ length: 60 }, (_, i) => `Row ${60 - i}`));
+    fire("afterprint");
+    expect(screen.queryByRole("button", { name: "Id" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Group" })).toBeInTheDocument();
+    expect(heading("Name")).toHaveAttribute("aria-sort", "descending");
+    expect(names()[0]).toBe("Row 60");
+    fireEvent.click(screen.getByRole("button", { name: "Group" }));
+    expect(heading("Group")).toHaveAttribute("aria-sort", "ascending");
+  });
+
+  it("leaves the search box out of the print and keeps what was typed", () => {
+    render(<DataTable data={make(60)} columns={columns} caption="Rows" searchable />);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "odd" } });
+    expect(screen.getByRole("searchbox")).toHaveClass("print:hidden"); // jsdom applies no print styles
+    fire("beforeprint");
+    fire("afterprint");
+    expect(screen.getByRole("searchbox")).toHaveValue("odd");
+    expect(names()).toHaveLength(25);
+    expect(screen.getByText("1–25 of 30")).toBeInTheDocument();
+  });
+});

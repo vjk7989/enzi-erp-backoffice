@@ -164,7 +164,7 @@ describe("dates (R4, R5)", () => {
     for (const day of ["2026-12-01", "2026-12-07", "2026-02-30", ""]) refusal(moveDate(s, "landed", day, ctx, TODAY));
     const patch = must(moveDate(s, "arrives", "2026-12-19", ctx, TODAY));
     expect(patch.history).toHaveLength(2);
-    expect(patch.history![1]!.text).toMatch(/2026-12-07.*2026-12-19/);
+    expect(patch.history![1]!.text).toMatch(/from 7 Dec 2026 to 19 Dec 2026\./);
     expect(s.dates.arrives.planned).toBe("2026-12-07");
   });
 

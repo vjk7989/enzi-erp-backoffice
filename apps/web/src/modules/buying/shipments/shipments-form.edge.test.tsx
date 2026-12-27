@@ -276,7 +276,7 @@ describe("the page: dates and papers", () => {
     };
     await move("2026-12-22");
     fireEvent.click(dialog().getByRole("button", { name: "Move date" }));
-    expect(await screen.findByText(/moved the planned arrival date from 2026-12-20 to 2026-12-22/)).toBeInTheDocument();
+    expect(await screen.findByText(/moved the planned arrival date from 20 Dec 2026 to 22 Dec 2026\./)).toBeInTheDocument();
     expect(step("Arrival").getByText("Planned 22 Dec")).toBeInTheDocument();
     await move("2026-12-24");
     await truckArrives(s.id);
@@ -433,5 +433,17 @@ describe("links to a shipment", () => {
     cleanup();
     page("ish-none");
     expect(await screen.findByText("We could not find this shipment.")).toBeInTheDocument();
+  });
+});
+
+describe("the page: history", () => {
+  it("shows the newest entry first, also when all were saved in the same minute", async () => {
+    const s = await departed([["po-in-000216", 10]]); // planned and departed at 10:00
+    page(s.id);
+    const list = (await screen.findByRole("heading", { name: "History" })).parentElement!;
+    const shown = within(list).getAllByRole("listitem").map((li) => li.textContent);
+    expect(shown).toHaveLength(2);
+    expect(shown[0]).toContain("recorded the departure on 15 Dec 2026.");
+    expect(shown[1]).toContain(s.history[0]!.text);
   });
 });
