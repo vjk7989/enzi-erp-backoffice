@@ -470,31 +470,26 @@ describe("edge: the inspection queue on the seeded GRN-000018", () => {
 /* ---------------- the carrier claim on the receipt ---------------- */
 
 describe("edge: the carrier claim on GRN-000018", () => {
-  it("shows short 2, damaged 1, claim none to everyone; the warehouse cannot change it", async () => {
+  it("shows short 2, damaged 1 and the claim card to everyone; the warehouse cannot raise one", async () => {
     renderAs(<ReceiptDetail id={GRN18} />, WAREHOUSE);
-    expect(await screen.findByText("Carrier claim")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Claim" })).toBeInTheDocument();
+    expect(screen.getByText("Short").nextElementSibling).toHaveTextContent(/^2$/);
+    expect(screen.getByText("Damaged").nextElementSibling).toHaveTextContent(/^1$/);
+    expect(screen.queryByText("Carrier claim")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Mark as |^Raise a claim$/ })).toBeNull();
+  });
+
+  it("finance is offered a claim with a value, and none of the old steps", async () => {
+    renderAs(<ReceiptDetail id={GRN18} />, FINANCE);
+    expect(await screen.findByRole("button", { name: "Raise a claim" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Mark as / })).toBeNull();
   });
 
-  it("from none finance is offered only 'claimed'", async () => {
-    renderAs(<ReceiptDetail id={GRN18} />, FINANCE);
-    await screen.findByRole("button", { name: "Mark as claimed" });
-    expect(screen.getAllByRole("button", { name: /^Mark as / }).map((b) => b.textContent)).toEqual(["Mark as claimed"]);
-  });
-
-  it("from claimed: settled or written off, not claimed again; the history records it", async () => {
-    renderAs(<ReceiptDetail id={GRN18} />, FINANCE);
-    fireEvent.click(await screen.findByRole("button", { name: "Mark as claimed" }));
-    await waitFor(async () => expect((await receiptRepo.get(GRN18))!.claim).toBe("claimed"));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Mark as claimed" })).toBeNull());
-    expect(screen.getAllByRole("button", { name: /^Mark as / }).map((b) => b.textContent).sort()).toEqual(["Mark as settled", "Mark as written off"]);
-    expect((await receiptRepo.get(GRN18))!.history[0].text).toBe("Carrier claim: claimed");
-  });
-
-  it("settled is final: nothing more is offered", async () => {
+  it("an old settled status stays readable and does not stop a new claim", async () => {
     await receiptRepo.update(GRN18, { claim: "settled" });
     renderAs(<ReceiptDetail id={GRN18} />, FINANCE);
-    await screen.findByText("Carrier claim");
+    expect((await screen.findByText("Carrier claim")).nextElementSibling).toHaveTextContent(/^settled$/);
+    expect(await screen.findByRole("button", { name: "Raise a claim" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Mark as / })).toBeNull();
   });
 
@@ -503,6 +498,7 @@ describe("edge: the carrier claim on GRN-000018", () => {
     renderAs(<ReceiptDetail id={rc.id} />, FINANCE);
     await screen.findAllByText("Awaiting inspection");
     expect(screen.queryByText("Carrier claim")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Claim" })).toBeNull();
   });
 });
 

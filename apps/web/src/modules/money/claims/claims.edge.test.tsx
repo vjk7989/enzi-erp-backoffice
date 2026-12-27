@@ -151,18 +151,27 @@ describe("Claims page", () => {
   };
   const rowOf = async (number: string) => within((await screen.findByText(number)).closest("tr")!);
 
-  it("links each source, counts age in local days and has no money buttons", async () => {
+  it("links each source, shows an age only while open and has no money buttons", async () => {
     await three();
     showList("usr-farah");
     const first = await rowOf("CLM-000001");
     expect(await first.findByRole("link", { name: "Receipt GRN-000018" })).toHaveAttribute("href", "/buying/receipts/view?id=rcp-000018");
-    expect(first.getAllByRole("cell").map((c) => c.textContent)).toEqual(["CLM-000001", "Blue Freight", "Receipt GRN-000018", "€400.00", "€350.00", "2", "Recovered"]);
+    expect(first.getAllByRole("cell").map((c) => c.textContent)).toEqual(["CLM-000001", "Blue Freight", "Receipt GRN-000018", "€400.00", "€350.00", "", "Recovered"]);
+    expect((await rowOf("CLM-000002")).getAllByRole("cell")[5]).toHaveTextContent(/^$/);
     expect(await (await rowOf("CLM-000002")).findByRole("link", { name: "Parcel SHP-000001" })).toHaveAttribute("href", "/selling/shipments/view?id=shp-seed-01");
     const third = await rowOf("CLM-000003");
     expect(third.getByRole("link", { name: "Incoming shipment" }).getAttribute("href")).toMatch(/\/buying\/shipments\/view\?id=ish(%20|\+)1$/);
     expect(third.getAllByRole("cell")[5]).toHaveTextContent(/^0$/);
     expect(button("Record money")).toBeNull();
     expect(screen.getByText(NOTE)).toBeInTheDocument();
+  });
+
+  it("counts the age of an open claim in local days: raised at 00:30 on the 8th in India, 2 days on the 10th", async () => {
+    vi.setSystemTime(new Date("2026-12-07T19:00:00Z"));
+    await raiseClaimNow(receipt, founder);
+    vi.setSystemTime(new Date("2026-12-10T09:00:00Z"));
+    showList("usr-farah");
+    expect((await rowOf("CLM-000001")).getAllByRole("cell")[5]).toHaveTextContent(/^2$/);
   });
 
   it("totals per currency, never added across, and follows the chip", async () => {
@@ -195,8 +204,8 @@ describe("Claims page", () => {
     const lines = (await create.mock.calls[0]![0].text()).split("\r\n");
     expect(lines.slice(1)).toEqual([
       "CLM-000003,'=Sea Insurer,Incoming shipment,EUR,100.1,,0,Open",
-      "CLM-000002,Fast Courier,Parcel SHP-000001,INR,2100,,0,Closed",
-      "CLM-000001,Blue Freight,Receipt GRN-000018,EUR,400,350,2,Recovered",
+      "CLM-000002,Fast Courier,Parcel SHP-000001,INR,2100,,,Closed",
+      "CLM-000001,Blue Freight,Receipt GRN-000018,EUR,400,350,,Recovered",
     ]);
   });
 

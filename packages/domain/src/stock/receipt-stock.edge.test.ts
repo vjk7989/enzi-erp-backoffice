@@ -1,4 +1,4 @@
-// S2.3.2 edge cases: garment receipts into the ledger, QC release, customs owner change, shipped vs received and the carrier claim.
+// S2.3.2 edge cases: garment receipts into the ledger, QC release, customs owner change, shipped vs received and old claim statuses.
 import { describe, expect, it } from "vitest";
 import type { Actor, PoLine, PurchaseOrder } from "../procurement/purchase-order";
 import {
@@ -7,10 +7,8 @@ import {
   postReceipt,
   receiptProblems,
   ReceiptSchema,
-  setClaim,
   shortQty,
   SizeQtySchema,
-  type ClaimStatus,
   type Receipt,
 } from "../procurement/receipt";
 import { balances, validateMovementBatch, type BalanceRow, type Movement, type NewMovement, type StockState } from "./ledger";
@@ -324,7 +322,6 @@ describe("edge: short and damaged", () => {
   it("short 0 but damaged > 0 still makes a claim worth raising", () => {
     const r = receipt({ status: "posted", lines: [gLine({ shippedQty: 31, damagedQty: 1 })] });
     expect(claimTotals(r)).toEqual({ short: 0, damaged: 1 });
-    expect(setClaim(r, "claimed", actor("finance"), AT).claim).toBe("claimed");
   });
 
   it("shipped not recorded means short 0, whatever is received or damaged", () => {
@@ -348,27 +345,10 @@ describe("edge: short and damaged", () => {
   });
 });
 
-describe("edge: carrier claim transitions (none → claimed → settled or written off)", () => {
-  const shortReceipt = (claim?: ClaimStatus) => receipt({ status: "posted", claim, lines: [gLine({ shippedQty: 33, damagedQty: 1 })] });
-  const ALLOWED: Record<ClaimStatus, ClaimStatus[]> = { none: ["claimed"], claimed: ["settled", "written-off"], settled: [], "written-off": [] };
-
-  for (const from of CLAIM_STATUSES)
-    for (const to of CLAIM_STATUSES) {
-      const ok = ALLOWED[from].includes(to);
-      it(`${from} → ${to} is ${ok ? "allowed" : "refused"}`, () => {
-        const r = shortReceipt(from === "none" ? undefined : from);
-        if (ok) expect(setClaim(r, to, actor("finance"), AT)).toMatchObject({ claim: to, history: [{ at: AT, by: "finance" }] });
-        else expect(() => setClaim(r, to, actor("finance"), AT)).toThrow();
-      });
-    }
-
-  it("a role without invoice.match cannot change the claim from any state", () => {
-    for (const role of ["warehouse", "qc", "store", "auditor", "designer"] as const)
-      for (const from of [undefined, "claimed"] as const) expect(() => setClaim(shortReceipt(from), from ? "settled" : "claimed", actor(role), AT), role).toThrow(/Only finance/);
-  });
-
-  it("the history line reads in words", () => {
-    expect(setClaim(shortReceipt(), "claimed", actor("founder"), AT).history[0].text).toBe("Carrier claim: claimed");
-    expect(setClaim(shortReceipt("claimed"), "written-off", actor("sourcing"), AT).history[0].text).toBe("Carrier claim: written off");
+describe("edge: the old hand-set claim status (E33.8)", () => {
+  it.each(CLAIM_STATUSES)("an old receipt with claim %s still reads, unchanged", (claim) => {
+    const old = receipt({ status: "posted", claim, lines: [gLine({ shippedQty: 33, damagedQty: 1 })] });
+    expect(ReceiptSchema.parse(old)).toEqual(old);
+    expect(claimTotals(old)).toEqual({ short: 2, damaged: 1 });
   });
 });

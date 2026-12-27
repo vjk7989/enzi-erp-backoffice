@@ -287,7 +287,7 @@ describe("Receive goods: finish", () => {
     expect(await screen.findByText(number)).toBeInTheDocument();
     cleanup();
     renderAs(<ReceiptDetail id={rc.id} />, "usr-sujith");
-    expect(await screen.findByText("Carrier claim")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Claim" })).toBeInTheDocument();
     expect(screen.getAllByText(/2 m short · 1 m damaged|short · .*damaged/).length).toBeGreaterThan(0);
   });
 
