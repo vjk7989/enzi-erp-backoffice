@@ -28,7 +28,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E33.7 Claims page and posting | G | [x] 51a63d4a |
 | E33.10 Lost parcel screens | M | tests [.] |
 | E33.3 Shipment form and page | O | [.] |
-| E33.8 Claim from a receipt or a parcel | Q | [.] |
+| E33.8 Claim from a receipt or a parcel | Q | tests [.] |
 | E33.5 Expected arrivals and reminders | R | [.] |
 | E33.4 Arrival and receipt from a shipment | – | [ ] after .3, .8 |
 | E33.11 E2e | – | [ ] after all |
