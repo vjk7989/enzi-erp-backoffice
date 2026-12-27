@@ -9,7 +9,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | merges track PRs; publishes the demo | main | [.] |
-| Developer U (Sonnet) | fixes E33.4 | arrival and receipt from a shipment | e33-4-arrival | [.] |
+| Developer U (Sonnet) | small fix | a delivery that is all damaged can be posted | receipt-all-damaged | [.] |
 | Developer V (Sonnet) | builds E39.1 | HR role, rights, hidden values in the audit trail | e39-1-hr-rights | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
@@ -26,8 +26,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E33.3 Shipment form and page | O | [x] ffd24a17 |
 | E33.8 Claim from a receipt or a parcel | Q | [x] 5129597a |
 | E33.5 Expected arrivals and reminders | R | [x] e2f3cb88 |
-| E33.4 Arrival and receipt from a shipment | U | fix [.] |
-| E33.11 E2e | – | [ ] after all |
+| E33.4 Arrival and receipt from a shipment | U | [.] fixed, last run before merging |
+| E33.11 E2e | – | [.] |
 
 ### Kanban — main: E25+E26 Selling to businesses (docs/bmad/epics/e25-e26-b2b.md)
 | Story | Dev | Status |
