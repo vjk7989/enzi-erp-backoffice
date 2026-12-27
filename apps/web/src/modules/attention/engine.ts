@@ -20,6 +20,7 @@ import type { StockLevel } from "@enzi/domain/stock/levels";
 import type { Movement } from "@enzi/domain/stock/ledger";
 import { stockOuts } from "@/src/modules/stock/reports/aggregate";
 import { atOwnPlace, totalMissing, type Transfer } from "@enzi/domain/stock/transfer";
+import type { Claim } from "@enzi/domain/finance/claim";
 import { claimTotals, type Receipt } from "@enzi/domain/procurement/receipt";
 import { canDecide, currentLevel } from "@enzi/domain/procurement/approvals";
 import type { Requisition } from "@enzi/domain/procurement/requisition";
@@ -107,6 +108,8 @@ export interface AttentionData extends SellingData, WarehouseData, MakingData, M
   stock?: { movements: Movement[]; stores: { id: string; name: string }[]; activeSkuIds: string[]; levels?: Pick<StockLevel, "skuId" | "locationId" | "min">[] };
   /** Posted receipts; one that came in short or damaged is a claim for finance to raise with the carrier. */
   receipts?: Receipt[];
+  /** Stored claims; any claim on a receipt, even one closed without money, ends its "claim from the carrier" item. */
+  claims?: Claim[];
   users: Person[];
   supplierName: (id: string) => string;
   /** "Single jersey 180 gsm" */
@@ -608,10 +611,10 @@ function stockOutItems(d: AttentionData, today: string): Attention[] {
   });
 }
 
-/** A posted receipt that is short or damaged and has no carrier claim yet: finance claims within the policy's days. */
+/** A posted receipt that is short or damaged and was never claimed for (no claim, no old claim status): finance claims within the policy's days. */
 function receiptClaimItems(d: AttentionData, today: string): Attention[] {
   return (d.receipts ?? [])
-    .filter((r) => r.status === "posted" && (r.claim ?? "none") === "none")
+    .filter((r) => r.status === "posted" && (r.claim ?? "none") === "none" && !d.claims?.some((c) => c.source.type === "receipt" && c.source.id === r.id))
     .flatMap((r) => {
       const { short, damaged } = claimTotals(r);
       if (short + damaged <= 0) return [];

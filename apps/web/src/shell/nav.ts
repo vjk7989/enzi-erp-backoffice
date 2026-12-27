@@ -102,6 +102,7 @@ export const nav: NavItem[] = [
     children: [
       { label: "Overview", href: "/warehouse" },
       { label: "My tasks", href: "/warehouse/tasks" },
+      { label: "Expected arrivals", href: "/warehouse/expected" },
       { label: "Arrivals", href: "/warehouse/arrivals" },
       { label: "Put away", href: "/warehouse/putaway" },
       { label: "Transfer picks", href: "/warehouse/transfer-batches" },
@@ -166,6 +167,7 @@ export const nav: NavItem[] = [
       { label: "Payables", href: "/money/payables" },
       { label: "Receivables", href: "/money/receivables" },
       { label: "Payment runs", href: "/money/payment-runs" },
+      { label: "Claims", href: "/money/claims" },
       { label: "Bank and cash", href: "/money/bank" },
       { label: "Landed cost", href: "/money/landed-costs" },
       { label: "Intercompany", href: "/money/intercompany" },

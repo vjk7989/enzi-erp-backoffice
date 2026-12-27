@@ -76,11 +76,12 @@ describe("nav config", () => {
     }
   });
 
-  it("Warehouse has nine children in order", () => {
+  it("Warehouse has ten children in order", () => {
     const wh = nav.find((i) => i.label === "Warehouse")!;
     expect(wh.children!.map((c) => [c.label, c.href])).toEqual([
       ["Overview", "/warehouse"],
       ["My tasks", "/warehouse/tasks"],
+      ["Expected arrivals", "/warehouse/expected"],
       ["Arrivals", "/warehouse/arrivals"],
       ["Put away", "/warehouse/putaway"],
       ["Transfer picks", "/warehouse/transfer-batches"],

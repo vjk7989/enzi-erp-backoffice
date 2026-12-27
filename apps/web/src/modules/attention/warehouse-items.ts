@@ -1,11 +1,13 @@
+import { formatDate } from "@enzi/ui";
 import type { PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
 import type { Count } from "@enzi/domain/stock/count";
 import type { Movement } from "@enzi/domain/stock/ledger";
 import { arrivalStatus, missingDocuments, type Arrival } from "@enzi/domain/warehouse/arrival";
+import { expectedArrivals, type IncomingShipment } from "@enzi/domain/warehouse/incoming";
 import type { PickShort } from "@enzi/domain/warehouse/pick";
 import { putawayQueue } from "@enzi/domain/warehouse/putaway";
-import { recordHref } from "@/src/shell/links";
-import { addDays, firstWithRole, localDate, make, type Attention, type AttentionData, type Person } from "./engine";
+import { incomingShipmentHref, recordHref } from "@/src/shell/links";
+import { addDays, firstWithRole, localDate, make, resolveOwner, type Attention, type AttentionData, type Person } from "./engine";
 
 /** Days after a short pick by which the bin should have been counted. Placeholder, ENZI to decide. */
 export const PICK_SHORT_COUNT_DAYS = 1;
@@ -17,6 +19,8 @@ export const ARRIVAL_DOCUMENTS_DAYS = 2;
 export interface WarehouseData {
   pickShorts?: PickShort[];
   arrivals?: Arrival[];
+  /** Incoming shipments of suppliers; `shipments` are customer parcels. */
+  incoming?: IncomingShipment[];
   /** The warehouse whose unbinned pieces wait for putaway. */
   warehouse?: { id: string; name: string };
   /** Zone of a bin, so a zone count covers it. */
@@ -141,4 +145,43 @@ function arrivalDocumentItems(d: AttentionData & WarehouseData, today: string): 
   });
 }
 
-export const warehouseItems = (d: AttentionData & WarehouseData, today: string): Attention[] => [...pickShortItems(d, today), ...putawayWaitingItems(d, today), ...arrivalDocumentItems(d, today)];
+/** A supplier's shipment that is late, or has landed with papers missing; for the owner of its first order. */
+function incomingItems(d: AttentionData & WarehouseData, today: string): Attention[] {
+  const shipments = d.incoming ?? [];
+  const rows = expectedArrivals({ shipments, arrivals: d.arrivals ?? [], receipts: d.receipts ?? [], pos: [], today });
+  return rows.flatMap((r) => {
+    const s = shipments.find((x) => x.id === r.id)!;
+    const href = incomingShipmentHref(s.id);
+    const item = (key: "late" | "papers", pill: string, title: string, dueAt: string, body: string) =>
+      make(
+        {
+          id: `incoming-${s.id}-${key}`,
+          kind: "incoming-shipment",
+          title,
+          detail: s.number,
+          recordHref: href,
+          ownerId: resolveOwner(d.pos.find((p) => p.id === s.lines[0]!.poId)?.ownerId ?? "", "sourcing", d.users),
+          dueAt,
+          severity: "warning",
+          pill,
+          recordId: s.id,
+          ref: s.number,
+          body,
+          actions: [{ label: "Open the shipment", variant: "primary", href }],
+        },
+        today,
+      );
+    const from = `Shipment ${s.number} from ${d.supplierName(s.supplierId)}`;
+    const out: Attention[] = [];
+    if (r.daysLate > 0) {
+      out.push(item("late", "Late", `${from} is ${r.daysLate} ${r.daysLate === 1 ? "day" : "days"} late`, r.expectedOn, `It was planned to arrive on ${formatDate(r.expectedOn)}. Ask the carrier where it is, or move the planned date.`));
+    }
+    // Once it is at the gate, the arrival has its own item for missing documents.
+    if ((r.state === "landed" || r.state === "cleared") && r.missing.length > 0) {
+      out.push(item("papers", "Papers missing", `${from} has landed and is missing: ${r.missing.join(", ")}`, addDays(s.dates.landed!.actual!, ARRIVAL_DOCUMENTS_DAYS), "Get the papers from the supplier or carrier and tick them on the shipment."));
+    }
+    return out;
+  });
+}
+
+export const warehouseItems = (d: AttentionData & WarehouseData, today: string): Attention[] => [...pickShortItems(d, today), ...putawayWaitingItems(d, today), ...arrivalDocumentItems(d, today), ...incomingItems(d, today)];
