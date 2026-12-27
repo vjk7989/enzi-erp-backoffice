@@ -1,10 +1,10 @@
 # Hand-off
 
-**Updated:** 2026-12-27. E31 (stock and money fixes), E36 (policies) and E37 (speed) are approved and on the demo. E31.12 (average cost) and E32 (quality control) are approved and on the demo too. E38 (leftover fixes), E34 and E35 are approved and on the demo.
+**Updated:** 2026-12-27. E31 (stock and money fixes), E36 (policies) and E37 (speed) are approved and on the demo. E31.12 (average cost) and E32 (quality control) are approved and on the demo too. E38 (leftover fixes), E34, E35 and E40 are approved and on the demo.
 
 ## State
-- Approved: E1-E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E23, E24, E28, E30, E31, E32, E34, E35, E36, E37, E38 (see todo.md). E27 dropped.
-- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 46eab580 = main 6fca4e38, 2026-12-27; 215 pages answered): everything approved, incl. E31, E32 quality control (`/making/defects`, `/making/actions`, `/stock/inspection`), E36 policies (`/settings/policies`), E37, E23 bank and cash (`/money/bank`), E5 CSV import (`/stock/styles/import`) and E24 controls (`/money/fx`, `/settings/roles/edit`), E7 bundles/conversions, E20 TDS (`/money/tds`), E22 reports. Pages build needs NODE_OPTIONS=--max-old-space-size=4096.
+- Approved: E1-E7, E9, E10, E12, E13, E14, E17, E18, E19, E20, E21, E22, E23, E24, E28, E30, E31, E32, E34, E35, E36, E37, E38, E40 (see todo.md). E27 dropped.
+- Demo: https://vjk7989.github.io/enzi-erp-backoffice/ (gh-pages 6ef016af = main 51040e4c, 2026-12-27; 215 pages answered): everything approved, incl. E31, E32 quality control (`/making/defects`, `/making/actions`, `/stock/inspection`), E36 policies (`/settings/policies`), E37, E23 bank and cash (`/money/bank`), E5 CSV import (`/stock/styles/import`) and E24 controls (`/money/fx`, `/settings/roles/edit`), E7 bundles/conversions, E20 TDS (`/money/tds`), E22 reports. Pages build needs NODE_OPTIONS=--max-old-space-size=4096.
 - E7 (track I) merged at 952779fa; E20 (track B, PR #5) at 12f06928; E22 (main) last story 5d8234bd + gate fix 94a976ff. Approval ADR section appended 2026-12-23.
 - Page kit (E30, ADR-210/211/212): `packages/ui/CATALOG.md`; `RAW_HTML_TODAY` now 42 exempt files (E20.6 migrated one).
 - Tracks: track-i `local_3d9df4a9-4065-4b04-a18d-f0a32ebb03d6`, track-b `local_df2f99b9-acf6-48c0-a6aa-d6af45bdcab6`. Track I idle; track B idle.
@@ -12,14 +12,14 @@
 
 ## In flight
 - **E34 (buying and making top-up) and E35 (store and sales top-up): built, approved and published 2026-12-27.** ADR-250 to ADR-258. Full run on 6fca4e38: domain 11,807, ui 538, web 15,648 of 15,649, lint, typecheck, both builds, e2e 237, pages 2. The one failure (`money/posting-points.edge.test.tsx`) spent points inside the return window; its earning date was moved, no app code changed. The pages build is in `enzi-erp-backoffice.e24-3-rights/apps/web/out`.
-- **E40 (stock in the material's own unit, ADR-259): built and merged 2026-12-27, waiting for the founder's approval; not published.** docs/bmad/epics/e40-stock-units.md. Full run on 51040e4c: domain 11,880, ui 538, web 15,684, lint, typecheck, both builds, e2e 236 of 237, pages 2. The one failure (e19) expected jersey at the old cost per kilo; its figures were corrected and it passes (b9cfc3b1, test only). The pages build is in `enzi-erp-backoffice.e24-3-rights/apps/web/out`.
-- All six plans approved 2026-12-27 with default answers. Next: E33 beside E25+E26, then E39 (adds accounts after E25+E26; E39.1 first closes two leaks), E29 last. ADRs from 259 when a build starts.
+- **E40 (stock in the material's own unit, ADR-259): built and merged 2026-12-27, approved and published 2026-12-27.** docs/bmad/epics/e40-stock-units.md. Full run on 51040e4c: domain 11,880, ui 538, web 15,684, lint, typecheck, both builds, e2e 236 of 237, pages 2. The one failure (e19) expected jersey at the old cost per kilo; its figures were corrected and it passes (b9cfc3b1, test only). The pages build is in `enzi-erp-backoffice.e24-3-rights/apps/web/out`.
+- **E33 (incoming shipments) and E25+E26 (selling to businesses) are in build** since 2026-12-27, side by side; waves and files in the two epic files, status in todo.md, ADR-260 to ADR-269. E33.7 and E26.7 both edit `money/posting.ts`: never at the same time. Also one at a time: `shell/nav.ts`, `shell/links.ts`, `attention/*`. Then E39 (E39.1 first closes two leaks), E29 last. ADRs from 270.
 - E32 and E31.12 gate green 2026-12-26 (code 5b93427c, test fix 818062b3): domain 11,437, ui 490, web 15,159, lint, typecheck, e2e 230, pages 2. Two web files timed out under load and passed alone; one e2e was updated for the Late actions column. The pages build is ready in `enzi-erp-backoffice.e24-3-rights/apps/web/out`. Approved and published 2026-12-26.
 - Leftover work folders (merged stories stay on disk): founder runs `cleanup-old-worktrees.ps1 -Delete`. A build needs about 0.5 GB.
 - By hand still (founder): one real Excel round trip for E5.
 
 ## Next step
-1. After the founder approves E40: publish the ready pages build, then start E33 beside E25+E26.
+1. Finish E33 and E25+E26, one full run, founder approval, publish.
    Waiting for the founder: does a goods return always lower what we owe (ADR-217)? A real server and database? CI actions on Node 24 (R7)?
    For the accountant: E31 FQ2 and FQ8, late freight on used fabric, import IGST, waste as garment cost (ADR-252), goodwill without GST (ADR-255), rounding on credit notes of points orders (ADR-249).
 2. Follow-ups:

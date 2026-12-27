@@ -1289,3 +1289,36 @@ The founder approved the E31 plan by voice ("Yes, yes, yes", answering whether "
 - Converting live from the material was rejected: a later change to its metres per kilo would change old costs but not the ledger.
 - Receipts posted before this keep their figures, so they still agree with the ledger rows they wrote. Demo receipts get the right figures in the seed.
 - Tech packs and work orders use the material's own unit.
+
+## E40 — approval — 2026-12-27
+- The founder approved the stock units fix as built and its publishing ("Approve and publish"). ADR-259 stands as built.
+
+## ADR-260 Incoming goods stay out of stock and books until receipt — 2026-12-27 — Accepted (E33.1 to E33.5)
+- A shipment is a plan with dates and papers, not a stock place. No goods in transit in the ledger.
+
+## ADR-261 A carrier claim is income when the money arrives — 2026-12-27 — Accepted (E33.6 to E33.8; to be confirmed by the accountant)
+- Dr 1100 / Cr 4200 on the day of the money, nothing when the claim is raised. It replaces the claim status on receipts.
+
+## ADR-262 A lost parcel is refunded through a return of type "lost" — 2026-12-27 — Accepted (E33.9, E33.10; GST side to be confirmed by the accountant)
+- It never moves stock; the cost stays in cost of sales. The refund does not wait for the claim.
+
+## ADR-263 The papers asked for depend on crossing a border — 2026-12-27 — Accepted (E33.1)
+- Three within a country, seven across a border. Only the bill of entry blocks a step.
+
+## ADR-264 Business customers and orders are their own records — 2026-12-27 — Accepted (E25.1, E25.5)
+- Not retail customers (found by phone) or web orders (prepaid). The stock rules are shared.
+
+## ADR-265 Deliver is one action on the order — 2026-12-27 — Accepted (E25.8)
+- Stock, invoice and due date together, no delivery document. Each delivery has its own stock reference, so its cost posts on its own key.
+
+## ADR-266 Business prices are without GST — 2026-12-27 — Accepted (E25.3)
+- The invoice builder supports both; old invoices keep their rounding. No e-invoice number in the demo.
+
+## ADR-267 Customer receipts always credit 1200 — 2026-12-27 — Accepted (E26.6, E26.7)
+- Used or not; splitting over invoices is a link and posts nothing (mirrors ADR-179, ADR-181). Advances for goods carry no GST.
+
+## ADR-268 The credit limit is checked when goods leave — 2026-12-27 — Accepted (E25.8)
+- Not when the order is taken. A limit of 0 means pay first; only the founder may go over, with a reason.
+
+## ADR-269 One ageing and one statement calculation — 2026-12-27 — Accepted (E25.2)
+- Shared by payables and receivables.
