@@ -39,7 +39,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E25.1 Business customers | D | tests [.] |
 | E25.2 One ageing and one statement | E | [x] c62d29fb |
 | E25.3 Tax invoices with prices without GST | F | [x] 3706712d |
-| E25.5 Business orders | J | tests [.] |
+| E25.5 Business orders | J | [x] 62dd0df9 |
 | E25.4 Accounts and journals | I | tests [.] |
 | E26.6 What customers owe: rules | K | [x] fae1d862 |
 | E26.7 Posting | N | [.] |
