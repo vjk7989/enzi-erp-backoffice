@@ -22,7 +22,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E33.1 Shipment rules | A | [x] 8e227537 |
-| E33.6 Claim rules and posting | B | fix [.] |
+| E33.6 Claim rules and posting | B | [x] b4a6f429 |
 | E33.9 Lost parcel rules | C | tests [.] |
 | E33.2 Shipment list and menu | H | [.] |
 | E33.7 Claims page and posting | G | tests [.] |
