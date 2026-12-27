@@ -75,6 +75,13 @@ export function onTheWay(s: IncomingShipment, poLineId: string, arrivals: Arriva
   return Math.max(0, r2(shipped - came));
 }
 
+/** What a receipt from this arrival should expect per order line: the quantity still on the way; undefined without a shipment (then as today). */
+export function expectedFrom(arrival: Pick<Arrival, "poId" | "shipmentId">, s: IncomingShipment | undefined, arrivals: Arrivals, receipts: Receipts): Map<string, number> | undefined {
+  if (!s || s.id !== arrival.shipmentId) return undefined;
+  // A line of the order that is not on the shipment is not in the map: the caller expects 0 of it.
+  return new Map(s.lines.filter((l) => l.poId === arrival.poId).map((l) => [l.poLineId, onTheWay(s, l.poLineId, arrivals, receipts)]));
+}
+
 /** What can still be put on a shipment: `offer` = ordered - cancelled - received - on the way; `max` adds the tolerance (R2). */
 export function shippable(line: PoLine, shipments: readonly IncomingShipment[], arrivals: Arrivals, receipts: Receipts): { offer: number; max: number } {
   const taken = (line.cancelledQty ?? 0) + line.receivedQty + shipments.reduce((t, s) => t + onTheWay(s, line.id, arrivals, receipts), 0);

@@ -2,6 +2,8 @@
 
 import { nextNumber } from "@enzi/domain";
 import { arrivalHooks } from "../../warehouse/arrivals/data";
+import { incomingHooks } from "../shipments/data";
+import { expectedFrom } from "@enzi/domain/warehouse/incoming";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
 import {
@@ -52,6 +54,8 @@ export function ReceiptForm() {
   const { user } = useSession();
   const { data, isLoading } = poHooks.useList(ALL_ROWS);
   const { data: arrivals, isLoading: arrivalsLoading } = arrivalHooks.useList(ALL_ROWS);
+  const { data: shipments, isLoading: shipmentsLoading } = incomingHooks.useList(ALL_ROWS);
+  const { data: receipts, isLoading: receiptsLoading } = receiptHooks.useList(ALL_ROWS);
   const [chosen, setChosen] = useState("");
   const back = { label: "Buying · Receipts", href: "/buying/receipts" };
 
@@ -68,7 +72,7 @@ export function ReceiptForm() {
       />
     );
   }
-  if (isLoading || arrivalsLoading) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (isLoading || arrivalsLoading || shipmentsLoading || receiptsLoading) return <Skeleton className="h-64 w-full" aria-busy />;
 
   const poId = params.get("po") ?? chosen;
   const all = data?.items ?? [];
@@ -114,11 +118,13 @@ export function ReceiptForm() {
     );
   }
   const arrivalParam = params.get("arrival");
-  const arrivalId = arrivals?.items.find((a) => a.id === arrivalParam && a.poId === po.id)?.id;
-  return <FormBody key={po.id} po={po} arrivalId={arrivalId} />;
+  const arrival = arrivals?.items.find((a) => a.id === arrivalParam && a.poId === po.id);
+  const expected = arrival && expectedFrom(arrival, shipments?.items.find((s) => s.id === arrival.shipmentId), arrivals!.items, receipts?.items ?? []);
+  return <FormBody key={po.id} po={po} arrivalId={arrival?.id} expected={expected} />;
 }
 
-function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) {
+/** `expected`: what the arrival's shipment still has on the way per order line; "Shipped" starts from it. */
+function FormBody({ po, arrivalId, expected }: { po: PurchaseOrder; arrivalId?: string; expected?: ReadonlyMap<string, number> }) {
   const router = useRouter();
   const { user } = useSession();
   const m = useMasters();
@@ -132,11 +138,12 @@ function FormBody({ po, arrivalId }: { po: PurchaseOrder; arrivalId?: string }) 
   const { data: receipts } = receiptHooks.useList(ALL_ROWS);
   const [qtys, setQtys] = useState<string[]>(() => open.map((l) => String(l.qty)));
   const [units, setUnits] = useState<Unit[]>(() => open.map((l) => l.uom));
-  const [shipped, setShipped] = useState<string[]>(() => open.map((l) => String(l.qty)));
+  const shippedStart = (l: (typeof open)[number]) => (expected ? (expected.get(l.poLineId) ?? 0) : l.qty);
+  const [shipped, setShipped] = useState<string[]>(() => open.map((l) => String(shippedStart(l))));
   const [damaged, setDamaged] = useState<string[]>(() => open.map(() => "0"));
   /** The exact PO-unit number of each field the user has not typed in (the prefill); typing in a field drops it. */
   const [exact, setExact] = useState<Record<string, number>>(() =>
-    Object.fromEntries(open.flatMap((l, i) => [[`qty-${i}`, l.qty], [`shipped-${i}`, l.qty], [`damaged-${i}`, 0]])),
+    Object.fromEntries(open.flatMap((l, i) => [[`qty-${i}`, l.qty], [`shipped-${i}`, shippedStart(l)], [`damaged-${i}`, 0]])),
   );
   const typed = (key: string, set: (f: (q: string[]) => string[]) => void, i: number, value: string) => {
     setExact((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== `${key}-${i}`)));

@@ -2,6 +2,7 @@
 
 /** One incoming shipment: dates, papers, what is still coming and, when it is lost, its claim (E33.3). */
 import { can } from "@enzi/domain/access";
+import { canReceive, lineRemaining } from "@enzi/domain/procurement/purchase-order";
 import { localToday } from "@enzi/domain/dates";
 import { goodsClaimValue } from "@enzi/domain/finance/claim";
 import type { Result } from "@enzi/domain/procurement/requisition";
@@ -173,6 +174,19 @@ export function IncomingDetail({ id }: { id: string }) {
   const gateDay = came.map((a) => a.arrivedAt.slice(0, 10)).sort()[0];
   const state = STATES[incomingState(s, arrivals.items, receipts.items)];
 
+  // One button per order that still has goods of this shipment to come.
+  const toArrive =
+    s.status === "open" && can(user, "receipt.post")
+      ? pos.items.filter(
+          (p) =>
+            canReceive(p) &&
+            s.lines.some((l) => {
+              const line = l.poId === p.id ? p.lines.find((x) => x.id === l.poLineId) : undefined;
+              return !!line && lineRemaining(line) > 0 && l.qty > receivedLines.filter((r) => r.poLineId === l.poLineId).reduce((t, r) => t + r.qty, 0);
+            }),
+        )
+      : [];
+
   const depart = async (on: string) => {
     const r = await departIncoming(s.id, on, ctx(), localToday());
     if (r.ok) toast(r.notMoved.length > 0 ? `Departure saved. Orders left as they are: ${r.notMoved.join(", ")}.` : "Departure saved.");
@@ -248,6 +262,15 @@ export function IncomingDetail({ id }: { id: string }) {
       <div>
         <StatusPill tone={state.tone}>{state.label}</StatusPill>
       </div>
+      {toArrive.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {toArrive.map((p) => (
+            <Button key={p.id} asChild>
+              <Link href={`/warehouse/arrivals/new?shipment=${encodeURIComponent(s.id)}&po=${encodeURIComponent(p.id)}`}>Record arrival for {p.number}</Link>
+            </Button>
+          ))}
+        </div>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>

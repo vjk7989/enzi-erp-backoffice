@@ -83,11 +83,11 @@ describe("Receive goods: finish", () => {
     click("Damaged");
     scan("FAB-TWL-SAG");
     click("Finish");
-    expect(await screen.findByRole("status")).toHaveTextContent("Received short — claim raised");
+    expect(await screen.findByRole("status")).toHaveTextContent("Received short: finance can raise a claim");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^GRN-\d+/);
     const rc = (await receiptRepo.list(ALL)).items.find((r) => r.arrivalId === "arr-seed-2")!;
     expect(rc.status).toBe("posted");
-    expect(rc.lines[0]).toMatchObject({ qty: 2, shippedQty: 4, damagedQty: 1 });
+    expect(rc.lines[0]).toMatchObject({ qty: 2, shippedQty: 500, damagedQty: 1 }); // ARR-000002 is on ISH-000001, which carries 500
     expect((await poRepo.get("po-in-000213"))!.lines[0]!.receivedQty).toBeGreaterThanOrEqual(2);
   });
   it("a complete count says Received, and a double click on Finish posts once", async () => {

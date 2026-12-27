@@ -11,6 +11,9 @@ import { productionOrderRepo } from "../../making/production-orders/data";
 import { inspectionRepo } from "../../making/inspections/data";
 import { materialRepo } from "../materials/data";
 import { poRepo } from "../purchase-orders/data";
+import { incomingRepo } from "../shipments/data";
+import { arrivalRepo } from "../../warehouse/arrivals/data";
+import { expectedFrom } from "@enzi/domain/warehouse/incoming";
 import { nextNumber } from "@enzi/domain";
 import { localToday } from "@enzi/domain/dates";
 import { canReceive, type Actor, type PurchaseOrder } from "@enzi/domain/procurement/purchase-order";
@@ -111,7 +114,8 @@ export interface CountedLine {
 /**
  * The handheld "Finish": in one queued step it re-reads the order, its arrival's receipts and the receipt numbers, refuses
  * (writing nothing) if the arrival is already received, the order has nothing left, or a count is over what is left now, then
- * creates the draft and posts it. Expected on each line is what the order still needs at that moment.
+ * creates the draft and posts it. "Shipped" on each line is what the arrival's shipment still has on the way, or without a
+ * shipment what the order still needs at that moment.
  */
 export function useReceiveGoods() {
   const qc = useQueryClient();
@@ -129,9 +133,12 @@ export function useReceiveGoods() {
           const left = open.find((l) => l.poLineId === c.poLineId)?.qty ?? 0;
           if (c.good + c.damaged > left) throw new Error(`Too many — only ${left} expected now`);
         }
+        const arrival = input.arrivalId ? await arrivalRepo.get(input.arrivalId) : undefined;
+        const shipment = arrival?.shipmentId ? await incomingRepo.get(arrival.shipmentId) : undefined;
+        const expected = arrival && expectedFrom(arrival, shipment ?? undefined, (await arrivalRepo.list({ pageSize: 10_000 })).items, receipts);
         const lines = open.map((l) => {
           const c = input.counted.find((x) => x.poLineId === l.poLineId);
-          return { ...l, qty: c?.good ?? 0, shippedQty: l.qty, damagedQty: c?.damaged ?? 0, ...(c?.sizes ? { sizes: c.sizes } : {}) };
+          return { ...l, qty: c?.good ?? 0, shippedQty: expected ? (expected.get(l.poLineId) ?? 0) : l.qty, damagedQty: c?.damaged ?? 0, ...(c?.sizes ? { sizes: c.sizes } : {}) };
         });
         const now = new Date().toISOString();
         const draft = {

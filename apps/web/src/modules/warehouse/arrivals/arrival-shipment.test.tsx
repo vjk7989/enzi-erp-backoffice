@@ -1,0 +1,104 @@
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { claimTotals } from "@enzi/domain/procurement/receipt";
+import { incomingState } from "@enzi/domain/warehouse/incoming";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { poRepo } from "@/src/modules/buying/purchase-orders/data";
+import { renderAs } from "@/src/modules/buying/purchase-orders/test-utils";
+import { receiptRepo } from "@/src/modules/buying/receipts/data";
+import { ReceiptForm } from "@/src/modules/buying/receipts/receipt-form";
+import { createIncomingNow, endIncomingNow, incomingRepo } from "@/src/modules/buying/shipments/data";
+import { IncomingDetail } from "@/src/modules/buying/shipments/detail";
+import { ReceiveGoods } from "@/src/modules/handheld/receive-goods/receive-goods";
+import { ArrivalForm } from "./arrival-form";
+import { arrivalRepo } from "./data";
+
+let search = "";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams(search) }));
+
+const ALL = { pageSize: 10_000 };
+const founder = () => ({ user: { id: "usr-sujith", name: "Sujith", role: "founder" } as never, at: "2026-12-15T04:00:00.000Z" });
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+  localStorage.clear();
+  search = "";
+});
+afterEach(cleanup);
+
+/** 1,000 m of Ember jersey (kept in kilos) in one line, 400 of them on a shipment. */
+async function shipment() {
+  const base = (await poRepo.get("po-in-000212"))!;
+  const line = { ...base.lines[0]!, id: "po-x-l1", uom: "m" as const, qty: 1000, receivedQty: 0 };
+  await poRepo.createWithId("po-x", { ...base, number: "PO-IN-900001", status: "confirmed", lines: [line] });
+  const made = await createIncomingNow({ mode: "road", carrier: "Gati", transportNo: "G-1", lines: [{ poId: "po-x", poLineId: "po-x-l1", qty: 400 }], planned: { departed: "2026-12-16", landed: "2026-12-17", cleared: "2026-12-18", arrives: "2026-12-20" } }, founder());
+  if (!made.ok) throw new Error(made.error);
+  return made.patch;
+}
+
+async function recordArrival(id: string) {
+  search = `shipment=${id}&po=po-x`;
+  renderAs(<ArrivalForm />);
+  expect(await screen.findByLabelText("Carrier")).toHaveValue("Gati");
+  expect(screen.getByLabelText("LR or airway bill number")).toHaveValue("G-1");
+  fireEvent.change(screen.getByLabelText("Vehicle number"), { target: { value: "MH12 AB 1" } });
+  fireEvent.change(screen.getByLabelText("Cartons"), { target: { value: "5" } });
+  fireEvent.click(screen.getByRole("button", { name: "Record arrival" }));
+}
+const mine = async (id: string) => (await arrivalRepo.list(ALL)).items.filter((a) => a.shipmentId === id);
+const receiptOf = async (arrivalId: string) => (await receiptRepo.list(ALL)).items.find((r) => r.arrivalId === arrivalId);
+
+describe("arrival and receipt from a shipment", () => {
+  it("receipt form: 400 shipped, 390 received is 10 short; the shipment reads Received; a second truck can follow", async () => {
+    const s = await shipment();
+    await recordArrival(s.id);
+    await waitFor(async () => expect(await mine(s.id)).toHaveLength(1));
+    const [a] = await mine(s.id);
+    expect(a!.crossBorder).toBe(s.crossBorder);
+    cleanup();
+
+    search = `po=po-x&arrival=${a!.id}`;
+    renderAs(<ReceiptForm />, "usr-rajesh");
+    expect(await screen.findByLabelText("Shipped per dispatch note, line 1")).toHaveValue("400");
+    fireEvent.change(screen.getByLabelText("Quantity received, line 1"), { target: { value: "390" } });
+    fireEvent.click(screen.getByRole("button", { name: "Post this receipt" }));
+    await waitFor(async () => expect((await receiptOf(a!.id))?.status).toBe("posted"), { timeout: 5000 });
+    expect(claimTotals((await receiptOf(a!.id))!).short).toBe(10);
+    expect(incomingState((await incomingRepo.get(s.id))!, await mine(s.id), (await receiptRepo.list(ALL)).items)).toBe("received");
+    cleanup();
+
+    search = "";
+    renderAs(<IncomingDetail id={s.id} />);
+    expect(await screen.findByRole("link", { name: "Record arrival for PO-IN-900001" })).toHaveAttribute("href", `/warehouse/arrivals/new?shipment=${s.id}&po=po-x`);
+    cleanup();
+    await recordArrival(s.id);
+    await waitFor(async () => expect(await mine(s.id)).toHaveLength(2));
+  }, 30_000);
+
+  it("handheld: expects 400 and posts 390 as 10 short", async () => {
+    const s = await shipment();
+    await recordArrival(s.id);
+    await waitFor(async () => expect(await mine(s.id)).toHaveLength(1));
+    const [a] = await mine(s.id);
+    cleanup();
+
+    renderAs(<ReceiveGoods />, "usr-rajesh");
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(`${a!.number} · PO-IN-900001`) }));
+    expect(await screen.findByText(/expected 400 · good 0 · damaged 0/)).toHaveTextContent("400 short");
+    const plus = screen.getByRole("button", { name: /^One more .* good$/ });
+    for (let i = 0; i < 390; i++) fireEvent.click(plus);
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    await waitFor(async () => expect((await receiptOf(a!.id))?.status).toBe("posted"), { timeout: 5000 });
+    expect(claimTotals((await receiptOf(a!.id))!).short).toBe(10);
+  }, 60_000);
+
+  it("refuses to save when the shipment was cancelled meanwhile", async () => {
+    const s = await shipment();
+    search = `shipment=${s.id}&po=po-x`;
+    renderAs(<ArrivalForm />);
+    await screen.findByLabelText("Carrier");
+    expect((await endIncomingNow(s.id, "cancelled", "Not coming", founder())).ok).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Record arrival" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(`${s.number} is cancelled, so no arrival can be recorded for it.`);
+    expect(await mine(s.id)).toHaveLength(0);
+  });
+});
