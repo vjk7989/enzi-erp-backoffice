@@ -22,10 +22,10 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E33.1 Shipment rules | A | [.] |
-| E33.6 Claim rules and posting | B | [.] |
+| E33.6 Claim rules and posting | B | tests [.] |
 | E33.9 Lost parcel rules | C | [.] |
 | E33.2 Shipment list and menu | – | [ ] after .1 |
-| E33.7 Claims page and posting | – | [ ] after .6 |
+| E33.7 Claims page and posting | G | [.] |
 | E33.10 Lost parcel screens | – | [ ] after .9 |
 | E33.3 Shipment form and page | – | [ ] after .2 |
 | E33.8 Claim from a receipt or a parcel | – | [ ] after .7, .10 |
@@ -37,7 +37,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Story | Dev | Status |
 |---|---|---|
 | E25.1 Business customers | D | [.] |
-| E25.2 One ageing and one statement | E | [.] |
+| E25.2 One ageing and one statement | E | [x] c62d29fb |
 | E25.3 Tax invoices with prices without GST | F | [.] |
 | E25.5 Business orders | – | [ ] after .1 |
 | E25.4 Accounts and journals | – | [ ] after wave 1 |
