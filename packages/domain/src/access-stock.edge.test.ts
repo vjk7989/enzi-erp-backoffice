@@ -31,11 +31,12 @@ describe("the store role", () => {
   });
 
   // S3.1.1 (ADR-034): the store manager gains Selling.
-  it("sees exactly today, attention, stock, selling and settings", () => {
-    expect(AREAS.filter((a) => canSee(as("store"), a.id)).map((a) => a.id).sort()).toEqual(["attention", "selling", "settings", "stock", "today"]);
+  // E39.1: and Staff, for the own store.
+  it("sees exactly today, attention, stock, selling, staff and settings", () => {
+    expect(AREAS.filter((a) => canSee(as("store"), a.id)).map((a) => a.id).sort()).toEqual(["attention", "selling", "settings", "staff", "stock", "today"]);
   });
 
-  it.each(["buying", "warehouse", "making", "money", "reports"])("does not see %s", (area) => {
+  it.each(["buying", "warehouse", "making", "money", "payroll", "reports"])("does not see %s", (area) => {
     expect(canSee(as("store"), area)).toBe(false);
   });
 

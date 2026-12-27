@@ -220,6 +220,7 @@ describe("buildTasks: roles", () => {
     finance: [],
     warehouse: all.filter((id) => id !== "qc"),
     support: [],
+    hr: [],
     auditor: [],
     store: [], // set per place below
   };

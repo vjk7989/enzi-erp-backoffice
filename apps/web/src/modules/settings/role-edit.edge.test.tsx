@@ -55,7 +55,7 @@ const backToDefaults = () => {
 describe("edge: who can open the page, and what it offers", () => {
   it("every role but the founder is denied, even with a hand-edited users.manage row", async () => {
     await saveRights([action("sourcing", "users.manage", true)]);
-    for (const id of ["usr-aditi", "usr-kabir", "usr-meera", "usr-farah", "usr-rajesh", "usr-priya", "usr-neha", "usr-anil"]) {
+    for (const id of ["usr-aditi", "usr-kabir", "usr-meera", "usr-farah", "usr-rajesh", "usr-priya", "usr-neha", "usr-devika", "usr-anil"]) {
       localStorage.setItem(SESSION_KEY, id);
       const { unmount } = render(<RoleEdit />, { wrapper: AppProviders });
       expect(screen.getByText("You don't have access to Roles and permissions."), id).toBeInTheDocument();
@@ -64,13 +64,13 @@ describe("edge: who can open the page, and what it offers", () => {
     }
   });
 
-  it("offers seven roles, without Founder and Auditor, and shows the demo notice", async () => {
+  it("offers eight roles, without Founder and Auditor, and shows the demo notice", async () => {
     await open();
     expect(screen.getByRole("note")).toHaveTextContent(NOTICE);
     openRoles();
     const names = (await screen.findAllByRole("option")).map((o) => o.textContent);
     expect(names).toEqual(ROLES.map((r) => r.label).filter((l) => l !== "Founder" && l !== "Auditor"));
-    expect(names).toHaveLength(7);
+    expect(names).toHaveLength(8);
   });
 });
 

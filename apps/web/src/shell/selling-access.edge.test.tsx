@@ -88,10 +88,10 @@ describe("the demo support account (AC 1)", () => {
     expect(seed.filter((u) => u.role === "support")).toHaveLength(1);
   });
 
-  it("there are 9 demo accounts with unique ids and emails, one per role", () => {
-    expect(seed).toHaveLength(9);
-    expect(new Set(seed.map((u) => u.id)).size).toBe(9);
-    expect(new Set(seed.map((u) => u.email.toLowerCase())).size).toBe(9);
+  it("there are 10 demo accounts with unique ids and emails, one per role", () => {
+    expect(seed).toHaveLength(10);
+    expect(new Set(seed.map((u) => u.id)).size).toBe(10);
+    expect(new Set(seed.map((u) => u.email.toLowerCase())).size).toBe(10);
     expect(seed.map((u) => u.role).sort()).toEqual(ROLES.map((r) => r.id).sort());
   });
 
@@ -275,12 +275,12 @@ describe("areaForPath for /selling paths with query, hash and odd slashes", () =
 });
 
 describe("Settings › Roles and permissions (AC 6)", () => {
-  it("lists 9 roles, Customer service among them, and a support column in the matrix", () => {
+  it("lists 10 roles, Customer service among them, and a support column in the matrix", () => {
     render(<RolesPage />);
     const roles = screen.getByRole("heading", { name: "Roles" }).closest("section")!;
-    expect(roles.querySelectorAll("dt")).toHaveLength(9);
+    expect(roles.querySelectorAll("dt")).toHaveLength(10);
     expect(within(roles).getByText("Customer service")).toBeInTheDocument();
-    expect(screen.getAllByRole("columnheader")).toHaveLength(10);
+    expect(screen.getAllByRole("columnheader")).toHaveLength(11);
   });
 
   it("the Selling group lists the ten actions with the spec's ticks", () => {

@@ -50,7 +50,7 @@ const CHILDREN: [string, string][] = [
 ];
 const HREFS = CHILDREN.map(([, h]) => h);
 const ALLOWED: UserRole[] = ["founder", "finance", "auditor"];
-const DENIED: UserRole[] = ["sourcing", "designer", "qc", "warehouse", "store", "support"];
+const DENIED: UserRole[] = ["sourcing", "designer", "qc", "warehouse", "store", "support", "hr"];
 const money = () => nav.find((i) => i.area === "money")!;
 
 beforeEach(() => {

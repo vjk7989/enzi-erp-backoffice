@@ -52,7 +52,7 @@ describe("sign-in as Neha (support)", () => {
 
   it("the demo account list offers her with the Customer service role", () => {
     render(<SignInPage />);
-    expect(screen.getAllByRole("button", { name: /^Sign in as / })).toHaveLength(9);
+    expect(screen.getAllByRole("button", { name: /^Sign in as / })).toHaveLength(10);
     expect(screen.getByRole("button", { name: /^Sign in as Neha Kulkarni,/ })).toHaveAccessibleName(/Customer service/);
   });
 

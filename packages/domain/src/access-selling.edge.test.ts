@@ -32,10 +32,10 @@ describe("the support role (AC 1)", () => {
     expect(support[0].description.trim()).not.toBe("");
   });
 
-  it("is a USER_ROLES member and there are 9 roles", () => {
+  it("is a USER_ROLES member and there are 10 roles", () => {
     expect(USER_ROLES).toContain("support");
-    expect(USER_ROLES).toHaveLength(9);
-    expect(ROLES).toHaveLength(9);
+    expect(USER_ROLES).toHaveLength(10);
+    expect(ROLES).toHaveLength(10);
   });
 
   it("sees exactly today, attention, stock, selling and settings (AC 2)", () => {

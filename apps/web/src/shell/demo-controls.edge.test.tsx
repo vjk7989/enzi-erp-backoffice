@@ -101,8 +101,8 @@ describe("demo user switcher (S1.3.3)", () => {
 
     render(<SignInPage />);
     const accounts = screen.getAllByRole("button", { name: /^Sign in as / });
-    expect(accounts).toHaveLength(9);
-    for (const name of ["Sujith", "Aditi Rao", "Kabir Menon", "Meera Iyer", "Farah Khan", "Rajesh Patil", "Priya Nair", "Neha Kulkarni", "Anil Mehta"]) {
+    expect(accounts).toHaveLength(10);
+    for (const name of ["Sujith", "Aditi Rao", "Kabir Menon", "Meera Iyer", "Farah Khan", "Rajesh Patil", "Priya Nair", "Neha Kulkarni", "Devika Shah", "Anil Mehta"]) {
       expect(screen.getByRole("button", { name: new RegExp(`^Sign in as ${name},`) })).toBeInTheDocument();
     }
   });
