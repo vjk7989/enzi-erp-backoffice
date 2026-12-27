@@ -151,7 +151,7 @@ export function departIncoming(id: string, on: string, ctx: Ctx, today: string):
 - Form: choose the supplier, tick order lines (quantity filled with `offer`), carrier, how, planned dates. `?po=` starts from one order.
 - Page: dates with real dates beside them, papers, lines with shipped, received and still coming, history, "Mark lost", "Cancel".
 
-**AC:** 1. Two orders of one supplier on one shipment. 2. A double click saves once. 3. A confirmed order becomes Shipped once; a part-received or work order keeps its status. 4. Every refusal shows its sentence and writes nothing.
+**AC:** 1. Two orders of one supplier on one shipment. 2. A double click saves once. 3. A confirmed order becomes Shipped once; a part-received or work order keeps its status. 4. Every refusal shows its sentence and writes nothing. 5. Once goods of the shipment stand at the gate, its planned arrival date can no longer be moved (checked in `data.ts` with fresh arrivals; `moveDate` cannot know it). Papers can still be completed.
 **Verify:** `cd apps/web && npx vitest run src/modules/buying/shipments src/modules/buying/purchase-orders --maxWorkers=1 && STD`
 **Needs:** .2.
 
