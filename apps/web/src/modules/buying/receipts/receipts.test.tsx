@@ -152,13 +152,13 @@ describe("ReceiptForm", () => {
     expect([posted.lines[0].qty, posted.lines[0].shippedQty]).toEqual([240, 500]);
   });
 
-  it("refuses damaged above received", async () => {
+  it("refuses damaged above what the line allows", async () => {
     search = "po=po-in-000213";
     renderAs(<ReceiptForm />);
     fireEvent.change(await screen.findByLabelText("Quantity received, line 1"), { target: { value: "10" } });
-    fireEvent.change(screen.getByLabelText("Damaged, line 1"), { target: { value: "11" } });
+    fireEvent.change(screen.getByLabelText("Damaged, line 1"), { target: { value: "1000000" } });
     fireEvent.click(screen.getByRole("button", { name: "Post this receipt" }));
-    expect(await screen.findByText("Damaged can't be more than received.")).toBeInTheDocument();
+    expect(await screen.findByText(/^Damaged can't be more than the [\d,.]+ \w+ this line allows\.$/)).toBeInTheDocument();
   });
 
   it("checks the tolerance on the converted quantity", async () => {

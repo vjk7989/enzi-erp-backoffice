@@ -141,14 +141,17 @@ export function receiptProblems(
   if (!canPostReceipt(user)) return ["Only warehouse, sourcing or the founder can post a receipt."];
   if (!canReceive(po)) return [`${po.number} is ${po.status.replace("-", " ")}, so it cannot take a delivery.`];
   const problems: string[] = [];
-  if (!receipt.lines.some((l) => l.qty > 0)) problems.push("Enter a quantity on at least one line.");
+  // Damaged pieces are counted beside the good ones: a delivery may be wholly broken.
+  if (!receipt.lines.some((l) => l.qty > 0 || (l.damagedQty ?? 0) > 0)) problems.push("Enter a quantity on at least one line.");
   if (receipt.lines.some((l) => !(l.qty >= 0))) problems.push("A quantity cannot be negative.");
   for (const rl of receipt.lines) {
     if (rl.sizes && rl.sizes.reduce((s, x) => s + x.qty, 0) !== rl.qty)
       problems.push(`The sizes of a garment line must add up to the ${rl.qty} pieces received.`);
     if (garmentIds.has(rl.materialId) && rl.qty > 0 && !(rl.sizes && rl.sizes.length > 0)) problems.push("A garment line needs its sizes.");
     if ((rl.damagedQty ?? 0) < 0 || (rl.shippedQty ?? 0) < 0) problems.push("Shipped and damaged pieces cannot be negative.");
-    if ((rl.damagedQty ?? 0) > rl.qty) problems.push("Damaged can't be more than received.");
+    const ordered = po.lines.find((l) => l.id === rl.poLineId);
+    if (ordered && (rl.damagedQty ?? 0) > lineMaxReceivable(ordered))
+      problems.push(`Damaged can't be more than the ${fmt(lineMaxReceivable(ordered))} ${ordered.uom} this line allows.`);
     const rolls = rollsProblem(rl);
     if (rolls) problems.push(rolls);
   }
@@ -214,11 +217,12 @@ export function postReceipt(receipt: Receipt, po: PurchaseOrder, user: Actor, at
     .filter((l) => l.qty > 0)
     .map((l) => `${fmt(l.qty)} ${l.uom}`)
     .join(" · ");
-  const status = statusAfterReceipt(lines);
+  // Nothing good arrived: the order stands where it was.
+  const status = summary ? statusAfterReceipt(lines) : po.status;
   const posted = addHistory(
     { ...po, lines, status },
     user.name,
-    `${receipt.number} posted · ${summary} received${status === "received" ? " · order fully received" : ""}`,
+    `${receipt.number} posted · ${summary ? `${summary} received` : "all damaged, nothing received"}${status === "received" ? " · order fully received" : ""}`,
     at,
   );
   return {
@@ -226,7 +230,7 @@ export function postReceipt(receipt: Receipt, po: PurchaseOrder, user: Actor, at
     receipt: {
       ...receipt,
       status: "posted",
-      history: [{ at, by: user.name, text: `Posted against ${po.number} · ${summary}` }, ...receipt.history],
+      history: [{ at, by: user.name, text: `Posted against ${po.number} · ${summary || "all damaged"}` }, ...receipt.history],
     },
   };
 }
