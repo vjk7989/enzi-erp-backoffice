@@ -27,10 +27,10 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E33.2 Shipment list and menu | H | [x] bb3f09d4 |
 | E33.7 Claims page and posting | G | [x] 51a63d4a |
 | E33.10 Lost parcel screens | M | tests [.] |
-| E33.3 Shipment form and page | O | [.] |
+| E33.3 Shipment form and page | O | tests [.] |
 | E33.8 Claim from a receipt or a parcel | Q | tests [.] |
 | E33.5 Expected arrivals and reminders | R | [.] |
-| E33.4 Arrival and receipt from a shipment | – | [ ] after .3, .8 |
+| E33.4 Arrival and receipt from a shipment | U | [.] |
 | E33.11 E2e | – | [ ] after all |
 
 ### Kanban — main: E25+E26 Selling to businesses (docs/bmad/epics/e25-e26-b2b.md)
@@ -44,9 +44,9 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E26.6 What customers owe: rules | K | [x] fae1d862 |
 | E26.7 Posting | N | tests [.] |
 | E26.9 Receivables screens | L | tests [.] |
-| E25.8 Deliver | P | tests [.] |
+| E25.8 Deliver | P | fix [.] |
 | E26.11 Overdue item, sales reports and margin | T | [.] |
-| E25.10 Goods back | S | [.] |
+| E25.10 Goods back | S | tests [.] |
 | E26.12 E2e | – | [ ] after all |
 
 ### Kanban — main: E40 Stock in the material's own unit (docs/bmad/epics/e40-stock-units.md)
