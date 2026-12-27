@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { Book } from "./books";
-import { closeClaim, goodsClaimValue, postClaimRecovery, raiseClaim, recoverClaim, type Claim, type ClaimInput } from "./claim";
-import type { RateRow } from "./money";
+import { transferDrafts, type TransferContext } from "./bank-transfer";
+import { closeClaim, ClaimSchema, goodsClaimValue, postClaimRecovery, raiseClaim, recoverClaim, type Claim, type ClaimInput } from "./claim";
+import { ExpenseLineSchema } from "./expense";
+import { isMoney, type RateRow } from "./money";
+import { advanceProblems } from "./supplier-advance";
 
 const books = [{ companyId: "co-sg", currency: "SGD" }, { companyId: "co-in", currency: "INR" }] as unknown as Book[];
 const ctx = { user: { id: "u1", name: "Asha", role: "finance" as const }, at: "2026-12-20T06:00:00.000Z" };
@@ -47,5 +50,35 @@ describe("claims", () => {
   it("posts nothing while open", () => expect(cells(raised())).toEqual([]));
   it("asks for a missing rate", () => {
     expect(postClaimRecovery({ claim: recovered(raised(), 350), rates: [], books })).toEqual({ refusal: "Add the EUR→SGD rate for 2026-12-22" });
+  });
+});
+
+describe("amounts with 2 decimals", () => {
+  const big = 8388960.87;
+  it("accepts a large one and refuses a third decimal", () => {
+    expect([isMoney(big), isMoney(0.1 + 0.2), isMoney(0.01)]).toEqual([true, true, true]);
+    for (const n of [0.001, 400.005, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(isMoney(n), String(n)).toBe(false);
+  });
+  it("on a claim and its stored row", () => {
+    expect(raiseClaim({ ...input, value: big }, ctx, []).ok).toBe(true);
+    expect(ClaimSchema.safeParse(recovered(raised({ value: big }), big)).success).toBe(true);
+    expect(ClaimSchema.safeParse({ ...raised(), value: 400.005 }).success).toBe(false);
+    expect(ClaimSchema.safeParse({ ...raised(), status: "recovered", recovered: { amount: 0.001, on: "2026-12-22" } }).success).toBe(false);
+  });
+  it("on a bank transfer, an expense and an advance", () => {
+    const accounts = ["a", "b"].map((id) => ({ id, name: id, companyId: "co-in", ledgerCode: id === "a" ? "1100" : "1150" }));
+    const transfer = (amount: number) => transferDrafts({ date: "2026-12-20", fromId: "a", toId: "b", amount }, { today: "2026-12-27", number: "TRF-000001", accounts, books, by: "u1", at: ctx.at } as unknown as TransferContext);
+    expect(transfer(big).ok).toBe(true);
+    expect(transfer(400.005)).toEqual({ ok: false, error: "Use at most 2 decimals." });
+    const line = (amount: number) => ExpenseLineSchema.safeParse({ account: "6100", what: "Rent", amount, gstPct: 0 }).success;
+    expect([line(big), line(0.001), line(400.005)]).toEqual([true, false, false]);
+    const po = { id: "po-1", number: "PO-1", kind: "goods", status: "confirmed", currency: "EUR", fxRate: 90, paymentTerms: "100% advance", lines: [{ id: "l1", qty: 1000, rate: 10000, taxPct: 0, receivedQty: 0, invoicedQty: 0 }], charges: { freight: 0, insurance: 0, duty: 0, other: 0 } } as never;
+    const advance = (amount: number) => advanceProblems(po, amount, "2026-12-20", [], "2026-12-27", ctx.user);
+    expect(advance(big)).toBeUndefined();
+    expect(advance(400.005)).toBe("Enter the advance paid, above zero.");
+  });
+  it("refuses money that converts to nothing in the book currency", () => {
+    const c = recovered(raised({ companyId: "co-sg", currency: "INR", value: 1 }), 0.01);
+    expect(postClaimRecovery({ claim: c, rates: [{ from: "INR", to: "SGD", rate: 0.016, date: "2026-12-01" }], books })).toHaveProperty("refusal");
   });
 });

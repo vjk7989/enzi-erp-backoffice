@@ -2,7 +2,7 @@ import { isRealDate } from "../dates";
 import type { BankAccount } from "./bank-account";
 import type { Book } from "./books";
 import { sourceKey, type NewJournal } from "./journal";
-import { toMinor } from "./money";
+import { isMoney, toMinor } from "./money";
 
 export type TransferInput = {
   date: string;
@@ -25,9 +25,8 @@ export type TransferContext = {
 };
 
 const SG = "co-sg";
-const twoDecimals = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-7;
 const amountProblem = (n: number) =>
-  !(n > 0) ? "Enter an amount above zero." : !twoDecimals(n) ? "Use at most 2 decimals." : undefined;
+  !(n > 0) ? "Enter an amount above zero." : !isMoney(n) ? "Use at most 2 decimals." : undefined;
 /** The intercompany account a company settles: 1250 receivable in SG, 2500 payable in IN. */
 const icAccount = (companyId: string) => (companyId === SG ? "1250" : "2500");
 

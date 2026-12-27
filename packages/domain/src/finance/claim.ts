@@ -8,7 +8,7 @@ import { lineSubtotal, type PurchaseOrder } from "../procurement/purchase-order"
 import { HistoryEntrySchema, historyEntry, isoDate, recordFields, type Ctx, type Result } from "../procurement/requisition";
 import type { Book } from "./books";
 import { sourceKey } from "./journal";
-import { convertUnits, rateOn, toMinor, type RateRow } from "./money";
+import { convertUnits, isMoney, rateOn, toMinor, type RateRow } from "./money";
 import type { JournalDraft, PostResult } from "./post-buying";
 import { advanceMoney } from "./supplier-advance";
 
@@ -22,9 +22,9 @@ export const ClaimSchema = z.object({
   about: z.string().trim().min(1, "Say what happened"),
   currency: z.string().min(1),
   /** Major units. */
-  value: z.number().positive(),
+  value: z.number().refine(isMoney, "Enter an amount above zero, with at most 2 decimals."),
   status: z.enum(["open", "recovered", "closed"]),
-  recovered: z.object({ amount: z.number().positive(), on: isoDate, ref: z.string().optional() }).optional(),
+  recovered: z.object({ amount: z.number().refine(isMoney, "Enter an amount above zero, with at most 2 decimals."), on: isoDate, ref: z.string().optional() }).optional(),
   closeReason: z.string().optional(),
   history: z.array(HistoryEntrySchema),
 });
@@ -35,7 +35,7 @@ type Patch = Partial<Pick<Claim, "status" | "recovered" | "closeReason" | "histo
 
 const fail = (error: string) => ({ ok: false as const, error });
 const amountProblem = (n: number) =>
-  !(n > 0) || !Number.isFinite(n) ? "Enter an amount above zero." : Math.abs(n * 100 - Math.round(n * 100)) >= 1e-7 ? "Use at most 2 decimals." : undefined;
+  !(n > 0) || !Number.isFinite(n) ? "Enter an amount above zero." : !isMoney(n) ? "Use at most 2 decimals." : undefined;
 
 /** Quantity × order rate after discount, rounded to 2 decimals per line. Short and damaged for a receipt, everything for a lost shipment (R13). */
 export function goodsClaimValue(lines: readonly { poLineId: string; qty: number }[], pos: readonly Pick<PurchaseOrder, "lines">[]): number {
@@ -122,6 +122,7 @@ export function postClaimRecovery(a: { claim: Claim; rates: readonly RateRow[]; 
     const r = rateOn(a.rates, claim.currency, book.currency, on);
     if (r === undefined) return { refusal: `Add the ${claim.currency}→${book.currency} rate for ${on}` };
     bank = convertUnits(units, r);
+    if (bank === 0) return { refusal: `${claim.number}: the money received comes to 0.00 ${book.currency} at the rate for ${on}, so there is nothing to post.` };
     fx = { fx: { currency: claim.currency, amount: units } };
   }
   const draft: JournalDraft = {

@@ -119,3 +119,10 @@ export function rateOn(rates: readonly RateRow[], from: string, to: string, date
   const inverse = latest(to, from);
   return inverse ? 1 / inverse.rate : undefined;
 }
+
+/** True for an amount of at least 0.01 with at most 2 decimals, however large. Float noise (0.1 + 0.2) passes: the slack grows with the amount. */
+export const isMoney = (n: number): boolean => {
+  const cents = n * 100;
+  const whole = Math.round(cents);
+  return Number.isFinite(n) && whole >= 1 && Math.abs(cents - whole) <= Math.max(1e-7, cents * Number.EPSILON * 4);
+};

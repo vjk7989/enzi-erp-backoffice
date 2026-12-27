@@ -4,20 +4,19 @@ import { isRealDate } from "../dates";
 import { round2 } from "../procurement/purchase-order";
 import type { ChartAccount } from "./books";
 import { sourceKey, type JournalLine, type NewJournal } from "./journal";
-import { toMinor } from "./money";
+import { isMoney, toMinor } from "./money";
 
 /** E2 GST slabs. */
 export const GST_SLABS = [0, 5, 18, 40] as const;
 
 const SG = "co-sg";
 const CLEARING = ["1110", "1120", "1130", "1140"];
-const twoDecimals = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-7;
 
 export const ExpenseLineSchema = z.object({
   account: z.string().regex(/^\d{4}$/, "Choose an expense account."),
   what: z.string().trim().min(1, "Say what it was for."),
   /** Before GST, in the book currency. */
-  amount: z.number().gt(0, "Enter an amount above zero.").refine(twoDecimals, "Use at most 2 decimals."),
+  amount: z.number().gt(0, "Enter an amount above zero.").refine((n) => !(n > 0) || isMoney(n), "Use at most 2 decimals."),
   gstPct: z.number().refine((n) => (GST_SLABS as readonly number[]).includes(n), "Choose a GST rate of 0, 5, 18 or 40."),
 });
 export type ExpenseLine = z.infer<typeof ExpenseLineSchema>;

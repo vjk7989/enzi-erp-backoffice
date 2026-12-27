@@ -7,7 +7,7 @@ import { poStatusLabel, poTotals, round2, type PurchaseOrder } from "../procurem
 import { HistoryEntrySchema, isoDate, recordFields, type Actor } from "../procurement/requisition";
 import type { Book } from "./books";
 import { sourceKey } from "./journal";
-import { convertUnits, rateOn, toMinor, type RateRow } from "./money";
+import { convertUnits, isMoney, rateOn, toMinor, type RateRow } from "./money";
 import type { JournalDraft, PostResult } from "./post-buying";
 
 export const ADVANCE_STATUSES = ["open", "used", "refunded"] as const;
@@ -48,8 +48,6 @@ export function advanceMoney(amount: number, currency: string): string {
   return `${SYMBOL[currency] ?? `${currency} `}${grouped}`;
 }
 
-const twoDecimals = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-7;
-
 /** The first sentence that stops this advance, in the order the rules are checked; undefined when it can be recorded. */
 export function advanceProblems(
   po: Pick<PurchaseOrder, "id" | "number" | "kind" | "status" | "currency" | "lines" | "charges" | "fxRate" | "paymentTerms">,
@@ -64,7 +62,7 @@ export function advanceProblems(
   if (!(OUT as readonly string[]).includes(po.status)) {
     return `${po.number} is ${poStatusLabel(po).toLowerCase()}; an advance is paid only on an order that is out with the supplier.`;
   }
-  if (!(amount > 0) || !twoDecimals(amount)) return "Enter the advance paid, above zero.";
+  if (!(amount > 0) || !isMoney(amount)) return "Enter the advance paid, above zero.";
   if (!isRealDate(paidOn) || paidOn > today) return "The payment date cannot be after today.";
   const due = advanceDue(po);
   const paid = round2(existing.filter((a) => a.poId === po.id && a.status !== "refunded").reduce((s, a) => s + a.amount, 0));
