@@ -26,10 +26,10 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E33.9 Lost parcel rules | C | [x] 5f5a29f4 |
 | E33.2 Shipment list and menu | H | [x] bb3f09d4 |
 | E33.7 Claims page and posting | G | [x] 51a63d4a |
-| E33.10 Lost parcel screens | M | fix [.] |
+| E33.10 Lost parcel screens | M | [x] e3754e6f |
 | E33.3 Shipment form and page | O | [x] ffd24a17 |
-| E33.8 Claim from a receipt or a parcel | Q | [.] tested, merges with .5 |
-| E33.5 Expected arrivals and reminders | R | [.] tested, merges after .10 and .8 |
+| E33.8 Claim from a receipt or a parcel | Q | [x] 5129597a |
+| E33.5 Expected arrivals and reminders | R | [x] e2f3cb88 |
 | E33.4 Arrival and receipt from a shipment | U | fix [.] |
 | E33.11 E2e | – | [ ] after all |
 
