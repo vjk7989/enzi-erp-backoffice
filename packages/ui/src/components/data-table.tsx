@@ -11,6 +11,7 @@ import {
   useReactTable,
   type ColumnDef,
   type ColumnFiltersState,
+  type SortingFn,
   type SortingState,
 } from "@tanstack/react-table";
 import { ChevronDown, ChevronsUpDown, ChevronUp } from "lucide-react";
@@ -35,6 +36,38 @@ declare module "@tanstack/react-table" {
 
 const PAGE_SIZES = [25, 50, 100];
 const SKELETON_ROWS = 5;
+
+// Text that is nothing but an amount: sign, currency, digits with commas, decimals, unit. "(…)" is checked apart.
+const AMOUNT = /^([-−])?(₹|S\$|\$|€|£|[A-Z]{3} )?\s?([-−])?(\d+(?:,\d{2,3})*(?:\.\d+)?)(%| (?:%|[A-Za-z]{1,5}))?$/;
+
+/** The number in a formatted amount, or undefined. A bare whole number ("1002") is left alone: it may be a code or a phone number. */
+function amountOf(value: unknown): number | undefined {
+  if (typeof value !== "string") return undefined;
+  const bracketed = value.startsWith("(") && value.endsWith(")");
+  const m = AMOUNT.exec(bracketed ? value.slice(1, -1) : value);
+  if (!m) return undefined;
+  const [, sign, currency, innerSign, digits, unit] = m;
+  if (!currency && !unit && !/[.,]/.test(digits)) return undefined;
+  const n = Number(digits.replaceAll(",", ""));
+  return sign || innerSign || bracketed ? -n : n;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const autoSorting = new WeakMap<object, { rows: unknown; sort: SortingFn<any> }>();
+
+/** The sorting of every column without its own: two amounts by their number, anything else as TanStack would sort it by itself. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const byAmount: SortingFn<any> = (a, b, columnId) => {
+  const x = amountOf(a.getValue(columnId));
+  const y = amountOf(b.getValue(columnId));
+  if (x !== undefined && y !== undefined && x !== y) return x > y ? 1 : -1;
+  const { table, column } = a.getAllCells().find((c) => c.column.id === columnId)!.getContext();
+  const rows = table.getFilteredRowModel().flatRows;
+  let auto = autoSorting.get(column);
+  if (auto?.rows !== rows) autoSorting.set(column, (auto = { rows, sort: column.getAutoSortingFn() }));
+  return auto.sort(a, b, columnId);
+};
+const DEFAULT_COLUMN = { sortingFn: byAmount };
 
 type DataTableSelection<T> = {
   selected: readonly string[];
@@ -135,6 +168,7 @@ function DataTable<T>({
     data,
     getRowId,
     columns: allColumns,
+    defaultColumn: DEFAULT_COLUMN,
     state: { sorting, globalFilter, pagination, ...(columnFilters ? { columnFilters } : {}) },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,

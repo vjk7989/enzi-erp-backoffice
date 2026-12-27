@@ -36,6 +36,14 @@ describe("budgets list", () => {
     expect(screen.getAllByText("Over budget")).toHaveLength(1);
   });
 
+  it("sorts Budget by the amount, not by its text", async () => {
+    renderAs(<BudgetsPage />);
+    await screen.findByText("Unisex tops");
+    const amounts = () => screen.getAllByRole("row").slice(1).map((r) => Number(within(r).getAllByRole("cell")[2].textContent!.replace(/[₹,]/g, "")));
+    fireEvent.click(screen.getByRole("button", { name: "Budget" }));
+    expect(amounts()).toEqual([...amounts()].sort((x, y) => x - y));
+  });
+
   it("sourcing sees no New budget and the founder-only line", async () => {
     renderAs(<BudgetsPage />, "usr-aditi");
     await screen.findByText("Unisex tops");
