@@ -37,7 +37,7 @@ export function TaxInvoiceList() {
       return undefined;
     }
   };
-  const inChip = (i: TaxInvoice) => (chip === "web" ? i.number.includes("-W-") : i.number.includes(`-${STORE_SERIES[chip]}-`) && i.supplierGstin === gstinOfStore(chip));
+  const inChip = (i: TaxInvoice) => (chip === "web" || chip === "business" ? i.number.includes(chip === "web" ? "-W-" : "-B-") : i.number.includes(`-${STORE_SERIES[chip]}-`) && i.supplierGstin === gstinOfStore(chip));
   const source: Doc[] = chip === "credit-notes" ? (notes.data ?? []) : (invoices.data ?? []).filter(inChip);
   const rows = source.filter((d) => reg === REG_ALL || d.supplierGstin === reg).sort((a, b) => b.number.localeCompare(a.number));
   const kind = chip === "credit-notes" ? "credit-notes" : "tax-invoices";
@@ -91,6 +91,7 @@ export function TaxInvoiceList() {
           onValueChange={(v) => set("chip", v)}
           options={[
             { value: "web", label: "Web" },
+            { value: "business", label: "Business" },
             ...stores.map((s) => ({ value: s.id, label: s.name })),
             { value: "credit-notes", label: "Credit notes" },
           ]}

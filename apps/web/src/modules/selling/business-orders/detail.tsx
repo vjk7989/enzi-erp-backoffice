@@ -2,7 +2,7 @@
 
 import { can } from "@enzi/domain/access";
 import { waitingQty, type OrderLine } from "@enzi/domain/sales/order";
-import { Button, Card, CardContent, CardHeader, CardTitle, DataTable, DetailPanel, Field, formatDate, formatDateTime, formatINR, HistoryTimeline, Input, toast } from "@enzi/ui";
+import { Button, Card, CardContent, CardHeader, CardTitle, DataTable, DetailPanel, Field, formatDate, formatDateTime, HistoryTimeline, Input, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRef, useState, type ComponentProps } from "react";
 import { useSession } from "@/src/data/session";
@@ -13,7 +13,9 @@ import { gateFor } from "@/src/shell/record-gate";
 import { toastFailure } from "@/src/shell/toast-failure";
 import { businessHooks } from "../business-customers/data";
 import { businessOrderHooks, useBusinessOrderAction, type BusinessOrderOp } from "./data";
+import { DeliverDialog } from "./deliver-dialog";
 import { orderValue, StatusOf } from "./list";
+import { money2 } from "../tax-invoices/format";
 
 type Row = OrderLine & { id: string; item: string };
 const open = (l: OrderLine) => l.qty - l.cancelledQty - l.shippedQty;
@@ -26,7 +28,7 @@ const COLUMNS: ComponentProps<typeof DataTable<Row>>["columns"] = [
   { accessorKey: "shippedQty", header: "Delivered", meta: { numeric: true } },
   { accessorKey: "cancelledQty", header: "Cancelled", meta: { numeric: true } },
   { accessorKey: "returnedQty", header: "Back", meta: { numeric: true } },
-  { accessorKey: "unitPrice", header: "Price without GST", meta: { numeric: true }, cell: ({ row }) => formatINR(row.original.unitPrice) },
+  { accessorKey: "unitPrice", header: "Price without GST", meta: { numeric: true }, cell: ({ row }) => money2(row.original.unitPrice) },
 ];
 
 export function BusinessOrderDetail({ id }: { id: string }) {
@@ -39,6 +41,7 @@ export function BusinessOrderDetail({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [cancel, setCancel] = useState<Record<number, string>>({});
+  const [delivering, setDelivering] = useState(false);
 
   const gate = gateFor({ id, isPending: isPending || !styles, record: order, noun: "business order", back: { label: "Back to business orders", href: "/selling/business-orders" }, loading: { eyebrow: "Selling", title: "Business order" } });
   if (gate || !order || !styles) return gate;
@@ -73,11 +76,15 @@ export function BusinessOrderDetail({ id }: { id: string }) {
         subtitle={customer?.name}
         back={{ label: "Selling · Business orders", href: "/selling/business-orders" }}
         actions={
-          can(user, "order.fulfil") &&
-          order.lines.some((l) => waitingQty(l) > 0) && (
-            <Button loading={busy} onClick={() => run({ kind: "reserve" }, "Stock is set aside.")}>
-              Set stock aside
-            </Button>
+          can(user, "order.fulfil") && (
+            <>
+              {order.lines.some((l) => waitingQty(l) > 0) && (
+                <Button variant="outline" loading={busy} onClick={() => run({ kind: "reserve" }, "Stock is set aside.")}>
+                  Set stock aside
+                </Button>
+              )}
+              {order.lines.some((l) => l.reservedQty > 0) && <Button onClick={() => setDelivering(true)}>Deliver</Button>}
+            </>
           )
         }
       />
@@ -89,7 +96,8 @@ export function BusinessOrderDetail({ id }: { id: string }) {
           {error}
         </p>
       )}
-      <DataTable data={rows} columns={COLUMNS} caption={`${rows.length} ${rows.length === 1 ? "line" : "lines"} · ${formatINR(orderValue(order))} without GST`} />
+      {delivering && <DeliverDialog order={order} styles={styles.items} onClose={() => setDelivering(false)} />}
+      <DataTable data={rows} columns={COLUMNS} caption={`${rows.length} ${rows.length === 1 ? "line" : "lines"} · ${money2(orderValue(order))} without GST`} />
       {mayCancel && (
         <Card>
           <CardHeader>

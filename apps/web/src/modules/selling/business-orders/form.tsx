@@ -8,7 +8,7 @@ import { STATE_NAMES } from "@enzi/domain/sales/gst";
 import { netLine } from "@enzi/domain/sales/invoice";
 import { WEB_LOCATION_ID, WEB_OWNER_ID } from "@enzi/domain/sales/order";
 import { sellable } from "@enzi/domain/stock/ledger";
-import { Button, Field, formatINR, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, toast } from "@enzi/ui";
+import { Button, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, toast } from "@enzi/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "@/src/data/session";
@@ -21,6 +21,7 @@ import { gateFor } from "@/src/shell/record-gate";
 import { toastFailure } from "@/src/shell/toast-failure";
 import { businessHooks } from "../business-customers/data";
 import { ALL, useCreateBusinessOrder } from "./data";
+import { money2 } from "../tax-invoices/format";
 
 const LIST = "/selling/business-orders";
 /** Stock leaves Bhiwandi, so GST is split by comparing with its state (27). */
@@ -119,7 +120,7 @@ export function BusinessOrderForm() {
       </div>
       {customer && (
         <p role="status" className="text-sm text-muted-foreground">
-          Credit limit {formatINR(customer.creditLimit)}, {customer.termsDays} days to pay. Delivery in {STATE_NAMES[customer.delivery.stateCode]}.
+          Credit limit {money2(customer.creditLimit)}, {customer.termsDays} days to pay. Delivery in {STATE_NAMES[customer.delivery.stateCode]}.
         </p>
       )}
       {rows.map((r, i) => {
@@ -155,7 +156,7 @@ export function BusinessOrderForm() {
         </Button>
       </div>
       <p className="text-sm" data-numeric>
-        Taxable value {formatINR(sum("taxable"))} · {inter ? `IGST ${formatINR(sum("igst"))}` : `CGST ${formatINR(sum("cgst"))} · SGST ${formatINR(sum("sgst"))}`} · Total {formatINR(sum("total"))}
+        Taxable value {money2(sum("taxable"))} · {inter ? `IGST ${money2(sum("igst"))}` : `CGST ${money2(sum("cgst"))} · SGST ${money2(sum("sgst"))}`} · Total {money2(sum("total"))}
       </p>
       {error && (
         <p role="alert" className="text-sm text-destructive">

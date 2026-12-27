@@ -4,6 +4,7 @@ import { Button, EmptyState, formatDate, Skeleton } from "@enzi/ui";
 import Link from "next/link";
 import { useGstRegistrations } from "@/src/modules/settings/gstins/data";
 import { recordHref } from "@/src/shell/links";
+import { ALL, businessOrderHooks } from "../business-orders/data";
 import { useCreditNote, useTaxInvoice } from "./data";
 import { money2 } from "./format";
 
@@ -13,6 +14,7 @@ export function TaxInvoicePrint({ id, credit = false }: { id: string; credit?: b
   const invoice = useTaxInvoice(credit ? undefined : id);
   const note = useCreditNote(credit ? id : undefined);
   const { data: inv, isLoading } = credit ? note : invoice;
+  const { data: orders } = businessOrderHooks.useList(ALL);
   const title = credit ? "Credit note" : "Tax invoice";
   if (isLoading) return <Skeleton className="h-40 w-full" />;
   if (!inv) {
@@ -29,6 +31,8 @@ export function TaxInvoicePrint({ id, credit = false }: { id: string; credit?: b
     );
   }
   const legalName = registrations.find((r) => r.gstin === inv.supplierGstin)?.legalName ?? "ENZI Apparel";
+  const dueOn = "dueOn" in inv ? inv.dueOn : undefined;
+  const poRef = orders?.items.find((o) => o.deliveries.some((d) => d.invoiceId === inv.id))?.poRef;
   const th = "px-2 py-1.5 text-right";
   const td = "px-2 py-1.5 text-right font-mono";
   return (
@@ -52,6 +56,8 @@ export function TaxInvoicePrint({ id, credit = false }: { id: string; credit?: b
             <h1 className="font-display text-2xl font-semibold">{title} (demo – adviser confirms)</h1>
             <p className="font-mono">{inv.number}</p>
             <p>Date {formatDate(inv.date)}</p>
+            {dueOn && <p>Due date {formatDate(dueOn)}</p>}
+            {poRef && <p>Buyer&apos;s order number {poRef}</p>}
             {"originalInvoiceNumber" in inv ? (
               <p>
                 Against invoice <span className="font-mono">{inv.originalInvoiceNumber}</span> dated {formatDate(inv.originalInvoiceDate)}

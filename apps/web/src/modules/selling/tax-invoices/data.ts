@@ -167,15 +167,19 @@ export function issueTaxInvoice(source: InvoiceSource): Promise<StoredInvoice> {
   return serialised(JSON.stringify(["inv", source.refType, source.refId]), async () => (await issuedFor(source)) ?? invoiceStore.create((await draft(source)) as never));
 }
 
-/** What issuing would refuse (GSTIN, HSN, rate), asked first; undefined when it can be issued. */
-export async function invoiceProblem(source: InvoiceSource): Promise<string | undefined> {
-  if (await issuedFor(source)) return undefined;
+/** The totals the invoice for this source has or would have, or what issuing would refuse (GSTIN, HSN, rate). Writes nothing. */
+export async function previewInvoice(source: InvoiceSource): Promise<{ totals: TaxInvoice["totals"] } | { error: string }> {
   try {
-    await draft(source);
-    return undefined;
+    return { totals: ((await issuedFor(source)) ?? (await draft(source))).totals };
   } catch (e) {
-    return e instanceof ValidationError ? e.fieldErrors._![0] : (e as Error).message;
+    return { error: e instanceof ValidationError ? e.fieldErrors._![0]! : (e as Error).message };
   }
+}
+
+/** What issuing would refuse, asked first; undefined when it can be issued. */
+export async function invoiceProblem(source: InvoiceSource): Promise<string | undefined> {
+  const preview = await previewInvoice(source);
+  return "error" in preview ? preview.error : undefined;
 }
 
 const stateOf = (stateCode: string) => (Object.keys(STATE_CODES) as StateAbbr[]).find((k) => STATE_CODES[k] === stateCode)!;

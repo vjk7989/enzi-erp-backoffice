@@ -2,7 +2,7 @@
 
 import { can } from "@enzi/domain/access";
 import { businessOrderStatus, type BusinessOrder } from "@enzi/domain/sales/business-order";
-import { Button, DataTable, FilterChips, formatDate, formatINR, StatusPill, statusTone } from "@enzi/ui";
+import { Button, DataTable, FilterChips, formatDate, StatusPill, statusTone } from "@enzi/ui";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
 import { useSession } from "@/src/data/session";
@@ -10,6 +10,7 @@ import { recordHref } from "@/src/shell/links";
 import { ListScreen } from "@/src/shell/list-screen";
 import { businessHooks } from "../business-customers/data";
 import { ALL, businessOrderHooks } from "./data";
+import { money2 } from "../tax-invoices/format";
 
 const STATUS = {
   open: { label: "Open", state: "open" },
@@ -48,7 +49,7 @@ export function OrdersOf({ customerId }: { customerId: string }) {
               {o.number}
             </Link>
             <span>{formatDate(o.createdAt)}</span>
-            <span data-numeric>{formatINR(orderValue(o))} without GST</span>
+            <span data-numeric>{money2(orderValue(o))} without GST</span>
             <StatusOf order={o} />
           </li>
         ))}
@@ -85,7 +86,7 @@ export function BusinessOrderList() {
     { id: "customer", header: "Customer", accessorFn: (o) => nameOf(o.customerId) },
     { id: "po", header: "Their order number", accessorFn: (o) => o.poRef ?? "–" },
     { id: "items", header: "Pieces", meta: { numeric: true }, accessorFn: (o) => o.lines.reduce((s, l) => s + l.qty - l.cancelledQty, 0) },
-    { id: "value", header: "Value without GST", meta: { numeric: true }, accessorFn: orderValue, cell: ({ row }) => formatINR(orderValue(row.original)) },
+    { id: "value", header: "Value without GST", meta: { numeric: true }, accessorFn: orderValue, cell: ({ row }) => money2(orderValue(row.original)) },
     { id: "status", header: "Status", accessorFn: (o) => STATUS[businessOrderStatus(o)].label, cell: ({ row }) => <StatusOf order={row.original} /> },
   ];
 

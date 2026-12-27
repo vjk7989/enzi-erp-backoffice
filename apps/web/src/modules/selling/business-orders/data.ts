@@ -1,19 +1,27 @@
 "use client";
 
 import { can } from "@enzi/domain/access";
+import { localToday } from "@enzi/domain/dates";
+import { openInvoices, owedMinor } from "@enzi/domain/finance/receivables";
+import { toMinor } from "@enzi/domain/finance/money";
 import { historyEntry } from "@enzi/domain/procurement/requisition";
 import { skusOf } from "@enzi/domain/product/style";
-import { BusinessOrderSchema, cancelRest, newBusinessOrder, type BusinessOrder } from "@enzi/domain/sales/business-order";
+import { BusinessOrderSchema, cancelRest, newBusinessOrder, planDelivery, type BusinessOrder } from "@enzi/domain/sales/business-order";
+import type { StateAbbr } from "@enzi/domain/sales/gst";
 import { reserve, reserveWaiting, type OrderStep } from "@enzi/domain/sales/order";
+import { pickList } from "@enzi/domain/sales/shipment";
 import type { Movement, NewMovement } from "@enzi/domain/stock/ledger";
 import { useQueryClient } from "@tanstack/react-query";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 import { useSession } from "@/src/data/session";
+import { receiptRepo } from "@/src/modules/money/receivables/data";
 import { ledgerRepo, MOVEMENTS_KEY } from "@/src/modules/stock/ledger/data";
-import { styleRepo } from "@/src/modules/stock/styles/data";
+import { skuLabel, styleRepo } from "@/src/modules/stock/styles/data";
 import { businessRepo } from "../business-customers/data";
 import { inLine, type Outcome } from "../orders/data";
+import { addDays } from "../reports/aggregate";
+import { creditNoteRepo, issueTaxInvoice, previewInvoice, TAX_INVOICES_KEY, taxInvoiceRepo, type InvoiceSource } from "../tax-invoices/data";
 
 export const businessOrderRepo = createLocalRepository<BusinessOrder>({
   name: "business-orders",
@@ -49,7 +57,7 @@ async function move(movements: NewMovement[]): Promise<string | undefined> {
 
 function useRefresh() {
   const qc = useQueryClient();
-  return () => Promise.all(["business-orders", MOVEMENTS_KEY].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(["business-orders", MOVEMENTS_KEY, TAX_INVOICES_KEY].map((k) => qc.invalidateQueries({ queryKey: [k] })));
 }
 
 /** Takes an order: check, set stock aside, move the ledger, save the order. In the web order queue, so both never take the same piece. */
@@ -109,4 +117,93 @@ export function useBusinessOrderAction() {
     return { ok: true, id };
   };
   return (id: string, op: BusinessOrderOp) => inLine(() => run(id, op));
+}
+
+export type DeliveryInput = { lines: { skuId: string; qty: number }[]; ewb: { vehicleNo: string; distanceKm: string; ewbNo: string }; overLimitReason: string };
+export type DeliveryResult = { ok: true; invoiceId: string } | { ok: false; error: string };
+
+/** What delivering these pieces now would mean, all read fresh: the invoice, its total with GST, what the customer owes without it,
+ *  and the bins. Writes nothing. An invoice left by a save that stopped half way is taken up again. */
+export async function readDelivery(orderId: string, lines: DeliveryInput["lines"], at: string) {
+  const order = await businessOrderRepo.get(orderId);
+  if (!order) return "We could not find this order.";
+  const [customer, styles, ledger, invoices, notes, receipts] = await Promise.all([
+    businessRepo.get(order.customerId),
+    styleRepo.list(EVERYTHING),
+    stockNow(),
+    taxInvoiceRepo.list(EVERYTHING),
+    creditNoteRepo.list(EVERYTHING),
+    receiptRepo.list(EVERYTHING),
+  ]);
+  if (!customer) return "We could not find the customer of this order.";
+  const refId = `${order.number}-${order.deliveries.length + 1}`;
+  const issued = invoices.items.find((i) => i.refType === "business-delivery" && i.refId === refId);
+  const date = issued?.date ?? localToday(new Date(at));
+  const hsn = new Map(styles.items.flatMap((s) => skusOf(s).map((k) => [k.id, s.hsn] as const)));
+  const source: InvoiceSource = {
+    series: "B",
+    locationId: "loc-bhiwandi",
+    date,
+    recipient: {
+      name: customer.name,
+      ...(customer.gstin ? { gstin: customer.gstin } : {}),
+      address: `${customer.billing.line}, ${customer.billing.city} ${customer.billing.pin}`,
+    },
+    placeOfSupplyState: customer.delivery.stateCode as StateAbbr,
+    lines: lines.map((l) => ({
+      skuId: l.skuId,
+      hsn: hsn.get(l.skuId) ?? "",
+      description: skuLabel(l.skuId, styles.items),
+      qty: l.qty,
+      unitPrice: order.lines.find((x) => x.skuId === l.skuId)?.unitPrice ?? 0,
+    })),
+    netPrices: true,
+    refType: "business-delivery",
+    refId,
+    customerId: customer.id,
+    dueOn: addDays(date, customer.termsDays),
+  };
+  const preview = await previewInvoice(source);
+  const totalMinor = "totals" in preview ? toMinor(preview.totals.total, "INR") : 0;
+  let error = "error" in preview ? preview.error : undefined;
+  const same = (rows: readonly { skuId: string; qty: number }[]) => JSON.stringify(rows.map((l) => `${l.skuId}:${l.qty}`).sort());
+  if (issued && same(issued.lines) !== same(lines)) {
+    error = `Invoice ${issued.number} is already made for ${issued.lines.map((l) => `${l.qty} × ${l.description}`).join(", ")}; deliver exactly that to finish it.`;
+  }
+  const open = openInvoices(invoices.items, notes.items, receipts.items, localToday(new Date(at)));
+  const owed = owedMinor(customer.id, open, receipts.items) - (issued ? totalMinor : 0);
+  return { order, customer, ledger, source, totalMinor, owedMinor: owed, picks: pickList(order, lines, ledger), error };
+}
+
+const delivering = new Map<string, Promise<DeliveryResult>>(); // a double click joins the first request
+
+/** Delivers: plan, tax invoice (one per delivery id), stock ledger, order. In the order queue, so a stopped save is finished by saving again. */
+export function useDeliver() {
+  const { user } = useSession();
+  const refresh = useRefresh();
+
+  const run = async (orderId: string, input: DeliveryInput): Promise<DeliveryResult> => {
+    const at = new Date().toISOString();
+    const now = await readDelivery(orderId, input.lines, at);
+    if (typeof now === "string") return { ok: false, error: now };
+    const { order, customer, ledger, totalMinor, owedMinor: owed } = now;
+    const plan = planDelivery(order, input.lines, { ledger, customer, owedMinor: owed, totalMinor, ewb: input.ewb, overLimitReason: input.overLimitReason, at, by: user });
+    if (!plan.ok) return plan;
+    if (now.error) return { ok: false, error: now.error };
+    const invoice = await issueTaxInvoice(now.source);
+    const refused = await move(plan.movements);
+    if (refused) return { ok: false, error: refused };
+    const delivery = { ...plan.delivery, on: invoice.date, invoiceId: invoice.id };
+    await businessOrderRepo.update(orderId, { ...plan.patch, deliveries: [...order.deliveries, delivery] });
+    await refresh();
+    return { ok: true, invoiceId: invoice.id };
+  };
+  return (orderId: string, input: DeliveryInput): Promise<DeliveryResult> => {
+    const key = JSON.stringify([orderId, input]);
+    const running = delivering.get(key);
+    if (running) return running;
+    const result = inLine(() => run(orderId, input)).finally(() => delivering.delete(key));
+    delivering.set(key, result);
+    return result;
+  };
 }
