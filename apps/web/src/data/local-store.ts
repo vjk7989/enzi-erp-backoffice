@@ -28,6 +28,8 @@ const SESSION_ID_KEY = "enzi:v1:session";
 const AUDIT_CAP = 2000;
 /** Stores that are themselves logs: auditing them would only repeat what they already say. */
 const NOT_AUDITED = new Set(["activity", "outbox", "messages", "item-images"]);
+/** Stores whose values must not be readable in the trail (R2). The row keeps the field names; before and after read "hidden". */
+const HIDDEN_VALUES = new Set(["staff-pay", "payroll-runs"]);
 
 export interface AuditChange {
   field: string;
@@ -69,8 +71,9 @@ function trailWith(s: Storage, store: string, changes: Change[]): string | undef
   const at = new Date().toISOString();
   const by = s.getItem(SESSION_ID_KEY) ?? "system";
   const added = changes.flatMap(([recordId, action, before, after]) => {
-    const fields = diff(before, after);
+    let fields = diff(before, after);
     if (fields.length === 0) return [];
+    if (HIDDEN_VALUES.has(store)) fields = fields.map(({ field }) => ({ field, before: "hidden", after: "hidden" }));
     const row: AuditRow = { id: globalThis.crypto.randomUUID(), at, by, store, recordId, action, changes: fields };
     return [JSON.stringify(row)];
   });

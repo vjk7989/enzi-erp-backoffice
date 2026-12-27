@@ -39,6 +39,7 @@ const roleLine: Record<UserRole, string> = {
   warehouse: "Warehouse",
   store: "Store",
   support: "Customer service",
+  hr: "HR",
   auditor: "Audit, read only",
 };
 

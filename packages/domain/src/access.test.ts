@@ -94,8 +94,8 @@ describe("canSee", () => {
     expect(canSee({ role: "auditor" }, "selling")).toBe(true);
     expect(canSee({ role: "auditor" }, "making")).toBe(true);
   });
-  it("every role but the store manager and customer service sees Buying; the founder sees every area", () => {
-    for (const r of USER_ROLES.filter((x) => x !== "store" && x !== "support")) expect(canSee({ role: r }, "buying")).toBe(true);
+  it("every role but the store manager, customer service and HR sees Buying; the founder sees every area", () => {
+    for (const r of USER_ROLES.filter((x) => x !== "store" && x !== "support" && x !== "hr")) expect(canSee({ role: r }, "buying")).toBe(true);
     for (const a of AREAS) expect(canSee({ role: "founder" }, a.id)).toBe(true);
   });
   it("says no to no user, an unknown area and an inactive user", () => {

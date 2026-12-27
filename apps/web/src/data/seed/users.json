@@ -71,5 +71,13 @@
     "email": "anil@enzi.example",
     "password": "auditor-demo",
     "status": "active"
+  },
+  {
+    "id": "usr-devika",
+    "name": "Devika Shah",
+    "role": "hr",
+    "email": "devika@enzi.example",
+    "password": "hr-demo",
+    "status": "active"
   }
 ]

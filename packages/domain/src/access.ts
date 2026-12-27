@@ -21,27 +21,31 @@ export const ROLES: readonly RoleInfo[] = [
   { id: "warehouse", label: "Warehouse", description: "Receives deliveries and sends goods back." },
   { id: "store", label: "Store manager", description: "Runs one store: asks for stock, receives deliveries and counts what is on the shelves." },
   { id: "support", label: "Customer service", description: "Takes and changes customer orders, follows shipments and handles customer returns." },
+  { id: "hr", label: "HR", description: "Keeps the staff list, attendance, leave and pay. Sees no buying, stock or money pages." },
   { id: "auditor", label: "Auditor", description: "Reads everything in Buying and Reports and changes nothing." },
 ];
 
 export const AREAS = [
-  { id: "today", label: "Today", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "support", "auditor"] },
-  { id: "attention", label: "Needs attention", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "support", "auditor"] },
+  { id: "today", label: "Today", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "support", "hr", "auditor"] },
+  { id: "attention", label: "Needs attention", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "support", "hr", "auditor"] },
   { id: "buying", label: "Buying", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "auditor"] },
   { id: "stock", label: "Stock", roles: ["founder", "sourcing", "qc", "finance", "warehouse", "store", "support", "auditor"] },
   { id: "warehouse", label: "Warehouse", roles: ["founder", "sourcing", "qc", "warehouse", "auditor"] },
   { id: "making", label: "Making", roles: ["founder", "sourcing", "designer", "qc", "auditor"] },
   { id: "selling", label: "Selling", roles: ["founder", "finance", "warehouse", "store", "support", "auditor"] },
   { id: "money", label: "Money", roles: ["founder", "finance", "auditor"] },
+  { id: "staff", label: "Staff", roles: ["founder", "hr", "store"] },
+  { id: "payroll", label: "Payroll", roles: ["founder", "hr"] },
   { id: "reports", label: "Reports", roles: ["founder", "sourcing", "finance", "auditor"] },
-  { id: "settings", label: "Settings", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "support", "auditor"] },
+  { id: "settings", label: "Settings", roles: ["founder", "sourcing", "designer", "qc", "finance", "warehouse", "store", "support", "hr", "auditor"] },
 ] as const satisfies readonly { id: string; label: string; roles: readonly UserRole[] }[];
 export type AreaId = (typeof AREAS)[number]["id"];
 
 const HEAD_OFFICE = ["founder", "sourcing", "finance"] as const;
 const BUYERS = ["sourcing", "founder"] as const;
 const EVERYONE_BUT_AUDITOR = ["founder", "sourcing", "designer", "qc", "finance", "warehouse"] as const;
-const EVERY_WORKING_ROLE = [...EVERYONE_BUT_AUDITOR, "store", "support"] as const;
+const EVERY_WORKING_ROLE = [...EVERYONE_BUT_AUDITOR, "store", "support", "hr"] as const;
+const SALARY_KEEPERS = ["founder", "hr"] as const;
 
 export const ACTIONS = [
   { key: "po.raise", area: "buying", label: "Raise and edit purchase orders", description: "Create an order, edit a draft, convert a quote or requisition into one.", roles: BUYERS },
@@ -108,6 +112,11 @@ export const ACTIONS = [
   { key: "payment.approve", area: "money", label: "Approve payment runs", description: "Approve a prepared payment run for release.", roles: ["founder", "finance"] },
   { key: "bank.verify", area: "money", label: "Verify bank details", description: "Confirm a supplier's bank details before they are paid.", roles: ["finance", "founder"] },
   { key: "adviser.confirm", area: "money", label: "Confirm adviser entries", description: "Confirm entries the tax or accounts adviser has reviewed.", roles: ["finance", "founder"] },
+  { key: "staff.manage", area: "staff", label: "Keep staff records and decide leave", description: "Add and edit staff, correct attendance, decide leave and run trips.", roles: SALARY_KEEPERS },
+  { key: "staff.team", area: "staff", label: "Mark attendance and enter claims", description: "Mark attendance, enter leave and claims, and check claims. A store manager does this for their own store.", roles: ["founder", "hr", "store"] },
+  { key: "trip.topUp", area: "staff", label: "Raise a trip allowance", description: "Add money to what a trip is allowed to cost.", roles: ["founder"] },
+  { key: "pay.manage", area: "payroll", label: "Keep pay and make payroll runs", description: "Set pay and rates, make a payroll run and print payslips.", roles: SALARY_KEEPERS },
+  { key: "pay.approve", area: "payroll", label: "Approve and pay payroll", description: "Approve a payroll run, cancel it and mark it paid.", roles: ["founder"] },
   { key: "promotion.manage", area: "selling", label: "Manage promotions", description: "Set up discount codes, offers and price drops.", roles: ["founder"] },
   { key: "case.manage", area: "selling", label: "Handle customer cases", description: "Open, update and close customer service cases.", roles: ["founder", "support"] },
   { key: "audit.view", area: "settings", label: "View the audit trail", description: "Read the audit trail of who changed what.", roles: ["founder", "auditor"] },
@@ -146,7 +155,12 @@ export function setOverrideSource(read: () => readonly Right[]): void {
 /** The action a person must hold to decide a document of this kind. */
 export const APPROVE_ACTION = { po: "po.approve", "work-order": "po.approve", template: "template.approve" } as const;
 
+const SALARIES_ONLY = "Only the founder and HR see salaries.";
+const FOUNDER_ONLY = "Only the founder can do this.";
 const FIXED_ACTIONS: Record<string, string> = {
+  "pay.manage": SALARIES_ONLY,
+  "pay.approve": FOUNDER_ONLY,
+  "trip.topUp": FOUNDER_ONLY,
   "users.manage": "Only the founder can manage who uses the console.",
   "policy.manage": "Only the founder can change policies.",
   "sample.approve": "Sample approval always takes the designer and then the founder.",
@@ -165,6 +179,7 @@ function fixedProblem(role: string, kind: Right["kind"], key: string): string | 
   if (!found) return "That right does not exist.";
   if (role === "founder") return "The founder's rights cannot be changed.";
   if (role === "auditor") return "The auditor only reads, so that role's rights cannot be changed.";
+  if (kind === "area" && key === "payroll") return SALARIES_ONLY;
   if (kind === "area") return FIXED_AREAS.includes(key) ? `Every role keeps ${found.label}.` : undefined;
   return FIXED_ACTIONS[key];
 }
