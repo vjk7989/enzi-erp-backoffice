@@ -272,7 +272,7 @@ describe("the Buying menu", () => {
     const labels = nav.find((n) => n.label === "Buying")!.children!.map((c) => c.label);
     const at = labels.indexOf("Budgets");
     expect(labels[at - 1]).toBe("Purchase orders");
-    expect(labels[at + 1]).toBe("Receipts");
+    expect(labels.slice(at + 1, at + 3)).toEqual(["Incoming shipments", "Receipts"]); // E33.2 put the shipments between them
     expect(nav.find((n) => n.label === "Buying")!.children![at].href).toBe("/buying/budgets");
   });
 });
