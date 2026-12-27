@@ -9,7 +9,6 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | Agent | Role | Working on | Worktree / branch | Status |
 |---|---|---|---|---|
 | Orchestrator (Opus) | plans, briefs, merges, keeps docs | E33 and E25+E26 built, full run done on 4bee746d + e2e fix 5e25e1a3; waiting for founder approval to publish | main | [.] |
-| Developer V (Sonnet) | fixes E39.2 | four small points in the staff list | e39-2-staff-list | [.] |
 | Session track-i | builds E5 | E5 merged; standby | track/i-e5 | [x] |
 | Session track-b | builds E23 | E23 merged; standby | track/b-e23 | [x] |
 
@@ -47,8 +46,8 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E39 Staff and payroll (docs/bmad/epics/e39-staff-and-payroll.md)
 | Story | Dev | Status |
 |---|---|---|
-| E39.1 HR role, rights and hidden audit values | V | [.] |
-| E39.2 Staff list and record | V | [.] testing |
+| E39.1 HR role, rights and hidden audit values | V | [x] 6cea0398 |
+| E39.2 Staff list and record | V | [x] 6cea0398 |
 | E39.3 Attendance | – | [ ] after .2 |
 | E39.4 Leave | – | [ ] after .3 |
 | E39.5 Claims and trips | – | [ ] after .2 |

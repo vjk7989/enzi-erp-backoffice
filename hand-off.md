@@ -1,5 +1,10 @@
 # Hand-off
 
+## NOW (2026-12-27, newest; wins over older text below)
+- E33 and E25+E26 are built (23 of 23) and wait for the founder's approval. Approved version = commit 5e25e1a3 ONLY (full run on 4bee746d green except one outdated e2e, fixed in 5e25e1a3 and green). Publish from that commit (`pnpm build:pages` in the e24-3-rights worktree), not from main: main already holds E39.1 and E39.2.
+- E39.1 and E39.2 are merged and tested. Next, in parallel: E39.3 attendance, E39.5 staff claims and trips, E39.6 pay and rates (epic section 7; read "Amendments before the build" first). Then .4, .7, .8, .9, .10; E29 last.
+- No agent is running. Next free ADR number: 270.
+
 **Updated:** 2026-12-27. E31 (stock and money fixes), E36 (policies) and E37 (speed) are approved and on the demo. E31.12 (average cost) and E32 (quality control) are approved and on the demo too. E38 (leftover fixes), E34, E35 and E40 are approved and on the demo.
 
 ## State
