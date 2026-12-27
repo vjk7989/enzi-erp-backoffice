@@ -42,7 +42,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E25.5 Business orders | J | [x] 62dd0df9 |
 | E25.4 Accounts and journals | I | [x] f86e3797 |
 | E26.6 What customers owe: rules | K | [x] fae1d862 |
-| E26.7 Posting | N | tests [.] |
+| E26.7 Posting | N | [x] ab9e5e6d |
 | E26.9 Receivables screens | L | [x] d8752d66 |
 | E25.8 Deliver | P | [x] c2e4dbde |
 | E26.11 Overdue item, sales reports and margin | T | tests [.] |
