@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { can } from "../access";
+import { isMoney } from "../finance/money";
 import { HistoryEntrySchema, historyEntry, recordFields, type Ctx } from "../procurement/requisition";
 import type { Movement } from "../stock/ledger";
 import { EwbSchema } from "../warehouse/transfer-doc";
@@ -55,7 +56,7 @@ export function newBusinessOrder(
     seen.add(l.skuId);
     if (!Number.isInteger(l.qty) || l.qty < 1) return fail("Enter a whole number of pieces, 1 or more, on every line.");
     const price = l.unitPrice;
-    if (!(Math.round(price * 100) / 100 === price && price >= 0.01)) return fail("Enter a price without GST above zero, in rupees and paise, on every line.");
+    if (!isMoney(price)) return fail("Enter a price without GST above zero, in rupees and paise, on every line.");
     lines.push({ skuId: l.skuId, qty: l.qty, unitPrice: price, reservedQty: 0, shippedQty: 0, cancelledQty: 0, returnedQty: 0 });
   }
   const poRef = i.poRef?.trim();
