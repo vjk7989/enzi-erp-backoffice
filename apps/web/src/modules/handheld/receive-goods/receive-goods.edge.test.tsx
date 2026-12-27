@@ -272,11 +272,11 @@ describe("Receive goods: finish", () => {
     click("Damaged");
     scan("FAB-TWL-SAG");
     click("Finish");
-    expect(await finished()).toHaveTextContent("Received short — claim raised");
+    expect(await finished()).toHaveTextContent("Received short: finance can raise a claim");
     const number = screen.getByRole("heading", { level: 1 }).textContent!;
     const rc = (await receipts()).find((r) => r.number === number)!;
     expect(rc).toMatchObject({ status: "posted", arrivalId: ARRIVAL, poId: "po-in-000213" });
-    expect(rc.lines[0]).toMatchObject({ qty: 1, shippedQty: 4, damagedQty: 1 });
+    expect(rc.lines[0]).toMatchObject({ qty: 1, shippedQty: 500, damagedQty: 1 }); // ARR-000002 belongs to ISH-000001, which has 500 m on the way (E33.4)
     expect(arrivalStatus({ id: ARRIVAL }, await receipts())).toBe("received");
     click("Back to the list");
     await screen.findByRole("heading", { name: "Receive goods" });
@@ -288,7 +288,7 @@ describe("Receive goods: finish", () => {
     cleanup();
     renderAs(<ReceiptDetail id={rc.id} />, "usr-sujith");
     expect(await screen.findByRole("heading", { name: "Claim" })).toBeInTheDocument();
-    expect(screen.getAllByText(/2 m short · 1 m damaged|short · .*damaged/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/498 m short · 1 m damaged/).length).toBeGreaterThan(0);
   });
 
   it("a garment receipt carries its sizes and good + damaged on the line", async () => {
@@ -300,7 +300,7 @@ describe("Receive goods: finish", () => {
     click("Damaged");
     scan("sku-pace-tee-ember-m");
     click("Finish");
-    expect(await finished()).toHaveTextContent("Received short — claim raised");
+    expect(await finished()).toHaveTextContent("Received short: finance can raise a claim");
     const number = screen.getByRole("heading", { level: 1 }).textContent!;
     const rc = (await receipts()).find((r) => r.number === number)!;
     expect(rc.lines[0]).toMatchObject({ qty: 3, shippedQty: 4, damagedQty: 1, sizes: [{ size: "S", qty: 2 }, { size: "XL", qty: 1 }] });

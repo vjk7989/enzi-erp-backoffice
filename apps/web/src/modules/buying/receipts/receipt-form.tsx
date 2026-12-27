@@ -1,8 +1,9 @@
 "use client";
 
 import { nextNumber } from "@enzi/domain";
-import { arrivalHooks } from "../../warehouse/arrivals/data";
-import { incomingHooks } from "../shipments/data";
+import { arrivalRepo } from "../../warehouse/arrivals/data";
+import { incomingRepo } from "../shipments/data";
+import { useQuery } from "@tanstack/react-query";
 import { expectedFrom } from "@enzi/domain/warehouse/incoming";
 import { useSession } from "@/src/data/session";
 import { PageHeader } from "@/src/shell/page-header";
@@ -53,9 +54,22 @@ export function ReceiptForm() {
   const params = useSearchParams();
   const { user } = useSession();
   const { data, isLoading } = poHooks.useList(ALL_ROWS);
-  const { data: arrivals, isLoading: arrivalsLoading } = arrivalHooks.useList(ALL_ROWS);
-  const { data: shipments, isLoading: shipmentsLoading } = incomingHooks.useList(ALL_ROWS);
-  const { data: receipts, isLoading: receiptsLoading } = receiptHooks.useList(ALL_ROWS);
+  const arrivalParam = params.get("arrival");
+  // Read from storage when the form opens: lists in memory can be older than the truck just recorded, and the quantities
+  // are set once. It is never dropped from memory while the form is open, so a later refetch keeps what was typed.
+  const { data: truck, isLoading: truckLoading } = useQuery({
+    queryKey: ["receipts", "truck", arrivalParam],
+    queryFn: async () => {
+      const arrivals = (await arrivalRepo.list(ALL_ROWS)).items;
+      const arrival = arrivals.find((a) => a.id === arrivalParam);
+      if (!arrival) return null;
+      const shipment = arrival.shipmentId ? await incomingRepo.get(arrival.shipmentId) : undefined;
+      return { arrival, expected: expectedFrom(arrival, shipment ?? undefined, arrivals, (await receiptRepo.list(ALL_ROWS)).items) };
+    },
+    enabled: !!arrivalParam,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
   const [chosen, setChosen] = useState("");
   const back = { label: "Buying · Receipts", href: "/buying/receipts" };
 
@@ -72,7 +86,7 @@ export function ReceiptForm() {
       />
     );
   }
-  if (isLoading || arrivalsLoading || shipmentsLoading || receiptsLoading) return <Skeleton className="h-64 w-full" aria-busy />;
+  if (isLoading || truckLoading) return <Skeleton className="h-64 w-full" aria-busy />;
 
   const poId = params.get("po") ?? chosen;
   const all = data?.items ?? [];
@@ -117,10 +131,8 @@ export function ReceiptForm() {
       </div>
     );
   }
-  const arrivalParam = params.get("arrival");
-  const arrival = arrivals?.items.find((a) => a.id === arrivalParam && a.poId === po.id);
-  const expected = arrival && expectedFrom(arrival, shipments?.items.find((s) => s.id === arrival.shipmentId), arrivals!.items, receipts?.items ?? []);
-  return <FormBody key={po.id} po={po} arrivalId={arrival?.id} expected={expected} />;
+  const mine = truck?.arrival.poId === po.id ? truck : undefined;
+  return <FormBody key={po.id} po={po} arrivalId={mine?.arrival.id} expected={mine?.expected} />;
 }
 
 /** `expected`: what the arrival's shipment still has on the way per order line; "Received" and "Shipped" start from it. */

@@ -129,13 +129,14 @@ export function useReceiveGoods() {
         if (input.arrivalId && receipts.some((r) => r.arrivalId === input.arrivalId && r.status === "posted")) throw new Error("This arrival has already been received.");
         const open = receiptLinesFromPo(po);
         if (!canReceive(po) || open.length === 0) throw new Error("This order has nothing left to receive.");
-        for (const c of input.counted) {
-          const left = open.find((l) => l.poLineId === c.poLineId)?.qty ?? 0;
-          if (c.good + c.damaged > left) throw new Error(`Too many — only ${left} expected now`);
-        }
         const arrival = input.arrivalId ? await arrivalRepo.get(input.arrivalId) : undefined;
         const shipment = arrival?.shipmentId ? await incomingRepo.get(arrival.shipmentId) : undefined;
         const expected = arrival && expectedFrom(arrival, shipment ?? undefined, (await arrivalRepo.list({ pageSize: 10_000 })).items, receipts);
+        for (const c of input.counted) {
+          // the larger of what the order still owes and what the shipment has on the way (it may use the tolerance)
+          const left = Math.max(open.find((l) => l.poLineId === c.poLineId)?.qty ?? 0, expected?.get(c.poLineId) ?? 0);
+          if (c.good + c.damaged > left) throw new Error(`Too many — only ${left} expected now`);
+        }
         const lines = open.map((l) => {
           const c = input.counted.find((x) => x.poLineId === l.poLineId);
           return { ...l, qty: c?.good ?? 0, shippedQty: expected ? (expected.get(l.poLineId) ?? 0) : l.qty, damagedQty: c?.damaged ?? 0, ...(c?.sizes ? { sizes: c.sizes } : {}) };

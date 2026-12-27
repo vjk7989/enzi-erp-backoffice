@@ -4,7 +4,7 @@ import type { UserRole } from "../masters";
 import type { PoLine, PurchaseOrder } from "../procurement/purchase-order";
 import { ARRIVAL_DOCUMENTS, ArrivalSchema, missingDocuments } from "./arrival";
 import {
-  createIncoming, endIncoming, expectedArrivals, incomingState, IncomingShipmentSchema, moveDate, onTheWay, recordStep, requiredDocuments, setPapers, shippable,
+  createIncoming, endIncoming, expectedArrivals, expectedFrom, incomingState, IncomingShipmentSchema, moveDate, onTheWay, recordStep, requiredDocuments, setPapers, shippable,
   type IncomingData, type IncomingInput, type IncomingShipment,
 } from "./incoming";
 
@@ -284,5 +284,38 @@ describe("expected arrivals", () => {
     expect(list({ shipments: [s], pos: [po], arrivals: [truck("a1")] }).map((r) => r.kind)).toEqual(["not-shipped", "shipment"]);
     expect(list({ shipments: [s], pos: [order(1)] }).map((r) => r.kind)).toEqual(["shipment"]);
     expect(list({ pos: [order(1, { status: "draft" }), order(2, { status: "cancelled" })] })).toEqual([]);
+  });
+});
+
+describe("what a receipt should expect (E33.4)", () => {
+  const both = () => saved("i1", { lines: [take(1, 400), take(2, 100)] });
+
+  it("says nothing without a shipment, or for a truck of another one", () => {
+    expect(expectedFrom({ poId: "po1" }, undefined, [], [])).toBeUndefined();
+    expect(expectedFrom({ poId: "po1", shipmentId: "i1" }, undefined, [], [])).toBeUndefined();
+    expect(expectedFrom({ poId: "po1" }, both(), [], [])).toBeUndefined();
+    expect(expectedFrom({ poId: "po1", shipmentId: "i9" }, both(), [], [])).toBeUndefined();
+  });
+
+  it("gives only the lines of the arrival's own order, and leaves out what is not on the shipment", () => {
+    const at = [truck("a1", 1), truck("a2", 2)];
+    expect([...expectedFrom(at[0]!, both(), at, [])!]).toEqual([["l1", 400]]);
+    expect([...expectedFrom(at[1]!, both(), at, [posted("a1", "l1", 390)])!]).toEqual([["l2", 100]]);
+  });
+
+  it("the second truck gets what the first left; drafts and trucks of others take nothing", () => {
+    const at = [truck("a1"), truck("a2"), truck("a3", 1, "i9")];
+    const s = saved("i1", { lines: [take(1, 400.3)] });
+    const left = (...r: ReturnType<typeof posted>[]) => expectedFrom(at[1]!, s, at, r)!.get("l1");
+    expect(left(posted("a1", "l1", 200.1))).toBe(200.2);
+    expect(left(posted("a1", "l1", 200.1, "draft"), posted("a3", "l1", 50))).toBe(400.3);
+    expect(left(posted("a1", "l1", 405))).toBe(0);
+  });
+
+  it("damaged goods came too: 190 good and 10 damaged of 400 leave 200, so they are not claimed again as short", () => {
+    const at = [truck("a1"), truck("a2")];
+    const first = posted("a1", "l1", 190);
+    const receipt = { ...first, lines: [{ ...first.lines[0]!, shippedQty: 200, damagedQty: 10 }] };
+    expect(expectedFrom(at[1]!, saved("i1", { lines: [take(1, 400)] }), at, [receipt])!.get("l1")).toBe(200);
   });
 });

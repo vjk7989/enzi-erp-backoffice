@@ -7,7 +7,7 @@ import { localToday } from "@enzi/domain/dates";
 import { goodsClaimValue } from "@enzi/domain/finance/claim";
 import type { Result } from "@enzi/domain/procurement/requisition";
 import { ARRIVAL_DOCUMENTS, missingDocuments, requiredDocuments } from "@enzi/domain/warehouse/arrival";
-import { incomingState, onTheWay, type IncomingShipment } from "@enzi/domain/warehouse/incoming";
+import { incomingState, notArrived, onTheWay, type IncomingShipment } from "@enzi/domain/warehouse/incoming";
 import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, DataTable, DetailPanel, Dialog, DialogContent, DialogTitle, EmptyState, Field, HistoryTimeline, Input, Skeleton, StatusPill, Textarea, formatDate, formatDateTime, toast } from "@enzi/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -182,7 +182,7 @@ export function IncomingDetail({ id }: { id: string }) {
             canReceive(p) &&
             s.lines.some((l) => {
               const line = l.poId === p.id ? p.lines.find((x) => x.id === l.poLineId) : undefined;
-              return !!line && lineRemaining(line) > 0 && l.qty > receivedLines.filter((r) => r.poLineId === l.poLineId).reduce((t, r) => t + r.qty, 0);
+              return !!line && lineRemaining(line) > 0 && notArrived(s, l.poLineId, arrivals.items, receipts.items) > 0;
             }),
         )
       : [];

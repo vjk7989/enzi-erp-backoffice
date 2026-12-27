@@ -65,13 +65,18 @@ const isPosted = (a: { id: string }, receipts: Receipts) => receipts.some((r) =>
 export function onTheWay(s: IncomingShipment, poLineId: string, arrivals: Arrivals, receipts: Receipts): number {
   const state = incomingState(s, arrivals, receipts);
   if (state === "received" || state === "lost" || state === "cancelled") return 0;
+  return notArrived(s, poLineId, arrivals, receipts);
+}
+
+/** Shipped less what arrived through this shipment, good or damaged, whatever state the shipment reads. */
+export function notArrived(s: IncomingShipment, poLineId: string, arrivals: Arrivals, receipts: Receipts): number {
   const through = new Set(arrivalsOf(s, arrivals).map((a) => a.id));
   const shipped = s.lines.filter((l) => l.poLineId === poLineId).reduce((t, l) => t + l.qty, 0);
   const came = receipts
     .filter((r) => r.status === "posted" && r.arrivalId !== undefined && through.has(r.arrivalId))
     .flatMap((r) => r.lines)
     .filter((l) => l.poLineId === poLineId)
-    .reduce((t, l) => t + l.qty, 0);
+    .reduce((t, l) => t + l.qty + (l.damagedQty ?? 0), 0);
   return Math.max(0, r2(shipped - came));
 }
 

@@ -102,8 +102,10 @@ function Counting({ po, arrival, expected, onBack }: { po: PurchaseOrder; arriva
     const have = kind === "dmg" ? c.dmg : size ? (c.sizes[size] ?? 0) : c.good;
     const next = have + by;
     if (next < 0) return false;
-    if (by > 0 && used(i) + by > lines[i]!.qty) {
-      setError(`Too many — only ${formatQty(lines[i]!.qty, lines[i]!.uom)} expected`);
+    // A shipment may bring more than the order still owes (within the tolerance).
+    const limit = Math.max(lines[i]!.qty, due[i]!);
+    if (by > 0 && used(i) + by > limit) {
+      setError(`Too many — only ${formatQty(limit, lines[i]!.uom)} expected`);
       return false;
     }
     setCounts(counts.map((x, k) => (k !== i ? x : kind === "dmg" ? { ...x, dmg: next } : size ? { ...x, sizes: { ...x.sizes, [size]: next } } : { ...x, good: next })));
