@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { can } from "../access";
+import { isMoney } from "../finance/money";
 import { HistoryEntrySchema, historyEntry, recordFields, type Actor, type Ctx, type HistoryEntry } from "../procurement/requisition";
 import { GSTIN_FORMAT, STATE_ABBRS, STATE_CODES, STATE_NAMES, gstinCheckChar } from "./gst";
 import { normalisePhone } from "./customer";
@@ -72,7 +73,7 @@ export function businessProblem(next: BusinessCustomerInput, before: BusinessCus
     if (other) return `${other.name} already uses this GSTIN.`;
   }
   if (!Number.isInteger(next.termsDays) || next.termsDays < 0 || next.termsDays > 180) return "Payment terms are a whole number of days from 0 to 180.";
-  if (!Number.isFinite(next.creditLimit) || next.creditLimit < 0) return "The credit limit is an amount of 0 or more.";
+  if (next.creditLimit !== 0 && !isMoney(next.creditLimit)) return "The credit limit is an amount of 0 or more, with at most 2 decimals.";
   return undefined;
 }
 

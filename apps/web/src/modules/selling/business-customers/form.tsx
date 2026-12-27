@@ -90,6 +90,8 @@ function FormBody({ existing }: { existing?: BusinessCustomer }) {
   const [billing, setBilling] = useState(() => placeText(existing?.billing));
   const [delivery, setDelivery] = useState(() => placeText(existing?.delivery));
   const [error, setError] = useState("");
+  /** What the form showed when it was opened; only what differs from this is saved over the record. */
+  const [opened] = useState(() => ({ v, billing, delivery }));
 
   const field = (key: keyof typeof v, allowed = details) => ({
     id: `bc-${key}`,
@@ -98,24 +100,32 @@ function FormBody({ existing }: { existing?: BusinessCustomer }) {
     onChange: (e: { target: { value: string } }) => setV((cur) => ({ ...cur, [key]: e.target.value })),
   });
 
+  const read = ({ v, billing, delivery }: typeof opened) => ({
+    name: v.name.trim(),
+    phone: normalisePhone(v.phone) ?? v.phone,
+    contact: v.contact.trim() || undefined,
+    email: v.email.trim() || undefined,
+    gstin: v.gstin.trim().toUpperCase() || undefined,
+    billing: place(billing),
+    delivery: place(delivery),
+    // an emptied box is not zero
+    termsDays: Number(v.termsDays.trim() || NaN),
+    creditLimit: Number(v.creditLimit.replaceAll(",", "").trim() || NaN),
+  });
+
   const submit = async () => {
     setError("");
     try {
       const result = await save(
         existing?.id,
-        () => ({
-          name: v.name.trim(),
-          phone: normalisePhone(v.phone) ?? v.phone,
-          contact: v.contact.trim() || undefined,
-          email: v.email.trim() || undefined,
-          gstin: v.gstin.trim().toUpperCase() || undefined,
-          billing: place(billing),
-          delivery: place(delivery),
-          // an emptied box is not zero
-          termsDays: Number(v.termsDays.trim() || NaN),
-          creditLimit: Number(v.creditLimit.replaceAll(",", "").trim() || NaN),
-          active: existing?.active ?? true,
-        }),
+        (before) => {
+          const typed = read({ v, billing, delivery });
+          if (!before) return { ...typed, active: true };
+          const was = read(opened);
+          const changed = (Object.keys(typed) as (keyof typeof typed)[]).filter((k) => JSON.stringify(typed[k]) !== JSON.stringify(was[k]));
+          const { id: _id, createdAt: _c, updatedAt: _u, history: _h, ...stored } = before;
+          return { ...stored, ...(Object.fromEntries(changed.map((k) => [k, typed[k]])) as Partial<typeof typed>) };
+        },
         user,
       );
       if (!result.ok) return setError(result.error);
