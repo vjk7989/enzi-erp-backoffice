@@ -96,7 +96,7 @@ const pickPeriod = async (name: string) => {
 const ROWS = ["Revenue", "Cost of goods sold", "Gross margin", "Margin %", "Purchase price variance", "Expenses", "Exchange, net", "Other income", "Result"];
 const ADDITIVE = ROWS.filter((r) => r !== "Margin %");
 const STORES = ["Bengaluru Indiranagar store", "Delhi Khan Market store", "Hyderabad Jubilee Hills store", "Mumbai Bandra store"];
-const NONE = "Not by store (website, head office)";
+const NONE = "Not by store (website, businesses, head office)";
 const TOTAL = "Company total";
 
 // A December mix touching every P&L row: one sale split across two stores, COGS across two stores, an untagged online

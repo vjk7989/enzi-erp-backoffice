@@ -46,6 +46,13 @@ describe("receivables screens", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose a customer.");
   });
 
+  it("preselects the customer from the address", async () => {
+    await invoice();
+    localStorage.setItem(SESSION_KEY, "usr-farah");
+    render(<ReceiptForm customer="bc-001" />, { wrapper: AppProviders });
+    expect(await screen.findByLabelText("Amount for MH-B-2627-000001")).toBeInTheDocument();
+  });
+
   it("sorts the amount columns as numbers", async () => {
     await invoice();
     for (const amountMinor of [10_000_000, 500_000]) await saveReceipt({ customerId: "bc-001", on: "2026-12-19", amountMinor, ledgerCode: "1100", allocations: [] }, { user: { id: "usr-farah", name: "Farah Khan", role: "finance" }, at: AT });

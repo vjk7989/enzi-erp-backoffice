@@ -49,15 +49,16 @@ export function SplitFields({ open, split }: { open: readonly OpenInvoice[]; spl
   );
 }
 
-/** Money › Receivables › Record a receipt: money from a customer into a bank account, split over invoices. */
-export function ReceiptForm() {
+/** Money › Receivables › Record a receipt: money from a customer into a bank account, split over invoices. `customer` preselects one; an unknown id leaves it empty. */
+export function ReceiptForm({ customer }: { customer?: string }) {
   const r = useReceivables();
   const { can } = useSession();
   const { ctx } = useActor();
   const router = useRouter();
   const qc = useQueryClient();
   const banks = (bankHooks.useList({ pageSize: 10_000 }).data?.items ?? []).filter((b) => b.companyId === "co-in");
-  const [customerId, setCustomerId] = useState("");
+  const [picked, setCustomerId] = useState(customer ?? "");
+  const customerId = r.customers.some((c) => c.id === picked) ? picked : "";
   const [on, setOn] = useState(r.today);
   const [amount, setAmount] = useState("");
   const [ledgerCode, setLedgerCode] = useState("1100");
@@ -72,7 +73,7 @@ export function ReceiptForm() {
 
   const save = async () => {
     setError("");
-    if (!r.customers.some((c) => c.id === customerId)) return setError("Choose a customer.");
+    if (!customerId) return setError("Choose a customer.");
     setBusy(true);
     try {
       const result = await saveReceipt({ customerId, on, amountMinor, ledgerCode, ...(reference.trim() ? { reference: reference.trim() } : {}), allocations: split.allocations }, ctx());

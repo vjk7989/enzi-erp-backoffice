@@ -21,7 +21,7 @@ afterEach(() => vi.restoreAllMocks());
 afterEach(() => vi.useRealTimers());
 storageFullTests(); // no message is left over from the test before
 
-type Place = "W" | "BD" | "KM" | "IN" | "JH";
+type Place = "W" | "BD" | "KM" | "IN" | "JH" | "B";
 const target = (month: string, place: Place, amount: number) => salesTargetRepo.createWithId(`${month}:${place}`, { month, place, amount });
 const stored = async () => Object.fromEntries((await salesTargetRepo.list({ pageSize: 1000 })).items.map((t) => [t.id, t.amount]));
 const count = async () => (await salesTargetRepo.list({ pageSize: 1000 })).total;
@@ -96,6 +96,31 @@ describe("sold so far is the overview's figure", () => {
     expect(figures("Bandra")).toEqual(["₹12,797", "–", "–"]);
     pick("2029-06");
     expect(figures("Khan Market")).toEqual(["₹0", "–", "–"]);
+  });
+});
+
+describe("Business (E26.11)", () => {
+  it("a target typed for Business counts invoices less goods back with GST, on the page and the overview; a month without one shows dashes", async () => {
+    const line = { skuId: "sku-1", hsn: "6109", description: "Tee", unitPrice: 800 };
+    const sold = await issueTaxInvoice({
+      series: "B", locationId: "loc-bhiwandi", date: "2026-12-05", recipient: { name: "Sample Traders", address: "1 Test Road" }, placeOfSupplyState: "MH",
+      lines: [{ ...line, qty: 100 }], refType: "business-delivery", refId: "BO-000001-1", netPrices: true, customerId: "bc-001", dueOn: "2027-01-04",
+    });
+    await issueCreditNote(sold, [{ ...line, qty: 10 }], "2026-12-08"); // 84,000 - 8,400
+    const page = await open();
+    expect(figures("Business")).toEqual(["₹75,600", "–", "–"]);
+    type("Business", "1,00,000");
+    save();
+    await saved();
+    expect(await stored()).toEqual({ "2026-12:B": 100_000 });
+    await waitFor(() => expect(figures("Business")).toEqual(["₹75,600", "75.6%", "₹24,400"]));
+    expect(figures("Bandra")).toEqual(["₹52,588", "–", "–"]); // the seed's own, see below
+    pick("2027-01");
+    expect(box("Business")).toHaveValue("");
+    expect(figures("Business")).toEqual(["₹0", "–", "–"]);
+    page.unmount();
+    renderConsole(<SellingOverview />);
+    await waitFor(async () => expect(await tile("Business")).toHaveTextContent("₹75,600 in the last 7 days · 75.6% of December's target"));
   });
 });
 

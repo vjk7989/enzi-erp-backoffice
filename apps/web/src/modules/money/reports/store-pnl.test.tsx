@@ -63,7 +63,7 @@ describe("Store P&L", () => {
       "Delhi Khan Market store",
       "Hyderabad Jubilee Hills store",
       "Mumbai Bandra store",
-      "Not by store (website, head office)",
+      "Not by store (website, businesses, head office)",
       "Company total",
     ]);
     expect([...cellsOf(card, "Revenue")].map((c) => c.textContent)).toEqual(["0.00", "0.00", "0.00", "100.00", "50.00", "150.00"]);

@@ -246,6 +246,39 @@ describe("Yesterday's sales: store vs online", () => {
   });
 });
 
+describe("Yesterday's sales: business (E26.11)", () => {
+  const retail = () => [doc("MH-W-2627-00001", "2026-12-10", 100), doc("MH-BD-2627-00001", "2026-12-10", 200)];
+
+  it("an invoice to a business is its own part, inside the total and not in the store's", async () => {
+    st.invoices = [...retail(), doc("MH-B-2627-000001", "2026-12-10", 84_000)];
+    as();
+    await screen.findByText(SALES);
+    expect(text(SALES)).toBe(`${SALES}${formatINR(84_300)}Store ${formatINR(200)} · Online ${formatINR(100)} · Business ${formatINR(84_000)}`);
+  });
+
+  it("only goods back yesterday: a negative part that lowers the total", async () => {
+    st.invoices = [...retail(), doc("MH-B-2627-000001", "2026-12-01", 84_000)];
+    st.notes = [note("MH-B-2627-000001", "2026-12-10", 8_400)];
+    as();
+    await screen.findByText(SALES);
+    expect(text(SALES)).toBe(`${SALES}${formatINR(-8_100)}Store ${formatINR(200)} · Online ${formatINR(100)} · Business ${formatINR(-8_400)}`);
+  });
+
+  it("delivered and all back on one day is still shown, at zero; business papers of other days are not", async () => {
+    st.invoices = [...retail(), doc("MH-B-2627-000001", "2026-12-10", 84_000)];
+    st.notes = [note("MH-B-2627-000001", "2026-12-10", 84_000)];
+    const { unmount } = as();
+    await screen.findByText(SALES);
+    expect(text(SALES)).toBe(`${SALES}${formatINR(300)}Store ${formatINR(200)} · Online ${formatINR(100)} · Business ${formatINR(0)}`);
+    unmount();
+    st.invoices = [...retail(), doc("MH-B-2627-000001", "2026-12-09", 84_000), doc("MH-B-2627-000002", "2026-12-11", 84_000)];
+    st.notes = [];
+    as();
+    await screen.findByText(SALES);
+    expect(text(SALES)).toBe(`${SALES}${formatINR(300)}Store ${formatINR(200)} · Online ${formatINR(100)}`);
+  });
+});
+
 /* ---------- counts ---------- */
 
 describe("Stock-outs now", () => {

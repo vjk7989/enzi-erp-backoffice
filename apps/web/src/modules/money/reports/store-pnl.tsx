@@ -53,7 +53,7 @@ export function StorePnlReport() {
 
   const stores = storeIdsOf(places);
   const cols = storePnl(mine, { companyId: BOOK, ...(range ?? { from: today, to: "0000-00-00" }) }, stores, chart);
-  const heading = (key: string) => (key === "none" ? "Not by store (website, head office)" : key === "total" ? "Company total" : (location(key)?.name ?? key));
+  const heading = (key: string) => (key === "none" ? "Not by store (website, businesses, head office)" : key === "total" ? "Company total" : (location(key)?.name ?? key));
   const shown = (v: number | string) => (typeof v === "number" ? formatMinor(v, "INR") : v);
   const exported = (v: number | string) => (typeof v === "number" ? fromMinor(v, "INR") : v);
 

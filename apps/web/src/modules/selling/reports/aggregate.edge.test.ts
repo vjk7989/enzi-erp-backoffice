@@ -93,8 +93,8 @@ describe("local dates (IST)", () => {
 });
 
 describe("channels and series", () => {
-  it("has Web and the four stores, in that order", () => {
-    expect(CHANNELS.map((c) => c.key)).toEqual(["W", "BD", "KM", "IN", "JH"]);
+  it("has Web, the four stores and Business, in that order", () => {
+    expect(CHANNELS.map((c) => c.key)).toEqual(["W", "BD", "KM", "IN", "JH", "B"]);
   });
 
   it("reads the series from the number; a number without dashes has no series", () => {
@@ -107,7 +107,7 @@ describe("channels and series", () => {
 
   it("every channel appears with zero when nothing was sold", () => {
     const rows = salesByChannel([], [], "2026-12-01", "2026-12-31");
-    expect(rows.map((r) => r.channel)).toEqual(["W", "BD", "KM", "IN", "JH"]);
+    expect(rows.map((r) => r.channel)).toEqual(["W", "BD", "KM", "IN", "JH", "B"]);
     expect(rows.every((r) => r.gross === 0 && r.credit === 0 && r.net === 0 && r.pieces === 0)).toBe(true);
   });
 
@@ -118,6 +118,16 @@ describe("channels and series", () => {
     expect(by(rows, "JH")).toMatchObject({ gross: 0, credit: 4149, net: -4149, pieces: -1 });
     expect(by(rows, "W").credit).toBe(0);
     expect(rows.some((r) => r.channel === "CN")).toBe(false);
+  });
+
+  it("a business sale and its goods back are Business, with GST, and leave the website and every store as they were (E26.11 AC2)", () => {
+    const [from, to] = ["2026-12-01", "2026-12-31"];
+    const before = salesByChannel(SEED, [], from, to);
+    // section 4 of the B2B epic: 84,000 delivered, 10 of the 100 pieces back for 8,400
+    const after = salesByChannel([...SEED, inv("MH-B-2627-000001", "2026-12-19", 84_000, 100)], [note("MH-CN-2627-00001", "2026-12-21", "MH-B-2627-000001", 8_400, 10)], from, to);
+    expect(after.filter((r) => r.channel !== "B")).toEqual(before.filter((r) => r.channel !== "B"));
+    expect(by(before, "B")).toEqual({ channel: "B", gross: 0, credit: 0, net: 0, pieces: 0 });
+    expect(by(after, "B")).toEqual({ channel: "B", gross: 84_000, credit: 8_400, net: 75_600, pieces: 90 });
   });
 
   it("a credit note in a later period than its invoice reduces the later period, not the invoice's", () => {
