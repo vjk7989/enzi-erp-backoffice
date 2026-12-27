@@ -14,6 +14,7 @@ import { toastFailure } from "@/src/shell/toast-failure";
 import { businessHooks } from "../business-customers/data";
 import { businessOrderHooks, useBusinessOrderAction, type BusinessOrderOp } from "./data";
 import { DeliverDialog } from "./deliver-dialog";
+import { ReturnDialog, stillOut } from "./return-dialog";
 import { orderValue, StatusOf } from "./list";
 import { money2 } from "../tax-invoices/format";
 
@@ -42,6 +43,7 @@ export function BusinessOrderDetail({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [cancel, setCancel] = useState<Record<number, string>>({});
   const [delivering, setDelivering] = useState(false);
+  const [returning, setReturning] = useState("");
 
   const gate = gateFor({ id, isPending: isPending || !styles, record: order, noun: "business order", back: { label: "Back to business orders", href: "/selling/business-orders" }, loading: { eyebrow: "Selling", title: "Business order" } });
   if (gate || !order || !styles) return gate;
@@ -68,6 +70,9 @@ export function BusinessOrderDetail({ id }: { id: string }) {
   const cancels = Object.entries(cancel).flatMap(([line, q]) => (Number(q) !== 0 ? [{ line: Number(line), qty: Number(q) }] : []));
   const mayCancel = can(user, "order.change") && order.lines.some((l) => open(l) > 0);
 
+  const toReturn = can(user, "salesReturn.manage") ? order.deliveries.filter((d) => stillOut(d).length > 0) : [];
+  const delivery = order.deliveries.find((d) => d.id === returning);
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -76,16 +81,23 @@ export function BusinessOrderDetail({ id }: { id: string }) {
         subtitle={customer?.name}
         back={{ label: "Selling · Business orders", href: "/selling/business-orders" }}
         actions={
-          can(user, "order.fulfil") && (
-            <>
-              {order.lines.some((l) => waitingQty(l) > 0) && (
-                <Button variant="outline" loading={busy} onClick={() => run({ kind: "reserve" }, "Stock is set aside.")}>
-                  Set stock aside
-                </Button>
-              )}
-              {order.lines.some((l) => l.reservedQty > 0) && <Button onClick={() => setDelivering(true)}>Deliver</Button>}
-            </>
-          )
+          <>
+            {can(user, "order.fulfil") && (
+              <>
+                {order.lines.some((l) => waitingQty(l) > 0) && (
+                  <Button variant="outline" loading={busy} onClick={() => run({ kind: "reserve" }, "Stock is set aside.")}>
+                    Set stock aside
+                  </Button>
+                )}
+                {order.lines.some((l) => l.reservedQty > 0) && <Button onClick={() => setDelivering(true)}>Deliver</Button>}
+              </>
+            )}
+            {toReturn.map((d) => (
+              <Button key={d.id} variant="outline" onClick={() => setReturning(d.id)}>
+                Goods back from {d.id}
+              </Button>
+            ))}
+          </>
         }
       />
       <div>
@@ -97,6 +109,7 @@ export function BusinessOrderDetail({ id }: { id: string }) {
         </p>
       )}
       {delivering && <DeliverDialog order={order} styles={styles.items} onClose={() => setDelivering(false)} />}
+      {delivery && <ReturnDialog order={order} delivery={delivery} styles={styles.items} onClose={() => setReturning("")} />}
       <DataTable data={rows} columns={COLUMNS} caption={`${rows.length} ${rows.length === 1 ? "line" : "lines"} · ${money2(orderValue(order))} without GST`} />
       {mayCancel && (
         <Card>

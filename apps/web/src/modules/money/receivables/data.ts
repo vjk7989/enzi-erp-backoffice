@@ -7,7 +7,7 @@ import { nextNumber } from "@enzi/domain";
 import { can } from "@enzi/domain/access";
 import { localToday } from "@enzi/domain/dates";
 import { fromMinor } from "@enzi/domain/finance/money";
-import { BAD_DEBTS, CustomerReceiptSchema, openInvoices, receiptProblem, unusedMinor, type Allocation, type CustomerReceipt, type ReceiptDraft } from "@enzi/domain/finance/receivables";
+import { BAD_DEBTS, CustomerReceiptSchema, freeForCredit, openInvoices, receiptProblem, unusedMinor, type Allocation, type CustomerReceipt, type ReceiptDraft } from "@enzi/domain/finance/receivables";
 import { advanceMoney } from "@enzi/domain/finance/supplier-advance";
 import type { Ctx } from "@enzi/domain/procurement/requisition";
 
@@ -134,4 +134,21 @@ export function writeOff(invoiceId: string, reason: string, ctx: Ctx): Promise<R
     if (advance > 0) return { ok: false, error: `Use this customer's advance of ${rupees(advance)} on an invoice first, then write off what is left.` };
     return create(draft, d.receipts);
   });
+}
+
+/** A credit note on a business invoice, in this module's queue: refused on a written-off invoice (R15a), then what the receipts now
+ *  put on the invoice beyond what is open becomes unused again (R12). `made` is the note of a save that stopped half way. */
+export function creditAndFree<T>(invoiceId: string, made: T | undefined, issue: () => Promise<T>): Promise<{ ok: true; note: T } | { ok: false; error: string }> {
+  const result = queue.then(async () => {
+    const writtenOff = (await receiptRepo.list(ALL)).items.some((r) => r.kind === "write-off" && !r.cancelled && r.allocations.some((a) => a.invoiceId === invoiceId));
+    if (!made && writtenOff) return { ok: false as const, error: "This invoice has a write-off; the founder has to cancel the write-off before goods can come back." };
+    const note = made ?? (await issue());
+    const [invoices, notes, receipts] = await Promise.all([taxInvoiceRepo.list(ALL), creditNoteRepo.list(ALL), receiptRepo.list(ALL)]);
+    const invoice = openInvoices(invoices.items, notes.items, receipts.items, localToday()).find((i) => i.id === invoiceId);
+    // The note is already counted in what is open, so nothing more is taken off for it.
+    for (const f of invoice ? freeForCredit(invoice, 0, receipts.items) : []) await receiptRepo.update(f.receiptId, { allocations: f.allocations });
+    return { ok: true as const, note };
+  });
+  queue = result.catch(() => undefined);
+  return result;
 }

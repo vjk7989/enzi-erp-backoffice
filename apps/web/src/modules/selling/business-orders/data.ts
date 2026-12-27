@@ -6,7 +6,7 @@ import { openInvoices, owedMinor } from "@enzi/domain/finance/receivables";
 import { toMinor } from "@enzi/domain/finance/money";
 import { historyEntry } from "@enzi/domain/procurement/requisition";
 import { skusOf } from "@enzi/domain/product/style";
-import { BusinessOrderSchema, cancelRest, newBusinessOrder, planDelivery, type BusinessOrder } from "@enzi/domain/sales/business-order";
+import { BusinessOrderSchema, cancelRest, newBusinessOrder, planDelivery, planReturn, type BusinessOrder } from "@enzi/domain/sales/business-order";
 import type { StateAbbr } from "@enzi/domain/sales/gst";
 import { reserve, reserveWaiting, type OrderStep } from "@enzi/domain/sales/order";
 import { pickList } from "@enzi/domain/sales/shipment";
@@ -15,13 +15,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 import { useSession } from "@/src/data/session";
-import { receiptRepo } from "@/src/modules/money/receivables/data";
+import { creditAndFree, receiptRepo } from "@/src/modules/money/receivables/data";
 import { ledgerRepo, MOVEMENTS_KEY } from "@/src/modules/stock/ledger/data";
 import { skuLabel, styleRepo } from "@/src/modules/stock/styles/data";
 import { businessRepo } from "../business-customers/data";
 import { inLine, type Outcome } from "../orders/data";
 import { addDays } from "../reports/aggregate";
-import { creditNoteRepo, issueTaxInvoice, previewInvoice, TAX_INVOICES_KEY, taxInvoiceRepo, type InvoiceSource, type StoredInvoice } from "../tax-invoices/data";
+import { CREDIT_NOTES_KEY, creditNoteProblem, creditNoteRepo, issueCreditNote, issueTaxInvoice, previewInvoice, TAX_INVOICES_KEY, taxInvoiceRepo, type InvoiceSource, type StoredInvoice } from "../tax-invoices/data";
 
 export const businessOrderRepo = createLocalRepository<BusinessOrder>({
   name: "business-orders",
@@ -216,6 +216,63 @@ export function useDeliver() {
     if (running) return running;
     const result = inLine(() => run(orderId, input)).finally(() => delivering.delete(key));
     delivering.set(key, result);
+    return result;
+  };
+}
+
+export type ReturnInput = { lines: { skuId: string; qty: number; good: boolean }[]; note: string };
+export type ReturnResult = { ok: true; number: string; total: number } | { ok: false; error: string };
+
+const returning = new Map<string, Promise<ReturnResult>>(); // a double click joins the first request
+
+/** Goods back: plan, credit note (receipts freed), stock ledger, order. In the order queue, so a stopped save is finished by saving again. */
+export function useGoodsBack() {
+  const { user } = useSession();
+  const refresh = useRefresh();
+  const qc = useQueryClient();
+
+  const run = async (orderId: string, deliveryId: string, input: ReturnInput): Promise<ReturnResult> => {
+    const at = new Date().toISOString();
+    const order = await businessOrderRepo.get(orderId);
+    if (!order) return { ok: false, error: "We could not find this order." };
+    const plan = planReturn(order, deliveryId, input.lines, input.note, { ledger: await stockNow(), at, by: user });
+    if (!plan.ok) return plan;
+    const delivery = order.deliveries.find((d) => d.id === deliveryId)!;
+    const invoice = await taxInvoiceRepo.get(delivery.invoiceId);
+    if (!invoice) return { ok: false, error: "We could not find the tax invoice of this delivery." };
+
+    // A note of this invoice that no return names is from a save that stopped half way; it is taken up again.
+    const named = new Set(order.deliveries.flatMap((d) => d.returns.map((r) => r.creditNoteId)));
+    const made = (await creditNoteRepo.list(EVERYTHING)).items.find((n) => n.originalInvoiceNumber === invoice.number && !named.has(n.id));
+    const same = (rows: readonly { skuId: string; qty: number }[]) => JSON.stringify(rows.map((l) => `${l.skuId}:${l.qty}`).sort());
+    if (made && same(made.lines) !== same(input.lines)) {
+      return { ok: false, error: `Credit note ${made.number} is already made for ${made.lines.map((l) => `${l.qty} × ${l.description}`).join(", ")}; take back exactly that to finish it.` };
+    }
+    const today = localToday(new Date(at));
+    const problem = made ? undefined : await creditNoteProblem(invoice.id, input.lines, today);
+    if (problem) return { ok: false, error: problem };
+
+    const credit = input.lines.map((l) => {
+      const was = invoice.lines.find((x) => x.skuId === l.skuId)!;
+      const unitPrice = order.lines.find((x) => x.skuId === l.skuId)!.unitPrice;
+      return { skuId: l.skuId, hsn: was.hsn, description: was.description, qty: l.qty, unitPrice };
+    });
+    const credited = await creditAndFree(invoice.id, made, () => issueCreditNote(invoice, credit, today));
+    if (!credited.ok) return credited;
+    const { note } = credited;
+    const refused = await move(plan.movements);
+    if (refused) return { ok: false, error: refused };
+    const ret = { ...plan.ret, on: note.date, creditNoteId: note.id };
+    await businessOrderRepo.update(orderId, { ...plan.patch, deliveries: order.deliveries.map((d) => (d.id === deliveryId ? { ...d, returns: [...d.returns, ret] } : d)) });
+    await Promise.all([refresh(), ...["money-customer-receipts", CREDIT_NOTES_KEY].map((k) => qc.invalidateQueries({ queryKey: [k] }))]);
+    return { ok: true, number: note.number, total: note.totals.total };
+  };
+  return (orderId: string, deliveryId: string, input: ReturnInput): Promise<ReturnResult> => {
+    const key = JSON.stringify([orderId, deliveryId, input]);
+    const running = returning.get(key);
+    if (running) return running;
+    const result = inLine(() => run(orderId, deliveryId, input)).finally(() => returning.delete(key));
+    returning.set(key, result);
     return result;
   };
 }

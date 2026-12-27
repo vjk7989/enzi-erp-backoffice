@@ -4,7 +4,7 @@ import { localToday } from "../dates";
 import { fromMinor, isMoney, toMinor } from "../finance/money";
 import { advanceMoney } from "../finance/supplier-advance";
 import { HistoryEntrySchema, historyEntry, recordFields, type Actor, type Ctx } from "../procurement/requisition";
-import { saleOut, stateChange, validateMovementBatch, type Movement, type NewMovement } from "../stock/ledger";
+import { saleOut, saleReturnIn, stateChange, validateMovementBatch, type Movement, type NewMovement } from "../stock/ledger";
 import { ewbMissing, ewbProblem, EwbSchema, TRANSFER_DOC_THRESHOLD } from "../warehouse/transfer-doc";
 import type { BusinessCustomer } from "./business";
 import { cancelLines, ORDER_REF, OrderLineSchema, WEB_LOCATION_ID, WEB_OWNER_ID, type OrderLine, type OrderStep } from "./order";
@@ -172,6 +172,67 @@ export function planDelivery(
       returns: [],
     },
     patch: { lines: next, history: [...order.history, historyEntry({ user: c.by, at: c.at }, text)] },
+    movements,
+  };
+}
+
+/** The stock rows of pieces that came back; `refId` is the return id. */
+const RETURN_REF = "business-return";
+
+type Return = Delivery["returns"][number];
+
+/** Goods of one delivery that came back: at most delivered less earlier returns (R15). Per line `good` → ready, else rejected with the note.
+ *  Movements: saleReturnIn (refType "business-return", refId the return id), then stateChange, in one batch. The credit note id is added
+ *  once the note is made. A ledger that already has this return's pieces (a save that stopped half way) gets no second movement. Pure. */
+export function planReturn(
+  order: Pick<BusinessOrder, "number" | "lines" | "deliveries" | "history">,
+  deliveryId: string,
+  lines: readonly { skuId: string; qty: number; good: boolean }[],
+  note: string,
+  ctx: { ledger: readonly Movement[]; at: string; by: Actor },
+): { ok: true; ret: Omit<Return, "creditNoteId">; patch: Pick<BusinessOrder, "lines" | "history">; movements: NewMovement[] } | { ok: false; error: string } {
+  const fail = (error: string) => ({ ok: false as const, error });
+  if (!can(ctx.by, "salesReturn.manage")) return fail("Only the founder and customer service can take goods back.");
+  const delivery = order.deliveries.find((d) => d.id === deliveryId);
+  if (!delivery) return fail("We could not find that delivery.");
+  if (lines.length === 0) return fail("Enter the pieces that came back.");
+
+  const next = order.lines.map((l) => ({ ...l }));
+  const seen = new Set<string>();
+  for (const l of lines) {
+    if (seen.has(l.skuId)) return fail("The same style, colour and size is listed twice.");
+    seen.add(l.skuId);
+    const line = next.find((x) => x.skuId === l.skuId);
+    const delivered = delivery.lines.find((x) => x.skuId === l.skuId)?.qty;
+    if (!line || delivered === undefined) return fail("Take back only what was on that delivery.");
+    if (!Number.isInteger(l.qty) || l.qty < 1) return fail("Take back a whole number of pieces, 1 or more.");
+    const back = delivery.returns.flatMap((r) => r.lines).reduce((s, x) => s + (x.skuId === l.skuId ? x.qty : 0), 0);
+    if (l.qty > delivered - back) return fail(`Only ${delivered - back} pieces of one line can still come back from ${delivery.id}, so ${l.qty} is too many.`);
+    line.returnedQty += l.qty;
+  }
+
+  const id = `${delivery.id}-R${delivery.returns.length + 1}`;
+  const moved = ctx.ledger.filter((m) => m.refType === RETURN_REF && m.refId === id);
+  let movements: NewMovement[] = [];
+  if (moved.length === 0) {
+    const why = note.trim() || "Damaged goods back from a business customer";
+    movements = lines.flatMap((l) => {
+      const place = { skuId: l.skuId, locationId: WEB_LOCATION_ID, ownerId: WEB_OWNER_ID, at: ctx.at, by: ctx.by.name, qty: l.qty, refType: RETURN_REF, refId: id };
+      return [saleReturnIn(place), ...stateChange({ ...place, from: "awaiting-inspection", to: l.good ? "ready" : "rejected", ...(l.good ? {} : { reason: why }) })];
+    });
+    const problems = validateMovementBatch(ctx.ledger, movements);
+    if (problems.length > 0) return fail(problems.join(" "));
+  } else if (lines.some((l) => !moved.some((m) => m.skuId === l.skuId && m.state === (l.good ? "ready" : "rejected")))) {
+    return fail("The stock of this return is already booked; mark the same pieces as damaged as the first time to finish it.");
+  }
+
+  const count = lines.reduce((s, l) => s + l.qty, 0);
+  const said = note.trim();
+  const text = `Took back ${count} ${count === 1 ? "piece" : "pieces"} of ${delivery.id} (${id}).${said ? ` ${said}` : ""}`;
+  return {
+    ok: true,
+    ret: { id, on: localToday(new Date(ctx.at)), lines: lines.map((l) => ({ skuId: l.skuId, qty: l.qty, good: l.good })) },
+    patch: { lines: next, history: [...order.history, historyEntry({ user: ctx.by, at: ctx.at }, text)] },
     movements,
   };
 }
