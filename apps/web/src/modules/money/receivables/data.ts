@@ -1,0 +1,102 @@
+import { createEntityHooks } from "@/src/data/entity-hooks";
+import { createLocalRepository } from "@/src/data/local-store";
+
+import { nextNumber } from "@enzi/domain";
+import { can } from "@enzi/domain/access";
+import { localToday } from "@enzi/domain/dates";
+import { BAD_DEBTS, CustomerReceiptSchema, openInvoices, receiptProblem, type Allocation, type CustomerReceipt, type ReceiptDraft } from "@enzi/domain/finance/receivables";
+import type { Ctx } from "@enzi/domain/procurement/requisition";
+
+import { creditNoteRepo, taxInvoiceRepo } from "../../selling/tax-invoices/data";
+import { bankRepo } from "../bank/data";
+
+/** Receipts and write-offs. Their journals are posted by the runner (Money › Overview → Post new events). */
+export const receiptRepo = createLocalRepository<CustomerReceipt>({ name: "money-customer-receipts", schema: CustomerReceiptSchema, seed: [], version: 1 });
+export const receiptHooks = createEntityHooks("money-customer-receipts", receiptRepo);
+
+export type ReceiptInput = Omit<ReceiptDraft, "kind">;
+export type ReceiptResult = { ok: true; receipt: CustomerReceipt } | { ok: false; error: string };
+
+const ALL = { pageSize: Number.MAX_SAFE_INTEGER };
+const NOT_FOUND = "We can't find that receipt.";
+
+// One at a time with fresh reads, so two saves cannot overfill an invoice; a double click joins the first request.
+let queue: Promise<unknown> = Promise.resolve();
+const inFlight = new Map<string, Promise<ReceiptResult>>();
+function queued(key: unknown[], work: () => Promise<ReceiptResult>): Promise<ReceiptResult> {
+  const id = JSON.stringify(key);
+  const running = inFlight.get(id);
+  if (running) return running;
+  const result = queue.then(work);
+  queue = result.catch(() => undefined);
+  const guarded = result.finally(() => inFlight.delete(id));
+  inFlight.set(id, guarded);
+  return guarded;
+}
+
+/** Everything the check reads. `except` leaves out the receipt being changed, so its own money does not count against it. */
+async function load(ctx: Ctx, except?: string) {
+  const [invoices, notes, receipts, banks] = await Promise.all([taxInvoiceRepo.list(ALL), creditNoteRepo.list(ALL), receiptRepo.list(ALL), bankRepo.list(ALL)]);
+  const today = localToday();
+  const open = openInvoices(invoices.items, notes.items, receipts.items.filter((r) => r.id !== except), today);
+  return { receipts: receipts.items, check: { user: ctx.user, today, open, bankAccounts: banks.items } };
+}
+
+async function create(draft: ReceiptDraft, receipts: readonly CustomerReceipt[]): Promise<ReceiptResult> {
+  const number = nextNumber("RCT", receipts.map((r) => r.number));
+  return { ok: true, receipt: await receiptRepo.createWithId(number.toLowerCase(), { ...draft, number }) };
+}
+
+/** Money received from a customer, split over invoices; what is left over stays as an advance. A refusal saves nothing. */
+export function saveReceipt(input: ReceiptInput, ctx: Ctx): Promise<ReceiptResult> {
+  return queued(["save", input], async () => {
+    const d = await load(ctx);
+    const draft: ReceiptDraft = { ...input, kind: "receipt" };
+    const problem = receiptProblem(draft, d.check);
+    return problem ? { ok: false, error: problem } : create(draft, d.receipts);
+  });
+}
+
+/** Splits unused money of a saved receipt over more invoices; `more` is added to what it already covers. */
+export function splitReceipt(id: string, more: Allocation[], ctx: Ctx): Promise<ReceiptResult> {
+  return queued(["use", id, more], async () => {
+    const d = await load(ctx, id);
+    const receipt = d.receipts.find((r) => r.id === id);
+    if (!receipt) return { ok: false, error: NOT_FOUND };
+    if (receipt.cancelled) return { ok: false, error: `${receipt.number} is cancelled.` };
+    if (receipt.kind === "write-off") return { ok: false, error: `${receipt.number} is a write-off; it has no money to use.` };
+    if (more.some((a) => !(a.amountMinor > 0))) return { ok: false, error: "Enter an amount above zero for each invoice." };
+    const total = new Map(receipt.allocations.map((a) => [a.invoiceId, a.amountMinor]));
+    for (const a of more) total.set(a.invoiceId, (total.get(a.invoiceId) ?? 0) + a.amountMinor);
+    const allocations = [...total].map(([invoiceId, amountMinor]) => ({ invoiceId, amountMinor }));
+    const problem = receiptProblem({ ...receipt, allocations }, d.check);
+    return problem ? { ok: false, error: problem } : { ok: true, receipt: await receiptRepo.update(id, { allocations }) };
+  });
+}
+
+/** A mistake or a bounced cheque: kept with its links, but it counts nowhere from today (R13). */
+export function cancelReceipt(id: string, reason: string, ctx: Ctx): Promise<ReceiptResult> {
+  return queued(["cancel", id], async () => {
+    const receipt = await receiptRepo.get(id);
+    if (!receipt) return { ok: false, error: NOT_FOUND };
+    const writeOff = receipt.kind === "write-off";
+    if (!can(ctx.user, writeOff ? "journal.control" : "money.post")) return { ok: false, error: writeOff ? "Only the founder can cancel a write-off." : "Only finance or the founder can cancel a receipt." };
+    if (receipt.cancelled) return { ok: false, error: `${receipt.number} is already cancelled.` };
+    if (!reason.trim()) return { ok: false, error: "Say why it is cancelled." };
+    const cancelled = { on: localToday(), reason: reason.trim(), by: ctx.user.name };
+    return { ok: true, receipt: await receiptRepo.update(id, { cancelled }) };
+  });
+}
+
+/** Closes what is open on one invoice, dated today (R14). */
+export function writeOff(invoiceId: string, reason: string, ctx: Ctx): Promise<ReceiptResult> {
+  return queued(["write-off", invoiceId], async () => {
+    const d = await load(ctx);
+    const invoice = d.check.open.find((i) => i.id === invoiceId);
+    if (!invoice) return { ok: false, error: "That invoice was not found." };
+    const amountMinor = invoice.openMinor;
+    const draft: ReceiptDraft = { customerId: invoice.customerId, kind: "write-off", on: d.check.today, amountMinor, ledgerCode: BAD_DEBTS, note: reason.trim(), allocations: [{ invoiceId, amountMinor }] };
+    const problem = receiptProblem(draft, d.check);
+    return problem ? { ok: false, error: problem } : create(draft, d.receipts);
+  });
+}
