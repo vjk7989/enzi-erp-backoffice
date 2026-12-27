@@ -8,7 +8,7 @@ describe("nav config", () => {
     expect(labelsIn("top")).toEqual(["Today", "Needs attention"]);
     expect(labelsIn("operations")).toEqual(["Buying", "Stock", "Warehouse", "Making"]);
     expect(labelsIn("selling")).toEqual(["Selling"]);
-    expect(labelsIn("company")).toEqual(["Money", "Reports"]);
+    expect(labelsIn("company")).toEqual(["Money", "Reports", "Staff"]);
     expect(labelsIn("settings")).toEqual(["Settings"]);
   });
 

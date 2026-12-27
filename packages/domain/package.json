@@ -12,6 +12,7 @@
     "./stock/*": "./src/stock/*.ts",
     "./production/*": "./src/production/*.ts",
     "./finance/*": "./src/finance/*.ts",
+    "./staff/*": "./src/staff/*.ts",
     "./activity": "./src/activity.ts",
     "./csv": "./src/csv.ts",
     "./dates": "./src/dates.ts",

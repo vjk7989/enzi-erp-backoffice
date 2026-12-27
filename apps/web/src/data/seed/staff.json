@@ -1,0 +1,153 @@
+[
+  {
+    "id": "emp-001",
+    "number": "EMP-0001",
+    "name": "Vikram Joshi",
+    "companyId": "co-in",
+    "locationId": "loc-store-bandra",
+    "job": "Sales associate",
+    "type": "full-time",
+    "joinedOn": "2024-06-03",
+    "weeklyOff": [
+      2
+    ],
+    "paidLeaveDays": 18,
+    "history": []
+  },
+  {
+    "id": "emp-002",
+    "number": "EMP-0002",
+    "name": "Lakshmi Pillai",
+    "companyId": "co-in",
+    "locationId": "loc-store-bandra",
+    "job": "Cashier",
+    "type": "full-time",
+    "joinedOn": "2025-01-13",
+    "weeklyOff": [
+      3
+    ],
+    "paidLeaveDays": 18,
+    "history": []
+  },
+  {
+    "id": "emp-003",
+    "number": "EMP-0003",
+    "name": "Rohan Das",
+    "companyId": "co-in",
+    "locationId": "loc-store-khan",
+    "job": "Sales associate",
+    "type": "full-time",
+    "joinedOn": "2024-09-02",
+    "weeklyOff": [
+      2
+    ],
+    "paidLeaveDays": 18,
+    "history": []
+  },
+  {
+    "id": "emp-004",
+    "number": "EMP-0004",
+    "name": "Ritu Bansal",
+    "companyId": "co-in",
+    "locationId": "loc-store-khan",
+    "job": "Visual merchandiser",
+    "type": "full-time",
+    "joinedOn": "2025-07-21",
+    "weeklyOff": [
+      1
+    ],
+    "paidLeaveDays": 18,
+    "history": []
+  },
+  {
+    "id": "emp-005",
+    "number": "EMP-0005",
+    "name": "Deepa Hegde",
+    "companyId": "co-in",
+    "locationId": "loc-store-indira",
+    "job": "Sales associate",
+    "type": "full-time",
+    "joinedOn": "2026-11-10",
+    "weeklyOff": [
+      3
+    ],
+    "paidLeaveDays": 18,
+    "history": []
+  },
+  {
+    "id": "emp-006",
+    "number": "EMP-0006",
+    "name": "Manoj Sawant",
+    "companyId": "co-in",
+    "locationId": "loc-bhiwandi",
+    "job": "Packer",
+    "type": "contract",
+    "joinedOn": "2026-04-01",
+    "weeklyOff": [
+      0
+    ],
+    "paidLeaveDays": 12,
+    "history": []
+  },
+  {
+    "id": "emp-007",
+    "number": "EMP-0007",
+    "name": "Harish Yadav",
+    "companyId": "co-in",
+    "locationId": "loc-hq",
+    "job": "Quality inspector",
+    "type": "per-visit",
+    "joinedOn": "2025-03-17",
+    "weeklyOff": [],
+    "paidLeaveDays": 0,
+    "history": []
+  },
+  {
+    "id": "emp-008",
+    "number": "EMP-0008",
+    "name": "Sunita Chavan",
+    "companyId": "co-in",
+    "locationId": "loc-hq",
+    "job": "Office administrator",
+    "type": "full-time",
+    "joinedOn": "2023-08-07",
+    "weeklyOff": [
+      0,
+      6
+    ],
+    "paidLeaveDays": 21,
+    "history": []
+  },
+  {
+    "id": "emp-009",
+    "number": "EMP-0009",
+    "name": "Tan Wei Ling",
+    "companyId": "co-sg",
+    "locationId": "loc-sg",
+    "job": "Accounts executive",
+    "type": "full-time",
+    "joinedOn": "2024-02-05",
+    "weeklyOff": [
+      0,
+      6
+    ],
+    "paidLeaveDays": 14,
+    "history": []
+  },
+  {
+    "id": "emp-010",
+    "number": "EMP-0010",
+    "name": "Gopal Raman",
+    "companyId": "co-sg",
+    "locationId": "loc-sg",
+    "job": "Buying coordinator",
+    "type": "full-time",
+    "joinedOn": "2025-05-12",
+    "weeklyOff": [
+      0,
+      6
+    ],
+    "paidLeaveDays": 14,
+    "history": []
+  }
+]

@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   Sun,
   TriangleAlert,
+  Users,
   Warehouse,
   type LucideIcon,
 } from "lucide-react";
@@ -176,6 +177,7 @@ export const nav: NavItem[] = [
     ],
   },
   { label: "Reports", href: "/reports", area: "reports", icon: ChartColumn, group: "company" },
+  { label: "Staff", href: "/staff", area: "staff", icon: Users, group: "company" },
   { label: "Settings", href: "/settings", area: "settings", icon: SlidersHorizontal, group: "settings" },
 ];
 
@@ -201,6 +203,8 @@ export function areaForPath(path: string): { area: AreaId; label: string } | und
   const clean = path.split(/[?#]/)[0].replace(/\/{2,}/g, "/");
   const p = clean.length > 1 ? clean.replace(/\/+$/, "") : clean;
   const under = (href: string) => p === href || p.startsWith(`${href}/`);
+  // Payroll sits under /staff but is its own area: a store manager, who sees Staff, must not reach it.
+  if (under("/staff/payroll")) return { area: "payroll", label: AREAS_LABEL.payroll };
   for (const item of nav) {
     const child = item.children?.find((c) => c.area && under(c.href));
     if (child?.area) return { area: child.area, label: AREAS_LABEL[child.area] };

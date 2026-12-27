@@ -90,6 +90,7 @@ describe("Sidebar", () => {
       "Selling",
       "Money",
       "Reports",
+      "Staff",
       "Settings",
     ]);
   });
