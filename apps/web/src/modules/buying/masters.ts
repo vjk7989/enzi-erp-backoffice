@@ -20,10 +20,8 @@ import { supplierHooks } from "./suppliers/data";
 // Suppliers and materials are owned by their own modules; the locations repository is shared with Stock (which edits it), and companies and exchange rates have no screen yet, so their repositories live here.
 export const locationRepo = createLocalRepository<Location>({ name: "locations", schema: LocationSchema, seed: locations as never, version: 3 });
 export const locationHooks = createEntityHooks("locations", locationRepo);
-export const companyHooks = createEntityHooks(
-  "companies",
-  createLocalRepository<Company>({ name: "companies", schema: CompanySchema, seed: companies as never, version: 1 }),
-);
+export const companyRepo = createLocalRepository<Company>({ name: "companies", schema: CompanySchema, seed: companies as never, version: 1 });
+export const companyHooks = createEntityHooks("companies", companyRepo);
 export const fxRepo = createLocalRepository<FxRate>({ name: "fx", schema: FxRateSchema, seed: fx as never, version: 1 });
 const fxHooks = createEntityHooks("fx", fxRepo);
 

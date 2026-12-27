@@ -1,7 +1,8 @@
 "use client";
 
+import { writtenDay } from "@enzi/domain/dates";
 import { STAFF_TYPES, inMyTeam, type Staff, type StaffType } from "@enzi/domain/staff/staff";
-import { Button, Checkbox, DetailPanel, Field, HistoryTimeline, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, formatDate, formatDateTime, toast } from "@enzi/ui";
+import { Button, Checkbox, DetailPanel, Field, HistoryTimeline, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, formatDateTime, toast } from "@enzi/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -58,8 +59,8 @@ export function StaffRecord({ id }: { id: string }) {
           { label: "Place", value: places.find((l) => l.id === s.locationId)?.name ?? "-" },
           { label: "Job", value: s.job },
           { label: "Type", value: TYPE_LABEL[s.type] },
-          { label: "Joined", value: formatDate(s.joinedOn) },
-          { label: "Left", value: s.leftOn ? formatDate(s.leftOn) : "-" },
+          { label: "Joined", value: writtenDay(s.joinedOn) },
+          { label: "Left", value: s.leftOn ? writtenDay(s.leftOn) : "-" },
           { label: "Weekly day off", value: s.weeklyOff.map((d) => DAYS[d]).join(", ") || "None" },
           { label: "Paid leave a year", value: `${s.paidLeaveDays} days` },
         ]}
@@ -76,13 +77,13 @@ export function StaffRecord({ id }: { id: string }) {
 
 export function StaffForm({ id }: { id?: string }) {
   const { data: existing, isPending } = staffHooks.useOne(id);
-  const { can } = useSession();
+  const { user, can } = useSession();
   return (
     <RecordGate
       allowed={can("staff.manage")}
       id={id}
       isPending={isPending}
-      record={existing}
+      record={existing && inMyTeam(user, existing) ? existing : null}
       noun="person"
       back={BACK}
       loading={{ eyebrow: "Staff", title: "Edit person" }}

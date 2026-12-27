@@ -1,7 +1,8 @@
 "use client";
 
+import { localToday, writtenDay } from "@enzi/domain/dates";
 import { STAFF_TYPES, inMyTeam, type Staff } from "@enzi/domain/staff/staff";
-import { Badge, Button, DataTable, FilterChips, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, formatDate } from "@enzi/ui";
+import { Badge, Button, DataTable, FilterChips, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@enzi/ui";
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
@@ -28,8 +29,11 @@ export function StaffList() {
   const [type, setType] = useState(ANY);
 
   const placeName = (id: string) => places.find((l) => l.id === id)?.name ?? "";
+  // A leaving date still to come leaves the person under Working until it has passed.
+  const today = localToday();
+  const hasLeft = (s: Staff) => !!s.leftOn && s.leftOn < today;
   const mine = (data?.items ?? []).filter((s) => inMyTeam(user, s));
-  const rows = mine.filter((s) => (show === ANY || !!s.leftOn === (show === "left")) && (placeId === ANY || s.locationId === placeId) && (type === ANY || s.type === type));
+  const rows = mine.filter((s) => (show === ANY || hasLeft(s) === (show === "left")) && (placeId === ANY || s.locationId === placeId) && (type === ANY || s.type === type));
 
   const columns: ComponentProps<typeof DataTable<Staff>>["columns"] = [
     { accessorKey: "number", header: "Number" },
@@ -41,14 +45,14 @@ export function StaffList() {
           <Link href={recordHref("staff", row.original.id)} className="font-semibold text-primary-text underline">
             {row.original.name}
           </Link>
-          {row.original.leftOn && <Badge>Left</Badge>}
+          {row.original.leftOn && <Badge>{hasLeft(row.original) ? "Left" : `Leaves ${writtenDay(row.original.leftOn)}`}</Badge>}
         </span>
       ),
     },
     { id: "place", header: "Place", accessorFn: (s) => placeName(s.locationId) },
     { accessorKey: "job", header: "Job" },
     { id: "type", header: "Type", accessorFn: (s) => TYPE_LABEL[s.type] },
-    { accessorKey: "joinedOn", header: "Joined", cell: ({ row }) => formatDate(row.original.joinedOn) },
+    { accessorKey: "joinedOn", header: "Joined", cell: ({ row }) => writtenDay(row.original.joinedOn) },
   ];
 
   const exportCsv = () =>

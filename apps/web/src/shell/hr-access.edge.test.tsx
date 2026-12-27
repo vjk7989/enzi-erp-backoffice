@@ -82,11 +82,11 @@ describe("HR by address", () => {
     expect(await screen.findByText(sentence)).toBeInTheDocument();
   });
 
-  it("the menu has Today, Needs attention and Settings only (Staff and Payroll come with their screens)", () => {
+  it("the menu has Today, Needs attention, Staff and Settings only (Payroll comes with its screen)", () => {
     vi.mocked(usePathname).mockReturnValue("/today");
     render(<Sidebar />, { wrapper: AppProviders });
     const links = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/today", "/needs-attention", "/settings"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/today", "/needs-attention", "/staff", "/settings"]);
   });
 });
 

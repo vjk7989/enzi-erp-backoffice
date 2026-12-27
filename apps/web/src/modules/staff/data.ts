@@ -2,12 +2,12 @@
 
 import { can } from "@enzi/domain/access";
 import type { Actor } from "@enzi/domain/procurement/requisition";
-import { StaffSchema, nextStaffNumber, staffHistory, staffProblem, type Staff, type StaffInput, type StaffType } from "@enzi/domain/staff/staff";
+import { StaffSchema, inMyTeam, nextStaffNumber, staffHistory, staffProblem, type Staff, type StaffInput, type StaffType } from "@enzi/domain/staff/staff";
 import { useQueryClient } from "@tanstack/react-query";
 import { createEntityHooks } from "@/src/data/entity-hooks";
 import { createLocalRepository } from "@/src/data/local-store";
 import seed from "@/src/data/seed/staff.json";
-import { companyHooks, locationRepo } from "@/src/modules/buying/masters";
+import { companyRepo, locationRepo } from "@/src/modules/buying/masters";
 
 export const staffRepo = createLocalRepository<Staff>({
   name: "staff",
@@ -35,12 +35,13 @@ function serial<T>(work: () => Promise<T>): Promise<T> {
 /** Checks against fresh reads, then adds (no `id`) or saves the person with their history. */
 export function useSaveStaff() {
   const qc = useQueryClient();
-  const { data: companies } = companyHooks.useList(ALL);
-  return async (id: string | undefined, next: StaffInput, user: Actor): Promise<SaveResult> => {
+  return async (id: string | undefined, next: StaffInput, user: Actor & { locationId?: string }): Promise<SaveResult> => {
     const result = await serial(async (): Promise<SaveResult> => {
       if (!can(user, "staff.manage")) return { ok: false, error: "Only the founder and HR can change the staff list." };
       const before = id ? await staffRepo.get(id) : undefined;
-      const error = staffProblem(next, (await locationRepo.list(ALL)).items, companies?.items ?? []);
+      if (id && !before) return { ok: false, error: "This person is no longer on the list." };
+      if ((before && !inMyTeam(user, before)) || !inMyTeam(user, next)) return { ok: false, error: "You can only change people in your own store." };
+      const error = staffProblem(next, (await locationRepo.list(ALL)).items, (await companyRepo.list(ALL)).items);
       if (error) return { ok: false, error };
       const history = staffHistory(next, before ?? undefined, { user, at: new Date().toISOString() });
       if (before) return { ok: true, row: await staffRepo.update(before.id, { ...next, history }) };

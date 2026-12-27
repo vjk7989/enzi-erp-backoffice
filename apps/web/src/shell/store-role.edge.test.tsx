@@ -130,11 +130,11 @@ describe("a store manager opening areas by URL", () => {
 });
 
 describe("the store manager's menu", () => {
-  it("shows exactly Today, Needs attention, Stock, Selling and Settings", () => {
+  it("shows exactly Today, Needs attention, Stock, Selling, Staff and Settings", () => {
     localStorage.setItem(SESSION_KEY, PRIYA);
     vi.mocked(usePathname).mockReturnValue("/today");
     render(<Sidebar />, { wrapper: AppProviders });
-    expect(topLinks()).toEqual(["Today", "Needs attention", "Stock", "Selling", "Settings"]);
+    expect(topLinks()).toEqual(["Today", "Needs attention", "Stock", "Selling", "Staff", "Settings"]);
   });
 
   it("names her and her role line in the user card", () => {

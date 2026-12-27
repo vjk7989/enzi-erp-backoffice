@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { usePathname } from "next/navigation";
 import { AppProviders } from "@/src/data/providers";
 import { SESSION_KEY } from "@/src/data/session";
 import { AreaGuard } from "@/src/shell/area-guard";
-import { staffRepo } from "./data";
+import { staffRepo, useSaveStaff, type SaveResult } from "./data";
 import { StaffList } from "./list";
 import { StaffForm, StaffRecord } from "./record";
 
@@ -56,4 +56,20 @@ it.each([
     </AreaGuard>,
   );
   expect(screen.queryByText("the page") !== null).toBe(allowed);
+});
+
+it("saving a person who is no longer there is refused and creates nobody", async () => {
+  localStorage.setItem(SESSION_KEY, "usr-devika");
+  const { result } = renderHook(() => useSaveStaff(), { wrapper: AppProviders });
+  const { id: _id, number: _n, history: _h, createdAt: _c, updatedAt: _u, ...input } = (await staffRepo.get("emp-001"))!;
+  const saved: SaveResult = await result.current("emp-999", input, { id: "usr-devika", name: "Devika Shah", role: "hr" });
+  expect(saved).toEqual({ ok: false, error: "This person is no longer on the list." });
+  expect((await staffRepo.list({ pageSize: 100 })).total).toBe(10);
+});
+
+it("a leaving date still to come keeps the person under Working, with the date", async () => {
+  await staffRepo.update("emp-001", { leftOn: "2999-01-31" });
+  as("usr-devika", <StaffList />);
+  expect(await screen.findByText("10 of 10 people")).toBeInTheDocument();
+  expect(screen.getByText("Leaves 31 Jan 2999")).toBeInTheDocument();
 });
