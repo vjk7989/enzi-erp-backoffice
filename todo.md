@@ -36,16 +36,16 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 ### Kanban — main: E25+E26 Selling to businesses (docs/bmad/epics/e25-e26-b2b.md)
 | Story | Dev | Status |
 |---|---|---|
-| E25.1 Business customers | D | on main, fix [.] |
+| E25.1 Business customers | D | [x] 5cb69e77 |
 | E25.2 One ageing and one statement | E | [x] c62d29fb |
 | E25.3 Tax invoices with prices without GST | F | [x] 3706712d |
 | E25.5 Business orders | J | [x] 62dd0df9 |
 | E25.4 Accounts and journals | I | tests [.] |
 | E26.6 What customers owe: rules | K | [x] fae1d862 |
-| E26.7 Posting | N | [.] |
+| E26.7 Posting | N | tests [.] |
 | E26.9 Receivables screens | L | tests [.] |
 | E25.8 Deliver | P | tests [.] |
-| E26.11 Overdue item, sales reports and margin | – | [ ] after .7 |
+| E26.11 Overdue item, sales reports and margin | T | [.] |
 | E25.10 Goods back | S | [.] |
 | E26.12 E2e | – | [ ] after all |
 
