@@ -190,15 +190,42 @@ describe("Receive goods: scanning", () => {
 });
 
 describe("Receive goods: finish", () => {
-  it("only damaged pieces (nothing good) is refused and writes nothing", async () => {
+  // Spec update: a delivery that arrived wholly damaged can be posted; before, it was refused.
+  it("only damaged pieces (nothing good) posts one receipt that can be claimed and leaves the order as it was", async () => {
     await onlyLeft(PO_212, 2);
+    const po = (await poRepo.get(PO_212))!;
     await openPo(/^PO-IN-000212/);
     const before = (await receipts()).length;
     click("Damaged");
     scan("FAB-JER-EMB");
     click("Finish");
+    expect(await finished()).toHaveTextContent("Received short: finance can raise a claim");
+    expect((await receipts()).length).toBe(before + 1);
+    const number = screen.getByRole("heading", { level: 1 }).textContent!;
+    expect((await receipts()).find((r) => r.number === number)!).toMatchObject({ status: "posted", lines: [{ qty: 0, damagedQty: 1 }] });
+    const after = (await poRepo.get(PO_212))!;
+    expect([after.status, after.lines]).toEqual([po.status, po.lines]);
+  });
+
+  it("nothing good and nothing damaged is refused and writes nothing", async () => {
+    await onlyLeft(PO_212, 2);
+    await openPo(/^PO-IN-000212/);
+    const before = (await receipts()).length;
+    click("Finish");
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter a quantity on at least one line.");
     expect((await receipts()).length).toBe(before);
+  });
+
+  it("damaged garments need no sizes", async () => {
+    await onlyLeft(PO_212, 2, GARMENT);
+    await openPo(/^PO-IN-000212/);
+    click("Damaged");
+    scan("sku-pace-tee-ember-m");
+    scan("sku-pace-tee-ember-l");
+    click("Finish");
+    await finished();
+    const number = screen.getByRole("heading", { level: 1 }).textContent!;
+    expect((await receipts()).find((r) => r.number === number)!.lines[0]).toMatchObject({ qty: 0, damagedQty: 2 });
   });
 
   it("a triple click on Finish posts one receipt", async () => {

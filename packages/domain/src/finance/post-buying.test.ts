@@ -65,6 +65,8 @@ describe("postReceipt", () => {
   it("gives no draft for a zero value and refuses a missing rate", () => {
     expect(drafts(postReceipt({ ...env, receipt: receipt({ lines: [{ poLineId: "l1", materialId: "m1", uom: "m", qty: 0, qc: "passed" }] }), po: po(), garmentIds: garments }))).toEqual([]);
     expect(postReceipt({ ...env, rates: [], receipt: receipt(), po: po(), garmentIds: garments })).toEqual({ refusal: "Add the USD→SGD rate for 2026-11-01" });
+    // Wholly damaged: nothing is booked, so the missing rate does not matter.
+    expect(postReceipt({ ...env, rates: [], receipt: receipt({ lines: [{ poLineId: "l1", materialId: "m1", uom: "m", qty: 0, damagedQty: 5, qc: "passed" }] }), po: po(), garmentIds: garments })).toEqual({ drafts: [] });
   });
 });
 

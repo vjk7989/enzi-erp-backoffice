@@ -242,3 +242,25 @@ describe("ReceiptSchema", () => {
   });
   it("accepts a zero line", () => expect(ReceiptSchema.safeParse(receipt([rl(0)])).success).toBe(true));
 });
+
+describe("wholly damaged deliveries", () => {
+  it("damaged goes up to ordered plus tolerance: 1,050 of 1,000 m at 5%, 1,050.01 gives one sentence; what could be posted before still can", () => {
+    const problems = (qty: number, damagedQty: number, p = po()) => receiptProblems(receipt([rl(qty, { damagedQty })]), p, warehouse);
+    expect(problems(0, 1050)).toEqual([]);
+    expect(problems(0, 1050.01)).toEqual(["Damaged can't be more than the 1,050 m this line allows."]);
+    // the old limit was damaged = received, at most the tolerance
+    expect(problems(1050, 1050)).toEqual([]);
+    expect(problems(650, 650, po("partly-received", [poLine({ receivedQty: 400 })]))).toEqual([]);
+    expect(problems(0, 0)).toEqual(["Enter a quantity on at least one line."]);
+    expect(problems(0, -1).length).toBeGreaterThan(0);
+  });
+
+  it.each(["confirmed", "in-production", "shipped", "partly-received"] as const)("leaves a %s order as it was, with its history told", (status) => {
+    const before = po(status, [poLine({ receivedQty: status === "partly-received" ? 400 : 0 })]);
+    const out = postReceipt(receipt([rl(0, { damagedQty: 50 })]), before, warehouse, "t1");
+    expect(out.receipt.status).toBe("posted");
+    expect([out.po.status, out.po.lines]).toEqual([status, before.lines]);
+    expect(out.po.history).toHaveLength(1);
+    expect(JSON.stringify([out.po.history, out.receipt.history])).not.toMatch(/undefined|NaN| {2}|· *"/);
+  });
+});

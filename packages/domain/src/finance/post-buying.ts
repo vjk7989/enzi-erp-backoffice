@@ -62,6 +62,7 @@ function receivedValue(po: PurchaseOrder, qty: number, poLineId: string): number
 export function postReceipt(a: Env & { receipt: Receipt; po: PurchaseOrder; garmentIds: ReadonlySet<string> }): PostResult {
   const { receipt, po } = a;
   if (receipt.status !== "posted") return fail("The receipt is not posted yet.");
+  if (receipt.lines.every((l) => l.qty <= 0)) return { drafts: [] }; // all damaged: nothing went into stock, so no rate is needed
   const book = bookOf(a, po.companyId);
   if (isFail(book)) return book;
   const r = rate(a, po.currency, book.currency, receipt.receivedOn);

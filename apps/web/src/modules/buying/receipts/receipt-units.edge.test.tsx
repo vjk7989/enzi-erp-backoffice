@@ -408,14 +408,14 @@ describe("shipped and damaged use the counted-in unit", () => {
     expect(shortQty(r.lines[0])).toBe(260);
   });
 
-  it("damaged more than received is refused (10 rolls damaged, 4 received)", async () => {
+  it("damaged above what the line allows is refused (10 rolls = 600 m, 515 m allowed)", async () => {
     await open(TWILL);
     await countIn(1, "roll");
     type("Quantity received, line 1", "4");
     type("Shipped per dispatch note, line 1", "14");
     type("Damaged, line 1", "10");
     postIt();
-    await refused(TWILL, /Damaged can't be more than received\./);
+    await refused(TWILL, /^Damaged can't be more than the 515 m this line allows\.$/);
   });
 
   it("damaged equal to received is allowed (4 rolls damaged of 4 received)", async () => {
