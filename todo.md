@@ -27,7 +27,7 @@ Markers at END of line: `[ ]` pending · `[.]` ongoing · `[x]` done.
 | E33.8 Claim from a receipt or a parcel | Q | [x] 5129597a |
 | E33.5 Expected arrivals and reminders | R | [x] e2f3cb88 |
 | E33.4 Arrival and receipt from a shipment | U | [x] 19d0ba41 |
-| E33.11 E2e | – | [.] |
+| E33.11 E2e | – | [x] c3d8e0cd |
 
 ### Kanban — main: E25+E26 Selling to businesses (docs/bmad/epics/e25-e26-b2b.md)
 | Story | Dev | Status |
