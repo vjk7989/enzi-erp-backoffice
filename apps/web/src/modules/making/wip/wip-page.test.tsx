@@ -32,7 +32,7 @@ describe("WipPage", () => {
     as("usr-sujith");
     expect(await screen.findByRole("heading", { level: 1, name: "Work in progress" })).toBeInTheDocument();
     const r = within(await rowOf("PRD-000001"));
-    expect(r.getAllByText("₹18,720.00")).toHaveLength(2);
+    expect(r.getAllByText("₹86,112.00")).toHaveLength(2);
     expect(r.getByText("482")).toBeInTheDocument();
     expect(r.getByText("Stitch")).toBeInTheDocument();
     expect(r.getByText("8")).toBeInTheDocument();

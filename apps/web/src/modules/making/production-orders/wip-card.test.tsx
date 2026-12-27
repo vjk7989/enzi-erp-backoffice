@@ -28,8 +28,8 @@ describe("Work in progress card", () => {
     expect(card.getByRole("heading", { level: 2, name: "Work in progress" })).toBeInTheDocument();
     const fact = (label: string) => card.getByText(label, { exact: true }).closest("[data-slot=fact-cell]") as HTMLElement;
     await within(await screen.findByRole("region", { name: "Work in progress" })).findByText("Pieces in work");
-    expect(within(fact("Material")).getByText("₹18,720.00")).toBeInTheDocument();
-    expect(within(fact("Total")).getByText("₹18,720.00")).toBeInTheDocument();
+    expect(within(fact("Material")).getByText("₹86,112.00")).toBeInTheDocument();
+    expect(within(fact("Total")).getByText("₹86,112.00")).toBeInTheDocument();
     const table = card.getByRole("table", { name: "Work in progress by stage" });
     expect(within(table).getAllByRole("row")).toHaveLength(5);
     expect(within(fact("Pieces in work")).getByText("482")).toBeInTheDocument();

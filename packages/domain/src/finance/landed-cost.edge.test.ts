@@ -226,11 +226,16 @@ describe("allocate: refusals (AC4)", () => {
     expect(allocate([line("a", 1, 1), line("b", 1, 1, [])], [ch("duty", 1)])).toEqual({ ok: false, error: "Every line needs at least one SKU." });
     expect(allocate([line("b", 1, 1, [])], []).ok).toBe(false);
   });
-  it("a bad SKU quantity: 0, negative, fraction, NaN, unsafe", () => {
-    for (const qty of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 2]) {
+  it("a bad SKU quantity: 0, negative, more than 3 decimals, NaN, unsafe", () => {
+    for (const qty of [0, -1, 1.0005, 0.0004, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 2]) {
       expect(allocate([line("a", 1, 1, [{ skuId: "x", qty: 1 }, { skuId: "y", qty }])], [ch("duty", 1)]).ok, String(qty)).toBe(false);
     }
-    expect(allocate([line("a", 1, 1, [{ skuId: "y", qty: 1 }])], [ch("duty", 1)]).ok).toBe(true);
+    for (const qty of [1, 1.5, 0.001, 234.783]) expect(allocate([line("a", 1, 1, [{ skuId: "y", qty }])], [ch("duty", 1)]).ok, String(qty)).toBe(true);
+  });
+  it("E40.1: quantities in thousandths share a charge in proportion, with an exact sum", () => {
+    // 21.739 : 65.217 is 1 : 3, so 1,001 splits 250.25 / 750.75 and the odd unit goes to the larger remainder
+    const a = ok(allocate([line("a", 1, 1, [{ skuId: "x", qty: 21.739 }, { skuId: "y", qty: 65.217 }])], [ch("freight", 1001)]));
+    expect(a.lines[0]!.skus.map((s) => sum(s.shares.map((x) => x.amount)))).toEqual([250, 751]);
   });
   it("a negative line value (boundary -1/0)", () => {
     expect(allocate([line("a", 10, 1), line("b", -1, 1)], [ch("freight", 1)])).toEqual({ ok: false, error: "A line value cannot be negative." });

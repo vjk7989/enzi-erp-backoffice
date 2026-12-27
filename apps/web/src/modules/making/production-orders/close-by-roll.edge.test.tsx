@@ -102,7 +102,7 @@ describe("edge: close and write off by roll in the app", () => {
     localStorage.setItem(SESSION_KEY, "usr-sujith");
     render(<WipPage />, { wrapper: AppProviders });
     const row = (await screen.findByRole("link", { name: "PRD-000001" })).closest("tr")!;
-    expect(within(row).getAllByText("₹28,080.00")).toHaveLength(2); // 90 kg at 312
+    expect(within(row).getAllByText("₹1,29,168.00")).toHaveLength(2); // 90 kg at 1,435.20 (336,960.00 / 234.783 kg)
     fireEvent.click(screen.getByRole("button", { name: "Write off PRD-000001" }));
     expect(await screen.findByText("Single jersey 180 gsm at the factory: 90 kg")).toBeInTheDocument();
   });

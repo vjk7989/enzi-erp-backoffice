@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { AppProviders } from "@/src/data/providers";
 import { SESSION_KEY } from "@/src/data/session";
 
+import { receiptRepo } from "../../buying/receipts/data";
 import { ledgerRepo } from "../../stock/ledger/data";
 import { productionOrderRepo } from "../production-orders/data";
 import { WipPage } from "./wip-page";
@@ -59,14 +60,23 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// 60 kg of Ember jersey: 1,080 m at 312 = 336,960.00 over 234.783 kg = 1,435.20 a kilo.
 describe("WIP rows and totals (R1, R4, AC 2)", () => {
+  it("E40.1 R5: when the receipt has no stock figure the cost stays 312 per unit, so only the kilos moved it", async () => {
+    const rc = (await receiptRepo.list(ALL_MOVES)).items.find((x) => x.number === "GRN-000001")!;
+    await receiptRepo.update(rc.id, { lines: rc.lines.map(({ stock: _, ...l }) => l) });
+    as("usr-sujith");
+    await rowOf("PRD-000001");
+    expect(fact("Material at factories")).toHaveTextContent("₹18,720.00");
+  });
+
   it("R4: a non-co-in open order shows 'Not valued (Singapore book)' and stays out of the totals", async () => {
     await productionOrderRepo.update("prd-000004", { status: "in-production", closeOut: undefined } as never);
     as("usr-sujith");
     const r = within(await rowOf("PRD-000004"));
     expect(r.getByText("Not valued (Singapore book)")).toBeInTheDocument();
-    expect(fact("Material at factories")).toHaveTextContent("₹18,720.00");
-    expect(fact("Total")).toHaveTextContent("₹18,720.00");
+    expect(fact("Material at factories")).toHaveTextContent("₹86,112.00");
+    expect(fact("Total")).toHaveTextContent("₹86,112.00");
     expect(screen.queryByText(/\(PRD-000004\)\.$/)).not.toBeInTheDocument();
   });
 
@@ -88,7 +98,7 @@ describe("WIP rows and totals (R1, R4, AC 2)", () => {
     as("usr-sujith");
     await rowOf("PRD-000001");
     expect(fact("Job work")).toHaveTextContent("₹0.00");
-    expect(fact("Total")).toHaveTextContent("₹18,720.00");
+    expect(fact("Total")).toHaveTextContent("₹86,112.00");
   });
 });
 

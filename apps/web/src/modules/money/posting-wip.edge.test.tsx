@@ -6,7 +6,7 @@ import type { Movement } from "@enzi/domain/stock/ledger";
 import { journalRepo } from "./data";
 import { loadPostingData, pendingPostings, postDrafts, sourceHref, type PostingData } from "./posting";
 
-// E19.2 runner edges (epic e19 §2.2 R5-R8, §2.3 R16, §6 E19.2 AC 3-5). Worked: JB 690 × ₹6 = 4,140.00; 60 kg jer-ember at 312 = 18,720.00.
+// E19.2 runner edges (epic e19 §2.2 R5-R8, §2.3 R16, §6 E19.2 AC 3-5). Worked: JB 690 × ₹6 = 4,140.00; 60 kg jer-ember at 336,960.00 / 234.783 kg (1,080 m at 312, 4.6 m per kg) = 86,111.86.
 beforeEach(() => localStorage.clear());
 
 const finance: Ctx = { user: { id: "usr-farah", name: "Farah Khan", role: "finance" }, at: "2026-12-20T10:00:00.000Z" };
@@ -142,7 +142,7 @@ describe("R16 write-off sources in the runner", () => {
     const wo = pendingPostings({ ...base, productionOrders: [writtenOff()], movements: [...base.movements, mv()] });
     expect(wo.drafts.filter((d) => /^Capitalisation prd-5/.test(d.memo) || (d.source.type === "capitalisation" && d.source.id === "prd-5"))).toEqual([]);
     expect(wo.exceptions.filter((e) => e.label === "Capitalisation prd-5")).toEqual([]);
-    expect(drafts(wo, "wip-write-off").map(acct)).toEqual([[["5300", 1872000, 0], ["1310", 0, 1872000]]]);
+    expect(drafts(wo, "wip-write-off").map(acct)).toEqual([[["5300", 8611186, 0], ["1310", 0, 8611186]]]);
   });
 
   it("everything returned: no wip-write-off, but job work still clears to 5300", async () => {

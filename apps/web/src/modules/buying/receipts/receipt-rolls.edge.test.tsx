@@ -150,12 +150,16 @@ describe("AC2 / R2: posting rolls on PO-IN-000218", () => {
     post();
     const r = await saved();
     expect(r.status).toBe("posted");
-    expect(r.lines[0].rolls).toEqual([{ qty: 100, dyeLot: "DL-118", shade: "A" }, { qty: 100, dyeLot: "DL-118", shade: "A" }, { qty: 100, dyeLot: "DL-121" }]);
+    expect(r.lines[0].rolls).toEqual([
+      { qty: 100, dyeLot: "DL-118", shade: "A", stockQty: 21.739 },
+      { qty: 100, dyeLot: "DL-118", shade: "A", stockQty: 21.739 },
+      { qty: 100, dyeLot: "DL-121", stockQty: 21.739 },
+    ]); // 100 m at 4.6 m per kg
     const moves = await movesOf(r.id);
     expect(moves).toHaveLength(3);
     expect(moves.map((m) => m.lotId).sort()).toEqual([`${r.number}-01`, `${r.number}-02`, `${r.number}-03`]);
     for (const m of moves) {
-      expect(m).toMatchObject({ skuId: "mat-jer-ember", state: "awaiting-inspection", qty: 100, kind: "receipt", refType: "receipt", locationId: "loc-bhiwandi" });
+      expect(m).toMatchObject({ skuId: "mat-jer-ember", state: "awaiting-inspection", qty: 21.739, kind: "receipt", refType: "receipt", locationId: "loc-bhiwandi" });
       expect(m.binId ?? null).toBeNull();
     }
     expect((await poRepo.get(P218))!.lines[0].receivedQty).toBe(300);
@@ -170,7 +174,7 @@ describe("AC2 / R2: posting rolls on PO-IN-000218", () => {
     const r = await saved();
     expect(r.lines[0].rolls).toBeUndefined();
     const moves = await movesOf(r.id);
-    expect(moves.map((m) => [m.skuId, m.state, m.qty, m.lotId ?? null])).toEqual([["mat-jer-ember", "ready", 300, null]]);
+    expect(moves.map((m) => [m.skuId, m.state, m.qty, m.lotId ?? null])).toEqual([["mat-jer-ember", "ready", 65.217, null]]);
   });
 
   it("adding rolls then removing them all posts as no rolls (empty list counts as none)", async () => {
@@ -269,7 +273,7 @@ describe("AC3 / R1 / R7: roll refusals", () => {
     type("Roll 1 shade, line 1", "S".repeat(10));
     post();
     const r = await saved();
-    expect(r.lines[0].rolls).toEqual([{ qty: 100, dyeLot: "L".repeat(20), shade: "S".repeat(10) }]);
+    expect(r.lines[0].rolls).toEqual([{ qty: 100, dyeLot: "L".repeat(20), shade: "S".repeat(10), stockQty: 21.739 }]);
   });
 
   it("a line with rolls counted in roll units gives the units sentence and writes nothing", async () => {

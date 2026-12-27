@@ -58,11 +58,11 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("PRD-000001 seed figures (AC 1, R1-R3)", () => {
-  it("facts: Material ₹18,720.00, Job work ₹0.00, Total ₹18,720.00, Pieces in work 482", async () => {
+  it("facts: Material ₹86,112.00, Job work ₹0.00, Total ₹86,112.00, Pieces in work 482", async () => {
     open("prd-000001");
-    expect(await factOf("Material")).toHaveTextContent("₹18,720.00");
+    expect(await factOf("Material")).toHaveTextContent("₹86,112.00");
     expect(await factOf("Job work")).toHaveTextContent("₹0.00");
-    expect(await factOf("Total")).toHaveTextContent("₹18,720.00");
+    expect(await factOf("Total")).toHaveTextContent("₹86,112.00");
     expect(await factOf("Pieces in work")).toHaveTextContent("482");
   });
 
@@ -99,8 +99,8 @@ describe("job work (R2)", () => {
     await bill("approved");
     open("prd-000001");
     expect(await factOf("Job work")).toHaveTextContent("₹600.00");
-    expect(await factOf("Total")).toHaveTextContent("₹19,320.00");
-    expect(await factOf("Material")).toHaveTextContent("₹18,720.00");
+    expect(await factOf("Total")).toHaveTextContent("₹86,712.00");
+    expect(await factOf("Material")).toHaveTextContent("₹86,112.00");
     expect((await stageRow("Stitch")).at(-1)).toBe("₹600.00");
     expect((await stageRow("Cut")).at(-1)).toBe("₹0.00");
   });
@@ -109,7 +109,7 @@ describe("job work (R2)", () => {
     await bill("recorded");
     open("prd-000001");
     expect(await factOf("Job work")).toHaveTextContent("₹0.00");
-    expect(await factOf("Total")).toHaveTextContent("₹18,720.00");
+    expect(await factOf("Total")).toHaveTextContent("₹86,112.00");
     expect((await stageRow("Stitch")).at(-1)).toBe("₹0.00");
   });
 });
