@@ -78,6 +78,8 @@ export function RollDetail({ id }: { id: string }) {
     if (problem) toast(problem);
   };
 
+  // a converted roll shows all 3 decimals the ledger keeps; any other reads as every quantity does
+  const qtyText = (qty: number) => (roll.measured ? `${qty.toLocaleString("en-IN")} ${roll.uom}` : formatQty(qty, roll.uom));
   const issueColumns: ComponentProps<typeof DataTable<RollIssue>>["columns"] = [
     {
       id: "po",
@@ -89,7 +91,7 @@ export function RollDetail({ id }: { id: string }) {
         </Link>
       ),
     },
-    { id: "qty", header: "Quantity", meta: { numeric: true }, accessorFn: (i) => i.qty, cell: ({ row: { original: i } }) => formatQty(i.qty, roll.uom) },
+    { id: "qty", header: "Quantity", meta: { numeric: true }, accessorFn: (i) => i.qty, cell: ({ row: { original: i } }) => qtyText(i.qty) },
     { id: "at", header: "On", accessorFn: (i) => i.at, cell: ({ row: { original: i } }) => formatDateTime(i.at) },
     { id: "by", header: "By", accessorFn: (i) => i.by },
   ];
@@ -97,7 +99,7 @@ export function RollDetail({ id }: { id: string }) {
     { id: "at", header: "When", accessorFn: (x) => x.at, cell: ({ row: { original: x } }) => formatDateTime(x.at) },
     { id: "kind", header: "What", accessorFn: (x) => kindLabel(x.kind) },
     { id: "state", header: "State", accessorFn: (x) => STATE_LABEL[x.state] },
-    { id: "qty", header: "Quantity", meta: { numeric: true }, accessorFn: (x) => x.qty, cell: ({ row: { original: x } }) => formatQty(x.qty, roll.uom) },
+    { id: "qty", header: "Quantity", meta: { numeric: true }, accessorFn: (x) => x.qty, cell: ({ row: { original: x } }) => qtyText(x.qty) },
     { id: "by", header: "By", accessorFn: (x) => x.by },
     { id: "note", header: "Note", accessorFn: (x) => x.reason ?? "" },
   ];
@@ -138,8 +140,8 @@ export function RollDetail({ id }: { id: string }) {
           ...(roll.check
             ? [{ label: "Fabric score", value: `${roll.check.score.toFixed(2)} points per 100 m² (${roll.check.points} points, ${roll.check.lengthM} m × ${roll.check.widthCm} cm), ${roll.check.by}` }]
             : []),
-          { label: "Left", value: formatQty(roll.left, roll.uom) },
-          { label: "Received", value: formatQty(roll.received, roll.uom) },
+          { label: "Left", value: qtyText(roll.left) },
+          { label: "Received", value: roll.measured ? `${qtyText(roll.received)} (${formatQty(roll.measured.qty, roll.measured.uom)})` : qtyText(roll.received) },
           { label: "Dye lot", value: roll.dyeLot },
           { label: "Shade", value: roll.shade ?? "Not set" },
           { label: "Place", value: m.location(roll.locationId)?.name ?? roll.locationId },

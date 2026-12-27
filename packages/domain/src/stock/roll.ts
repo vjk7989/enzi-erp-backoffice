@@ -74,8 +74,11 @@ export interface RollRow {
   poId: string;
   locationId: string;
   receivedOn: string;
+  /** In the material's own unit, as `left` and every issue are. */
   received: number;
   uom: ReceiptRollInfo["uom"];
+  /** The roll as the receipt counted it; only when that was another unit (100 m kept as 21.739 kg). */
+  measured?: { qty: number; uom: ReceiptRollInfo["uom"] };
   dyeLot: string;
   shade?: string;
   check?: RollCheck;
@@ -118,8 +121,9 @@ export function rollRows(i: {
           poId: r.poId,
           locationId,
           receivedOn: r.receivedOn,
-          received: roll.qty,
-          uom: roll.uom,
+          received: roll.stockQty,
+          uom: roll.stockUom,
+          ...(roll.stockUom !== roll.uom ? { measured: { qty: roll.qty, uom: roll.uom } } : {}),
           dyeLot: roll.dyeLot,
           ...(roll.shade ? { shade: roll.shade } : {}),
           ...(roll.check ? { check: roll.check } : {}),

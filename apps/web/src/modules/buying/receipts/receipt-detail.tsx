@@ -34,6 +34,7 @@ import { receiptHooks, usePostReceipt, useSetClaim } from "./data";
 import { canRaiseReturn, rejectedLines, rejectedStock } from "@enzi/domain/procurement/return-note";
 import { canPostReceipt, canSetClaim, claimTotals, NEXT_CLAIMS, receiptProblems, shortQty, type ClaimStatus, type ReceiptLine } from "@enzi/domain/procurement/receipt";
 import { receiptRolls } from "@enzi/domain/stock/roll";
+import { round3 } from "@enzi/domain/stock/ledger";
 import { canRelease, lineSkuIds, receiptStock, type DecisionReason, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import { releaseItemsFor, useRelease } from "../../stock/inspection/data";
 import { DefectDialog } from "../../stock/inspection/defect-dialog";
@@ -160,7 +161,16 @@ export function ReceiptDetail({ id }: { id: string }) {
       id: "qty",
       header: "This delivery",
       accessorFn: (l) => l.qty,
-      cell: ({ row }) => formatQty(row.original.qty, row.original.uom),
+      cell: ({ row: { original: l } }) =>
+        l.stock ? (
+          <span className="flex flex-col">
+            {formatQty(l.qty, l.uom)}
+            {/* all 3 decimals: this is the figure the ledger keeps */}
+            <span className="text-xs text-muted-foreground">Into stock: {`${l.stock.qty.toLocaleString("en-IN")} ${l.stock.uom}`}</span>
+          </span>
+        ) : (
+          formatQty(l.qty, l.uom)
+        ),
       meta: { numeric: true },
     },
     {
@@ -170,7 +180,7 @@ export function ReceiptDetail({ id }: { id: string }) {
       cell: ({ row }) => {
         const mine = stock.filter((r) => skusOf(row.original).includes(r.skuId));
         const split = (["awaiting-inspection", "ready", "held", "rejected"] as const)
-          .map((st) => [st, mine.filter((r) => r.state === st).reduce((t, r) => t + r.qty, 0)] as const)
+          .map((st) => [st, round3(mine.filter((r) => r.state === st).reduce((t, r) => t + r.qty, 0))] as const)
           .filter(([, n]) => n > 0);
         return (
           <span className="flex flex-col gap-1">

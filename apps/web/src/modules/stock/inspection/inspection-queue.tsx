@@ -3,6 +3,7 @@
 import { STATE_LABEL } from "../overview/views";
 import { canRelease, receiptStock, RELEASE_TARGETS, type DecisionReason, type ReleaseInput, type ReleaseTo } from "@enzi/domain/stock/receipt-stock";
 import { receiptRolls } from "@enzi/domain/stock/roll";
+import { stockUomOf } from "@enzi/domain/procurement/receipt";
 import { balances, isMaterialSku, onHand, type BalanceRow, type Movement } from "@enzi/domain/stock/ledger";
 import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, formatDate, formatQty, Input, Skeleton, toast } from "@enzi/ui";
 import Link from "next/link";
@@ -122,11 +123,11 @@ export function InspectionQueue() {
       .map((r) => ({
         number: r.number,
         href: recordHref("receipts", r.id),
-        stock: rejectedStock({ type: "receipt", id: r.id }, movements ?? [], returns?.items ?? []).map((s) => ({
-          ...s,
-          // as the receipt counted it: the roll's line, else the item's line
-          uom: (receiptRolls(r).find((x) => x.code === s.lotId) ?? r.lines.find((l) => l.materialId === s.skuId))?.uom ?? m.material(s.skuId)?.uom ?? "pcs",
-        })),
+        stock: rejectedStock({ type: "receipt", id: r.id }, movements ?? [], returns?.items ?? []).map((s) => {
+          // as it went into stock: the roll's line, else the item's line
+          const line = r.lines.find((l) => l.materialId === s.skuId);
+          return { ...s, uom: receiptRolls(r).find((x) => x.code === s.lotId)?.stockUom ?? (line ? stockUomOf(line) : (m.material(s.skuId)?.uom ?? "pcs")) };
+        }),
         send: canRaiseReturn(user) && rejectedLines(r, movements ?? [], m.materials, returns?.items ?? []).length > 0 ? `/buying/returns/new?receipt=${r.id}&kind=rejected` : undefined,
       })),
     ...(transfers?.items ?? []).map((t) => ({

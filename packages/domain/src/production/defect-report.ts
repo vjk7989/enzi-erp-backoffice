@@ -1,7 +1,7 @@
 // Which defects happen most, per type and supplier, in a period (E32.7).
 import { localToday } from "../dates";
 import type { PurchaseOrder } from "../procurement/purchase-order";
-import type { Receipt } from "../procurement/receipt";
+import { stockUomOf, type Receipt } from "../procurement/receipt";
 import { round3, type Movement } from "../stock/ledger";
 import type { DefectType } from "./defect-type";
 import type { Inspection } from "./inspection";
@@ -78,7 +78,9 @@ export function defectReport(i: {
   changes.forEach((m, n) => {
     const receipt = m.refType === "receipt" ? i.receipts.find((r) => r.id === m.refId) : undefined;
     const supplierId = supplierOfPo(receipt?.poId);
-    const unit: ReportUnit = receipt?.lines.find((l) => l.materialId === m.skuId)?.uom ?? "pcs";
+    const line = receipt?.lines.find((l) => l.materialId === m.skuId);
+    // the ledger quantity is in the unit the goods went into stock in
+    const unit: ReportUnit = line ? stockUomOf(line) : "pcs";
     const key = [m.refType, m.refId, m.skuId, m.lotId ?? ""].join("|");
     if (m.qty > 0 && m.state === "held") {
       holds.set(key, [...(holds.get(key) ?? []), { day: m.day, typeId: m.defectTypeId, supplierId, unit, counted: m.qty, left: m.qty }]);

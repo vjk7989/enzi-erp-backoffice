@@ -86,10 +86,10 @@ const expectTiesOut = () => {
 };
 
 describe("rows, totals and the file (AC 4)", () => {
-  it("shows metres beside pieces, most found first, and the file equals the table", async () => {
+  it("shows kilos beside pieces, most found first, and the file equals the table", async () => {
     await show();
     const { head, body, total } = grid();
-    expect(head).toEqual(["Defect type", "Supplier", "Defects found", "Held (m)", "Rejected (pcs)", "Rejected (m)"]);
+    expect(head).toEqual(["Defect type", "Supplier", "Defects found", "Held (kg)", "Rejected (pcs)", "Rejected (kg)"]);
     expect(body.map((r) => [r[0], ...r.slice(2)])).toEqual([
       ["Skipped stitch", "8", "0", "3", "0"],
       ["Loose thread", "5", "0", "0", "0"],

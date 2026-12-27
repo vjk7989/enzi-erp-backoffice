@@ -129,3 +129,19 @@ describe("issue by roll", () => {
     expect(shadeNote([{ dyeLot: "x" }, { dyeLot: "x" }])).toBeNull();
   });
 });
+
+describe("rolls kept in another unit", () => {
+  it("reads in the stock unit, keeps the metres measured, and refuses in that unit", () => {
+    const r = receipt([{ qty: 100, dyeLot: "A" }]);
+    r.lines = [{ ...r.lines[0]!, qty: 100, stock: { qty: 21.739, uom: "kg" }, rolls: [{ qty: 100, stockQty: 21.739, dyeLot: "A" }] }];
+    const posted = ledgerOf(receiptMovements(r, "co-in", [fabric], "R", AT));
+    const ledger = ledgerOf(posted, rollDecision(rollRows({ receipts: [r], ledger: posted, pos: [] })[0]!, "ready", actor("qc"), AT, posted));
+    const [row] = rollRows({ receipts: [r], ledger, pos: [] });
+    expect(row).toMatchObject({ received: 21.739, uom: "kg", left: 21.739, measured: { qty: 100, uom: "m" } });
+    expect(rollIssueProblem(row, row!.code, 30)).toBe("Roll GRN-000020-01 has 21.739 kg left; issue at most that.");
+  });
+
+  it("has no measured figure when nothing was converted", () => {
+    expect(rollRows({ receipts: [receipt()], ledger: ledgerOf(posted()), pos: [] })[0]).not.toHaveProperty("measured");
+  });
+});

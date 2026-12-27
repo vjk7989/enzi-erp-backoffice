@@ -219,3 +219,14 @@ describe("Open corrective action on a roll (E32.8)", () => {
     expect(sourceHref({ type: "roll", id: R1 })).toBe(`/stock/rolls/view?id=${R1}`);
   });
 });
+
+describe("A roll bought in metres and kept in kilos", () => {
+  it("shows the kilos beside the metres and prefills the check with the metres", async () => {
+    const { id, lines } = await plant();
+    const rolls = lines[0]!.rolls!.map((r) => ({ ...r, stockQty: 21.739 }));
+    await receiptRepo.update(id, { lines: [{ ...lines[0]!, stock: { qty: 65.217, uom: "kg" }, rolls }] });
+    renderAs(<RollDetail id={R1} />, "usr-meera");
+    expect(await screen.findByText("21.739 kg (100 m)")).toBeTruthy();
+    expect(screen.getByLabelText("Length (m)")).toHaveProperty("value", "100");
+  });
+});

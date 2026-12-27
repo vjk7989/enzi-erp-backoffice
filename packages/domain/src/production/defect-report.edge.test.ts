@@ -182,6 +182,23 @@ describe("units, order and totals (AC 4)", () => {
     expect(defectTotals(rows)).toEqual({ found: 0, held: {}, rejected: { pcs: 3, m: 1, kg: 1.125 } });
   });
 
+  it("counts a converted receipt in kilos, an old one in metres and garments in pieces, never added up (E40.2)", () => {
+    const receipts = [
+      { id: "rc-1", poId: "po-1", lines: [{ materialId: "fab", uom: "m", qty: 300, stock: { qty: 65.217, uom: "kg" } }, { materialId: "mat-gar", uom: "pcs", qty: 10 }] },
+      { id: "rc-old", poId: "po-1", lines: [{ materialId: "fab", uom: "m", qty: 300 }] },
+    ] as unknown as Input["receipts"];
+    const movements = [
+      ...hold(dec(11), 21.739, "stain", { skuId: "fab", lotId: "R-01" }),
+      ...rejectHeld(dec(12), 21.739, "stain", { skuId: "fab", lotId: "R-01" }),
+      ...hold(dec(12), 21.739, "stain", { skuId: "fab", lotId: "R-02" }),
+      ...rejectNew(dec(12), 100, "stain", { skuId: "fab", lotId: "OLD-01", refId: "rc-old" }),
+      ...rejectNew(dec(13), 2, "stain"),
+    ];
+    const rows = report({ receipts, movements });
+    expect(rows.map((r) => [r.held, r.rejected])).toEqual([[{ kg: 21.739 }, { pcs: 2, m: 100, kg: 21.739 }]]);
+    expect(defectTotals(rows)).toEqual({ found: 0, held: { kg: 21.739 }, rejected: { pcs: 2, m: 100, kg: 21.739 } });
+  });
+
   it("orders rows by found, then pieces, then metres, then type name, then supplier name", () => {
     const rows = report({
       inspections: [insp("i1", dec(11), [defect("tear", 1)])],

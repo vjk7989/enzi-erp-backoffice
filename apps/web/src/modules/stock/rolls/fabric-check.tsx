@@ -14,7 +14,9 @@ export function FabricCheck({ roll }: { roll: RollRow }) {
   const record = useRollCheck();
   const busy = useRef(false);
   const [points, setPoints] = useState(String(roll.check?.points ?? ""));
-  const [length, setLength] = useState(String(roll.check?.lengthM ?? (roll.uom === "m" ? roll.received : "")));
+  // the metres the receipt measured, even when the roll is kept in kilos; never a converted figure
+  const measured = roll.measured ?? { qty: roll.received, uom: roll.uom };
+  const [length, setLength] = useState(String(roll.check?.lengthM ?? (measured.uom === "m" ? measured.qty : "")));
   const [width, setWidth] = useState(String(roll.check?.widthCm ?? ""));
   const [error, setError] = useState("");
 
